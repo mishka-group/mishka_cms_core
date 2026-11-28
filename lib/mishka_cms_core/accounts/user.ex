@@ -649,8 +649,9 @@ defmodule MishkaCmsCore.Accounts.User do
 
   # Signing in with a password, asking for a reset and asking for a sign-in link are each limited
   # per address and per account, and changing the password per account, before any password is
-  # checked or mail is sent. The numbers in those actions are the defaults; the `security.*`
-  # settings change them — see `MishkaCmsCore.Accounts.AuthRateLimit`.
+  # checked or mail is sent, and a reset or a sign-in link is mailed to one address once per
+  # cooldown. The numbers in those actions are the defaults; the `security.*` settings change them —
+  # see `MishkaCmsCore.Accounts.AuthRateLimit`.
   rate_limit do
     backend MishkaCmsCore.Accounts.AuthRateLimit
 
@@ -1076,6 +1077,14 @@ defmodule MishkaCmsCore.Accounts.User do
 
       # BETWEEN THE TWO LIMITS — see `MishkaCmsCore.Accounts.CaptchaCheck`.
       prepare &MishkaCmsCore.Accounts.CaptchaCheck.prepare(&1, &2, :reset_request)
+
+      # ONE MAIL PER COOLDOWN for an address, before the hour's allowance is counted, so a double
+      # press or a resend is refused without spending it.
+      prepare AshRateLimiter.BuiltinPreparations.rate_limit(
+                limit: 1,
+                per: :timer.seconds(60),
+                key: &MishkaCmsCore.Accounts.AuthRateLimit.by_cooldown/2
+              )
 
       prepare AshRateLimiter.BuiltinPreparations.rate_limit(
                 limit: 3,
@@ -1921,6 +1930,14 @@ defmodule MishkaCmsCore.Accounts.User do
 
       # BETWEEN THE TWO LIMITS — see `MishkaCmsCore.Accounts.CaptchaCheck`.
       prepare &MishkaCmsCore.Accounts.CaptchaCheck.prepare(&1, &2, :magic_link)
+
+      # ONE MAIL PER COOLDOWN for an address, before the hour's allowance is counted, so a double
+      # press or a resend is refused without spending it.
+      prepare AshRateLimiter.BuiltinPreparations.rate_limit(
+                limit: 1,
+                per: :timer.seconds(60),
+                key: &MishkaCmsCore.Accounts.AuthRateLimit.by_cooldown/2
+              )
 
       prepare AshRateLimiter.BuiltinPreparations.rate_limit(
                 limit: 3,

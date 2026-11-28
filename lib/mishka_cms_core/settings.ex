@@ -1051,6 +1051,32 @@ defmodule MishkaCmsCore.Settings do
             "How many sign-in links one address may ask for in an hour, whatever the accounts. Each site counts its own visitors; masters are counted together."
           )
       ),
+      # The seconds `MishkaCmsCore.Accounts.AuthRateLimit` holds an address to one mail of each
+      # kind. The default is the window `MishkaCmsCore.Accounts.User` writes in its actions.
+      define("security.reset_request_cooldown", :integer,
+        default: 60,
+        min: 0,
+        category: "security",
+        group: gettext_noop("Sign-in limits"),
+        scope: :master,
+        label: gettext_noop("Seconds between password reset emails to one account"),
+        description:
+          gettext_noop(
+            "Once reset instructions are sent, how long the same email waits before another may be sent. 0 lets the next one through at once. Each site counts its own accounts; masters are counted together."
+          )
+      ),
+      define("security.magic_link_cooldown", :integer,
+        default: 60,
+        min: 0,
+        category: "security",
+        group: gettext_noop("Sign-in limits"),
+        scope: :master,
+        label: gettext_noop("Seconds between sign-in link emails to one account"),
+        description:
+          gettext_noop(
+            "Once a sign-in link is sent, how long the same email waits before another may be sent; the Resend button counts it down. 0 lets the next one through at once. Each site counts its own accounts; masters are counted together."
+          )
+      ),
       define("security.register_per_ip", :integer,
         default: 10,
         min: 1,

@@ -11,7 +11,7 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimitTest do
 
   Every test lifts the suite's `limit:` override and sets the settings low — two tries per account,
   five per address — and comes from an address and a site of its own, so no test spends another's
-  allowance.
+  allowance. The cooldown between two mails to one address is off but in the tests written for it.
 
   `async: false` — the application environment, the settings cache, `SiteState` and the mailbox
   are process-global.
@@ -47,6 +47,7 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimitTest do
 
     for {action, _name} <- @actions, {scope, limit} <- @limits, do: limit!(action, scope, limit)
     limit!(:change_password, :account, @limits[:account])
+    for action <- [:reset_request, :magic_link], do: cooldown!(action, 0)
 
     :ok = Swoosh.TestAssertions.set_swoosh_global()
     {:ok, site: site!(), ip: address!()}
@@ -54,6 +55,21 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimitTest do
 
   defp limit!(action, scope, value),
     do: SettingsState.put(nil, "security.#{action}_per_#{scope}", %{"value" => value})
+
+  defp cooldown!(action, seconds),
+    do: SettingsState.put(nil, "security.#{action}_cooldown", %{"value" => seconds})
+
+  # Ends the cooldown `email` waits out on `site`, as the clock would.
+  defp cool_down!(action, site, email) do
+    key =
+      User
+      |> Ash.ActionInput.for_action(Keyword.fetch!(@actions, action), %{email: email},
+        tenant: tenant(site)
+      )
+      |> AuthRateLimit.by_cooldown(%{})
+
+    true = :ets.update_element(RateLimitState, key, {3, System.system_time(:millisecond) - 1})
+  end
 
   # A site in the site cache, which the senders read the link's host from.
   defp site! do
@@ -213,6 +229,89 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimitTest do
     end
   end
 
+  describe "the cooldown between two mails to one address" do
+    setup %{site: site} do
+      for action <- [:reset_request, :magic_link], do: cooldown!(action, 60)
+      email = email!()
+      create_user!(site_id: site.id, email: email)
+      mails("Reset your password")
+      mails("Your login link")
+      %{email: email}
+    end
+
+    for {action, subject} <- [reset_request: "Reset your password", magic_link: "Your login link"] do
+      test "#{action}: refuses a second press without a mail or a spent allowance, and lets the next through once it ends",
+           %{site: site, ip: ip, email: email} do
+        assert ask(unquote(action), site, ip, email) == :ok
+        assert {:error, error} = ask(unquote(action), site, ip, email)
+
+        assert %{action: unquote(action), key: :cooldown, retry_after: seconds} =
+                 AuthRateLimit.limited(error)
+
+        assert seconds in 55..60
+        assert mails(unquote(subject)) == 1
+
+        refute site |> then(&ask(unquote(action), &1, ip, email!())) |> limited?()
+
+        cool_down!(unquote(action), site, email)
+        assert ask(unquote(action), site, ip, email) == :ok
+        assert mails(unquote(subject)) == 1
+
+        cool_down!(unquote(action), site, email)
+        assert {:error, error} = ask(unquote(action), site, ip, email)
+        assert %{key: :account} = AuthRateLimit.limited(error)
+      end
+    end
+
+    test "counts each site on its own, and masters together as one more", %{
+      site: site,
+      ip: ip,
+      email: email
+    } do
+      assert ask(:magic_link, site, ip, email) == :ok
+      assert site |> then(&ask(:magic_link, &1, ip, email)) |> limited?()
+
+      refute site!() |> then(&ask(:magic_link, &1, ip, email)) |> limited?()
+      refute ask(:magic_link, nil, ip, email) |> limited?()
+      assert ask(:magic_link, nil, ip, email) |> limited?()
+    end
+
+    test "is off at 0, and a changed number holds from the next request on", %{
+      site: site,
+      ip: ip,
+      email: email
+    } do
+      cooldown!(:magic_link, 0)
+      for _press <- 1..2, do: assert(ask(:magic_link, site, ip, email) == :ok)
+      assert mails("Your login link") == 2
+      assert AuthRateLimit.cooldown_left(:magic_link, site.id, email) == 0
+
+      cooldown!(:magic_link, 5)
+      other = email!()
+      assert ask(:magic_link, site, ip, other) == :ok
+      assert AuthRateLimit.cooldown_left(:magic_link, site.id, other) in 1..5
+    end
+
+    test "cooldown_left reads what the address waits, whatever its case, and nothing for another",
+         %{site: site, ip: ip, email: email} do
+      assert AuthRateLimit.cooldown_left(:magic_link, site.id, email) == 0
+      assert ask(:magic_link, site, ip, email) == :ok
+
+      assert AuthRateLimit.cooldown_left(:magic_link, site.id, String.upcase(email)) in 55..60
+      assert AuthRateLimit.cooldown_left(:reset_request, site.id, email) == 0
+      assert AuthRateLimit.cooldown_left(:magic_link, nil, email) == 0
+      assert AuthRateLimit.cooldown_left(:magic_link, site.id, email!()) == 0
+    end
+
+    test "a refusal by it names what was just sent" do
+      assert AuthRateLimit.describe(%{action: :magic_link, key: :cooldown, retry_after: 42}) ==
+               %{title: "A sign-in link was just sent", text: "Try again in 42 seconds."}
+
+      assert AuthRateLimit.describe(%{action: :reset_request, key: :cooldown, retry_after: 1}) ==
+               %{title: "Reset instructions were just sent", text: "Try again in 1 second."}
+    end
+  end
+
   describe "changing a password" do
     test "refuses an account's third try, the right current password too, and no other account's",
          %{site: site} do
@@ -272,6 +371,7 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimitTest do
             {limiter, opts} <- [Map.get(step, :preparation) || Map.get(step, :change)],
             limiter in [AshRateLimiter.Preparation, AshRateLimiter.Change],
             {:name, key} = Function.info(opts[:key], :name),
+            key != :by_cooldown,
             into: %{},
             do: {"security.#{action}_per_#{Map.fetch!(scopes, key)}", opts[:limit]}
 
@@ -279,6 +379,19 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimitTest do
 
       for {key, limit} <- written,
           do: assert(%{default: ^limit, scope: :master} = Settings.definition(key), key)
+
+      cooldowns =
+        for {action, name} <- Keyword.delete(@actions, :sign_in),
+            %{preparation: {AshRateLimiter.Preparation, opts}} <-
+              Ash.Resource.Info.action(User, name).preparations,
+            Function.info(opts[:key], :name) == {:name, :by_cooldown},
+            into: %{},
+            do: {"security.#{action}_cooldown", {opts[:limit], div(opts[:per], 1000)}}
+
+      assert map_size(cooldowns) == 2
+
+      for {key, {1, seconds}} <- cooldowns,
+          do: assert(%{default: ^seconds, scope: :master} = Settings.definition(key), key)
     end
   end
 

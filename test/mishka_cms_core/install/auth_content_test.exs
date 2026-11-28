@@ -25,7 +25,7 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
   alias MishkaCmsCore.Runtime.Compilers.{Helpers, LiveViewCompiler}
   alias MishkaCmsCore.Runtime.Handlers.ModuleCompilerHandler
   alias MishkaCmsCore.Runtime.Authoring.Tree
-  alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
   alias MishkaCmsCore.Runtime.Workers.SiteRuntimeWorker
   alias MishkaCmsCore.Settings
   alias MishkaCmsCore.Test.EventCannotRun
@@ -356,12 +356,68 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       module = compiled!(page_at(site, "/:lang/auth"), site, "Page")
 
       for seconds <- [1, 2, 59, 60, 61, 90, 3600],
-          action <- [:sign_in, :reset_request, :magic_link] do
-        limited = %{action: action, key: :ip, retry_after: seconds}
+          {action, key} <- [
+            sign_in: :ip,
+            reset_request: :ip,
+            magic_link: :account,
+            reset_request: :cooldown,
+            magic_link: :cooldown
+          ] do
+        limited = %{action: action, key: key, retry_after: seconds}
 
         assert module.rate_limit_message(limited) ==
                  limited |> AuthRateLimit.describe() |> Map.put(:id, "auth-rate-limited")
       end
+    end
+
+    test "a sent sign-in link holds its resend for the cooldown, counted down by the server", %{
+      site: site
+    } do
+      previous = Application.fetch_env(:mishka_cms_core, AuthRateLimit)
+      Application.delete_env(:mishka_cms_core, AuthRateLimit)
+      snapshot = SettingsState.snapshot()
+
+      on_exit(fn ->
+        with {:ok, env} <- previous, do: Application.put_env(:mishka_cms_core, AuthRateLimit, env)
+        SettingsState.restore(snapshot)
+      end)
+
+      SettingsState.put(nil, "security.magic_link_per_ip", %{"value" => 1_000_000})
+      module = compiled!(page_at(site, "/:lang/auth/magic-link"), site, "Page")
+      email = "wait-#{System.unique_integer([:positive])}@example.com"
+
+      {:noreply, socket} =
+        module.handle_event("request_magic_link", %{"user" => %{"email" => email}}, socket(site))
+
+      assert %{email: ^email, wait: wait, tick: tick} = socket.assigns.sent
+      assert wait in 55..60
+
+      html = page_html(module, site, "en", %{}, %{sent: socket.assigns.sent})
+      button = html |> LazyHTML.from_fragment() |> LazyHTML.query("#auth-resend-link")
+
+      assert LazyHTML.attribute(button, "disabled") == [""]
+      assert LazyHTML.attribute(button, "phx-disable-with") == ["Sending…"]
+      assert LazyHTML.text(button) =~ "Send again in #{wait} s"
+
+      {:noreply, counted} = module.handle_info({:auth_resend_tick, tick}, socket)
+      assert %{wait: left, tick: next} = counted.assigns.sent
+      assert left <= wait and next != tick
+
+      {:noreply, stale} = module.handle_info({:auth_resend_tick, tick}, counted)
+      assert stale.assigns.sent == counted.assigns.sent
+
+      {:noreply, socket} =
+        module.handle_event("resend_magic_link", %{"email" => email}, counted)
+
+      assert socket.assigns.message.id == "auth-rate-limited"
+      assert socket.assigns.message.title == "A sign-in link was just sent"
+
+      ready = Map.put(socket.assigns.sent, :wait, 0)
+      html = page_html(module, site, "en", %{}, %{sent: ready})
+      button = html |> LazyHTML.from_fragment() |> LazyHTML.query("#auth-resend-link")
+
+      assert LazyHTML.attribute(button, "disabled") == []
+      assert LazyHTML.text(button) =~ "Resend link"
     end
 
     test "a reset request answers the same whether or not the account exists", %{site: site} do
@@ -765,7 +821,7 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
     module
   end
 
-  defp page_html(module, site, language \\ "en", query \\ %{}) do
+  defp page_html(module, site, language \\ "en", query \\ %{}, assigns \\ %{}) do
     :ok = Translations.put_site(site.id)
 
     %{
@@ -775,6 +831,7 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       current_tenant: site.id,
       current_site: site
     }
+    |> Map.merge(assigns)
     |> module.render()
     |> rendered_to_string()
   end

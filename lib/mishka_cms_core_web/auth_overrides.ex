@@ -65,14 +65,18 @@ defmodule MishkaCmsCoreWeb.AuthOverrides do
   end
 
   # The card header already carries the title, so the component's own heading is a second one.
+  # Each button is disabled and says what it is doing while its submit runs, as the pages' own
+  # buttons do, so a second press cannot send the token again.
   override AshAuthentication.Phoenix.Components.Reset.Form do
     set :label_class, "hidden"
     set :form_class, @field
+    set :disable_button_text, gettext_noop("Saving…")
   end
 
   override AshAuthentication.Phoenix.Components.Confirm.Form do
     set :label_class, "hidden"
     set :form_class, @field
+    set :disable_button_text, gettext_noop("Confirming…")
   end
 
   override AshAuthentication.Phoenix.Components.Confirm.Input do
@@ -82,6 +86,7 @@ defmodule MishkaCmsCoreWeb.AuthOverrides do
   override AshAuthentication.Phoenix.Components.MagicLink.Form do
     set :label_class, "hidden"
     set :form_class, @field
+    set :disable_button_text, gettext_noop("Signing in…")
   end
 
   override AshAuthentication.Phoenix.Components.MagicLink.Input do

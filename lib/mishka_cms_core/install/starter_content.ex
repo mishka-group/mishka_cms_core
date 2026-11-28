@@ -2300,6 +2300,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         format: :heex,
         template: page.template,
         events: Enum.map(page.events, &auth_event/1),
+        infos: Enum.map(Map.get(page, :infos, []), &auth_info/1),
         helpers: Enum.map(page.helpers, &auth_helper/1),
         seo_tags: @unindexed,
         precompile: true,
@@ -2387,9 +2388,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
         description: "Ask for a single-use link that signs in.",
         template: magic_link_template(),
         events: ~w(request_magic_link resend_magic_link),
+        infos: ["{:auth_resend_tick, tick}"],
         helpers:
           @navigation ++
-            ~w(magic_link_strategy build_form magic_form sent) ++
+            ~w(magic_link_strategy build_form magic_form sent resend_wait) ++
             @rate_limit ++ ~w(chevron_left_svg bolt_svg alert_svg tick_svg mail_svg)
       },
       %{
@@ -3275,9 +3277,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
             id="auth-resend-link"
             phx-click="resend_magic_link"
             phx-value-email={@sent.email}
-            class="h-[30px] rounded-lg border border-[#cfe3d6] bg-white px-3 text-[11px] font-bold text-[#177a53] hover:bg-[#f7fcf9]"
+            phx-disable-with={t("Sending…")}
+            disabled={(@sent[:wait] || 0) > 0}
+            class="h-[30px] rounded-lg border border-[#cfe3d6] bg-white px-3 text-[11px] font-bold text-[#177a53] tabular-nums hover:bg-[#f7fcf9] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-white"
           >
-            {t("Resend link")}
+            {if (@sent[:wait] || 0) > 0,
+              do: t("Send again in %{count} s", count: @sent.wait),
+              else: t("Resend link")}
           </button>
         </div>
       </div>
@@ -3651,9 +3657,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
         MishkaCmsCore.Accounts.AuthGate.closed?(:magic_link, site && site.id) or
           MishkaCmsCore.Accounts.AuthGate.closed?(:sign_in, site && site.id)
 
-      answer =
-        &sent(
-          &1,
+      answer = fn socket ->
+        socket
+        |> sent(
           :magic_form,
           user,
           if(closed?,
@@ -3664,6 +3670,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
             else: t("If an account exists for that email, a magic sign-in link is on its way.")
           )
         )
+        |> resend_wait()
+      end
 
       case AshPhoenix.Form.submit(magic_form(socket.assigns), params: user) do
         {:error, form} ->
@@ -3691,6 +3699,19 @@ defmodule MishkaCmsCore.Install.StarterContent do
         {:noreply, socket |> assign(:sent, nil) |> assign(:magic_form, form)}
       else
         handle_event("request_magic_link", %{"user" => %{"email" => params["email"]}}, socket)
+      end
+      """
+    }
+  end
+
+  # A COUNT FROM AN EARLIER SEND, or one that arrives after the panel closed, is dropped.
+  defp auth_info("{:auth_resend_tick, tick}" = name) do
+    %{
+      name: name,
+      code: ~S"""
+      case socket.assigns[:sent] do
+        %{tick: ^tick} -> {:noreply, resend_wait(socket)}
+        _stale -> {:noreply, socket}
       end
       """
     }
@@ -4042,12 +4063,14 @@ defmodule MishkaCmsCore.Install.StarterContent do
     %{
       id: "auth-rate-limited",
       title:
-        case limited.action do
-          :sign_in -> t("Too many sign-in attempts")
-          :reset_request -> t("Too many password reset requests")
-          :magic_link -> t("Too many sign-in link requests")
-          :register -> t("Too many new accounts")
-          :totp -> t("Too many authenticator codes")
+        case limited do
+          %{action: :magic_link, key: :cooldown} -> t("A sign-in link was just sent")
+          %{action: :reset_request, key: :cooldown} -> t("Reset instructions were just sent")
+          %{action: :sign_in} -> t("Too many sign-in attempts")
+          %{action: :reset_request} -> t("Too many password reset requests")
+          %{action: :magic_link} -> t("Too many sign-in link requests")
+          %{action: :register} -> t("Too many new accounts")
+          %{action: :totp} -> t("Too many authenticator codes")
           _other -> t(MishkaCmsCore.Accounts.AuthRateLimit.describe(limited).title)
         end,
       text:
@@ -4086,6 +4109,27 @@ defmodule MishkaCmsCore.Install.StarterContent do
           text: t("This account signs in with its password and a code from its authenticator app.")
         }
     end
+    ''')
+  end
+
+  # THE RESEND WAITS OUT THE COOLDOWN the server holds the address to
+  # (`MishkaCmsCore.Accounts.AuthRateLimit.cooldown_left/3`), counted down by the server once a
+  # second. Each count carries the tick it was sent with, so an earlier send's count stops.
+  defp auth_helper("resend_wait") do
+    helper("resend_wait", "socket", ~S'''
+    sent = socket.assigns[:sent]
+
+    wait =
+      MishkaCmsCore.Accounts.AuthRateLimit.cooldown_left(
+        :magic_link,
+        socket.assigns[:current_tenant],
+        sent.email
+      )
+
+    tick = make_ref()
+    if wait > 0, do: Process.send_after(self(), {:auth_resend_tick, tick}, 1000)
+
+    assign(socket, :sent, Map.merge(sent, %{wait: wait, tick: tick}))
     ''')
   end
 
@@ -4251,6 +4295,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
         "بررسی را دوباره انجام دهید و سپس فرم را بفرستید.",
       "Too many password reset requests" => "درخواست بازنشانی رمز عبور بیش از اندازه بوده است",
       "Too many sign-in link requests" => "درخواست لینک ورود بیش از اندازه بوده است",
+      "A sign-in link was just sent" => "همین حالا یک لینک ورود فرستاده شد",
+      "Reset instructions were just sent" => "همین حالا راهنمای بازنشانی فرستاده شد",
       "Too many new accounts" => "ساخت حساب جدید بیش از اندازه بوده است",
       "Too many authenticator codes" => "کدهای احراز هویت بیش از اندازه وارد شده است",
       "Enter your authenticator code" => "کد احراز هویت را وارد کنید",
@@ -4308,6 +4354,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         "لینکی یک‌بارمصرف برایتان ایمیل می‌کنیم که شما را در همین دستگاه وارد می‌کند.",
       "Didn't arrive?" => "نرسید؟",
       "Resend link" => "ارسال دوباره‌ی لینک",
+      "Send again in %{count} s" => "ارسال دوباره تا %{count} ثانیه‌ی دیگر",
       "Send magic link" => "ارسال لینک جادویی",
       "If an account exists for that email, a magic sign-in link is on its way." =>
         "اگر حسابی با این ایمیل وجود داشته باشد، لینک ورود جادویی در راه است.",
