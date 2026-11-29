@@ -2402,8 +2402,11 @@ defmodule MishkaCmsCore.Install.StarterContent do
         role: "password_reset",
         description: "Set a password, first time or after a reset, from the link in an email.",
         template: password_reset_template(),
-        events: [],
-        helpers: @navigation ++ ~w(chevron_left_svg lock_alert_svg)
+        events: ["set_password"],
+        helpers:
+          @navigation ++
+            ~w(password_strategy build_form new_password_form new_password_action) ++
+            ~w(chevron_left_svg lock_alert_svg lock_svg eye_svg eye_off_svg arrow_right_svg)
       },
       %{
         name: "Auth confirm new user",
@@ -3342,19 +3345,85 @@ defmodule MishkaCmsCore.Install.StarterContent do
       <h1 class="#{@title_class}">{t("Set your password")}</h1>
       <p class="#{@lede_class}">{t("Choose a password for your account.")}</p>
     </div>
-    <div class="mt-6">
-      <.live_component
-        module={AshAuthentication.Phoenix.Components.Reset}
-        id="reset"
-        otp_app={nil}
-        token={@query_params["token"]}
-        auth_routes_prefix="/api/auth"
-        overrides={[MishkaCmsCoreWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]}
-        current_tenant={assigns[:current_tenant]}
-        context={%{}}
-        gettext_fn={nil}
-      />
-    </div>
+    <.form
+      :let={f}
+      for={new_password_form(assigns)}
+      id="auth-new-password-form"
+      class="mt-6 flex flex-col gap-[15px]"
+      phx-submit="set_password"
+      phx-trigger-action={assigns[:trigger_action]}
+      action={new_password_action(assigns)}
+      method="POST"
+    >
+      <input type="hidden" name={f[:reset_token].name} value={@query_params["token"]} />
+      <p :for={err <- f[:reset_token].errors} id="auth-new-password-link-error" class="#{@error_class}">
+        {MishkaCmsCore.CoreComponents.translate_error(err)}
+      </p>
+
+      <div>
+        <label for="auth-new-pw" class="#{@label_class} mb-[7px] block">{t("Password")}</label>
+        <div class="relative">
+          <span class="#{@icon_left_class}"><.lock_svg /></span>
+          <input
+            type="password"
+            id="auth-new-pw"
+            name={f[:password].name}
+            placeholder={t("Minimum 8 characters")}
+            autocomplete="new-password"
+            required
+            class="#{@input_class} pl-10 pr-11"
+          />
+          <button
+            type="button"
+            aria-label={t("Show password")}
+            class="#{@eye_button_class}"
+            phx-click={
+              JS.toggle_attribute({"type", "text", "password"}, to: "#auth-new-pw")
+              |> JS.toggle_attribute({"type", "text", "password"}, to: "#auth-new-pw2")
+              |> JS.toggle_class("hidden", to: "#auth-new-pw-show")
+              |> JS.toggle_class("hidden", to: "#auth-new-pw-hide")
+            }
+          >
+            <span id="auth-new-pw-show"><.eye_svg /></span>
+            <span id="auth-new-pw-hide" class="hidden"><.eye_off_svg /></span>
+          </button>
+        </div>
+        <p :for={err <- f[:password].errors} class="#{@error_class}">
+          {MishkaCmsCore.CoreComponents.translate_error(err)}
+        </p>
+      </div>
+
+      <div>
+        <label for="auth-new-pw2" class="#{@label_class} mb-[7px] block">
+          {t("Confirm password")}
+        </label>
+        <div class="relative">
+          <span class="#{@icon_left_class}"><.lock_svg /></span>
+          <input
+            type="password"
+            id="auth-new-pw2"
+            name={f[:password_confirmation].name}
+            placeholder={t("Re-enter your password")}
+            autocomplete="new-password"
+            required
+            class="#{@input_class} pl-10 pr-11"
+          />
+        </div>
+        <p :for={err <- f[:password_confirmation].errors} class="#{@error_class}">
+          {MishkaCmsCore.CoreComponents.translate_error(err)}
+        </p>
+      </div>
+
+      <button type="submit" class="#{@cta_class} mt-[7px]">
+        <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
+          <span class="#{@spinner_class}">
+          </span>{t("Saving…")}
+        </span>
+        <span class="inline-flex items-center gap-[9px] phx-submit-loading:hidden">
+          {t("Set password")}<.arrow_right_svg />
+        </span>
+      </button>
+    </.form>
     """
   end
 
@@ -3589,6 +3658,20 @@ defmodule MishkaCmsCore.Install.StarterContent do
         )
 
       {:noreply, assign(socket, :register_form, form)}
+      """
+    }
+  end
+
+  # THE FORM IS CHECKED HERE AND POSTED BY THE BROWSER: the reset route signs the visitor in, which
+  # only a request can, and the `return_to` it is posted with is where it lands.
+  defp auth_event("set_password") do
+    %{
+      name: "set_password",
+      code: ~S"""
+      form = AshPhoenix.Form.validate(new_password_form(socket.assigns), params["user"] || %{})
+
+      {:noreply,
+       socket |> assign(:new_password_form, form) |> assign(:trigger_action, form.source.valid?)}
       """
     }
   end
@@ -3935,6 +4018,32 @@ defmodule MishkaCmsCore.Install.StarterContent do
         password_strategy().resettable.request_password_reset_action_name,
         nil
       )
+    ''')
+  end
+
+  defp auth_helper("new_password_form") do
+    helper("new_password_form", "assigns", ~S'''
+    assigns[:new_password_form] ||
+      build_form(
+        assigns,
+        password_strategy(),
+        password_strategy().resettable.password_reset_action_name,
+        nil
+      )
+    ''')
+  end
+
+  # THE RESET ROUTE, with the verified `return_to` the set-a-password link carried.
+  defp auth_helper("new_password_action") do
+    helper("new_password_action", "assigns", ~S'''
+    AshAuthentication.Phoenix.Components.Helpers.auth_path(
+      nil,
+      "user",
+      "/api/auth",
+      password_strategy(),
+      :reset,
+      return_params(assigns)
+    )
     ''')
   end
 
@@ -4291,6 +4400,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Magic link" => "لینک جادویی",
       "Forgot?" => "فراموش کرده‌اید؟",
       "Enter your password" => "رمز عبورتان را وارد کنید",
+      "Set password" => "ثبت رمز عبور",
+      "Saving…" => "در حال ذخیره…",
       "Show password" => "نمایش رمز عبور",
       "Signing in…" => "در حال ورود…",
       "Sign in" => "ورود",

@@ -74,7 +74,8 @@ defmodule MishkaCmsCoreWeb.AuthController do
   ## Success Message Examples
 
   - **Email Confirmation**: "Your email address has now been confirmed"
-  - **Password Reset**: "Your password has successfully been reset"
+  - **Password Reset**: "Your password has successfully been reset", or "Your password is set." for
+    an account that had none (a set-a-password link)
   - **Sign In**: "You are now signed in"
   - **Sign Out**: "You are now signed out"
 
@@ -305,11 +306,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
               |> then(&{:email_confirmation, &1.message})
 
             {:password, :reset} ->
-              %{
-                conn: conn,
-                user: user,
-                message: gettext("Your password has successfully been reset")
-              }
+              %{conn: conn, user: user, message: reset_message(user)}
               |> then(&Hook.call("AuthController.Success.PasswordReset", &1))
               |> then(&{:password_reset, &1.message})
 
@@ -343,6 +340,13 @@ defmodule MishkaCmsCoreWeb.AuthController do
       end
     )
   end
+
+  # AN ACCOUNT THAT HAD NO PASSWORD, a buyer's who paid as a guest, has just set its first one from
+  # the link it was mailed: nothing was reset.
+  defp reset_message(%{__metadata__: %{first_password?: true}}),
+    do: gettext("Your password is set.")
+
+  defp reset_message(_user), do: gettext("Your password has successfully been reset")
 
   # A sign-in or a request refused for its rate is answered with how long to wait, not as a wrong
   # password — see `MishkaCmsCore.Accounts.AuthRateLimit`.

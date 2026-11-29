@@ -487,6 +487,60 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       assert socket.assigns.reg_pw_visible
     end
 
+    # THE SET-A-PASSWORD PAGE POSTS THE LINK'S `return_to` ON: the reset route it posts to is where
+    # the visitor is signed in and sent to it.
+    test "the set-a-password form posts to the reset route with the link's return_to", %{
+      site: site
+    } do
+      module = compiled!(page_at(site, "/:lang/auth/password-reset/:token"), site, "Page")
+      token = ReturnTo.sign(MishkaCmsCore.TestEndpoint, "/library", max_age: 86_400)
+
+      carried =
+        page_html(module, site, "en", %{"token" => "the-reset-token", "return_to" => token})
+
+      assert carried =~ ~s(id="auth-new-password-form")
+      assert carried =~ ~s(value="the-reset-token")
+
+      assert carried =~
+               "/api/auth/user/password/reset?#{URI.encode_query(%{"return_to" => token})}"
+
+      dropped =
+        page_html(module, site, "en", %{"token" => "t", "return_to" => "//evil.example"})
+
+      refute dropped =~ "return_to"
+    end
+
+    test "the set-a-password form posts only once the two passwords match", %{site: site} do
+      user = create_user!(site_id: site.id)
+      strategy = AshAuthentication.Info.strategy!(MishkaCmsCore.Accounts.User, :password)
+      {:ok, reset_token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+      module = compiled!(page_at(site, "/:lang/auth/password-reset/:token"), site, "Page")
+      typed = %{"reset_token" => reset_token, "password" => "Abcdefg1!"}
+
+      {:noreply, refused} =
+        module.handle_event(
+          "set_password",
+          %{"user" => Map.put(typed, "password_confirmation", "Abcdefg1?")},
+          socket(site, %{"token" => reset_token})
+        )
+
+      refute refused.assigns.trigger_action
+
+      assert "The passwords do not match." in Enum.map(
+               refused.assigns.new_password_form[:password_confirmation].errors,
+               &elem(&1, 0)
+             )
+
+      {:noreply, posted} =
+        module.handle_event(
+          "set_password",
+          %{"user" => Map.put(typed, "password_confirmation", "Abcdefg1!")},
+          socket(site, %{"token" => reset_token})
+        )
+
+      assert posted.assigns.trigger_action
+    end
+
     test "two passwords that differ are refused in a sentence", %{site: site} do
       module = compiled!(page_at(site, "/:lang/auth/register"), site, "Page")
 

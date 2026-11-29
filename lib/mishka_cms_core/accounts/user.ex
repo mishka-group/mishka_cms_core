@@ -1752,6 +1752,17 @@ defmodule MishkaCmsCore.Accounts.User do
 
       # Generates an authentication token for the user
       change AshAuthentication.GenerateTokenChange
+
+      # A FIRST PASSWORD, set from the link a store mails a buyer whose account has none, is told
+      # apart from a reset in `__metadata__.first_password?`, so the page after it can say which.
+      change after_action(fn changeset, user, _context ->
+               {:ok,
+                Ash.Resource.put_metadata(
+                  user,
+                  :first_password?,
+                  is_nil(changeset.data.hashed_password)
+                )}
+             end)
     end
 
     # TWO-FACTOR, beside the `totp` strategy's own `setup_with_totp` and `verify_with_totp` — see

@@ -299,11 +299,44 @@ defmodule MishkaCmsCore.Accounts.Helper do
   @doc """
   The link a sign-in email carries: `<site>/auth/<path>/<token>/`, marked for the sign-in pool the
   token belongs to — a master's when there is no tenant.
+
+  ## Options
+
+    * `:return_to` — a path of this site (`"/library"`, `"/fa/account/orders"`) the visitor lands on,
+      signed in, once they have set their password from a `"password-reset"` link: the reset page
+      carries it into its form. It travels as a `MishkaCmsCoreWeb.ReturnTo` token that lasts a
+      week, so it outlives the link it rides on. Anything that is not a path of this site
+      (`"//evil.example"`, `"https://…"`) is left off, and the visitor lands home.
+
+  A store that mails a buyer the link that sets their first password sends them back to their
+  library this way:
+
+      {:ok, token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+      Helper.auth_link(site.host, "password-reset", token, site.id, return_to: "/library")
   """
-  @spec auth_link(String.t(), String.t(), String.t(), term()) :: String.t()
-  def auth_link(domain, path, token, tenant),
-    do:
-      "#{create_sender_email_link_domain(domain).url}/auth/#{path}/#{token}/?master_user=#{is_nil(tenant)}"
+  @spec auth_link(String.t(), String.t(), String.t(), term(), keyword()) :: String.t()
+  def auth_link(domain, path, token, tenant, opts \\ []) do
+    query =
+      opts
+      |> Keyword.get(:return_to)
+      |> link_return_to()
+      |> Map.put("master_user", to_string(is_nil(tenant)))
+      |> URI.encode_query()
+
+    "#{create_sender_email_link_domain(domain).url}/auth/#{path}/#{token}/?#{query}"
+  end
+
+  # A week: longer than any link a sign-in email carries stays good.
+  @link_return_to_max_age 7 * 24 * 60 * 60
+
+  defp link_return_to(path) do
+    endpoint = Application.fetch_env!(:mishka_cms_core, :endpoint)
+
+    case MishkaCmsCoreWeb.ReturnTo.sign(endpoint, path, max_age: @link_return_to_max_age) do
+      token when is_binary(token) -> %{"return_to" => token}
+      nil -> %{}
+    end
+  end
 
   @doc """
   Sends one of the sign-in emails through `MishkaCmsCore.Mail`, from the scope the tenant names —

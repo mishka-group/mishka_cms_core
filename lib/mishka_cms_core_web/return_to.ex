@@ -18,6 +18,14 @@ defmodule MishkaCmsCoreWeb.ReturnTo do
   secret or salt, signed too long ago, or never a token at all. A plain path is never a token, so
   `?return_to=/en/members` and `?return_to=https://evil.example` are refused alike, and the caller
   sends whoever cannot be verified home.
+
+  ## Links in an email
+
+  A token minted for a page lasts fifteen minutes, long enough for a mistyped password and a second
+  try. A link mailed to someone (the set-a-password link a store sends a buyer) is opened hours or
+  days later, so `sign/3` with `max_age:` mints one that lasts that long, under a salt of its own:
+  a page's short token can never be stretched into a long one, and `verify/2` accepts both.
+  `MishkaCmsCore.Accounts.Helper.auth_link/5` signs its `return_to:` this way.
   """
 
   @salt "return_to"
@@ -25,6 +33,9 @@ defmodule MishkaCmsCoreWeb.ReturnTo do
   # Long enough for a mistyped password and a second try, short enough that an address bar someone
   # copied out of is no use to whoever they paste it to.
   @max_age 900
+
+  # A token carried by a link in an email: its own lifetime is written into it by `sign/3`.
+  @link_salt "return_to:link"
 
   # WHAT `Phoenix.Controller.redirect/2` REFUSES TO HAND OUT: with these turned away at signing
   # time, no token can ever verify into a value that redirect raises on. The first five are what a
@@ -49,13 +60,28 @@ defmodule MishkaCmsCoreWeb.ReturnTo do
   the way to the browser turns that escape into another origin.
 
   Returns `nil` for anything else, so the sign-in it starts simply has nowhere to come back to.
+
+  ## Options
+
+    * `:max_age` — seconds the token stays good, for a link sent by email rather than followed
+      from a page: `sign(endpoint, "/library", max_age: 7 * 86_400)`. Without it the token lasts
+      fifteen minutes.
   """
-  @spec sign(context(), term()) :: String.t() | nil
-  def sign(context, path) when is_binary(path) do
-    if same_site?(path), do: Phoenix.Token.sign(context, @salt, path)
+  @spec sign(context(), term(), keyword()) :: String.t() | nil
+  def sign(context, path, opts \\ [])
+
+  def sign(context, path, opts) when is_binary(path) do
+    if same_site?(path), do: signed(context, path, Keyword.get(opts, :max_age))
   end
 
-  def sign(_context, _path), do: nil
+  def sign(_context, _path, _opts), do: nil
+
+  defp signed(context, path, nil), do: Phoenix.Token.sign(context, @salt, path)
+
+  defp signed(context, path, max_age) when is_integer(max_age) and max_age > 0,
+    do: Phoenix.Token.sign(context, @link_salt, path, max_age: max_age)
+
+  defp signed(_context, _path, _max_age), do: nil
 
   @doc """
   The sign-in address `sign_in` with `return_to` signed for `path`, the page a link to sign in sits
@@ -83,11 +109,15 @@ defmodule MishkaCmsCoreWeb.ReturnTo do
   def returning(sign_in, _path), do: sign_in
 
   @doc """
-  Gives back the path a token was signed for, or `nil` when it cannot be verified.
+  Gives back the path a token was signed for, or `nil` when it cannot be verified: a page's token
+  within its fifteen minutes, or an emailed link's within the `max_age` it was signed with.
   """
   @spec verify(context(), term()) :: String.t() | nil
   def verify(context, token) when is_binary(token) do
-    case Phoenix.Token.verify(context, @salt, token, max_age: @max_age) do
+    with {:error, _page_token} <- Phoenix.Token.verify(context, @salt, token, max_age: @max_age),
+         {:error, _link_token} <- Phoenix.Token.verify(context, @link_salt, token) do
+      nil
+    else
       {:ok, path} when is_binary(path) -> if same_site?(path), do: path
       _unverifiable -> nil
     end

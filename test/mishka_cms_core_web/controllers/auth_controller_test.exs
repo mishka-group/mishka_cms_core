@@ -265,6 +265,108 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
              )
     end
 
+    # THE LINK A STORE MAILS A BUYER WHO PAID AS A GUEST: the account has no password, the link
+    # sets its first one, and the reset page posts the link's `return_to` on with the form.
+    defp set_up_link(user, opts) do
+      strategy = AshAuthentication.Info.strategy!(User, :password)
+      {:ok, token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+
+      link =
+        MishkaCmsCore.Accounts.Helper.auth_link(
+          "localhost",
+          "password-reset",
+          token,
+          user.site_id,
+          opts
+        )
+
+      {token, link |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()}
+    end
+
+    defp set_password(conn, reset_token, query) do
+      post(conn, "/api/auth/user/password/reset?" <> URI.encode_query(query), %{
+        "user" => %{
+          "reset_token" => reset_token,
+          "password" => @password,
+          "password_confirmation" => @password
+        }
+      })
+    end
+
+    defp guest(email, site_id) do
+      User
+      |> Ash.Changeset.for_create(:create, %{email: email}, tenant: site_id, authorize?: false)
+      |> Ash.create!()
+    end
+
+    test "a first password set from a mailed link says it is set, and lands on the link's page",
+         %{
+           conn: conn,
+           site: site
+         } do
+      buyer = guest("guest-buyer@example.com", site.id)
+      {reset_token, query} = set_up_link(buyer, return_to: "/library")
+
+      assert %{"master_user" => "false", "return_to" => _signed} = query
+
+      conn = set_password(conn, reset_token, Map.take(query, ["return_to"]))
+
+      assert redirected_to(conn) == "/library"
+      assert Phoenix.Flash.get(conn.assigns.flash, :success) == "Your password is set."
+      assert get_session(conn, "user_token")
+    end
+
+    test "a reset of an account that had a password still says it was reset", %{
+      conn: conn,
+      site: site
+    } do
+      user = register_user("had-one@example.com", site.id)
+      {reset_token, query} = set_up_link(user, [])
+
+      refute Map.has_key?(query, "return_to")
+
+      conn = set_password(conn, reset_token, %{})
+
+      assert redirected_to(conn) == "/"
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :success) ==
+               "Your password has successfully been reset"
+    end
+
+    test "a mailed link carries no return_to for anywhere off this site", %{site: site} do
+      buyer = guest("guest-phished@example.com", site.id)
+
+      for elsewhere <- ["//evil.example", "https://evil.example/library", "/\\evil.example", nil] do
+        {_token, query} = set_up_link(buyer, return_to: elsewhere)
+        refute Map.has_key?(query, "return_to"), "#{inspect(elsewhere)} was carried"
+      end
+    end
+
+    # A MAILED LINK IS OPENED HOURS LATER: its `return_to` lasts the `max_age` it was signed with,
+    # under a salt a page's fifteen-minute token cannot be passed off under.
+    test "a mailed link's return_to outlives a page's, and not its own max_age" do
+      an_hour_ago = System.system_time(:second) - 3600
+
+      lasting =
+        Phoenix.Token.sign(@endpoint, "return_to:link", "/library",
+          max_age: 86_400,
+          signed_at: an_hour_ago
+        )
+
+      lapsed =
+        Phoenix.Token.sign(@endpoint, "return_to:link", "/library",
+          max_age: 60,
+          signed_at: an_hour_ago
+        )
+
+      assert ReturnTo.verify(@endpoint, lasting) == "/library"
+      assert ReturnTo.verify(@endpoint, lapsed) == nil
+      assert ReturnTo.sign(@endpoint, "//evil.example", max_age: 86_400) == nil
+
+      assert ReturnTo.verify(@endpoint, ReturnTo.sign(@endpoint, "/library", max_age: 60)) ==
+               "/library"
+    end
+
     # THE HEADER'S SIGN IN LINK (`ReturnTo.returning/2`): the page it sits on, signed, is where the
     # sign-in lands.
     test "comes back to the page a Sign in link was on", %{conn: conn, site: site} do

@@ -1216,7 +1216,7 @@ msgstr ""
 msgid "Back to Dashboard"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:414
+#: lib/mishka_cms_core_web/auth_controller.ex:418
 #, elixir-autogen, elixir-format
 msgid "Back to sign in"
 msgstr ""
@@ -1693,11 +1693,6 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.html.heex:18
 #, elixir-autogen, elixir-format
 msgid "Configure your Mishka CMS system preferences and settings."
-msgstr ""
-
-#: lib/mishka_cms_core_web/auth_overrides.ex:64
-#, elixir-autogen, elixir-format
-msgid "Confirm password"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user/senders/send_new_user_confirmation_email.ex:36
@@ -2687,7 +2682,7 @@ msgstr ""
 msgid "INFO"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:175
+#: lib/mishka_cms_core_web/auth_controller.ex:176
 #, elixir-autogen, elixir-format
 msgid "If an account exists for that email, a link is on its way."
 msgstr ""
@@ -2730,7 +2725,7 @@ msgstr ""
 msgid "Inbox"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:548
+#: lib/mishka_cms_core_web/auth_controller.ex:552
 #, elixir-autogen, elixir-format
 msgid "Incorrect email or password"
 msgstr ""
@@ -3190,7 +3185,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2505
+#: lib/mishka_cms_core/accounts/user.ex:2516
 #, elixir-autogen, elixir-format
 msgid "Logged out successfully"
 msgstr ""
@@ -4014,7 +4009,6 @@ msgid "Part of the %{site} %{type} bundle."
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/_auth_gate.ex:287
-#: lib/mishka_cms_core_web/auth_overrides.ex:63
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr ""
@@ -5643,7 +5637,7 @@ msgstr ""
 msgid "This site is not available"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:267
+#: lib/mishka_cms_core_web/auth_controller.ex:268
 #, elixir-autogen, elixir-format
 msgid "This site is offline. Only its administrators can sign in."
 msgstr ""
@@ -6359,12 +6353,12 @@ msgstr ""
 msgid "You are not allowed to update this site's pages."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:317
+#: lib/mishka_cms_core_web/auth_controller.ex:314
 #, elixir-autogen, elixir-format
 msgid "You are now signed in"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:587
+#: lib/mishka_cms_core_web/auth_controller.ex:591
 #, elixir-autogen, elixir-format
 msgid "You are now signed out"
 msgstr ""
@@ -6396,7 +6390,7 @@ msgstr ""
 msgid "You don't have permission to access this resource"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:523
+#: lib/mishka_cms_core_web/auth_controller.ex:527
 #, elixir-autogen, elixir-format
 msgid "You have already signed in another way, but have not confirmed your account. You can confirm your account using the link we sent to you, or by resetting your password."
 msgstr ""
@@ -6411,7 +6405,7 @@ msgstr ""
 msgid "You're all caught up."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:302
+#: lib/mishka_cms_core_web/auth_controller.ex:303
 #, elixir-autogen, elixir-format
 msgid "Your email address has now been confirmed"
 msgstr ""
@@ -6421,7 +6415,7 @@ msgstr ""
 msgid "Your login link"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:311
+#: lib/mishka_cms_core_web/auth_controller.ex:349
 #, elixir-autogen, elixir-format
 msgid "Your password has successfully been reset"
 msgstr ""
@@ -7837,7 +7831,7 @@ msgstr ""
 msgid "Sign in with your password"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:236
+#: lib/mishka_cms_core_web/auth_controller.ex:237
 #, elixir-autogen, elixir-format
 msgid "Sign in with your password and the code from your authenticator app."
 msgstr ""
@@ -8587,7 +8581,6 @@ msgstr ""
 msgid "Rename"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_overrides.ex:73
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1215
 #, elixir-autogen, elixir-format
 msgid "Saving…"
@@ -11700,7 +11693,7 @@ msgstr ""
 msgid "That kit's name is not valid — use lowercase letters, numbers, - and _, start with a letter or a number, and stay within 64 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2500
+#: lib/mishka_cms_core/accounts/user.ex:2511
 #, elixir-autogen, elixir-format
 msgid "You could not be logged out. Try again."
 msgstr ""
@@ -11860,7 +11853,7 @@ msgstr ""
 msgid "Signing in and registering with an email and a password. Off, only the people allowed under Still allowed use one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:538
+#: lib/mishka_cms_core_web/auth_controller.ex:542
 #, elixir-autogen, elixir-format
 msgid "Signing in with that service did not finish. Try again."
 msgstr ""
@@ -20729,7 +20722,7 @@ msgstr ""
 msgid "A sign-in link was just sent"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_overrides.ex:79
+#: lib/mishka_cms_core_web/auth_overrides.ex:46
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Confirming…"
 msgstr ""
@@ -20764,7 +20757,12 @@ msgstr ""
 msgid "Seconds between sign-in link emails to one account"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_overrides.ex:89
+#: lib/mishka_cms_core_web/auth_overrides.ex:56
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Signing in…"
+msgstr ""
+
+#: lib/mishka_cms_core_web/auth_controller.ex:347
+#, elixir-autogen, elixir-format
+msgid "Your password is set."
 msgstr ""
