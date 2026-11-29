@@ -541,7 +541,7 @@ msgstr ""
 msgid "%{type} bundle rebuild"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:893
+#: lib/mishka_cms_core/dashboard/widget.ex:897
 #, elixir-autogen, elixir-format
 msgid "%{widget} — %{setting}"
 msgstr ""
@@ -3852,7 +3852,7 @@ msgstr ""
 msgid "Only a plain HTML form can be replaced."
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:905
+#: lib/mishka_cms_core/dashboard/widget.ex:909
 #, elixir-autogen, elixir-format
 msgid "Only you see this. Also editable from the %{widget} card's gear on the dashboard."
 msgstr ""
@@ -5655,7 +5655,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/dashboard/widget.ex:454
 #: lib/mishka_cms_core/dashboard/widget.ex:497
-#: lib/mishka_cms_core/dashboard/widget.ex:833
+#: lib/mishka_cms_core/dashboard/widget.ex:837
 #, elixir-autogen, elixir-format
 msgid "This widget could not load."
 msgstr ""
@@ -6030,7 +6030,7 @@ msgstr ""
 msgid "View Archived"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:726
+#: lib/mishka_cms_core/dashboard/widget.ex:730
 #, elixir-autogen, elixir-format
 msgid "View all"
 msgstr ""
