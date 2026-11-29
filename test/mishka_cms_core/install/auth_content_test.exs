@@ -433,11 +433,21 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       {:noreply, stale} = module.handle_info({:auth_resend_tick, tick}, counted)
       assert stale.assigns.sent == counted.assigns.sent
 
-      {:noreply, socket} =
-        module.handle_event("resend_magic_link", %{"email" => email}, counted)
+      # ASKING AGAIN INSIDE THE COOLDOWN is answered with the same panel and its one countdown, and
+      # a refusal shown before it goes.
+      earlier = Phoenix.Component.assign(counted, :message, %{title: "Earlier", text: "Refusal"})
 
-      assert socket.assigns.message.id == "auth-rate-limited"
-      assert socket.assigns.message.title == "A sign-in link was just sent"
+      {:noreply, socket} =
+        module.handle_event("resend_magic_link", %{"email" => email}, earlier)
+
+      assert socket.assigns.message == nil
+      assert %{email: ^email, wait: again} = socket.assigns.sent
+      assert again in 1..60
+
+      html = page_html(module, site, "en", %{}, %{sent: socket.assigns.sent})
+
+      refute html =~ "Try again in"
+      assert length(Regex.scan(~r/Send again in \d+ s/, html)) == 1
 
       ready = Map.put(socket.assigns.sent, :wait, 0)
       html = page_html(module, site, "en", %{}, %{sent: ready})

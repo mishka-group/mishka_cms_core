@@ -3763,9 +3763,19 @@ defmodule MishkaCmsCore.Install.StarterContent do
         |> resend_wait()
       end
 
+      # A LINK SENT A MOMENT AGO is the answer to asking again inside its cooldown: the same panel,
+      # counting down to when another may be sent, rather than a refusal beside it.
       case AshPhoenix.Form.submit(magic_form(socket.assigns), params: user) do
         {:error, form} ->
-          {:noreply, socket |> assign(:magic_form, form) |> refused_or(form, answer)}
+          case form
+               |> AshPhoenix.Form.raw_errors(for_path: :all)
+               |> MishkaCmsCore.Accounts.AuthRateLimit.limited() do
+            %{key: :cooldown} ->
+              {:noreply, answer.(socket)}
+
+            _refused ->
+              {:noreply, socket |> assign(:magic_form, form) |> refused_or(form, answer)}
+          end
 
         _requested ->
           {:noreply, answer.(socket)}
@@ -4264,6 +4274,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     helper("sent", "socket, form, params, text", ~S'''
     socket
     |> assign(:sent, %{email: params["email"], text: text})
+    |> assign(:message, nil)
     |> assign(form, nil)
     ''')
   end
