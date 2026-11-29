@@ -53,6 +53,26 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   It is asked on every page, so a plugin reads what it needs from memory or from the user it is
   handed, never with a query, and decorates whichever rows it is handed. A plugin that raises is
   logged by mishka_installer and the rows are drawn as the core has them.
+
+  ## What an extension adds to the search
+
+  Before it pages a search, the switcher asks the `"topbar:sites:search"` event (`search_event/0`)
+  once for what was typed. A plugin is handed
+
+      %{
+        query: "what was typed",
+        site_ids: [],
+        current_user: user,
+        current_path: "/admin/dashboard/..."
+      }
+
+  and answers `{:reply, %{data | site_ids: site_ids ++ ids}}` with the ids of the sites it matches
+  on what only it knows (a store's own line for each site, say). The search then lists the active
+  sites whose name or host holds the query **or** whose id a plugin answered, by name and a page at
+  a time like any search, each row still decorated on `"topbar:sites"`. The answer is kept for that
+  query, so Show more does not ask again; it is asked again when the user, the page or the pick
+  changes. As with the rows, a plugin reads from memory or the user, never with a query, and an
+  id that is not an active site is left out.
   """
 
   use Phoenix.LiveComponent
@@ -66,6 +86,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   alias Phoenix.LiveView.JS
 
   @event "topbar:sites"
+  @search_event "topbar:sites:search"
   @per_page 10
 
   @typedoc "A row of the switcher: an active site, with what extensions added on `event/0`."
@@ -78,7 +99,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
         }
 
   @typedoc """
-  A page of rows (`page/4`): `pinned` is the picked site's row (none for All sites), `sites` the
+  A page of rows (`page/5`): `pinned` is the picked site's row (none for All sites), `sites` the
   page after it, `more?` whether a site is left after it, `found?` whether any site holds the query
   and `total` the number of active sites.
   """
@@ -94,25 +115,52 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   @spec event() :: String.t()
   def event, do: @event
 
+  @doc "The mishka_installer event extensions add the sites they match to a search on."
+  @spec search_event() :: String.t()
+  def search_event, do: @search_event
+
+  @doc """
+  The ids of the sites the plugins of `search_event/0` match on `query` for `user` on `path`, none
+  for an empty query.
+  """
+  @spec search_ids(String.t(), map() | nil, String.t() | nil) :: MapSet.t(String.t())
+  def search_ids(query, user, path) do
+    case String.trim(query) do
+      "" -> MapSet.new()
+      trimmed -> ask_search(trimmed, user, path)
+    end
+  end
+
+  defp ask_search(query, user, path) do
+    data = %{query: query, site_ids: [], current_user: user, current_path: path}
+
+    case Hook.call(@search_event, data) do
+      %{site_ids: ids} when is_list(ids) -> ids |> Enum.filter(&is_binary/1) |> MapSet.new()
+      _nothing -> MapSet.new()
+    end
+  end
+
   @doc "How many sites a page of the switcher holds."
   @spec per_page() :: pos_integer()
   def per_page, do: @per_page
 
   @doc """
   The `limit` active sites after the first `offset`, by name, whose name or host holds `query`
-  (ignoring case; every site for an empty one), leaving out `chosen`, which comes back as `pinned`
+  (ignoring case; every site for an empty one) or whose id is in `ids` (`search_ids/3`), leaving
+  out `chosen`, which comes back as `pinned`
   whatever the query. Read from `SiteState`, so it runs no query; the rows are the core's, before
   `decorate/3`.
   """
-  @spec page(String.t(), String.t() | nil, non_neg_integer(), pos_integer()) :: page()
-  def page(query, chosen, offset, limit) do
+  @spec page(String.t(), String.t() | nil, non_neg_integer(), pos_integer(), MapSet.t(String.t())) ::
+          page()
+  def page(query, chosen, offset, limit, ids \\ MapSet.new()) do
     needle = query |> String.trim() |> String.downcase()
     active = SiteState.get_active_sites()
     {pinned, others} = Enum.split_with(active, &(&1.id == chosen))
 
     {sites, rest} =
       others
-      |> Enum.filter(&holds?(&1, needle))
+      |> Enum.filter(&holds?(&1, needle, ids))
       |> Enum.sort_by(&String.downcase(to_string(&1.name)))
       |> Enum.drop(offset)
       |> Enum.split(limit)
@@ -121,15 +169,17 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
       pinned: Enum.map(pinned, &entry/1),
       sites: Enum.map(sites, &entry/1),
       more?: rest != [],
-      found?: sites != [] or offset > 0 or Enum.any?(pinned, &holds?(&1, needle)),
+      found?: sites != [] or offset > 0 or Enum.any?(pinned, &holds?(&1, needle, ids)),
       total: length(active)
     }
   end
 
-  defp holds?(_site, ""), do: true
+  defp holds?(_site, "", _ids), do: true
 
-  defp holds?(site, needle),
-    do: String.contains?(String.downcase("#{site.name} #{site.host}"), needle)
+  defp holds?(site, needle, ids),
+    do:
+      MapSet.member?(ids, site.id) or
+        String.contains?(String.downcase("#{site.name} #{site.host}"), needle)
 
   defp entry(site),
     do: %{id: site.id, name: site.name, host: site.host, sub: site.host, count: nil}
@@ -164,7 +214,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
     new_socket =
       socket
       |> stream_configure(:sites, dom_id: &"admin-site-switcher-site-#{&1.id}")
-      |> assign(query: "", loaded: 0, shown_for: nil)
+      |> assign(query: "", ids: MapSet.new(), loaded: 0, shown_for: nil)
 
     {:ok, new_socket}
   end
@@ -186,7 +236,8 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   defp show(%{assigns: %{shown_for: shown_for}} = socket, shown_for), do: socket
 
   defp show(%{assigns: assigns} = socket, shown_for) do
-    page = page(assigns.query, assigns.chosen, 0, max(assigns.loaded, @per_page))
+    ids = search_ids(assigns.query, assigns.current_user, assigns[:current_path])
+    page = page(assigns.query, assigns.chosen, 0, max(assigns.loaded, @per_page), ids)
 
     {rows, all_count} =
       decorate(page.pinned ++ page.sites, assigns.current_user, assigns[:current_path])
@@ -194,7 +245,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
     {pinned, sites} = Enum.split_with(rows, &(&1.id == assigns.chosen))
 
     socket
-    |> assign(shown_for: shown_for, pinned: pinned, total: page.total)
+    |> assign(shown_for: shown_for, pinned: pinned, total: page.total, ids: ids)
     |> assign(all_count: all_count || first_page_sum(assigns.query, page, rows))
     |> list(page, sites, 0)
   end
@@ -209,7 +260,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   end
 
   defp load(%{assigns: assigns} = socket, offset) do
-    page = page(assigns.query, assigns.chosen, offset, @per_page)
+    page = page(assigns.query, assigns.chosen, offset, @per_page, assigns.ids)
     {sites, _all_count} = decorate(page.sites, assigns.current_user, assigns[:current_path])
     list(socket, page, sites, offset)
   end
@@ -219,6 +270,10 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
     new_socket =
       socket
       |> assign(:query, query)
+      |> assign(
+        :ids,
+        search_ids(query, socket.assigns.current_user, socket.assigns[:current_path])
+      )
       |> load(0)
 
     {:noreply, new_socket}

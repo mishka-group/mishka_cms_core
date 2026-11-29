@@ -19,7 +19,7 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
 
   alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Layouts.SiteSwitcher
-  alias MishkaCmsCore.Test.Plugins.SiteSwitcherProbe
+  alias MishkaCmsCore.Test.Plugins.{SiteSwitcherProbe, SiteSwitcherSearchProbe}
   alias MishkaInstaller.Event.{Event, EventHandler}
 
   @components "/admin/dashboard/runtime/components"
@@ -195,16 +195,7 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
     end
 
     test "every row is decorated on topbar:sites, also after Show more and a search", ctx do
-      {:ok, _} =
-        Event.write(%{
-          name: SiteSwitcherProbe,
-          event: SiteSwitcher.event(),
-          extension: :mishka_installer,
-          status: :started
-        })
-
-      :ok = EventHandler.do_compile(SiteSwitcher.event(), :start, false)
-      on_exit(fn -> Event.unregister(:name, SiteSwitcherProbe, false) end)
+      started!(SiteSwitcherProbe, SiteSwitcher.event())
 
       view = open(ctx.conn, @components)
       assert has_element?(view, row(ctx.other), "decorated second-site")
@@ -217,6 +208,39 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
       search(view, ctx.last.name)
       assert has_element?(view, row(ctx.last), "decorated #{ctx.last.name}")
     end
+
+    test "a search also lists the sites a plugin matches on topbar:sites:search, paged the same way",
+         ctx do
+      matched = [ctx.other | ctx.many]
+      :persistent_term.put(SiteSwitcherSearchProbe, Enum.map(matched, & &1.id))
+      started!(SiteSwitcherSearchProbe, SiteSwitcher.search_event())
+      on_exit(fn -> :persistent_term.erase(SiteSwitcherSearchProbe) end)
+
+      view = open(ctx.conn, @components)
+
+      search(view, "store-line")
+      assert listed(view) == SiteSwitcher.per_page()
+      refute has_element?(view, "[data-testid=site-switcher-site-#{ctx.site.id}]")
+      refute has_element?(view, "[data-testid=site-switcher-empty]")
+
+      more(view)
+      assert listed(view) == length(matched)
+      assert has_element?(view, row(ctx.other))
+      assert has_element?(view, row(ctx.last))
+      refute has_element?(view, "[data-testid=site-switcher-more]")
+
+      search(view, "second")
+      assert listed(view) == 1
+      assert has_element?(view, row(ctx.other))
+    end
+  end
+
+  defp started!(plugin, event) do
+    {:ok, _} =
+      Event.write(%{name: plugin, event: event, extension: :mishka_installer, status: :started})
+
+    :ok = EventHandler.do_compile(event, :start, false)
+    on_exit(fn -> Event.unregister(:name, plugin, false) end)
   end
 
   defp row(site), do: "[data-testid=site-switcher-site-#{site.id}]"

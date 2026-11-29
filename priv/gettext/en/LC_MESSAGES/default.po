@@ -13057,8 +13057,8 @@ msgstr ""
 msgid "All files"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:255
-#: lib/mishka_cms_core/layouts/site_switcher.ex:339
+#: lib/mishka_cms_core/layouts/site_switcher.ex:310
+#: lib/mishka_cms_core/layouts/site_switcher.ex:394
 #, elixir-autogen, elixir-format
 msgid "All sites"
 msgstr ""
@@ -20690,29 +20690,29 @@ msgstr ""
 msgid "sample data is never loaded in a production build"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:341
+#: lib/mishka_cms_core/layouts/site_switcher.ex:396
 #, elixir-autogen, elixir-format
 msgid "%{count} site, seen as master"
 msgid_plural "%{count} sites, seen as master"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:309
+#: lib/mishka_cms_core/layouts/site_switcher.ex:364
 #, elixir-autogen, elixir-format
 msgid "A master sees every site and picks one or all of them. A site admin sees only their own site and has no switcher."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:375
+#: lib/mishka_cms_core/layouts/site_switcher.ex:430
 #, elixir-autogen, elixir-format
 msgid "No site matches"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:328
+#: lib/mishka_cms_core/layouts/site_switcher.ex:383
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Search sites"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:284
+#: lib/mishka_cms_core/layouts/site_switcher.ex:339
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Site: %{name}"
 msgstr ""
@@ -20779,7 +20779,7 @@ msgstr ""
 msgid "Discard your changes?"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:384
+#: lib/mishka_cms_core/layouts/site_switcher.ex:439
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Show more"
 msgstr ""
