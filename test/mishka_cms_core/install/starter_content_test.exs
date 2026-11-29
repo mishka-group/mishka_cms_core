@@ -2038,6 +2038,125 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
   end
 
+  # A SITE MADE BEFORE A RELEASE CHANGED THE SIGN-IN CONTENT takes the current one on demand: the
+  # rows the starter gave it are written over in place, and nothing an admin wrote is touched.
+  describe "rewriting a site's sign-in content" do
+    defp stale!(row, changes) do
+      row
+      |> Ash.Changeset.for_update(:update, changes,
+        tenant: row.site_id,
+        authorize?: false,
+        context: %{page_code: :package}
+      )
+      |> Ash.update!()
+    end
+
+    defp auth_layout(site),
+      do: site |> then(&rows(Layout, &1)) |> Enum.find(&(&1.path == "/layouts/auth"))
+
+    test "writes the current templates over the starter's rows, in place", %{site: site} do
+      StarterContent.seed!(site)
+      StarterContent.ensure_auth!(site)
+
+      reset = page(site, "/:lang/auth/password-reset/:token")
+      layout = auth_layout(site)
+      header = component(site, "site-header")
+      current = {reset.template, layout.template, header.template}
+
+      stale!(reset, %{template: "<p>an older sign-in page</p>", events: [], helpers: []})
+      stale!(layout, %{template: "<main>{@inner_content}</main>", helpers: []})
+      stale!(header, %{template: "<header>an older header</header>"})
+
+      report = StarterContent.ensure_auth!(site, rewrite: true)
+
+      assert "/:lang/auth/password-reset/:token" in report.rewritten
+      assert layout.name in report.rewritten
+      assert "site-header" in report.rewritten
+      assert report.pages == []
+
+      rewritten = page(site, "/:lang/auth/password-reset/:token")
+      assert rewritten.id == reset.id
+      assert PageProvision.ours?(rewritten, :mishka_cms_core)
+      assert rewritten.extra["auth_role"] == "password_reset"
+      assert Enum.any?(rewritten.events, &(&1[:name] == "set_password"))
+
+      assert {rewritten.template, auth_layout(site).template,
+              component(site, "site-header").template} == current
+
+      assert component(site, "site-header").attrs == header.attrs
+    end
+
+    test "leaves a sign-in page an admin wrote, and writes over nothing without the option", %{
+      site: site
+    } do
+      StarterContent.ensure_auth!(site)
+
+      starter = page(site, "/:lang/auth/register")
+
+      starter
+      |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id, authorize?: false)
+      |> Ash.destroy!()
+
+      admins =
+        create_page!(site_id: site.id, name: "Our own register", path: "/:lang/auth/register")
+
+      magic = page(site, "/:lang/auth/magic-link")
+
+      stale!(magic, %{
+        template: "<p>an older magic link page</p>",
+        events: [],
+        infos: [],
+        helpers: []
+      })
+
+      assert StarterContent.ensure_auth!(site).rewritten == []
+      assert page(site, "/:lang/auth/magic-link").template == "<p>an older magic link page</p>"
+
+      report = StarterContent.ensure_auth!(site, rewrite: true)
+
+      refute "/:lang/auth/register" in report.rewritten
+      assert "/:lang/auth/magic-link" in report.rewritten
+      assert page(site, "/:lang/auth/register").template == admins.template
+      refute page(site, "/:lang/auth/magic-link").template =~ "an older"
+    end
+  end
+
+  describe "mix mishka.auth_pages.rewrite" do
+    setup do
+      Mix.shell(Mix.Shell.Process)
+      on_exit(fn -> Mix.shell(Mix.Shell.IO) end)
+    end
+
+    test "rewrites the sign-in content of the site with that host", %{site: site} do
+      StarterContent.ensure_auth!(site)
+      sign_in = page(site, "/:lang/auth")
+
+      sign_in
+      |> Ash.Changeset.for_update(:update, %{template: "<p>older</p>", events: [], helpers: []},
+        tenant: site.id,
+        authorize?: false,
+        context: %{page_code: :package}
+      )
+      |> Ash.update!()
+
+      Mix.Tasks.Mishka.AuthPages.Rewrite.run(["--site", site.host])
+
+      assert_received {:mix_shell, :info, [said]}
+      assert said =~ "/:lang/auth"
+      assert page(site, "/:lang/auth").template == sign_in.template
+    end
+
+    test "names no site it cannot find" do
+      assert_raise Mix.Error, ~r/No site has the host/, fn ->
+        Mix.Tasks.Mishka.AuthPages.Rewrite.run(["--site", "nowhere.test"])
+      end
+
+      assert_raise Mix.Error, ~r/Name the site/, fn ->
+        Mix.Tasks.Mishka.AuthPages.Rewrite.run([])
+      end
+    end
+  end
+
   test "takes a site id as well as a record", %{site: site} do
     assert StarterContent.seed!(site.id).pages != []
   end

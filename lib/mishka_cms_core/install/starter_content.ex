@@ -439,7 +439,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
           pages: [String.t()],
           renamed_pages: [PageProvision.renamed()],
           skipped_pages: [PageProvision.held()],
-          translations: non_neg_integer()
+          translations: non_neg_integer(),
+          rewritten: [String.t()]
         }
 
   @doc """
@@ -609,11 +610,33 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
   Raises when the site is not there, or when a write is refused for any reason but a row being
   taken. See `ensure_auth/1` for the answer a job reads.
-  """
-  @spec ensure_auth!(map() | String.t()) :: auth_report()
-  def ensure_auth!(site_id) when is_binary(site_id), do: site_id |> site!() |> ensure_auth!()
 
-  def ensure_auth!(%{id: site_id, name: site_name} = site)
+  ## Taking the current sign-in content
+
+  A site keeps the sign-in content it was given, so a site made before a release changed it keeps
+  the old one. `rewrite: true` writes the current starter templates over the rows the starter gave
+  it, and over nothing else:
+
+    * the `auth` layout, the one at `/layouts/auth`;
+    * every sign-in page stamped as the core's (`MishkaCmsCore.Runtime.PageProvision.ours?/2`) at
+      one of the addresses above. A page an admin wrote at one of them is not stamped, and is left
+      alone;
+    * the `site-header` component, keeping the brand and the logo it shows.
+
+  Their template, code, attributes and marks are replaced; the rows themselves, their ids and
+  addresses stay, and an edit made to them in the admin or the builder is lost, which is the point.
+  Every other row of the site, and every translation it holds, is left as it is. `rewritten` in the
+  report names what was written over: the layout's name, the pages' paths and `"site-header"`. A
+  release, which has no Mix, calls this through `bin/<app> rpc`;
+  `mix mishka.auth_pages.rewrite --site <host>` is the same from a checkout.
+  """
+  @spec ensure_auth!(map() | String.t(), keyword()) :: auth_report()
+  def ensure_auth!(site, opts \\ [])
+
+  def ensure_auth!(site_id, opts) when is_binary(site_id),
+    do: site_id |> site!() |> ensure_auth!(opts)
+
+  def ensure_auth!(%{id: site_id, name: site_name} = site, opts)
       when is_binary(site_id) and is_binary(site_name) do
     Hook.call("runtime:site:before_auth_pages", %{site_id: site_id, site_name: site_name},
       return: false
@@ -629,13 +652,21 @@ defmodule MishkaCmsCore.Install.StarterContent do
       |> PageProvision.missing(auth_page_attrs(site_id, layout.id), stamp: :mishka_cms_core)
       |> PageProvision.create(&write_auth_page!/1)
 
+    pages = Enum.map(created, & &1.path)
+
+    rewritten =
+      if Keyword.get(opts, :rewrite, false),
+        do: rewrite_auth!(site, layout, layouts, pages),
+        else: []
+
     report = %{
       layout_id: layout.id,
       layouts: layouts,
-      pages: Enum.map(created, & &1.path),
+      pages: pages,
       renamed_pages: renamed,
       skipped_pages: skipped,
-      translations: translations
+      translations: translations,
+      rewritten: rewritten
     }
 
     Hook.call("runtime:site:after_auth_pages", Map.put(report, :site_id, site_id), return: false)
@@ -2323,6 +2354,78 @@ defmodule MishkaCmsCore.Install.StarterContent do
   # SIGNING OUT IS FOR SOMEBODY SIGNED IN; every other flow is for a visitor.
   defp auth_extra("sign_out" = role), do: %{"auth_role" => role, "signed_in_only" => true}
   defp auth_extra(role), do: %{"auth_role" => role, "visitors_only" => true}
+
+  # The fields a rewrite replaces: what the starter writes, never the row's name or address.
+  @rewritten_layout [:template, :helpers, :seo_tags, :description]
+  @rewritten_page [:template, :events, :infos, :helpers, :seo_tags, :layout_id, :description]
+
+  # WHAT THIS CALL WROTE IS ALREADY CURRENT, so only the rows that were there before it are written
+  # over: the layout when it was found, and the pages it did not just create.
+  defp rewrite_auth!(%{id: site_id} = site, layout, written_layouts, written_pages) do
+    layouts =
+      if written_layouts == [],
+        do: [rewrite_row!(layout, Map.take(auth_layout_attrs(), @rewritten_layout), site_id)],
+        else: []
+
+    ours =
+      Page
+      |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
+      |> Ash.Query.filter(site_id == ^site_id and section == ^@auth_section)
+      |> rows()
+      |> Enum.filter(&PageProvision.ours?(&1, :mishka_cms_core))
+      |> Map.new(&{&1.path, &1})
+
+    pages =
+      for attrs <- auth_page_attrs(site_id, layout.id),
+          attrs.path not in written_pages,
+          %Page{} = page <- [ours[attrs.path]] do
+        changes =
+          attrs
+          |> Map.take(@rewritten_page)
+          |> Map.put(:extra, Map.merge(page.extra || %{}, attrs.extra))
+
+        rewrite_row!(page, changes, site_id)
+        page.path
+      end
+
+    layouts ++ pages ++ rewrite_header!(site)
+  end
+
+  # THE BRAND AND THE LOGO IT SHOWS ARE THE SITE'S, so they are carried over from the row.
+  defp rewrite_header!(%{id: site_id} = site) do
+    case held_row(Component, site_id, "site-header") do
+      nil ->
+        []
+
+      header ->
+        brand = attr_default(header.attrs, "brand") || site.name
+        logo = attr_default(header.attrs, "logo") || site |> ensure_logo() |> elem(0)
+        spec = brand |> components(logo) |> Enum.find(&(&1.name == "site-header"))
+
+        rewrite_row!(header, Map.take(spec, [:template, :attrs, :slots, :description]), site_id)
+        [header.name]
+    end
+  end
+
+  defp attr_default(attrs, name) do
+    Enum.find_value(attrs || [], fn
+      %{"name" => ^name, "opts" => %{"default" => value}} when is_binary(value) -> value
+      _other -> nil
+    end)
+  end
+
+  # CODE A PACKAGE SHIPS, as when it was first written: see `write_auth_page!/1`.
+  defp rewrite_row!(row, changes, site_id) do
+    row
+    |> Ash.Changeset.for_update(:update, changes,
+      tenant: site_id,
+      authorize?: false,
+      context: %{page_code: :package}
+    )
+    |> Ash.update!()
+
+    Map.get(row, :name)
+  end
 
   # CODE A PACKAGE SHIPS: a write with no actor and no `page_code: :package` has its Elixir refused.
   defp write_auth_page!(attrs) do
