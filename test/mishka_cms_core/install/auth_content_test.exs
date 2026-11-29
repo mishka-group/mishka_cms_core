@@ -151,6 +151,33 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       end
     end
 
+    # A STORE'S BUYER SIGNS IN TO THE STORE: the frame and the sign-in page name the site, and the
+    # product only where no site is assigned, as on the builder's canvas.
+    test "the frame and the sign-in page are named after the site, not the CMS", %{site: site} do
+      StarterContent.ensure_auth!(site)
+      layout_module = compiled!(auth_layout(site), site, "Layout")
+
+      framed =
+        %{flash: %{}, page: %{language: "en"}, current_site: site}
+        |> layout_module.render({:safe, ""})
+        |> rendered_to_string()
+
+      assert framed =~ site.name
+      refute framed =~ "MishkaCMS"
+
+      canvas =
+        %{flash: %{}, page: %{language: "en"}}
+        |> layout_module.render({:safe, ""})
+        |> rendered_to_string()
+
+      assert canvas =~ "Mishka CMS"
+
+      sign_in = page_html(compiled!(page_at(site, "/:lang/auth"), site, "Page"), site)
+
+      assert sign_in =~ "New to #{site.name}?"
+      refute sign_in =~ "MishkaCMS"
+    end
+
     # WHAT A PRODUCTION INSTALL MAY NOT HAVE, and what the content security policy refuses.
     test "no sign-in markup needs the kit, an inline style or a script", %{site: site} do
       StarterContent.ensure_auth!(site)

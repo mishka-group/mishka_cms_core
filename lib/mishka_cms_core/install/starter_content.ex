@@ -2279,7 +2279,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       format: :heex,
       helpers:
         Enum.map(
-          ~w(moon_svg sun_svg shield_svg lock_svg globe_svg feature_svg quotes),
+          ~w(site_name moon_svg sun_svg shield_svg lock_svg globe_svg feature_svg quotes),
           &auth_helper/1
         ),
       seo_tags: @unindexed ++ @titled,
@@ -2345,7 +2345,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
         events: ~w(sign_in second_factor_mode),
         helpers:
           @navigation ++
-            ~w(password_strategy build_form sign_in_form code_step_form sign_in_action token_path) ++
+            ~w(site_name password_strategy build_form sign_in_form code_step_form sign_in_action) ++
+            ~w(token_path) ++
             @rate_limit ++
             ~w(second_factor_message) ++
             ~w(filled_svg mail_svg lock_svg eye_svg eye_off_svg arrow_right_svg bolt_svg alert_svg) ++
@@ -2452,9 +2453,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </span>
 
         <div class="relative z-[1] mb-auto flex items-center gap-3">
-          <img src="/images/mishka-logo.svg" alt="MishkaCMS" class="block size-[30px] shrink-0" />
+          <img src="/images/mishka-logo.svg" alt={site_name(assigns)} class="block size-[30px] shrink-0" />
           <span class="font-['Space_Grotesk'] text-[15px] font-extrabold tracking-[-0.02em] text-[#17161a]">
-            MishkaCMS
+            {site_name(assigns)}
           </span>
           <span class="flex-1"></span>
           <button
@@ -2486,7 +2487,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </div>
 
         <div class="relative z-[1] mt-auto flex flex-wrap items-center gap-[14px] text-[11.5px] font-semibold text-[#6d6a63] max-[620px]:justify-center!">
-          <span>© {Date.utc_today().year} MishkaCMS</span>
+          <span>© {Date.utc_today().year} {site_name(assigns)}</span>
           <span class="flex-1 max-[620px]:hidden!"></span>
           <.link
             href="https://mishka.tools/cms/extensions/documentation"
@@ -2525,7 +2526,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
           <span class="h-[26px] w-px shrink-0 bg-white/15"></span>
           <div class="min-w-0">
             <div class="font-['Space_Grotesk'] text-[13px] font-extrabold tracking-[-0.01em] text-white">
-              MishkaCMS
+              {site_name(assigns)}
             </div>
             <div class="mt-[3px] flex items-center gap-1.5">
               <span class="relative flex shrink-0 size-1.5">
@@ -2948,7 +2949,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </.link>
 
         <div class="mt-[22px] border-t border-[#ecebe6] pt-[18px] text-center text-[12.5px] font-medium text-[#6d6a63]">
-          {t("New to MishkaCMS?")}
+          {t("New to %{site}?", site: site_name(assigns))}
           <.link
             navigate={returning(assigns, site_path("/:lang/auth/register", @page.language))}
             id="auth-go-signup"
@@ -3782,6 +3783,17 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  # THE SITE A VISITOR SIGNS IN TO, by its own name: a store's buyer signs in to the store, not to
+  # the CMS it runs on. The product's name where no site is assigned, as on the builder's canvas.
+  defp auth_helper("site_name") do
+    helper("site_name", "assigns", ~S'''
+    case assigns[:current_site] do
+      %{name: name} when is_binary(name) and name != "" -> name
+      _no_site -> "Mishka CMS"
+    end
+    ''')
+  end
+
   defp auth_helper("quotes") do
     helper("quotes", "", ~S'''
     [
@@ -4283,7 +4295,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Signing in…" => "در حال ورود…",
       "Sign in" => "ورود",
       "Email me a magic link instead" => "به‌جایش یک لینک جادویی برایم بفرست",
-      "New to MishkaCMS?" => "با MishkaCMS تازه آشنا شده‌اید؟",
+      "New to %{site}?" => "با %{site} تازه آشنا شده‌اید؟",
       "Create an account" => "یک حساب بسازید",
       "Invalid email or password" => "ایمیل یا رمز عبور نادرست است",
       "Check your details and try again." => "اطلاعاتتان را بررسی کنید و دوباره تلاش کنید.",
