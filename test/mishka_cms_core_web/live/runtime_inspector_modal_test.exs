@@ -86,6 +86,11 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
   defp form_selector(resource),
     do: "#" <> MishkaGervaz.Resource.Info.Form.component_id(resource) <> "-form"
 
+  # The Versions tab's own loading state in a render. Not any spinner on the page: every gervaz button
+  # that sends an event carries a hidden one for while its event runs. It reads the render the click
+  # returned, since the page read lands right after it.
+  defp versions_loading?(html), do: html =~ "Loading versions…"
+
   # Each declared attribute's options by name, whichever key shape the row is in.
   defp options(component), do: Map.new(Interface.attrs(component), &{&1["name"], &1["opts"]})
 
@@ -241,11 +246,14 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
 
         for bad <- ["abc", "", "1.5", "2x", "-"] do
           html = render_click(view, "preview_versions_page", %{"page" => bad})
-          refute html =~ "animate-spin", "#{label}: #{inspect(bad)} was taken for a page"
+          refute versions_loading?(html), "#{label}: #{inspect(bad)} was taken for a page"
           assert Process.alive?(view.pid)
         end
 
-        assert render_click(view, "preview_versions_page", %{"page" => "1"}) =~ "animate-spin"
+        assert view
+               |> render_click("preview_versions_page", %{"page" => "1"})
+               |> versions_loading?()
+
         assert render_async(view, @await) =~ "Version History"
 
         if label in ["pages", "layouts", "error pages"] do
@@ -266,7 +274,7 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
         render_click(view, "preview_set_tab", %{"tab" => "versions"})
         during = render_click(view, "preview_versions_page", %{"page" => "1"})
 
-        assert during =~ "animate-spin",
+        assert versions_loading?(during),
                "#{label}: the Versions tab blocked instead of reporting itself loading"
 
         assert render_async(view, @await) =~ "Version History",
