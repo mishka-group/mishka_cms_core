@@ -18,7 +18,11 @@ defmodule MishkaCmsCore.Accounts.User.Senders.SendPasswordResetEmail do
     domain = Helper.get_email_sender_domain(user, context)
 
     if domain && Helper.may_email?(user, context) do
-      link = Helper.auth_link(domain, "password-reset", token, context[:tenant])
+      link =
+        Helper.auth_link(domain, "password-reset", token, context[:tenant],
+          return_to: Helper.requested_return_to(context)
+        )
+
       line = gettext("Click this link to reset your password:")
 
       Helper.send_auth_email(user, context,

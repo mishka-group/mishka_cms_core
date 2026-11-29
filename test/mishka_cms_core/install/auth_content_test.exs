@@ -119,7 +119,7 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
     end
 
     # CODE A VISITOR NEVER SEES FAIL: the create compiles every page (`PageCodeCompiles`), and the
-    # layout and the pages without a live component are rendered here, helpers and all.
+    # layout and every page are rendered here, helpers and all.
     test "the layout and every page compile, and render with the assigns a request has", %{
       site: site
     } do
@@ -142,12 +142,9 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
 
       for page <- auth_pages(site) do
         module = compiled!(page, site, "Page")
+        html = page_html(module, site, "en", %{"token" => "the-token"})
 
-        unless page.path =~ ":token" do
-          html = page_html(module, site)
-
-          refute html =~ "failed to render", page.path
-        end
+        refute html =~ "failed to render", page.path
       end
     end
 
@@ -518,6 +515,53 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
         page_html(module, site, "en", %{"token" => "t", "return_to" => "//evil.example"})
 
       refute dropped =~ "return_to"
+    end
+
+    # THE OTHER EMAILED LINKS' PAGES DO THE SAME: each posts its token to its strategy's route with
+    # the link's `return_to`, and a stranger's string is dropped.
+    test "the sign-in link and confirmation pages post their token with the link's return_to", %{
+      site: site
+    } do
+      token = ReturnTo.sign(MishkaCmsCore.TestEndpoint, "/buy/x", max_age: 86_400)
+      query = URI.encode_query(%{"return_to" => token})
+
+      for {path, route, field} <- [
+            {"/:lang/auth/magic-link/:token", "/api/auth/user/magic_link", "user[token]"},
+            {"/:lang/auth/confirm-new-user/:token", "/api/auth/user/confirm_new_user",
+             "user[confirm]"}
+          ] do
+        module = compiled!(page_at(site, path), site, "Page")
+
+        carried = page_html(module, site, "en", %{"token" => "emailed", "return_to" => token})
+
+        assert carried =~ ~s(action="#{route}?#{query}"), path
+        assert carried =~ ~s(name="#{field}" value="emailed"), path
+        assert carried =~ ~s(name="_csrf_token"), path
+
+        dropped =
+          page_html(module, site, "en", %{"token" => "emailed", "return_to" => "//evil.example"})
+
+        assert dropped =~ ~s(action="#{route}"), path
+      end
+    end
+
+    # A REQUEST'S EMAIL LINKS BACK: the form a request is sent with carries the verified path in its
+    # context, where the sender reads it (`MishkaCmsCore.Accounts.Helper.requested_return_to/1`).
+    test "a request form carries the verified return_to's path, and nothing else", %{site: site} do
+      module = compiled!(page_at(site, "/:lang/auth/magic-link"), site, "Page")
+      token = ReturnTo.sign(MishkaCmsCore.TestEndpoint, "/buy/x")
+
+      context = fn query ->
+        socket(site, query).assigns
+        |> module.magic_form()
+        |> Map.fetch!(:source)
+        |> Map.fetch!(:source)
+        |> Map.fetch!(:context)
+      end
+
+      assert context.(%{"return_to" => token}).return_to == "/buy/x"
+      assert context.(%{"return_to" => "/buy/x"}).return_to == nil
+      assert context.(%{}).return_to == nil
     end
 
     test "the set-a-password form posts only once the two passwords match", %{site: site} do

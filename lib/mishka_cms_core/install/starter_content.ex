@@ -2334,7 +2334,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     |> Ash.create!()
   end
 
-  @navigation ~w(returning return_params)
+  @navigation ~w(returning return_params return_path)
   # What a refused sign-in form says: a captcha not passed, a rate limit, or a way in the site has
   # closed.
   @rate_limit ~w(refused_or captcha_message rate_limited rate_limit_message gate_message)
@@ -2422,7 +2422,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         description: "Confirm a new account from the link in the confirmation email.",
         template: confirm_new_user_template(),
         events: [],
-        helpers: @navigation ++ ~w(chevron_left_svg shield_svg)
+        helpers: @navigation ++ ~w(token_action chevron_left_svg shield_svg arrow_right_svg)
       },
       %{
         name: "Auth magic link sign in",
@@ -2432,7 +2432,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         description: "Finish signing in from the link in the magic link email.",
         template: magic_link_sign_in_template(),
         events: [],
-        helpers: @navigation ++ ~w(chevron_left_svg bolt_svg)
+        helpers: @navigation ++ ~w(token_action chevron_left_svg bolt_svg arrow_right_svg)
       },
       %{
         name: "Auth sign out",
@@ -3445,21 +3445,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
       <h1 class="#{@title_class}">{t("Confirm your account")}</h1>
       <p class="#{@lede_class}">{t("One more step to activate your account.")}</p>
     </div>
-    <div class="mt-6">
-      <.live_component
-        module={AshAuthentication.Phoenix.Components.Confirm}
-        id="confirm"
-        otp_app={nil}
-        token={@query_params["token"]}
-        auth_routes_prefix="/api/auth"
-        overrides={[MishkaCmsCoreWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]}
-        current_tenant={assigns[:current_tenant]}
-        context={%{}}
-        gettext_fn={nil}
-        resource={MishkaCmsCore.Accounts.User}
-        strategy={:confirm_new_user}
-      />
-    </div>
+    <.form for={%{}} id="auth-confirm-form" action={token_action(assigns, :confirm_new_user, :confirm)} method="post" class="mt-6">
+      <input type="hidden" name="user[confirm]" value={@query_params["token"]} />
+      <button type="submit" class="#{@cta_class}">
+        {t("Confirm your account")}<.arrow_right_svg />
+      </button>
+    </.form>
     """
   end
 
@@ -3475,21 +3466,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
       <h1 class="#{@title_class}">{t("Magic sign in")}</h1>
       <p class="#{@lede_class}">{t("Confirm below to finish signing in.")}</p>
     </div>
-    <div class="mt-6">
-      <.live_component
-        module={AshAuthentication.Phoenix.Components.MagicLink.SignIn}
-        id="magic-sign-in"
-        otp_app={nil}
-        token={@query_params["token"]}
-        strategy={:magic_link}
-        auth_routes_prefix="/api/auth"
-        overrides={[MishkaCmsCoreWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]}
-        resource={MishkaCmsCore.Accounts.User}
-        current_tenant={assigns[:current_tenant]}
-        context={%{}}
-        gettext_fn={nil}
-      />
-    </div>
+    <.form for={%{}} id="auth-magic-sign-in-form" action={token_action(assigns, :magic_link, :sign_in)} method="post" class="mt-6">
+      <input type="hidden" name="user[token]" value={@query_params["token"]} />
+      <button type="submit" class="#{@cta_class}">
+        {t("Sign in")}<.arrow_right_svg />
+      </button>
+    </.form>
     """
   end
 
@@ -3938,6 +3920,18 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  # THE PATH A VERIFIED `return_to` NAMES, or `nil`.
+  defp auth_helper("return_path") do
+    helper("return_path", "assigns", ~S'''
+    endpoint = Application.fetch_env!(:mishka_cms_core, :endpoint)
+
+    case assigns[:query_params] do
+      %{"return_to" => token} -> MishkaCmsCoreWeb.ReturnTo.verify(endpoint, token)
+      _none -> nil
+    end
+    ''')
+  end
+
   # ONLY A TOKEN THIS APPLICATION SIGNED; a stranger's string never reaches a form action.
   defp auth_helper("return_params") do
     helper("return_params", "assigns", ~S'''
@@ -3968,13 +3962,16 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
-  # THE FORM THE STRATEGY'S OWN ROUTE WOULD BUILD, for the tenant signing in and the address asking.
+  # THE FORM THE STRATEGY'S OWN ROUTE WOULD BUILD, for the tenant signing in and the address asking,
+  # with the page a verified `return_to` names: the email a request sends links back to it
+  # (`MishkaCmsCore.Accounts.Helper.requested_return_to/1`).
   defp auth_helper("build_form") do
     helper("build_form", "assigns, strategy, action, token_type", ~S'''
     context = %{
       strategy: strategy,
       private: %{ash_authentication?: true},
-      ash_authentication_request: assigns[:client_request]
+      ash_authentication_request: assigns[:client_request],
+      return_to: return_path(assigns)
     }
 
     MishkaCmsCore.Accounts.User
@@ -4091,6 +4088,21 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "/api/auth",
       password_strategy(),
       :register,
+      return_params(assigns)
+    )
+    ''')
+  end
+
+  # WHERE A TOKEN PAGE POSTS its emailed token: the strategy's own route, with the verified
+  # `return_to` the link carried, which is where the visitor lands.
+  defp auth_helper("token_action") do
+    helper("token_action", "assigns, strategy_name, phase", ~S'''
+    AshAuthentication.Phoenix.Components.Helpers.auth_path(
+      nil,
+      "user",
+      "/api/auth",
+      AshAuthentication.Info.strategy!(MishkaCmsCore.Accounts.User, strategy_name),
+      phase,
       return_params(assigns)
     )
     ''')

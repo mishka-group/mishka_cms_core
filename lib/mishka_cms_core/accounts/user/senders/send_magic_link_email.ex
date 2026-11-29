@@ -20,7 +20,12 @@ defmodule MishkaCmsCore.Accounts.User.Senders.SendMagicLinkEmail do
 
     if domain && Helper.may_email?(user_or_email, context) do
       email = to_string(Map.get(map(user_or_email), :email, user_or_email))
-      link = Helper.auth_link(domain, "magic-link", token, context[:tenant])
+
+      link =
+        Helper.auth_link(domain, "magic-link", token, context[:tenant],
+          return_to: Helper.requested_return_to(context)
+        )
+
       greeting = gettext("Hello, %{email}! Click this link to sign in:", email: email)
 
       Helper.send_auth_email(user_or_email, context,

@@ -72,6 +72,12 @@ defmodule MishkaCmsCoreWeb.AuthController do
   "Incorrect email or password"
   ```
 
+  ### An Emailed Link Spent Or Ended
+  ```
+  "This sign-in link was used already or has ended. Send yourself a new one."
+  ```
+  Sent to the page that sends a new one, with the `return_to` the link carried.
+
   ## Success Message Examples
 
   - **Email Confirmation**: "Your email address has now been confirmed"
@@ -451,7 +457,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
           %{
             conn: conn,
             message: message,
-            redirect_to: sign_in_page(conn),
+            redirect_to: failure_page(conn, failure_type),
             failure_type: failure_type
           }
           |> then(&Hook.call("AuthController.Failure.BeforeRedirect", &1))
@@ -533,6 +539,39 @@ defmodule MishkaCmsCoreWeb.AuthController do
         |> then(&Hook.call("AuthController.Failure.UnconfirmedUser", &1))
         |> then(&{:unconfirmed_user, &1.message})
 
+      # AN EMAILED LINK SPENT OR ENDED — opened twice, or after its time — says so, and sends the
+      # visitor where a new one is asked for (`failure_page/2`), not that a password was wrong.
+      {{:magic_link, _phase}, _reason} ->
+        spent_link(
+          conn,
+          activity,
+          reason,
+          :magic_link_spent,
+          gettext("This sign-in link was used already or has ended. Send yourself a new one.")
+        )
+
+      {{:password, :reset}, _reason} ->
+        spent_link(
+          conn,
+          activity,
+          reason,
+          :reset_link_spent,
+          gettext(
+            "This link to set your password was used already or has ended. Ask for a new one."
+          )
+        )
+
+      {{:confirm_new_user, _phase}, _reason} ->
+        spent_link(
+          conn,
+          activity,
+          reason,
+          :confirm_link_spent,
+          gettext(
+            "This confirmation link was used already or has ended. Sign in, or ask for a sign-in link."
+          )
+        )
+
       # A PROVIDER'S SIGN-IN THAT DID NOT FINISH — cancelled there, expired, or the site does not
       # offer it — says so, not that a password was wrong.
       {{strategy, _phase}, _reason} when strategy in @provider_strategies ->
@@ -554,6 +593,29 @@ defmodule MishkaCmsCoreWeb.AuthController do
         }
         |> then(&Hook.call("AuthController.Failure.InvalidCredentials", &1))
         |> then(&{:invalid_credentials, &1.message})
+    end
+  end
+
+  # `AuthController.Failure.SpentLink` may word it.
+  defp spent_link(conn, activity, reason, failure_type, message) do
+    %{conn: conn, activity: activity, reason: reason, message: message}
+    |> then(&Hook.call("AuthController.Failure.SpentLink", &1))
+    |> then(&{failure_type, &1.message})
+  end
+
+  # A SPENT LINK IS ANSWERED WHERE A NEW ONE IS ASKED FOR, with the `return_to` it carried, so the
+  # new link lands where the old one would have: the sign-in link page for a sign-in link, the
+  # forgot-password page for a reset. Anything else goes back to sign in.
+  defp failure_page(conn, :magic_link_spent), do: asking_again(conn, "/magic-link")
+  defp failure_page(conn, :reset_link_spent), do: asking_again(conn, "/forgot-password")
+  defp failure_page(conn, _failure_type), do: sign_in_page(conn)
+
+  defp asking_again(conn, page) do
+    address = sign_in_page(conn) <> page
+
+    case ReturnTo.verify(conn, conn.params["return_to"]) do
+      nil -> address
+      _path -> address <> "?" <> URI.encode_query(%{"return_to" => conn.params["return_to"]})
     end
   end
 

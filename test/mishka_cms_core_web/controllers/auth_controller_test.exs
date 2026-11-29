@@ -434,6 +434,147 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
     end
   end
 
+  # THE LINK AN EMAIL CARRIES COMES BACK TO THE PAGE THE EMAIL WAS ASKED FROM: the sign-in page puts
+  # the verified path in the request's context (`:return_to`), the sender signs it onto the link,
+  # and the page the link opens posts it on with the token.
+  describe "an emailed link asked for with a return_to" do
+    defp mailed_link(to) do
+      assert_email_sent(fn email ->
+        assert email.to == [{"", to}]
+        send(self(), {:link, Regex.run(~r{https?://\S+}, email.text_body) |> hd()})
+      end)
+
+      assert_received {:link, link}
+      %URI{path: path, query: query} = URI.parse(link)
+      {path |> String.trim_trailing("/") |> Path.basename(), URI.decode_query(query)}
+    end
+
+    defp asked(action, args, site, return_to) do
+      User
+      |> Ash.ActionInput.for_action(action, args,
+        tenant: site.id,
+        context: %{return_to: return_to, private: %{ash_authentication?: true}}
+      )
+      |> Ash.run_action()
+    end
+
+    test "a sign-in link lands on the page, and a second use asks for a new one with it", %{
+      site: site
+    } do
+      user = register_user("magic-return@example.com", site.id)
+      :ok = asked(:request_magic_link, %{email: to_string(user.email)}, site, "/buy/x")
+
+      {token, query} = mailed_link(to_string(user.email))
+      assert ReturnTo.verify(@endpoint, query["return_to"]) == "/buy/x"
+
+      posted = fn ->
+        build_conn()
+        |> with_host()
+        |> post(
+          "/api/auth/user/magic_link?" <> URI.encode_query(Map.take(query, ["return_to"])),
+          %{"user" => %{"token" => token}}
+        )
+      end
+
+      assert redirected_to(posted.()) == "/buy/x"
+
+      spent = posted.()
+
+      assert redirected_to(spent) ==
+               "/auth/magic-link?" <> URI.encode_query(Map.take(query, ["return_to"]))
+
+      assert Phoenix.Flash.get(spent.assigns.flash, :error) ==
+               "This sign-in link was used already or has ended. Send yourself a new one."
+    end
+
+    test "a reset link carries it to the page that sets the password", %{site: site} do
+      user = register_user("reset-return@example.com", site.id)
+
+      :ok =
+        asked(:request_password_reset_token, %{email: to_string(user.email)}, site, "/buy/x")
+
+      {_token, query} = mailed_link(to_string(user.email))
+      assert ReturnTo.verify(@endpoint, query["return_to"]) == "/buy/x"
+    end
+
+    test "a spent reset link asks for a new one, with the page it carried", %{site: site} do
+      user = register_user("reset-spent@example.com", site.id)
+      strategy = AshAuthentication.Info.strategy!(User, :password)
+      {:ok, reset_token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+      return_to = ReturnTo.sign(@endpoint, "/buy/x", max_age: 86_400)
+
+      reset = fn ->
+        build_conn()
+        |> with_host()
+        |> post(
+          "/api/auth/user/password/reset?" <> URI.encode_query(%{"return_to" => return_to}),
+          %{
+            "user" => %{
+              "reset_token" => reset_token,
+              "password" => @password,
+              "password_confirmation" => @password
+            }
+          }
+        )
+      end
+
+      assert redirected_to(reset.()) == "/buy/x"
+
+      spent = reset.()
+
+      assert redirected_to(spent) ==
+               "/auth/forgot-password?" <> URI.encode_query(%{"return_to" => return_to})
+
+      assert Phoenix.Flash.get(spent.assigns.flash, :error) ==
+               "This link to set your password was used already or has ended. Ask for a new one."
+    end
+
+    test "a confirmation link lands on the page the account was registered from", %{site: site} do
+      email = "confirm-return@example.com"
+
+      {:ok, _user} =
+        User
+        |> Ash.Changeset.for_create(
+          :register_with_password,
+          %{email: email, password: @password, password_confirmation: @password},
+          tenant: site.id,
+          authorize?: false,
+          context: %{return_to: "/buy/x"}
+        )
+        |> Ash.create()
+
+      {token, query} = mailed_link(email)
+      assert ReturnTo.verify(@endpoint, query["return_to"]) == "/buy/x"
+
+      confirmed =
+        build_conn()
+        |> with_host()
+        |> post(
+          "/api/auth/user/confirm_new_user?" <>
+            URI.encode_query(Map.take(query, ["return_to"])),
+          %{"user" => %{"confirm" => token}}
+        )
+
+      assert redirected_to(confirmed) == "/buy/x"
+    end
+
+    test "nothing off this site rides on a link" do
+      for elsewhere <- ["//evil.example", "https://evil.example/buy/x", nil] do
+        assert MishkaCmsCore.Accounts.Helper.requested_return_to(
+                 source_context: %{return_to: elsewhere}
+               ) ==
+                 elsewhere
+
+        link =
+          MishkaCmsCore.Accounts.Helper.auth_link("localhost", "magic-link", "t", nil,
+            return_to: elsewhere
+          )
+
+        refute link =~ "return_to", "#{inspect(elsewhere)} rode on the link"
+      end
+    end
+  end
+
   describe "signing out" do
     # The token is revoked through the token resource's own policies, which AshAuthentication
     # 5.0.0-rc.16 asks for the lookup it makes first.

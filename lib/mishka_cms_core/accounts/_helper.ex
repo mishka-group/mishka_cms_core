@@ -302,9 +302,10 @@ defmodule MishkaCmsCore.Accounts.Helper do
 
   ## Options
 
-    * `:return_to` — a path of this site (`"/library"`, `"/fa/account/orders"`) the visitor lands on,
-      signed in, once they have set their password from a `"password-reset"` link: the reset page
-      carries it into its form. It travels as a `MishkaCmsCoreWeb.ReturnTo` token that lasts a
+    * `:return_to` — a path of this site (`"/library"`, `"/fa/account/orders"`) the visitor lands on
+      once the link has done its work: a password set from a `"password-reset"` link, a sign-in from
+      a `"magic-link"` one, an address confirmed from a `"confirm-new-user"` one. The page each link
+      opens carries it into its form. It travels as a `MishkaCmsCoreWeb.ReturnTo` token that lasts a
       week, so it outlives the link it rides on. Anything that is not a path of this site
       (`"//evil.example"`, `"https://…"`) is left off, and the visitor lands home.
 
@@ -324,6 +325,24 @@ defmodule MishkaCmsCore.Accounts.Helper do
       |> URI.encode_query()
 
     "#{create_sender_email_link_domain(domain).url}/auth/#{path}/#{token}/?#{query}"
+  end
+
+  @doc """
+  The page a sign-in email's link should come back to, as the sign-in page that asked for the email
+  put it in the action's context under `:return_to`: a path `MishkaCmsCoreWeb.ReturnTo` verified
+  off the page's own `return_to`, or `nil`. `context` is what AshAuthentication hands a sender: the
+  request's context sits under `:source_context` for a sign-in link, under `:context` for a reset,
+  and on the register changeset (`:changeset`) for a confirmation.
+  """
+  @spec requested_return_to(keyword() | map()) :: String.t() | nil
+  def requested_return_to(context) do
+    Enum.find_value([:source_context, :context, :changeset], fn key ->
+      case context[key] do
+        %Ash.Changeset{context: %{return_to: path}} when is_binary(path) -> path
+        %{return_to: path} when is_binary(path) -> path
+        _none -> nil
+      end
+    end)
   end
 
   # A week: longer than any link a sign-in email carries stays good.

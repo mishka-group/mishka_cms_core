@@ -1216,7 +1216,7 @@ msgstr ""
 msgid "Back to Dashboard"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:419
+#: lib/mishka_cms_core_web/auth_controller.ex:425
 #, elixir-autogen, elixir-format
 msgid "Back to sign in"
 msgstr ""
@@ -1501,12 +1501,12 @@ msgstr ""
 msgid "Clear failures"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user/senders/send_new_user_confirmation_email.ex:31
+#: lib/mishka_cms_core/accounts/user/senders/send_new_user_confirmation_email.ex:35
 #, elixir-autogen, elixir-format
 msgid "Click this link to confirm your email:"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user/senders/send_password_reset_email.ex:22
+#: lib/mishka_cms_core/accounts/user/senders/send_password_reset_email.ex:26
 #, elixir-autogen, elixir-format
 msgid "Click this link to reset your password:"
 msgstr ""
@@ -1695,7 +1695,7 @@ msgstr ""
 msgid "Configure your Mishka CMS system preferences and settings."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user/senders/send_new_user_confirmation_email.ex:36
+#: lib/mishka_cms_core/accounts/user/senders/send_new_user_confirmation_email.ex:40
 #, elixir-autogen, elixir-format
 msgid "Confirm your email address"
 msgstr ""
@@ -2588,7 +2588,7 @@ msgstr ""
 msgid "Healthy"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user/senders/send_magic_link_email.ex:24
+#: lib/mishka_cms_core/accounts/user/senders/send_magic_link_email.ex:29
 #, elixir-autogen, elixir-format
 msgid "Hello, %{email}! Click this link to sign in:"
 msgstr ""
@@ -2682,7 +2682,7 @@ msgstr ""
 msgid "INFO"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:177
+#: lib/mishka_cms_core_web/auth_controller.ex:183
 #, elixir-autogen, elixir-format
 msgid "If an account exists for that email, a link is on its way."
 msgstr ""
@@ -2725,7 +2725,7 @@ msgstr ""
 msgid "Inbox"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:553
+#: lib/mishka_cms_core_web/auth_controller.ex:592
 #, elixir-autogen, elixir-format
 msgid "Incorrect email or password"
 msgstr ""
@@ -4491,7 +4491,7 @@ msgstr ""
 msgid "Reset to Defaults"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user/senders/send_password_reset_email.ex:27
+#: lib/mishka_cms_core/accounts/user/senders/send_password_reset_email.ex:31
 #, elixir-autogen, elixir-format
 msgid "Reset your password"
 msgstr ""
@@ -5637,7 +5637,7 @@ msgstr ""
 msgid "This site is not available"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:269
+#: lib/mishka_cms_core_web/auth_controller.ex:275
 #, elixir-autogen, elixir-format
 msgid "This site is offline. Only its administrators can sign in."
 msgstr ""
@@ -6353,12 +6353,12 @@ msgstr ""
 msgid "You are not allowed to update this site's pages."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:315
+#: lib/mishka_cms_core_web/auth_controller.ex:321
 #, elixir-autogen, elixir-format
 msgid "You are now signed in"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:592
+#: lib/mishka_cms_core_web/auth_controller.ex:654
 #, elixir-autogen, elixir-format
 msgid "You are now signed out"
 msgstr ""
@@ -6390,7 +6390,7 @@ msgstr ""
 msgid "You don't have permission to access this resource"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:528
+#: lib/mishka_cms_core_web/auth_controller.ex:534
 #, elixir-autogen, elixir-format
 msgid "You have already signed in another way, but have not confirmed your account. You can confirm your account using the link we sent to you, or by resetting your password."
 msgstr ""
@@ -6405,17 +6405,17 @@ msgstr ""
 msgid "You're all caught up."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:304
+#: lib/mishka_cms_core_web/auth_controller.ex:310
 #, elixir-autogen, elixir-format
 msgid "Your email address has now been confirmed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user/senders/send_magic_link_email.ex:29
+#: lib/mishka_cms_core/accounts/user/senders/send_magic_link_email.ex:34
 #, elixir-autogen, elixir-format
 msgid "Your login link"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:350
+#: lib/mishka_cms_core_web/auth_controller.ex:356
 #, elixir-autogen, elixir-format
 msgid "Your password has successfully been reset"
 msgstr ""
@@ -7831,7 +7831,7 @@ msgstr ""
 msgid "Sign in with your password"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:238
+#: lib/mishka_cms_core_web/auth_controller.ex:244
 #, elixir-autogen, elixir-format
 msgid "Sign in with your password and the code from your authenticator app."
 msgstr ""
@@ -11853,7 +11853,7 @@ msgstr ""
 msgid "Signing in and registering with an email and a password. Off, only the people allowed under Still allowed use one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:543
+#: lib/mishka_cms_core_web/auth_controller.ex:582
 #, elixir-autogen, elixir-format
 msgid "Signing in with that service did not finish. Try again."
 msgstr ""
@@ -20722,11 +20722,6 @@ msgstr ""
 msgid "A sign-in link was just sent"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_overrides.ex:46
-#, elixir-autogen, elixir-format
-msgid "Confirming…"
-msgstr ""
-
 #: lib/mishka_cms_core_web/live/admin/dashboard/home/index.ex:212
 #, elixir-autogen, elixir-format
 msgid "Everything on your site, at a glance."
@@ -20757,12 +20752,22 @@ msgstr ""
 msgid "Seconds between sign-in link emails to one account"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_overrides.ex:56
-#, elixir-autogen, elixir-format
-msgid "Signing in…"
-msgstr ""
-
-#: lib/mishka_cms_core_web/auth_controller.ex:348
+#: lib/mishka_cms_core_web/auth_controller.ex:354
 #, elixir-autogen, elixir-format
 msgid "Your password is set."
+msgstr ""
+
+#: lib/mishka_cms_core_web/auth_controller.ex:570
+#, elixir-autogen, elixir-format
+msgid "This confirmation link was used already or has ended. Sign in, or ask for a sign-in link."
+msgstr ""
+
+#: lib/mishka_cms_core_web/auth_controller.ex:559
+#, elixir-autogen, elixir-format
+msgid "This link to set your password was used already or has ended. Ask for a new one."
+msgstr ""
+
+#: lib/mishka_cms_core_web/auth_controller.ex:550
+#, elixir-autogen, elixir-format
+msgid "This sign-in link was used already or has ended. Send yourself a new one."
 msgstr ""
