@@ -2479,7 +2479,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
           @navigation ++
             ~w(password_strategy build_form register_form register_action token_path) ++
             @rate_limit ++
-            ~w(password_rules password_score strength_label strength_text strength_bar) ++
+            ~w(password_rules password_score password_typed) ++
+            ~w(strength_label strength_text strength_bar) ++
             ~w(confirm_state without_passwords passwords_blank) ++
             ~w(chevron_left_svg alert_svg mail_svg lock_svg eye_svg eye_off_svg) ++
             ~w(tick_svg cross_svg)
@@ -3205,10 +3206,14 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 )
               ]}
             ></span>
-            <span class={[
-              "ml-1.5 shrink-0 text-[10.5px] font-bold",
-              strength_text(password_score(f))
-            ]}>
+            <span
+              :if={password_typed(f)}
+              id="auth-reg-strength"
+              class={[
+                "ml-1.5 shrink-0 text-[10.5px] font-bold",
+                strength_text(password_score(f))
+              ]}
+            >
               {strength_label(password_score(f))}
             </span>
           </div>
@@ -3216,16 +3221,28 @@ defmodule MishkaCmsCore.Install.StarterContent do
           <div class="mt-[9px] flex flex-wrap gap-x-[14px] gap-y-1.5">
             <span
               :for={rule <- password_rules(f)}
+              data-rule={cond do
+                rule.met? -> "met"
+                password_typed(f) -> "unmet"
+                true -> "neutral"
+              end}
               class={[
                 "inline-flex items-center gap-[5px] text-[10.5px] font-bold",
-                if(rule.met?, do: "text-[#177a53]", else: "text-[#6d6a63]")
+                cond do
+                  rule.met? -> "text-[#177a53]"
+                  password_typed(f) -> "text-[#6d6a63]"
+                  true -> "text-[#a8a5a0]"
+                end
               ]}
             >
               <.tick_svg :if={rule.met?} size={11} stroke="3" /><.cross_svg
-                :if={!rule.met?}
+                :if={!rule.met? and password_typed(f)}
                 size={11}
                 stroke="3"
-              />{rule.label}
+              /><span
+                :if={!password_typed(f)}
+                class="mx-[3px] size-[5px] shrink-0 rounded-full bg-[#d6d3cc]"
+              ></span>{rule.label}
             </span>
           </div>
 
@@ -4460,6 +4477,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
       %{label: t("Number"), met?: String.match?(password, ~r/[0-9]/)},
       %{label: t("Symbol"), met?: String.match?(password, ~r/[^A-Za-z0-9]/)}
     ]
+    ''')
+  end
+
+  # AN EMPTY PASSWORD FAILS NO RULE YET: the meter's word and the rules' marks wait for a typed one.
+  defp auth_helper("password_typed") do
+    helper("password_typed", "form", ~S'''
+    to_string(form[:password].value || "") != ""
     ''')
   end
 

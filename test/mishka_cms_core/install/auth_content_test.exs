@@ -667,6 +667,38 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       end
     end
 
+    # A FIELD EMPTIED BY A REFUSAL HAS FAILED NOTHING: the rules wait, neutral, for a password.
+    test "an emptied password shows the rules neutral, a typed one marks each", %{site: site} do
+      module = compiled!(page_at(site, "/:lang/auth/register"), site, "Page")
+
+      typed = %{
+        "email" => "emptied@example.com",
+        "password" => "Abcdefg1!",
+        "password_confirmation" => "Abcdefg1?"
+      }
+
+      {:noreply, socket} = module.handle_event("register", %{"user" => typed}, socket(site))
+      html = page_html(module, site, "en", %{}, %{register_form: socket.assigns.register_form})
+      document = LazyHTML.from_fragment(html)
+
+      assert document |> LazyHTML.query("#auth-reg-strength") |> Enum.count() == 0
+      refute html =~ "Too short"
+      assert rule_states(document) == ~w(neutral neutral neutral neutral)
+
+      {:noreply, socket} =
+        module.handle_event(
+          "validate_register",
+          %{"user" => %{typed | "password" => "abc", "password_confirmation" => ""}},
+          socket(site)
+        )
+
+      html = page_html(module, site, "en", %{}, %{register_form: socket.assigns.register_form})
+      document = LazyHTML.from_fragment(html)
+
+      assert document |> LazyHTML.query("#auth-reg-strength") |> LazyHTML.text() =~ "Too short"
+      assert rule_states(document) == ~w(unmet unmet unmet unmet)
+    end
+
     # NOTHING TO MATCH WITHOUT A PASSWORD: the confirmation alone is not called a mismatch, live or
     # on the submit, which says the password is required.
     test "a confirmation typed with no password asks for the password", %{site: site} do
@@ -1134,6 +1166,9 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
     |> module.render()
     |> rendered_to_string()
   end
+
+  defp rule_states(document),
+    do: document |> LazyHTML.query("[data-rule]") |> LazyHTML.attribute("data-rule")
 
   # A request for `path` on the site's host through `SiteLookupPlug`, with `session` from the last.
   defp visit(site, path, session) do
