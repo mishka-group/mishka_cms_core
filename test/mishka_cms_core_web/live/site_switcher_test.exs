@@ -7,7 +7,9 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
   The master's site switcher in the admin top bar (`MishkaCmsCore.Layouts.SiteSwitcher`): drawn
   for a master on every admin page of a CMS with two sites or more, never for a site user and
   never on a CMS with one site. A pick is kept (`MishkaCmsCore.Accounts.AdminSite`), the page it
-  was made on shows that site alone, and another open page of the same master follows it live.
+  was made on shows that site alone, and another open page of the same master follows it live. It
+  lists the sites a page at a time (Show more), searches them on the server, keeps All sites and the
+  pick at the top, and every row it draws went through `"topbar:sites"`.
   """
   use MishkaCmsCore.ConnCase, async: false
 
@@ -16,6 +18,9 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
   import Phoenix.LiveViewTest
 
   alias MishkaCmsCore.Accounts.AdminSite
+  alias MishkaCmsCore.Layouts.SiteSwitcher
+  alias MishkaCmsCore.Test.Plugins.SiteSwitcherProbe
+  alias MishkaInstaller.Event.{Event, EventHandler}
 
   @components "/admin/dashboard/runtime/components"
   @layouts "/admin/dashboard/runtime/layouts"
@@ -103,6 +108,128 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
       refute has_element?(view, "[data-testid=site-switcher]")
     end
   end
+
+  describe "on a CMS with more sites than a page" do
+    setup do
+      other = other_site!()
+
+      many =
+        for n <- 1..(SiteSwitcher.per_page() + 1) do
+          number = String.pad_leading("#{n}", 2, "0")
+          site = create_site!(name: "site-#{number}", host: "site-#{number}.test", active: true)
+          cache_site(site)
+          site
+        end
+
+      master = create_admin("paging-master@example.com")
+      conn = log_in(build_conn_for_host("localhost"), master)
+      %{conn: conn, master: master, other: other, many: many, last: List.last(many)}
+    end
+
+    test "shows a page, Show more adds the next under it and goes at the end", ctx do
+      view = open(ctx.conn, @components)
+
+      assert listed(view) == SiteSwitcher.per_page()
+      assert has_element?(view, "[data-testid=site-switcher-all]", "13 sites, seen as master")
+      assert has_element?(view, row(ctx.other))
+      refute has_element?(view, row(ctx.last))
+
+      more(view)
+
+      assert listed(view) == 13
+      assert has_element?(view, row(ctx.other))
+      assert has_element?(view, row(ctx.last))
+      refute has_element?(view, "[data-testid=site-switcher-more]")
+    end
+
+    test "the search narrows by name and host, pages the same way and says when none holds it",
+         ctx do
+      view = open(ctx.conn, @components)
+
+      search(view, "SITE-")
+      assert listed(view) == SiteSwitcher.per_page()
+      refute has_element?(view, row(ctx.other))
+      more(view)
+      assert listed(view) == SiteSwitcher.per_page() + 1
+      refute has_element?(view, "[data-testid=site-switcher-more]")
+
+      search(view, "#{ctx.last.name}.test")
+      assert listed(view) == 1
+      assert has_element?(view, row(ctx.last))
+
+      search(view, "no-such-site")
+      assert listed(view) == 0
+      assert has_element?(view, "[data-testid=site-switcher-empty]")
+      assert has_element?(view, "[data-testid=site-switcher-all]")
+
+      search(view, "")
+      assert listed(view) == SiteSwitcher.per_page()
+      refute has_element?(view, "[data-testid=site-switcher-empty]")
+    end
+
+    test "All sites and the pick stay at the top whatever the page or the search", ctx do
+      :ok = AdminSite.keep(ctx.master, ctx.last.id)
+      view = open(ctx.conn, @components)
+
+      assert has_element?(view, "[data-testid=site-switcher-name]", ctx.last.name)
+      assert has_element?(view, ~s(#{row(ctx.last)}[aria-selected="true"]))
+      assert listed(view) == SiteSwitcher.per_page()
+
+      search(view, "second")
+      assert has_element?(view, "[data-testid=site-switcher-all]")
+      assert has_element?(view, row(ctx.last))
+      assert has_element?(view, row(ctx.other))
+
+      search(view, "")
+      more(view)
+      assert view |> render() |> count(row(ctx.last)) == 1
+    end
+
+    test "a site loaded by Show more is picked like any other", ctx do
+      view = open(ctx.conn, @components)
+      more(view)
+
+      view |> element(row(ctx.last)) |> render_click()
+      assert_redirect(view, @components)
+      assert AdminSite.chosen(ctx.master) == ctx.last.id
+    end
+
+    test "every row is decorated on topbar:sites, also after Show more and a search", ctx do
+      {:ok, _} =
+        Event.write(%{
+          name: SiteSwitcherProbe,
+          event: SiteSwitcher.event(),
+          extension: :mishka_installer,
+          status: :started
+        })
+
+      :ok = EventHandler.do_compile(SiteSwitcher.event(), :start, false)
+      on_exit(fn -> Event.unregister(:name, SiteSwitcherProbe, false) end)
+
+      view = open(ctx.conn, @components)
+      assert has_element?(view, row(ctx.other), "decorated second-site")
+      assert has_element?(view, "[data-testid=site-switcher-all-count]", "42")
+
+      more(view)
+      assert has_element?(view, row(ctx.last), "decorated #{ctx.last.name}")
+      assert has_element?(view, "[data-testid=site-switcher-site-#{ctx.last.id}-count]", "7")
+
+      search(view, ctx.last.name)
+      assert has_element?(view, row(ctx.last), "decorated #{ctx.last.name}")
+    end
+  end
+
+  defp row(site), do: "[data-testid=site-switcher-site-#{site.id}]"
+
+  defp more(view), do: view |> element("[data-testid=site-switcher-more]") |> render_click()
+
+  defp search(view, query),
+    do: view |> form("#admin-site-switcher-search", %{query: query}) |> render_change()
+
+  defp listed(view), do: view |> render() |> count("#admin-site-switcher-rows [role=option]")
+
+  defp count(html, selector),
+    do: html |> LazyHTML.from_fragment() |> LazyHTML.query(selector) |> Enum.count()
 
   test "a CMS with one site draws no switcher", %{conn: conn} do
     view = open(conn, @components)

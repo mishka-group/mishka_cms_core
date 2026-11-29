@@ -6,12 +6,22 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   @moduledoc """
   The master's site switcher in the admin top bar, on every admin page: a button with a globe, the
   picked site's name (or "All sites") and a chevron, and under it a panel with a search over the
-  active sites, an **All sites** row and one row for each site (its name and its host).
+  active sites, an **All sites** row, the picked site's row and the other sites a page at a time
+  (their name and their host).
 
   `MishkaCmsCore.Layouts.topbar/1` draws it for a master (`MishkaCmsCore.Accounts.AdminSite.master?/1`)
   and never for a site user; with fewer than two active sites it draws nothing, since there is
   nothing to pick. The sites come from `MishkaCmsCore.Runtime.States.SiteState` and the pick from
   `AdminSite.chosen/1` (or the page's `@admin_site`), so it runs no query.
+
+  ## Pages and search
+
+  The panel opens with the first 10 sites by name (`per_page/0`). **Show more** adds the next
+  page under them (a LiveView stream, so the rows already drawn are not sent again) until no site is
+  left, and then the button goes. The search box (debounced) asks the server for the sites whose
+  name or host holds what was typed, ignoring case, and pages its answer the same way; with none it
+  says so. The **All sites** row and the picked site's row stay at the top whatever the page or the
+  search, and the picked site is never listed twice.
 
   A row closes the panel (`Phoenix.LiveView.JS`, as a press elsewhere and Escape do) and sends
   `"pick"` here, which keeps the pick (`AdminSite.keep/2`). A page that follows the pick (it
@@ -26,18 +36,22 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   ## What an extension adds to the rows
 
   The rows are asked on the `"topbar:sites"` mishka_installer event (`event/0`), as the top bar's
-  items are on `"topbar:items"`. A plugin is handed
+  items are on `"topbar:items"`, once for each page the switcher draws: the first page with the
+  picked site's row when it opens, then each page Show more or the search loads. A plugin is handed
 
       %{
         sites: [%{id: id, name: name, host: host, sub: host, count: nil}],
+        all: %{count: nil},
         current_user: user,
         current_path: "/admin/dashboard/..."
       }
 
-  and answers `{:reply, %{data | sites: sites}}` with any site's `sub` (the line under its name,
-  which the search reads too) or `count` (a number at the end of its row; the All sites row then
-  shows their sum) changed. It is asked each time the switcher is updated, so a plugin reads what it
-  needs from memory or from the user it is handed, never with a query. A plugin that raises is
+  where `sites` is that page's rows only, and answers `{:reply, %{data | sites: sites}}` with any
+  site's `sub` (the line under its name) or `count` (a number at the end of its row) changed. The
+  All sites row shows `all.count` when a plugin sets it (the total over every site, not only the
+  page); without it, and only while the first page holds every site, the sum of the rows' counts.
+  It is asked on every page, so a plugin reads what it needs from memory or from the user it is
+  handed, never with a query, and decorates whichever rows it is handed. A plugin that raises is
   logged by mishka_installer and the rows are drawn as the core has them.
   """
 
@@ -52,6 +66,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   alias Phoenix.LiveView.JS
 
   @event "topbar:sites"
+  @per_page 10
 
   @typedoc "A row of the switcher: an active site, with what extensions added on `event/0`."
   @type site :: %{
@@ -62,62 +77,157 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
           count: non_neg_integer() | nil
         }
 
+  @typedoc """
+  A page of rows (`page/4`): `pinned` is the picked site's row (none for All sites), `sites` the
+  page after it, `more?` whether a site is left after it, `found?` whether any site holds the query
+  and `total` the number of active sites.
+  """
+  @type page :: %{
+          pinned: [site()],
+          sites: [site()],
+          more?: boolean(),
+          found?: boolean(),
+          total: non_neg_integer()
+        }
+
   @doc "The mishka_installer event extensions add to the switcher's rows on."
   @spec event() :: String.t()
   def event, do: @event
 
-  @doc """
-  The rows for `user` on `path`: the active sites by name, each as `t:site/0`, with what the
-  plugins of `event/0` added.
-  """
-  @spec sites(map() | nil, String.t() | nil) :: [site()]
-  def sites(user, path) do
-    sites =
-      SiteState.get_active_sites()
-      |> Enum.sort_by(&String.downcase(to_string(&1.name)))
-      |> Enum.map(&%{id: &1.id, name: &1.name, host: &1.host, sub: &1.host, count: nil})
+  @doc "How many sites a page of the switcher holds."
+  @spec per_page() :: pos_integer()
+  def per_page, do: @per_page
 
-    case Hook.call(@event, %{sites: sites, current_user: user, current_path: path}) do
-      %{sites: answered} when is_list(answered) -> Enum.filter(answered, &row?/1)
-      _nothing -> sites
+  @doc """
+  The `limit` active sites after the first `offset`, by name, whose name or host holds `query`
+  (ignoring case; every site for an empty one), leaving out `chosen`, which comes back as `pinned`
+  whatever the query. Read from `SiteState`, so it runs no query; the rows are the core's, before
+  `decorate/3`.
+  """
+  @spec page(String.t(), String.t() | nil, non_neg_integer(), pos_integer()) :: page()
+  def page(query, chosen, offset, limit) do
+    needle = query |> String.trim() |> String.downcase()
+    active = SiteState.get_active_sites()
+    {pinned, others} = Enum.split_with(active, &(&1.id == chosen))
+
+    {sites, rest} =
+      others
+      |> Enum.filter(&holds?(&1, needle))
+      |> Enum.sort_by(&String.downcase(to_string(&1.name)))
+      |> Enum.drop(offset)
+      |> Enum.split(limit)
+
+    %{
+      pinned: Enum.map(pinned, &entry/1),
+      sites: Enum.map(sites, &entry/1),
+      more?: rest != [],
+      found?: sites != [] or offset > 0 or Enum.any?(pinned, &holds?(&1, needle)),
+      total: length(active)
+    }
+  end
+
+  defp holds?(_site, ""), do: true
+
+  defp holds?(site, needle),
+    do: String.contains?(String.downcase("#{site.name} #{site.host}"), needle)
+
+  defp entry(site),
+    do: %{id: site.id, name: site.name, host: site.host, sub: site.host, count: nil}
+
+  @doc """
+  `rows` with what the plugins of `event/0` added for `user` on `path`, and the All sites count a
+  plugin set (`nil` when none did).
+  """
+  @spec decorate([site()], map() | nil, String.t() | nil) :: {[site()], non_neg_integer() | nil}
+  def decorate([], _user, _path), do: {[], nil}
+
+  def decorate(rows, user, path) do
+    data = %{sites: rows, all: %{count: nil}, current_user: user, current_path: path}
+
+    case Hook.call(@event, data) do
+      %{sites: answered} = answer when is_list(answered) ->
+        {Enum.filter(answered, &row?/1), all_count(answer)}
+
+      _nothing ->
+        {rows, nil}
     end
   end
 
   defp row?(%{id: id, name: name}) when is_binary(id) and is_binary(name), do: true
   defp row?(_other), do: false
 
-  @doc "The sites whose name, host or line holds `query`, ignoring case; every site for an empty query."
-  @spec matching([site()], String.t()) :: [site()]
-  def matching(sites, query) do
-    case query |> String.trim() |> String.downcase() do
-      "" ->
-        sites
-
-      needle ->
-        Enum.filter(
-          sites,
-          &String.contains?(String.downcase("#{&1.name} #{&1.host} #{&1[:sub]}"), needle)
-        )
-    end
-  end
+  defp all_count(%{all: %{count: count}}) when is_integer(count), do: count
+  defp all_count(_answer), do: nil
 
   @impl true
-  def update(%{current_user: user} = assigns, socket) do
-    sites = sites(user, assigns[:current_path])
-
+  def mount(socket) do
     new_socket =
       socket
-      |> assign(assigns)
-      |> assign(:sites, sites)
-      |> assign(:chosen, assigns[:admin_site] || AdminSite.chosen(user))
-      |> assign_new(:query, fn -> "" end)
+      |> stream_configure(:sites, dom_id: &"admin-site-switcher-site-#{&1.id}")
+      |> assign(query: "", loaded: 0, shown_for: nil)
 
     {:ok, new_socket}
   end
 
   @impl true
-  def handle_event("search", %{"query" => query}, socket),
-    do: {:noreply, assign(socket, :query, query)}
+  def update(%{current_user: user} = assigns, socket) do
+    chosen = assigns[:admin_site] || AdminSite.chosen(user)
+    shown_for = {user, assigns[:current_path], chosen}
+
+    new_socket =
+      socket
+      |> assign(assigns)
+      |> assign(:chosen, chosen)
+      |> show(shown_for)
+
+    {:ok, new_socket}
+  end
+
+  defp show(%{assigns: %{shown_for: shown_for}} = socket, shown_for), do: socket
+
+  defp show(%{assigns: assigns} = socket, shown_for) do
+    page = page(assigns.query, assigns.chosen, 0, max(assigns.loaded, @per_page))
+
+    {rows, all_count} =
+      decorate(page.pinned ++ page.sites, assigns.current_user, assigns[:current_path])
+
+    {pinned, sites} = Enum.split_with(rows, &(&1.id == assigns.chosen))
+
+    socket
+    |> assign(shown_for: shown_for, pinned: pinned, total: page.total)
+    |> assign(all_count: all_count || first_page_sum(assigns.query, page, rows))
+    |> list(page, sites, 0)
+  end
+
+  defp first_page_sum("", %{more?: false}, rows), do: total(rows)
+  defp first_page_sum(_query, _page, _rows), do: nil
+
+  defp list(socket, page, sites, offset) do
+    socket
+    |> assign(loaded: offset + length(page.sites), more?: page.more?, found?: page.found?)
+    |> stream(:sites, sites, reset: offset == 0)
+  end
+
+  defp load(%{assigns: assigns} = socket, offset) do
+    page = page(assigns.query, assigns.chosen, offset, @per_page)
+    {sites, _all_count} = decorate(page.sites, assigns.current_user, assigns[:current_path])
+    list(socket, page, sites, offset)
+  end
+
+  @impl true
+  def handle_event("search", %{"query" => query}, socket) do
+    new_socket =
+      socket
+      |> assign(:query, query)
+      |> load(0)
+
+    {:noreply, new_socket}
+  end
+
+  def handle_event("more", _params, socket) do
+    new_socket = load(socket, socket.assigns.loaded)
+    {:noreply, new_socket}
+  end
 
   def handle_event("pick", %{"site" => chosen}, %{assigns: %{chosen: chosen}} = socket),
     do: {:noreply, socket}
@@ -142,8 +252,9 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
     push_navigate(socket, to: to, replace: true)
   end
 
-  defp name("all", _sites), do: gettext("All sites")
-  defp name(id, sites), do: Enum.find_value(sites, "", &(&1.id == id && &1.name))
+  defp name("all", _pinned), do: gettext("All sites")
+  defp name(_id, [%{name: name} | _]), do: name
+  defp name(_id, _none), do: ""
 
   defp total(sites) do
     case for(%{count: count} when is_integer(count) <- sites, do: count) do
@@ -153,7 +264,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   end
 
   @impl true
-  def render(%{sites: [_one, _another | _more]} = assigns) do
+  def render(%{total: total} = assigns) when total > 1 do
     assigns = assign(assigns, panel: "#{assigns.id}-panel", all: AdminSite.all())
 
     ~H"""
@@ -170,7 +281,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
         data-testid="site-switcher-button"
         aria-haspopup="listbox"
         phx-click={JS.toggle(to: "#" <> @panel)}
-        aria-label={gettext("Site: %{name}", name: name(@chosen, @sites))}
+        aria-label={gettext("Site: %{name}", name: name(@chosen, @pinned))}
         class="flex h-[39px] items-center gap-[9px] rounded-[11px] border border-[#ecebe6] bg-white px-3 text-[12.5px] font-bold text-[#17161a] pointer-coarse:h-11 max-[640px]:size-11 max-[640px]:justify-center max-[640px]:gap-1 max-[640px]:px-0"
       >
         <svg
@@ -184,7 +295,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
           </path>
         </svg>
         <span data-testid="site-switcher-name" class="max-[640px]:hidden">
-          {name(@chosen, @sites)}
+          {name(@chosen, @pinned)}
         </span>
         <.icon name="hero-chevron-down" class="size-3 flex-none text-[#5c5a54] max-[640px]:hidden" />
       </button>
@@ -222,7 +333,6 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
 
         <div data-testid="site-switcher-list" role="listbox" class="max-h-[320px] overflow-y-auto">
           <.row
-            :if={String.trim(@query) == ""}
             testid="site-switcher-all"
             pick={pick(@all, @myself, @panel)}
             chosen={@chosen == @all}
@@ -231,27 +341,48 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
               ngettext(
                 "%{count} site, seen as master",
                 "%{count} sites, seen as master",
-                length(@sites)
+                @total
               )
             }
-            count={total(@sites)}
+            count={@all_count}
           />
           <.row
-            :for={site <- matching(@sites, @query)}
+            :for={site <- @pinned}
             testid={"site-switcher-site-#{site.id}"}
             pick={pick(site.id, @myself, @panel)}
-            chosen={@chosen == site.id}
+            chosen
             name={site.name}
             sub={site[:sub]}
             count={site[:count]}
           />
+          <div id={@id <> "-rows"} phx-update="stream">
+            <.row
+              :for={{dom_id, site} <- @streams.sites}
+              id={dom_id}
+              testid={"site-switcher-site-#{site.id}"}
+              pick={pick(site.id, @myself, @panel)}
+              chosen={false}
+              name={site.name}
+              sub={site[:sub]}
+              count={site[:count]}
+            />
+          </div>
           <p
-            :if={matching(@sites, @query) == []}
+            :if={!@found?}
             data-testid="site-switcher-empty"
             class="px-3 py-4 text-center text-[12.5px] font-semibold text-[#6f6d68]"
           >
             {gettext("No site matches")}
           </p>
+          <button
+            :if={@more?}
+            type="button"
+            data-testid="site-switcher-more"
+            phx-click={JS.push("more", target: @myself)}
+            class="mt-1 flex w-full items-center justify-center rounded-[10px] border-0 bg-transparent px-2.5 py-2 text-[12.5px] font-bold text-[#5b57d6] hover:bg-[#f7f6f3] pointer-coarse:min-h-11 max-[640px]:min-h-11"
+          >
+            {gettext("Show more")}
+          </button>
         </div>
       </div>
     </div>
@@ -263,6 +394,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   defp pick(chosen, target, panel),
     do: "pick" |> JS.push(value: %{site: chosen}, target: target) |> JS.hide(to: "#" <> panel)
 
+  attr :id, :string, default: nil
   attr :testid, :string, required: true
   attr :pick, JS, required: true
   attr :chosen, :boolean, required: true
@@ -273,6 +405,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   defp row(assigns) do
     ~H"""
     <button
+      id={@id}
       type="button"
       role="option"
       phx-click={@pick}
