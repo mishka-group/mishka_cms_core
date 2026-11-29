@@ -451,6 +451,32 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
       refute Plug.Conn.get_session(signed_out, "user_token")
       assert {:ok, true} = MishkaCmsCore.Accounts.Token.revoked(token)
     end
+
+    # THE PAGE SIGNED OUT FROM, signed by the header's Sign out, is where the visitor stays; a
+    # forgery goes home, as it does after signing in.
+    test "stays on the page it was asked from, and goes home for a forgery", %{
+      conn: conn,
+      site: site
+    } do
+      user = register_user("leaving-a-page@example.com", site.id)
+
+      for {return_to, landed} <- [
+            {signed("/buy/x"), "/buy/x"},
+            {"/buy/x", "/"},
+            {"//evil.example", "/"},
+            {Phoenix.Token.sign(@endpoint, "return_to", "//evil.example"), "/"}
+          ] do
+        signed_out =
+          conn
+          |> get(handoff(user))
+          |> Phoenix.ConnTest.recycle()
+          |> with_host()
+          |> delete("/auth/sign-out?" <> URI.encode_query(%{"return_to" => return_to}))
+
+        assert redirected_to(signed_out) == landed, "signing out went on to #{return_to}"
+        refute Plug.Conn.get_session(signed_out, "user_token")
+      end
+    end
   end
 
   # A MASTER SIGNS IN ON THE MASTER SITE'S OWN ADDRESS, once its sign-in page was asked for the

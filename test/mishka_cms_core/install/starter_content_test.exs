@@ -1079,6 +1079,25 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert form =~ "Sign out"
     end
 
+    # SIGNING OUT STAYS ON THE PAGE: the page being viewed rides on the form, signed, and home
+    # carries nothing.
+    test "Sign out carries the page being viewed, signed", %{site: site} do
+      user = create_user!()
+
+      html = header_html(site, %{current_user: user, current_path: "/buy/x"})
+      [form] = Regex.run(~r/<form[^>]*id="site-sign-out-form"[^>]*>/, html)
+      [action] = Regex.run(~r/action="([^"]*)"/, form, capture: :all_but_first)
+
+      assert %URI{path: "/auth/sign-out", query: query} =
+               URI.parse(String.replace(action, "&amp;", "&"))
+
+      assert %{"return_to" => token} = URI.decode_query(query)
+      assert MishkaCmsCoreWeb.ReturnTo.verify(MishkaCmsCore.TestEndpoint, token) == "/buy/x"
+
+      assert header_html(site, %{current_user: user, current_path: "/"}) =~
+               ~s(action="/auth/sign-out")
+    end
+
     test "the menu is the host's own toggle: closed, opened by its button, closed away from it",
          %{
            site: site

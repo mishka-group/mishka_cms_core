@@ -25,7 +25,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
   - **Sign In**: Standard email/password authentication
   - **Email Confirmation**: New user email verification
   - **Password Reset**: Secure password reset workflow
-  - **Sign Out**: Session termination and cleanup
+  - **Sign Out**: Session termination and cleanup, back to the page signed out from
 
   ## Success Flow
 
@@ -52,7 +52,8 @@ defmodule MishkaCmsCoreWeb.AuthController do
     goes on to open can be cut the moment this account's authentication or authorization changes —
     see `MishkaCmsCore.Accounts.LiveSockets`
   - **Return Path Never Stored**: The destination travels as a `MishkaCmsCoreWeb.ReturnTo` token, so
-    the session holds nothing to clean up and a sign-out always goes home
+    the session holds nothing to clean up. A sign-out follows one the same way (the site header's
+    Sign out signs the page it is on), and goes home without one
   - **Second Factor**: An account with an authenticator gets a session only from the password
     sign-in, which asked for its code (`MishkaCmsCore.Accounts.SecondFactor`); any other way in
     ends on the sign-in page with its token revoked
@@ -572,10 +573,10 @@ defmodule MishkaCmsCoreWeb.AuthController do
           |> then(&Hook.call("AuthController.SignOut.BeforeSignOut", &1))
           |> Map.get(:conn)
 
-        # HOME, AND ONLY HOME. Signing out is asked for from wherever you are, so there is nothing
-        # to come back to that is not the front page; a `return_to` on this route is ignored rather
-        # than honoured.
-        return_to = path(conn, "/")
+        # BACK TO THE PAGE SIGNED OUT FROM, or home: the same signed `return_to` a sign-in follows,
+        # so nothing anyone writes into the URL is followed. A page only a signed-in visitor may
+        # open then sends them to sign in, as it would anyone.
+        return_to = ReturnTo.verify(conn, conn.params["return_to"]) || path(conn, "/")
 
         :telemetry.execute(
           [:mishka_cms, :auth, :sign_out_event],

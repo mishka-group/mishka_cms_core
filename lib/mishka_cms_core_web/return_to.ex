@@ -93,6 +93,10 @@ defmodule MishkaCmsCoreWeb.ReturnTo do
   anyway), or is the sign-in page itself or a page under it (`/auth/sign-out`), which there is
   nothing to come back to. The token is signed with the
   endpoint `config :mishka_cms_core, :endpoint` names and lasts as long as any other.
+
+  The sign-out route follows one the same way, so the site header's Sign out stays on its page:
+
+      <.form action={MishkaCmsCoreWeb.ReturnTo.returning("/auth/sign-out", @current_path)} method="delete">
   """
   @spec returning(String.t() | nil, term()) :: String.t() | nil
   def returning(sign_in, path) when is_binary(sign_in) and is_binary(path) do

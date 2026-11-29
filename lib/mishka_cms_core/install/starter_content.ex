@@ -48,7 +48,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
     * `@current_user` — a signed-in visitor sees their email and a menu in place of Sign in: the
       console and their account settings when `MishkaCmsCore.Sidebar.landing_path/1` says they may
-      open it, and Sign out, which is the DELETE the sign-out page's own form sends. Naming the
+      open it, and Sign out, which is the DELETE the sign-out page's own form sends, with the page
+      it is on signed as `return_to` so the visitor stays on it, signed out. Naming the
       visitor in the layout is also what makes the runtime load one for pages that use it
       (`MishkaCmsCore.Runtime.Compilers.UserClosure`).
     * `@page_languages` — the languages the page is written in, each at its own address, as
@@ -1183,8 +1184,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
                       class="mx-1 my-1.5 h-px bg-edge dark:bg-edge-dark"
                     >
                     </div>
-                    <%!-- The sign-out route answers a DELETE, which is what the sign-out page's own form sends; `<.form>` adds the method override and the CSRF token. --%>
-                    <.form for={%{}} id="site-sign-out-form" action="/auth/sign-out" method="delete">
+                    <%!-- The sign-out route answers a DELETE, which is what the sign-out page's own form sends; `<.form>` adds the method override and the CSRF token. The page it is sent from rides along signed, so signing out stays on it. --%>
+                    <.form
+                      for={%{}}
+                      id="site-sign-out-form"
+                      action={MishkaCmsCoreWeb.ReturnTo.returning("/auth/sign-out", @current_path)}
+                      method="delete"
+                    >
                       <button
                         type="submit"
                         id="site-sign-out"
@@ -2436,7 +2442,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         description: "Confirm signing out.",
         template: sign_out_template(),
         events: [],
-        helpers: ~w(sign_out_svg arrow_right_svg chevron_left_svg)
+        helpers: @navigation ++ ~w(sign_out_svg arrow_right_svg chevron_left_svg)
       }
     ]
   end
@@ -3499,7 +3505,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       <p class="#{@lede_class}">{t("You'll need your email and password to get back in.")}</p>
     </div>
 
-    <.form for={%{}} id="auth-sign-out-form" action="/auth/sign-out" method="delete" class="mt-6">
+    <.form for={%{}} id="auth-sign-out-form" action={returning(assigns, "/auth/sign-out")} method="delete" class="mt-6">
       <button type="submit" class="#{@cta_class}">
         <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
           <span class="#{@spinner_class}">
