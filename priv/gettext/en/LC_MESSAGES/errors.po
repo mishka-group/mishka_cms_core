@@ -146,8 +146,8 @@ msgstr ""
 msgid "JS hook"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1532
-#: lib/mishka_cms_core/accounts/user.ex:1561
+#: lib/mishka_cms_core/accounts/user.ex:1539
+#: lib/mishka_cms_core/accounts/user.ex:1568
 #, elixir-autogen
 msgid "account"
 msgstr ""
@@ -403,14 +403,14 @@ msgstr ""
 msgid "Cannot archive stylesheet from another site."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1462
+#: lib/mishka_cms_core/accounts/user.ex:1469
 #, elixir-autogen, elixir-format
 msgid "Cannot delete users from other sites."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1465
-#: lib/mishka_cms_core/accounts/user.ex:1497
-#: lib/mishka_cms_core/accounts/user.ex:1624
+#: lib/mishka_cms_core/accounts/user.ex:1472
+#: lib/mishka_cms_core/accounts/user.ex:1504
+#: lib/mishka_cms_core/accounts/user.ex:1631
 #, elixir-autogen, elixir-format
 msgid "Cannot delete yourself."
 msgstr ""
@@ -604,7 +604,7 @@ msgstr ""
 msgid "Cannot set archived site as master."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1322
+#: lib/mishka_cms_core/accounts/user.ex:1329
 #, elixir-autogen, elixir-format
 msgid "Cannot update users from other sites."
 msgstr ""
@@ -892,13 +892,7 @@ msgstr ""
 msgid "cannot grant permissions you do not hold yourself: %{over}"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1306
-#: lib/mishka_cms_core/accounts/user.ex:1393
-#, elixir-autogen, elixir-format
-msgid "does not match password"
-msgstr ""
-
-#: lib/mishka_cms_core/accounts/user.ex:1701
+#: lib/mishka_cms_core/accounts/user.ex:1708
 #, elixir-autogen, elixir-format
 msgid "is invalid or expired"
 msgstr ""
@@ -1263,7 +1257,7 @@ msgstr ""
 msgid "This site already has an error page — open that one instead of making another."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2039
+#: lib/mishka_cms_core/accounts/user.ex:2047
 #, elixir-autogen, elixir-format
 msgid "This site is offline and is not taking new accounts. Sign in if you have one."
 msgstr ""
@@ -1323,7 +1317,7 @@ msgstr ""
 msgid "Tenant required"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1872
+#: lib/mishka_cms_core/accounts/user.ex:1880
 #, elixir-autogen, elixir-format
 msgid "is already confirmed"
 msgstr ""
@@ -2240,12 +2234,12 @@ msgstr ""
 msgid "The second step's token is invalid or expired."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1054
+#: lib/mishka_cms_core/accounts/user.ex:1057
 #, elixir-autogen, elixir-format, fuzzy
 msgid "is already set"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:741
+#: lib/mishka_cms_core/accounts/user.ex:742
 #, elixir-autogen, elixir-format
 msgid "is not set yet: set a first password instead"
 msgstr ""
@@ -2802,4 +2796,16 @@ msgstr ""
 #: ../mishka_gervaz/lib/mishka_gervaz/form/types/field/text.ex:62
 #, elixir-autogen, elixir-format
 msgid "must be plain text, without HTML tags"
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:738
+#: lib/mishka_cms_core/accounts/user.ex:986
+#: lib/mishka_cms_core/accounts/user.ex:1054
+#: lib/mishka_cms_core/accounts/user.ex:1221
+#: lib/mishka_cms_core/accounts/user.ex:1262
+#: lib/mishka_cms_core/accounts/user.ex:1313
+#: lib/mishka_cms_core/accounts/user.ex:1400
+#: lib/mishka_cms_core/accounts/user.ex:1748
+#, elixir-autogen, elixir-format
+msgid "The passwords do not match."
 msgstr ""

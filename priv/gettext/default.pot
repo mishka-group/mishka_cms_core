@@ -3190,7 +3190,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2497
+#: lib/mishka_cms_core/accounts/user.ex:2505
 #, elixir-autogen, elixir-format
 msgid "Logged out successfully"
 msgstr ""
@@ -11700,7 +11700,7 @@ msgstr ""
 msgid "That kit's name is not valid — use lowercase letters, numbers, - and _, start with a letter or a number, and stay within 64 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2492
+#: lib/mishka_cms_core/accounts/user.ex:2500
 #, elixir-autogen, elixir-format
 msgid "You could not be logged out. Try again."
 msgstr ""

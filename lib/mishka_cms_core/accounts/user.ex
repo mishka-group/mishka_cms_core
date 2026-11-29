@@ -734,7 +734,8 @@ defmodule MishkaCmsCore.Accounts.User do
 
       argument :password_confirmation, :string, sensitive?: true, allow_nil?: false
 
-      validate confirm(:password, :password_confirmation)
+      validate confirm(:password, :password_confirmation),
+        message: dgettext_noop("errors", "The passwords do not match.")
 
       # An account with no password sets its first one instead (`set_password`).
       validate present(:hashed_password),
@@ -981,7 +982,8 @@ defmodule MishkaCmsCore.Accounts.User do
       change AshAuthentication.GenerateTokenChange
 
       # validates that the password matches the confirmation
-      validate AshAuthentication.Strategy.Password.PasswordConfirmationValidation
+      validate AshAuthentication.Strategy.Password.PasswordConfirmationValidation,
+        message: dgettext_noop("errors", "The passwords do not match.")
 
       metadata :token, :string do
         description "A JWT that can be used to authenticate the user."
@@ -1048,7 +1050,8 @@ defmodule MishkaCmsCore.Accounts.User do
 
       argument :password_confirmation, :string, sensitive?: true, allow_nil?: false
 
-      validate confirm(:password, :password_confirmation)
+      validate confirm(:password, :password_confirmation),
+        message: dgettext_noop("errors", "The passwords do not match.")
 
       # Asked of the account as stored, before the password below is hashed onto it.
       validate absent(:hashed_password), message: dgettext_noop("errors", "is already set")
@@ -1214,7 +1217,9 @@ defmodule MishkaCmsCore.Accounts.User do
       validate {MishkaCmsCore.Accounts.Validations.GrantWithinActorScope, []},
         before_action?: true
 
-      validate confirm(:password, :password_confirmation)
+      validate confirm(:password, :password_confirmation),
+        message: dgettext_noop("errors", "The passwords do not match.")
+
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
 
       change fn changeset, context ->
@@ -1253,7 +1258,9 @@ defmodule MishkaCmsCore.Accounts.User do
       validate {MishkaCmsCore.Accounts.Validations.GrantWithinActorScope, []},
         before_action?: true
 
-      validate confirm(:password, :password_confirmation)
+      validate confirm(:password, :password_confirmation),
+        message: dgettext_noop("errors", "The passwords do not match.")
+
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
 
       change set_context(%{strategy_name: :password})
@@ -1303,7 +1310,7 @@ defmodule MishkaCmsCore.Accounts.User do
           password != password_confirmation ->
             {:error,
              field: :password_confirmation,
-             message: dgettext_noop("errors", "does not match password")}
+             message: dgettext_noop("errors", "The passwords do not match.")}
 
           true ->
             :ok
@@ -1390,7 +1397,7 @@ defmodule MishkaCmsCore.Accounts.User do
           {:error,
            Ash.Error.Changes.InvalidArgument.exception(
              field: :password_confirmation,
-             message: dgettext_noop("errors", "does not match password")
+             message: dgettext_noop("errors", "The passwords do not match.")
            )}
         else
           # Fetch user with multitenancy bypass
@@ -1573,7 +1580,7 @@ defmodule MishkaCmsCore.Accounts.User do
           password != password_confirmation ->
             {:error,
              field: :password_confirmation,
-             message: dgettext_noop("errors", "does not match password")}
+             message: dgettext_noop("errors", "The passwords do not match.")}
 
           true ->
             :ok
@@ -1737,7 +1744,8 @@ defmodule MishkaCmsCore.Accounts.User do
       validate AshAuthentication.Strategy.Password.ResetTokenValidation
 
       # validates that the password matches the confirmation
-      validate AshAuthentication.Strategy.Password.PasswordConfirmationValidation
+      validate AshAuthentication.Strategy.Password.PasswordConfirmationValidation,
+        message: dgettext_noop("errors", "The passwords do not match.")
 
       # Hashes the provided password
       change AshAuthentication.Strategy.Password.HashPasswordChange

@@ -459,6 +459,24 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
 
       assert socket.assigns.reg_pw_visible
     end
+
+    test "two passwords that differ are refused in a sentence", %{site: site} do
+      module = compiled!(page_at(site, "/:lang/auth/register"), site, "Page")
+
+      typed = %{
+        "email" => "differ@example.com",
+        "password" => "Abcdefg1!",
+        "password_confirmation" => "Abcdefg1?"
+      }
+
+      {:noreply, socket} = module.handle_event("register", %{"user" => typed}, socket(site))
+
+      messages =
+        Enum.map(socket.assigns.register_form[:password_confirmation].errors, &elem(&1, 0))
+
+      assert "The passwords do not match." in messages
+      refute socket.redirected
+    end
   end
 
   describe "the Persian words" do

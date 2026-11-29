@@ -1109,10 +1109,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AuthTest do
       assert errors != []
 
       # Check that the error is about password confirmation
-      assert Enum.any?(errors, fn error ->
-               error["detail"] =~ "password_confirmation" or
-                 error["detail"] =~ "does not match"
-             end)
+      assert Enum.any?(errors, &(&1["detail"] == "The passwords do not match."))
     end
 
     test "fails to register user with weak password", %{site: site} do
@@ -2740,11 +2737,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AuthTest do
       result = Jason.decode!(response.resp_body)
       assert %{"errors" => errors} = result
 
-      # Updated assertion to match actual error message
-      assert Enum.any?(errors, fn error ->
-               error["detail"] =~ "confirmation did not match" or
-                 error["detail"] =~ "password_confirmation"
-             end)
+      assert Enum.any?(errors, &(&1["detail"] == "The passwords do not match."))
     end
 
     test "fails with weak new password", %{site: site} do
@@ -3267,10 +3260,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AuthTest do
       result = Jason.decode!(response.resp_body)
       assert %{"errors" => errors} = result
 
-      assert Enum.any?(errors, fn error ->
-               error["detail"] =~ "does not match" or
-                 error["source"]["pointer"] =~ "password_confirmation"
-             end)
+      assert Enum.any?(errors, &(&1["detail"] == "The passwords do not match."))
     end
 
     test "fails with weak password", %{site: site} do
