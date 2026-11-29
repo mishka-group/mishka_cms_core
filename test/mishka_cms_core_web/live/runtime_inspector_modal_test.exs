@@ -972,6 +972,8 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
 
     defp flash(view, kind), do: view |> element("#flash-#{kind}") |> render()
 
+    defp refused?(conn, url), do: match?({:error, {:redirect, _to}}, live(conn, url))
+
     test "writes a copy named after the component and closes the modal on it", %{conn: conn} do
       source = create_component!(name: "dup-#{unique()}")
       view = inspect_record(conn, "/admin/dashboard/runtime/components", source)
@@ -1079,14 +1081,13 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
       end
     end
 
-    # A copy is a component written, so it is the component section's, or code's.
-    test "a reader without the component section is not offered it", %{site: site} do
-      plain = create_component!(site_id: site.id, name: "dup-area-#{unique()}")
-
-      refute site
-             |> tenant_conn(["admin:dashboard:runtime:page"])
-             |> inspect_record("/admin/dashboard/runtime/components", plain)
-             |> has_element?(@duplicate)
+    # A copy is a component written, so it is the component section's, or code's; the list opens to
+    # nobody else.
+    test "an admin without the component section never reaches it", %{site: site} do
+      assert refused?(
+               tenant_conn(site, ["admin:dashboard:runtime:page"]),
+               "/admin/dashboard/runtime/components"
+             )
     end
 
     # The deployment switched author-written Elixir off between the modal opening and the click, so
@@ -1108,10 +1109,9 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
     end
   end
 
-  # READING IS OPEN, WRITING NEEDS THE SECTION OR CODE. Every dashboard admin reads the runtime lists
-  # and this modal, the Code tab included; the controls that write — create, Configuration, Force
-  # compile, Duplicate, Publish, Discard, and the Code tab's Edit and New draft — are offered to a
-  # holder of the record's section or of code, and the events behind them refuse everyone else.
+  # THE LIST AND THIS MODAL ARE THE SECTION'S, OR CODE'S. An admin of another section is not shown
+  # the list and is refused it; its holders are offered every control that writes — create,
+  # Configuration, Force compile, Duplicate, Publish, Discard, and the Code tab's Edit and New draft.
   describe "what a reader's names offer" do
     setup %{site: site, admin: admin} do
       page =
@@ -1123,30 +1123,11 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
       {:ok, page: page, draft: draft}
     end
 
-    test "a reader of another section reads the list and the modal, and writes nothing", %{
-      site: site,
-      page: page
-    } do
-      conn = tenant_conn(site, ["admin:dashboard:runtime:layout"])
-      {:ok, list, _html} = live(conn, "/admin/dashboard/runtime/pages")
-
-      refute has_element?(list, "#add-page-toggle")
-
-      view = inspect_record(conn, "/admin/dashboard/runtime/pages", page)
-
-      refute render(view) =~ "Visual Editor"
-      refute has_element?(view, "#runtime-preview-force-compile")
-      refute has_element?(view, "#runtime-preview-publish")
-      refute has_element?(view, "#runtime-preview-discard")
-      refute render(view) =~ ~s(phx-value-tab="configuration")
-
-      render_click(view, "preview_set_tab", %{"tab" => "code"})
-      assert has_element?(view, "#runtime-preview-source")
-      refute has_element?(view, "#runtime-preview-edit-code")
-      refute has_element?(view, "#runtime-preview-new-draft")
-
-      render_click(view, "preview_force_compile", %{})
-      assert flash(view, "error") =~ "admin:dashboard:runtime:page"
+    test "an admin of another section is refused the list", %{site: site} do
+      for names <- [["admin:dashboard:runtime:layout"], ["admin:dashboard:file_seller:*"]] do
+        assert refused?(tenant_conn(site, names), "/admin/dashboard/runtime/pages"),
+               "#{inspect(names)} opened the page list"
+      end
     end
 
     # A SITE CANNOT EDIT A SHARED ROW, so the Code tab is not drawn on one; its own rows keep it.
@@ -1165,56 +1146,6 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
       assert conn
              |> inspect_record("/admin/dashboard/runtime/components", own)
              |> has_element?(code_tab)
-    end
-
-    # The refusal is the modal's own sentence, naming the area — not the data's later "could not".
-    for {event, params} <- [
-          {"preview_publish_draft", %{}},
-          {"preview_discard_draft", :draft},
-          {"preview_version_restore", :version},
-          {"preview_add", %{}},
-          {"preview_force_compile", %{}},
-          {"preview_edit_code", %{}},
-          {"preview_new_draft", %{}},
-          {"preview_code_submit", %{"source" => "<p>{@x}</p>"}},
-          {"preview_code_submit", %{"op" => "save", "source" => "<p>typed</p>"}}
-        ] do
-      @event event
-      @params params
-
-      test "and #{event} #{inspect(params)} refuses them, naming who may", %{
-        site: site,
-        page: page,
-        draft: draft
-      } do
-        view =
-          inspect_record(
-            tenant_conn(site, ["admin:dashboard:runtime:layout"]),
-            "/admin/dashboard/runtime/pages",
-            page
-          )
-
-        params =
-          case @params do
-            :draft -> %{"id" => draft.id}
-            :version -> %{"id" => Ecto.UUID.generate()}
-            params -> params
-          end
-
-        render_click(view, @event, params)
-
-        assert flash(view, "error") =~ "admin:dashboard:runtime:page or admin:dashboard:code"
-        refute has_element?(view, "#preview-code-form")
-        assert drafts_of(page, site) == [draft.id]
-
-        assert {:ok, _still_there} =
-                 Ash.get(MishkaCmsCore.Runtime.PageDraft, draft.id,
-                   tenant: site.id,
-                   authorize?: false
-                 )
-
-        refute has_element?(view, form_wrapper(Page))
-      end
     end
 
     for names <- [["admin:dashboard:runtime:page"], ["admin:dashboard:code"]] do
@@ -1283,28 +1214,19 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
       end
     end
 
-    test "the list offers no write row action without the section", %{site: site, page: page} do
-      {:ok, reader, _html} =
-        live(
-          tenant_conn(site, ["admin:dashboard:runtime:layout"]),
-          "/admin/dashboard/runtime/pages"
-        )
-
+    test "the list offers its write row action to the section", %{site: site, page: page} do
       {:ok, writer, _html} =
         live(
           tenant_conn(site, ["admin:dashboard:runtime:page"]),
           "/admin/dashboard/runtime/pages"
         )
 
-      assert render_async(reader, @await) =~ page.name
-      refute has_element?(reader, pencil("pages-table", "edit_preview_modal"))
-
       assert render_async(writer, @await) =~ page.name
       assert has_element?(writer, pencil("pages-table", "edit_preview_modal"))
     end
   end
 
-  # EVERY RUNTIME LIST THE SAME WAY: read by an admin of another section, created and edited by a
+  # EVERY RUNTIME LIST THE SAME WAY: refused to an admin of another section, created and edited by a
   # holder of its own or of code.
   describe "each runtime list" do
     setup %{site: site} do
@@ -1343,15 +1265,9 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
       site: site,
       lists: lists
     } do
-      for {url, table, area, add, record} <- lists do
-        {:ok, reader, _html} = live(tenant_conn(site, ["admin:dashboard:runtime:media"]), url)
-        render_async(reader, @await)
-
-        assert render(reader) =~ record.id, "#{url} is not readable by another section"
-
-        refute has_element?(reader, "##{add}"), "#{url} offers create to another section"
-        refute has_element?(reader, "##{add}-toggle")
-        refute has_element?(reader, pencil(table, "edit_preview_modal")), "#{url} pencil"
+      for {url, table, area, add, _record} <- lists do
+        assert refused?(tenant_conn(site, ["admin:dashboard:runtime:media"]), url),
+               "#{url} opened to another section"
 
         for names <- [[area], ["admin:dashboard:code"]] do
           {:ok, writer, _html} = live(tenant_conn(site, names), url)
@@ -1379,12 +1295,10 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
         | lists
       ]
 
-      reader = tenant_conn(site, ["admin:dashboard:runtime:media"])
       coder = tenant_conn(site, ["admin:dashboard:code"])
 
       holders = fn area ->
         [
-          {reader, "another section", false},
           {tenant_conn(site, [area]), area, true},
           {coder, "code", true}
         ]
@@ -1433,7 +1347,6 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
       translate = ~s(button[phx-value-event="add_translation"])
 
       for {permissions, offered?} <- [
-            {["admin:dashboard:runtime:layout"], false},
             {["admin:dashboard:runtime:page"], true},
             {["admin:dashboard:code"], true}
           ] do

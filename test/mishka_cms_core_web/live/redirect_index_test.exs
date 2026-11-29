@@ -155,17 +155,11 @@ defmodule MishkaCmsCoreWeb.Test.RedirectIndexTest do
     refute has_element?(view, row(elsewhere))
   end
 
-  test "an admin of another area reads the list, with nothing that writes", %{
-    conn: conn,
-    site: site
-  } do
-    redirect = rule!(site, %{from_path: "/own", to: "/x"})
+  test "an admin of another area is refused the list", %{conn: conn, site: site} do
+    conn = log_in(conn, admin!(["admin:dashboard:runtime:page"], site.id))
 
-    view = conn |> log_in(admin!(["admin:dashboard:runtime:page"], site.id)) |> open()
-
-    assert has_element?(view, row(redirect))
-    refute has_element?(view, "#redirect-add")
-    refute has_element?(view, "#{row(redirect)} button[title='Edit']")
+    assert {:error, {:redirect, %{flash: flash}}} = live(conn, @path)
+    assert flash["error"] =~ "permission"
   end
 
   test "a holder of the section adds a rule through the form, and it is served", %{

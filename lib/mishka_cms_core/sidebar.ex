@@ -114,8 +114,11 @@ defmodule MishkaCmsCore.Sidebar do
 
     * a screen of one area — Sites, Users, Permissions, Activity, an extension's section — lists
       that area's name: `["admin:dashboard:runtime:site"]`;
-    * a content list every dashboard admin may read — Pages, Layouts, Components, Error Pages,
-      Stylesheets, JS Hooks, Media, Translations — lists its area and `{:under, "admin:dashboard"}`;
+    * a content list — Pages, Layouts, Components, Error Pages, Stylesheets, JS Hooks — lists its
+      area and `admin:dashboard:code`, the names whose holders write its records
+      (`MishkaCmsCore.Runtime.Helpers.writers/1`); Media, Translations and Redirects list their area
+      alone. An admin who holds only another area, an extension's say, sees none of them and opens
+      none of them;
     * an editor extension lists every name that opens its editor — the page, layout, component
       and error page areas and `admin:dashboard:code` — and the editor asks for the type it
       opens on;
@@ -408,10 +411,7 @@ defmodule MishkaCmsCore.Sidebar do
                     module: MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Component.Index,
                     group: "runtime",
                     order: 20,
-                    permissions: [
-                      "admin:dashboard:runtime:component",
-                      {:under, "admin:dashboard"}
-                    ]
+                    permissions: ["admin:dashboard:runtime:component", "admin:dashboard:code"]
                   },
                   %{
                     key: "runtime.layouts",
@@ -421,10 +421,7 @@ defmodule MishkaCmsCore.Sidebar do
                     module: MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Layout.Index,
                     group: "runtime",
                     order: 30,
-                    permissions: [
-                      "admin:dashboard:runtime:layout",
-                      {:under, "admin:dashboard"}
-                    ]
+                    permissions: ["admin:dashboard:runtime:layout", "admin:dashboard:code"]
                   },
                   %{
                     key: "runtime.error_pages",
@@ -434,10 +431,7 @@ defmodule MishkaCmsCore.Sidebar do
                     module: MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.ErrorPage.Index,
                     group: "runtime",
                     order: 40,
-                    permissions: [
-                      "admin:dashboard:runtime:error_page",
-                      {:under, "admin:dashboard"}
-                    ]
+                    permissions: ["admin:dashboard:runtime:error_page", "admin:dashboard:code"]
                   },
                   %{
                     key: "runtime.pages",
@@ -447,10 +441,7 @@ defmodule MishkaCmsCore.Sidebar do
                     module: MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index,
                     group: "runtime",
                     order: 50,
-                    permissions: [
-                      "admin:dashboard:runtime:page",
-                      {:under, "admin:dashboard"}
-                    ]
+                    permissions: ["admin:dashboard:runtime:page", "admin:dashboard:code"]
                   },
                   %{
                     key: "runtime.medias",
@@ -460,10 +451,7 @@ defmodule MishkaCmsCore.Sidebar do
                     module: MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index,
                     group: "runtime",
                     order: 60,
-                    permissions: [
-                      "admin:dashboard:runtime:media",
-                      {:under, "admin:dashboard"}
-                    ]
+                    permissions: ["admin:dashboard:runtime:media"]
                   },
                   %{
                     key: "runtime.stylesheets",
@@ -473,10 +461,7 @@ defmodule MishkaCmsCore.Sidebar do
                     module: MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Stylesheet.Index,
                     group: "runtime",
                     order: 70,
-                    permissions: [
-                      "admin:dashboard:runtime:stylesheet",
-                      {:under, "admin:dashboard"}
-                    ]
+                    permissions: ["admin:dashboard:runtime:stylesheet", "admin:dashboard:code"]
                   },
                   %{
                     key: "runtime.js_hooks",
@@ -486,10 +471,7 @@ defmodule MishkaCmsCore.Sidebar do
                     module: MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.JsHook.Index,
                     group: "runtime",
                     order: 80,
-                    permissions: [
-                      "admin:dashboard:runtime:js_hook",
-                      {:under, "admin:dashboard"}
-                    ]
+                    permissions: ["admin:dashboard:runtime:js_hook", "admin:dashboard:code"]
                   },
                   %{
                     key: "runtime.translations",
@@ -499,10 +481,7 @@ defmodule MishkaCmsCore.Sidebar do
                     module: MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index,
                     group: "runtime",
                     order: 85,
-                    permissions: [
-                      "admin:dashboard:runtime:translation",
-                      {:under, "admin:dashboard"}
-                    ]
+                    permissions: ["admin:dashboard:runtime:translation"]
                   },
                   %{
                     key: "runtime.redirects",
@@ -512,10 +491,7 @@ defmodule MishkaCmsCore.Sidebar do
                     module: MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Redirect.Index,
                     group: "runtime",
                     order: 90,
-                    permissions: [
-                      "admin:dashboard:runtime:redirect",
-                      {:under, "admin:dashboard"}
-                    ]
+                    permissions: ["admin:dashboard:runtime:redirect"]
                   },
                   %{
                     key: "account.users",
@@ -633,8 +609,8 @@ defmodule MishkaCmsCore.Sidebar do
   when no entry declares the page.
 
   Items the user may not see are dropped, then groups left with no items are dropped with them — a
-  tenant admin holding only `admin:dashboard:blog:post` gets Home, the Runtime content lists,
-  Plugins → Blog and Settings, and nothing else. Ordering and per-entry visibility come from
+  tenant admin holding only `admin:dashboard:blog:post` gets Home, Plugins → Blog and Settings, and
+  nothing else. Ordering and per-entry visibility come from
   Settings, resolved against the viewer's own site.
   """
   @spec menu(map() | nil, String.t() | nil) :: %{

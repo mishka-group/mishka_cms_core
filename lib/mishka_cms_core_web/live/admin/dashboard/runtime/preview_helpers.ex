@@ -120,8 +120,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   def has_config?(resource), do: resource in @configurable
 
   # THE RUNTIME TYPE EACH RESOURCE IS WRITTEN AS — `MishkaCmsCore.Runtime.Helpers.writers/1` names
-  # who writes it. Reading the list and this modal is open to every dashboard admin; every control
-  # that writes is offered, and run, only for a writer.
+  # who writes it, and the list's sidebar entry opens the list to those names alone. Every control
+  # that writes is still offered, and run, only for a writer.
   @types %{
     MishkaCmsCore.Runtime.Page => "page",
     MishkaCmsCore.Runtime.Layout => "layout",

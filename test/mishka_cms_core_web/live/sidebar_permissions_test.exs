@@ -30,6 +30,17 @@ defmodule MishkaCmsCoreWeb.Test.SidebarPermissionsTest do
   @permissions "/admin/dashboard/account/permissions"
   @sites "/admin/dashboard/runtime/sites"
   @activity "/admin/dashboard/runtime/activity"
+  @content_lists ~w(
+    /admin/dashboard/runtime/components
+    /admin/dashboard/runtime/layouts
+    /admin/dashboard/runtime/error-pages
+    /admin/dashboard/runtime/pages
+    /admin/dashboard/runtime/medias
+    /admin/dashboard/runtime/stylesheets
+    /admin/dashboard/runtime/js-hooks
+    /admin/dashboard/runtime/translations
+    /admin/dashboard/runtime/redirects
+  )
 
   setup %{conn: conn} do
     SiteState.clear()
@@ -101,23 +112,37 @@ defmodule MishkaCmsCoreWeb.Test.SidebarPermissionsTest do
       close(view)
     end
 
-    test "an admin of one unrelated area keeps Home, Settings and the content lists, and loses the rest",
-         %{conn: conn} do
-      {:ok, view, _html} = conn |> sign_in(["admin:dashboard:blog:post"]) |> live(@home)
+    test "an admin of one extension's area keeps Home and Settings, and no content list", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = conn |> sign_in(["admin:dashboard:file_seller:*"]) |> live(@home)
       render_async(view)
 
       assert has_element?(view, "#admin-sidebar a[href='#{@home}']", "Home")
       # Settings stays: the page filters its own tabs, and one of them is the user's preferences.
       assert has_element?(view, "#admin-sidebar a[href='/admin/dashboard/settings']", "Settings")
 
-      assert has_element?(
-               view,
-               "#admin-sidebar a[href='/admin/dashboard/runtime/pages']",
-               "Pages"
-             )
+      for path <- @content_lists,
+          do: refute(has_element?(view, "#admin-sidebar a[href='#{path}']"), "#{path} was shown")
 
       refute has_element?(view, "#admin-sidebar a[href='#{@sites}']")
       refute has_element?(view, "#admin-sidebar a[href='#{@users}']")
+      close(view)
+    end
+
+    test "an admin of one content list sees that list alone in Runtime", %{conn: conn} do
+      {:ok, view, _html} = conn |> sign_in(["admin:dashboard:runtime:media"]) |> live(@home)
+      render_async(view)
+
+      assert has_element?(
+               view,
+               "#admin-sidebar a[href='/admin/dashboard/runtime/medias']",
+               "Media"
+             )
+
+      for path <- @content_lists -- ["/admin/dashboard/runtime/medias"],
+          do: refute(has_element?(view, "#admin-sidebar a[href='#{path}']"), "#{path} was shown")
+
       close(view)
     end
 
@@ -198,6 +223,13 @@ defmodule MishkaCmsCoreWeb.Test.SidebarPermissionsTest do
                conn |> sign_in(["admin:dashboard:runtime:activity"]) |> live(@activity)
 
       close(view)
+    end
+
+    test "a content list the sidebar hides refuses its URL too", %{conn: conn} do
+      conn = sign_in(conn, ["admin:dashboard:file_seller:*"])
+
+      for path <- @content_lists,
+          do: assert({:error, {:redirect, %{to: @home}}} = live(conn, path), "#{path} opened")
     end
 
     test "someone with no console access at all is sent to the site root, not bounced" do
