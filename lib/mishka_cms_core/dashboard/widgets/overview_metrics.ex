@@ -6,14 +6,15 @@ defmodule MishkaCmsCore.Dashboard.Widgets.OverviewMetrics do
   @moduledoc """
   Dashboard widget (a `dashboard:widgets` plugin): the full-width dark KPI band at the top of the
   board — Sites, Users, Drafts, Open issues, Bloggers, Versions. Anyone holding anything on the
-  dashboard sees the band; a tile shows its count only to whoever may see the card it comes from,
-  and `—` to anyone else.
+  dashboard may have the band, but a tile is drawn only for whoever may see the card it comes from:
+  a site admin who may read three of them sees those three, spread across the band, and one who may
+  read none sees no band at all.
 
   It's a `:panel` widget (renders its own edge-to-edge dark surface, no white card), registered and
   ordered like every other widget so an admin can reorder or hide it. Counts are aggregated from the
   sibling widgets' `load/1`, resolved at *runtime* (`Module.concat` + `Code.ensure_loaded?`) so core
   keeps no compile-time dependency on the blog/document extensions — a KPI whose source extension
-  isn't installed simply falls back to `—`.
+  isn't installed is left out the same way.
 
   A tile's accent is a colour on the row, but it reaches the markup as a whole class through
   `ink_class/1` and `dot_class/1` rather than as a `style` attribute: CSP has no nonce for an
@@ -62,27 +63,38 @@ defmodule MishkaCmsCore.Dashboard.Widgets.OverviewMetrics do
     versions: {~w(MishkaDocument Dashboard Widgets VersionActivity), [:total, :count]}
   }
 
-  @doc "Loads the six KPI tiles, each count resolved from its source widget (runtime-guarded)."
+  @doc """
+  Loads the KPI tiles the user may read, in the band's order, each count resolved from its source
+  widget (runtime-guarded). A tile whose card the user may not see, or whose extension is not
+  installed, is left out rather than shown empty.
+  """
   def load(user) do
-    c = fn key -> count(key, user) end
-
-    %{
-      kpis: [
-        kpi(gettext("Sites"), c.(:sites), gettext("All live"), "#8ee0b8"),
-        kpi(gettext("Users"), c.(:users), gettext("Registered"), "#e6c477"),
-        kpi(gettext("Drafts"), c.(:drafts), gettext("Awaiting review"), "#e6c477"),
-        kpi(gettext("Open issues"), c.(:issues), gettext("Needs triage"), "#f0938a"),
-        kpi(gettext("Bloggers"), c.(:bloggers), gettext("Active"), "#8ee0b8"),
-        kpi(gettext("Versions"), c.(:versions), gettext("Across docs"), "#a6a2f5")
+    kpis =
+      [
+        {gettext("Sites"), :sites, gettext("All live"), "#8ee0b8"},
+        {gettext("Users"), :users, gettext("Registered"), "#e6c477"},
+        {gettext("Drafts"), :drafts, gettext("Awaiting review"), "#e6c477"},
+        {gettext("Open issues"), :issues, gettext("Needs triage"), "#f0938a"},
+        {gettext("Bloggers"), :bloggers, gettext("Active"), "#8ee0b8"},
+        {gettext("Versions"), :versions, gettext("Across docs"), "#a6a2f5"}
       ]
-    }
+      |> Enum.map(fn {label, key, tag, color} -> {label, count(key, user), tag, color} end)
+      |> Enum.reject(&match?({_label, nil, _tag, _color}, &1))
+      |> Enum.map(fn {label, value, tag, color} -> kpi(label, value, tag, color) end)
+
+    %{kpis: kpis}
   end
+
+  def render(%{data: %{kpis: []}} = assigns), do: ~H""
 
   def render(assigns) do
     ~H"""
     <div
       data-accent-panel
-      class="grid grid-cols-6 overflow-hidden rounded-[20px] bg-[#17161a] [[data-theme=dark]_&]:[filter:invert(1)_hue-rotate(180deg)] max-[980px]:grid-cols-3! max-[560px]:grid-cols-2!"
+      class={[
+        "grid overflow-hidden rounded-[20px] bg-[#17161a] [[data-theme=dark]_&]:[filter:invert(1)_hue-rotate(180deg)]",
+        cols_class(length(@data.kpis))
+      ]}
     >
       <div
         :for={k <- @data.kpis}
@@ -107,6 +119,15 @@ defmodule MishkaCmsCore.Dashboard.Widgets.OverviewMetrics do
 
   defp kpi(label, value, tag, color),
     do: %{label: label, value: display(value), tag: tag, color: color}
+
+  # As many columns as tiles, three then two on narrower screens. Whole class names, one per count,
+  # because Tailwind reads source text.
+  defp cols_class(1), do: "grid-cols-1"
+  defp cols_class(2), do: "grid-cols-2"
+  defp cols_class(3), do: "grid-cols-3 max-[560px]:grid-cols-2!"
+  defp cols_class(4), do: "grid-cols-4 max-[980px]:grid-cols-2!"
+  defp cols_class(5), do: "grid-cols-5 max-[980px]:grid-cols-3! max-[560px]:grid-cols-2!"
+  defp cols_class(_six), do: "grid-cols-6 max-[980px]:grid-cols-3! max-[560px]:grid-cols-2!"
 
   defp ink_class("#e6c477"), do: "[color:#e6c477]"
   defp ink_class("#f0938a"), do: "[color:#f0938a]"
@@ -147,7 +168,6 @@ defmodule MishkaCmsCore.Dashboard.Widgets.OverviewMetrics do
 
   defp pick(_data, _keys), do: nil
 
-  defp display(nil), do: "—"
   defp display(n) when is_integer(n), do: Localized.number(n)
   defp display(other), do: to_string(other)
 end
