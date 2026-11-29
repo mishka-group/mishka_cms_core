@@ -77,9 +77,13 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlug do
   ```
 
   The choice is kept in the session as `:master_mode` and unscopes only the sign-in pages of a
-  visitor with no token — the addresses `sign_in_path?/2` names. It grants no access, a signed-in
-  user's token outranks it, and every other site ignores it and forgets any it finds, telling a
-  plugin on `web:request:master_sign_in_refused` with `%{site: site}`.
+  visitor with no token — the addresses `sign_in_path?/2` names. It lasts for the page that asked
+  for it and the `/api/auth` routes that page signs in through: a sign-in page of the master site
+  opened without `?master_user=true` (`/auth`, `/auth/magic-link`, `/en/auth/register`) forgets it,
+  so it runs in the site's own accounts, and a visitor who opened the master sign-in once and then
+  asks the site's pages for a sign-in link gets the site account's link. It grants no access, a
+  signed-in user's token outranks it, and every other site ignores it and forgets any it finds,
+  telling a plugin on `web:request:master_sign_in_refused` with `%{site: site}`.
 
   `confirm_tenant/2` runs after `:load_from_session` and holds the rest of the rule: an unscoped
   request is a master's, or a visitor's on that sign-in page.
@@ -602,16 +606,25 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlug do
   end
 
   # WHICH ACCOUNTS THE SIGN-IN PAGE SIGNS IN WITH, and nothing more. On the master site
-  # `?master_user=true` picks its masters and `?master_user=false` its own accounts, kept for the
-  # requests that sign-in goes on to make. Any other site signs in only its own accounts: the flag is
-  # ignored, one left in the session is forgotten, and a plugin hears the refusal.
+  # `?master_user=true` picks its masters and `?master_user=false` its own accounts. The pick is kept
+  # only for the strategy routes under `/api/auth` that the page goes on to call; a sign-in page
+  # opened without `?master_user=true` forgets it, so the site's own sign-in pages always sign in the
+  # site's accounts. Any other site signs in only its own accounts: the flag is ignored, one left in
+  # the session is forgotten, and a plugin hears the refusal.
   defp sign_in_pool(%Plug.Conn{params: %{"master_user" => "true"}} = conn, %{master: true}),
     do: put_session(conn, :master_mode, true)
 
   defp sign_in_pool(%Plug.Conn{params: %{"master_user" => "false"}} = conn, %{master: true}),
     do: delete_session(conn, :master_mode)
 
-  defp sign_in_pool(conn, %{master: true}), do: conn
+  defp sign_in_pool(%Plug.Conn{path_info: ["api", "auth" | _route]} = conn, %{master: true}),
+    do: conn
+
+  defp sign_in_pool(%Plug.Conn{path_info: path} = conn, %{master: true} = site) do
+    if get_session(conn, :master_mode) == true and sign_in_path?(path, site),
+      do: delete_session(conn, :master_mode),
+      else: conn
+  end
 
   defp sign_in_pool(conn, site) do
     conn

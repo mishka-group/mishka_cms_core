@@ -692,6 +692,74 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
     end
   end
 
+  # THE MASTER SIGN-IN LASTS FOR ITS OWN PAGE: a visitor who opened it and then opens the site's
+  # sign-in link page asks the site's accounts, and the link is mailed to the site's account.
+  describe "the sign-in link page after the master sign-in" do
+    setup %{site: site} do
+      StarterContent.ensure_auth!(site)
+
+      :ok =
+        SiteState.save(%{
+          id: site.id,
+          name: site.name,
+          host: site.host,
+          priority: 0,
+          active: true,
+          master: true
+        })
+
+      snapshot = SettingsState.snapshot()
+      on_exit(fn -> SettingsState.restore(snapshot) end)
+      SettingsState.put(nil, "security.magic_link_per_ip", %{"value" => 1_000_000})
+      :ok
+    end
+
+    test "mails a site account its link", %{site: site} do
+      buyer = create_user!(site_id: site.id)
+
+      master_page = visit(site, "/auth?master_user=true", %{})
+      assert Ash.PlugHelpers.get_tenant(master_page) == nil
+
+      site_page = visit(site, "/auth/magic-link", Plug.Conn.get_session(master_page))
+      tenant = page_tenant(site_page)
+      assert tenant == site.id
+
+      module = compiled!(page_at(site, "/:lang/auth/magic-link"), site, "Page")
+      email = to_string(buyer.email)
+
+      {:noreply, _socket} =
+        module.handle_event(
+          "request_magic_link",
+          %{"user" => %{"email" => email}},
+          socket(site, %{}, tenant)
+        )
+
+      Swoosh.TestAssertions.assert_email_sent(to: email)
+    end
+
+    test "still mails a master its link when the page asks for the master accounts", %{
+      site: site
+    } do
+      master = create_user!()
+
+      master_page = visit(site, "/auth/magic-link?master_user=true", %{})
+      tenant = page_tenant(master_page)
+      assert tenant == nil
+
+      module = compiled!(page_at(site, "/:lang/auth/magic-link"), site, "Page")
+      email = to_string(master.email)
+
+      {:noreply, _socket} =
+        module.handle_event(
+          "request_magic_link",
+          %{"user" => %{"email" => email}},
+          socket(site, %{}, tenant)
+        )
+
+      Swoosh.TestAssertions.assert_email_sent(to: email)
+    end
+  end
+
   describe "the Persian words" do
     test "a site publishing in fa gets a row for every word the layout and the pages ask for", %{
       site: site
@@ -1067,14 +1135,28 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
     |> rendered_to_string()
   end
 
-  defp socket(site, query \\ %{}) do
+  # A request for `path` on the site's host through `SiteLookupPlug`, with `session` from the last.
+  defp visit(site, path, session) do
+    :get
+    |> Plug.Test.conn(path)
+    |> Map.put(:req_headers, [{"host", site.host}])
+    |> Plug.Test.init_test_session(session)
+    |> Plug.Conn.fetch_query_params()
+    |> MishkaCmsCore.Runtime.Plugs.SiteLookupPlug.call(%{})
+  end
+
+  # The tenant the page's socket is opened with, as the CMS's live session hands it.
+  defp page_tenant(conn),
+    do: AshAuthentication.Phoenix.LiveSession.generate_session(conn, :mishka_cms_core)["tenant"]
+
+  defp socket(site, query \\ %{}, tenant \\ :site) do
     %Phoenix.LiveView.Socket{
       endpoint: MishkaCmsCore.TestEndpoint,
       assigns: %{
         __changed__: %{},
         flash: %{},
         current_site: site,
-        current_tenant: site.id,
+        current_tenant: if(tenant == :site, do: site.id, else: tenant),
         page: %{language: "en"},
         query_params: Map.merge(%{"lang" => "en"}, query)
       }

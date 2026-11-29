@@ -618,6 +618,39 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlugTest do
       assert tenant(result_conn) == nil
     end
 
+    test "a sign-in page opened without the flag forgets it and signs in the site's accounts", %{
+      master_site: master_site
+    } do
+      for path <- ["/auth", "/auth/magic-link", "/auth/register", "/en/auth/magic-link"] do
+        result_conn = request(path, "master.example.com", %{master_mode: true})
+
+        assert tenant(result_conn) == master_site.id, path
+        assert get_session(result_conn, :master_mode) == nil, path
+      end
+    end
+
+    test "the master sign-in, then the site's sign-in link page, is the site's", %{
+      master_site: master_site
+    } do
+      master_page = request("/auth?master_user=true", "master.example.com")
+      assert tenant(master_page) == nil
+
+      site_page =
+        request("/auth/magic-link", "master.example.com", get_session(master_page))
+
+      assert tenant(site_page) == master_site.id
+      assert get_session(site_page, :master_mode) == nil
+
+      assert AshAuthentication.Phoenix.LiveSession.generate_session(site_page, :mishka_cms_core)[
+               "tenant"
+             ] == master_site.id
+
+      again =
+        request("/auth/magic-link?master_user=true", "master.example.com", get_session(site_page))
+
+      assert tenant(again) == nil
+    end
+
     test "any other site ignores ?master_user=true and forgets a flag left in the session", %{
       tenant_site: tenant_site
     } do
@@ -739,8 +772,12 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlugTest do
     test "a visitor who asked for the master accounts stays unscoped on the sign-in pages", %{
       master_site: master_site
     } do
-      assert tenant(through_pipeline("/auth", %{master_mode: true})) == nil
-      assert tenant(through_pipeline("/en/auth", %{master_mode: true})) == nil
+      assert tenant(through_pipeline("/auth?master_user=true", %{})) == nil
+      assert tenant(through_pipeline("/en/auth?master_user=true", %{})) == nil
+
+      assert tenant(
+               through_pipeline("/api/auth/user/password/sign_in_with_token", %{master_mode: true})
+             ) == nil
 
       assert tenant(through_pipeline("/about", %{master_mode: true})) == master_site.id
       assert tenant(through_pipeline("/en/about", %{master_mode: true})) == master_site.id
