@@ -18,7 +18,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/core_components.ex:96
 #: lib/mishka_cms_core/core_components.ex:924
-#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:106
+#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:120
 #, elixir-autogen, elixir-format
 msgid "close"
 msgstr ""
@@ -419,12 +419,12 @@ msgstr ""
 msgid "%{label} updated"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:966
+#: lib/mishka_cms_core/sidebar.ex:942
 #, elixir-autogen, elixir-format
 msgid "%{label} — position"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:976
+#: lib/mishka_cms_core/sidebar.ex:952
 #, elixir-autogen, elixir-format
 msgid "%{label} — shown"
 msgstr ""
@@ -899,7 +899,7 @@ msgstr ""
 msgid "Access Not Allowed"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:363
+#: lib/mishka_cms_core/sidebar.ex:366
 #, elixir-autogen, elixir-format
 msgid "Account"
 msgstr ""
@@ -954,7 +954,7 @@ msgstr ""
 msgid "Active site"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:545
+#: lib/mishka_cms_core/sidebar.ex:521
 #, elixir-autogen, elixir-format
 msgid "Activity"
 msgstr ""
@@ -965,7 +965,7 @@ msgstr ""
 msgid "Activity Logs"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:50
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:58
 #, elixir-autogen, elixir-format
 msgid "Add Permission"
 msgstr ""
@@ -1388,8 +1388,8 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/site_health_panel.ex:309
 #: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:105
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:301
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:275
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:300
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:285
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:310
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr ""
@@ -1518,8 +1518,8 @@ msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1242
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1535
-#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:106
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:202
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:116
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:212
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr ""
@@ -1672,7 +1672,7 @@ msgstr ""
 msgid "Component updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:405
+#: lib/mishka_cms_core/sidebar.ex:408
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/component/index.html.heex:9
 #: lib/mishka_cms_core_web/ui_adapters/admin.ex:330
 #, elixir-autogen, elixir-format
@@ -1700,12 +1700,12 @@ msgstr ""
 msgid "Confirm your email address"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:163
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:173
 #, elixir-autogen, elixir-format
 msgid "Confirmation Status"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:167
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:177
 #, elixir-autogen, elixir-format
 msgid "Confirmed"
 msgstr ""
@@ -1822,7 +1822,7 @@ msgstr ""
 msgid "Create with the full form"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:91
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:101
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:578
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:667
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:261
@@ -1995,7 +1995,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/runtime/seo.ex:362
 #: lib/mishka_cms_core/runtime/seo.ex:646
-#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:96
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:106
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:613
 #, elixir-autogen, elixir-format
 msgid "Description"
@@ -2148,12 +2148,12 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:114
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:124
 #, elixir-autogen, elixir-format
 msgid "Edit Permission"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:209
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:219
 #, elixir-autogen, elixir-format
 msgid "Edit User"
 msgstr ""
@@ -2184,7 +2184,7 @@ msgstr ""
 msgid "Edits to this record will be recorded here."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:147
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:157
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:92
 #, elixir-autogen, elixir-format
 msgid "Email"
@@ -2227,7 +2227,7 @@ msgstr ""
 msgid "Error Page Draft"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:431
+#: lib/mishka_cms_core/sidebar.ex:428
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/error_page/index.html.heex:9
 #, elixir-autogen, elixir-format
 msgid "Error Pages"
@@ -2490,7 +2490,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/activity_feed.ex:576
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1619
 #: lib/mishka_cms_core_web/live/admin/components/site_health_panel.ex:354
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:158
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:168
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:582
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:703
 #, elixir-autogen, elixir-format
@@ -2616,7 +2616,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:386
+#: lib/mishka_cms_core/sidebar.ex:389
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr ""
@@ -2839,7 +2839,7 @@ msgstr ""
 msgid "JS Hook"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:483
+#: lib/mishka_cms_core/sidebar.ex:468
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/js_hook/index.html.heex:9
 #, elixir-autogen, elixir-format
 msgid "JS Hooks"
@@ -3086,7 +3086,7 @@ msgstr ""
 msgid "Listing Pages"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/permission/index.ex:46
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/permission/index.ex:52
 #, elixir-autogen, elixir-format
 msgid "Listing Permissions"
 msgstr ""
@@ -3164,7 +3164,7 @@ msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1351
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:748
-#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:62
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:71
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:380
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:779
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:818
@@ -3175,7 +3175,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1549
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1595
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:135
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:103
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:112
 #, elixir-autogen, elixir-format
 msgid "Loading…"
 msgstr ""
@@ -3200,7 +3200,7 @@ msgstr ""
 msgid "Loop Detected"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:967
+#: lib/mishka_cms_core/sidebar.ex:943
 #, elixir-autogen, elixir-format
 msgid "Lower numbers sit higher in the sidebar."
 msgstr ""
@@ -3327,7 +3327,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:287
 #: lib/mishka_cms_core/runtime/content_components.ex:1128
 #: lib/mishka_cms_core/runtime/resources/__mixins/media_paper_trail_mixin.ex:33
-#: lib/mishka_cms_core/sidebar.ex:457
+#: lib/mishka_cms_core/sidebar.ex:448
 #, elixir-autogen, elixir-format
 msgid "Media"
 msgstr ""
@@ -3451,7 +3451,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/runtime/seo.ex:644
 #: lib/mishka_cms_core/runtime/seo.ex:645
-#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:87
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:97
 #, elixir-autogen, elixir-format
 msgid "Name"
 msgstr ""
@@ -3665,7 +3665,7 @@ msgstr ""
 msgid "Not built"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:175
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:185
 #, elixir-autogen, elixir-format
 msgid "Not confirmed"
 msgstr ""
@@ -3744,7 +3744,7 @@ msgstr[1] ""
 #: lib/mishka_cms_core/layouts.ex:1005
 #: lib/mishka_cms_core/notify.ex:136
 #: lib/mishka_cms_core/settings.ex:945
-#: lib/mishka_cms_core/sidebar.ex:554
+#: lib/mishka_cms_core/sidebar.ex:530
 #: lib/mishka_cms_core_web/live/admin/dashboard/notification/index.ex:30
 #: lib/mishka_cms_core_web/live/admin/dashboard/notification/index.ex:55
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:90
@@ -3990,7 +3990,7 @@ msgstr ""
 msgid "Page updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:444
+#: lib/mishka_cms_core/sidebar.ex:438
 #: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:94
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/page/index.html.heex:9
 #, elixir-autogen, elixir-format
@@ -4043,7 +4043,7 @@ msgstr ""
 msgid "Payment Required"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:174
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:184
 #, elixir-autogen, elixir-format
 msgid "Pending"
 msgstr ""
@@ -4079,7 +4079,7 @@ msgstr ""
 msgid "Permanently Delete"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:50
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:58
 #, elixir-autogen, elixir-format
 msgid "Permission Details"
 msgstr ""
@@ -4089,13 +4089,13 @@ msgstr ""
 msgid "Permission access"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/permission/index.ex:93
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/permission/index.ex:99
 #, elixir-autogen, elixir-format
 msgid "Permission saved successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:532
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:182
+#: lib/mishka_cms_core/sidebar.ex:508
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:192
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/permission/index.html.heex:9
 #, elixir-autogen, elixir-format
 msgid "Permissions"
@@ -4142,7 +4142,7 @@ msgstr ""
 msgid "Please check the domain name and try again."
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:373
+#: lib/mishka_cms_core/sidebar.ex:376
 #, elixir-autogen, elixir-format
 msgid "Plugins"
 msgstr ""
@@ -4541,7 +4541,7 @@ msgstr ""
 msgid "Running"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:356
+#: lib/mishka_cms_core/sidebar.ex:359
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.html.heex:12
 #, elixir-autogen, elixir-format
 msgid "Runtime"
@@ -4663,7 +4663,7 @@ msgstr ""
 msgid "Section"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:769
+#: lib/mishka_cms_core/sidebar.ex:745
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr ""
@@ -4767,7 +4767,7 @@ msgstr ""
 msgid "Set width to %{width}"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:563
+#: lib/mishka_cms_core/sidebar.ex:539
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:123
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:985
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.html.heex:15
@@ -4893,7 +4893,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:683
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:543
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:645
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:154
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:164
 #, elixir-autogen, elixir-format
 msgid "Site"
 msgstr ""
@@ -5026,7 +5026,7 @@ msgid "Sitemap"
 msgstr ""
 
 #: lib/mishka_cms_core/dashboard/widgets/overview_metrics.ex:71
-#: lib/mishka_cms_core/sidebar.ex:395
+#: lib/mishka_cms_core/sidebar.ex:398
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.html.heex:9
 #, elixir-autogen, elixir-format
 msgid "Sites"
@@ -5162,7 +5162,7 @@ msgstr ""
 msgid "Stylesheet updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:470
+#: lib/mishka_cms_core/sidebar.ex:458
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/stylesheet/index.html.heex:9
 #, elixir-autogen, elixir-format
 msgid "Stylesheets"
@@ -5726,7 +5726,7 @@ msgstr ""
 msgid "Too many sign-in link requests"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:772
+#: lib/mishka_cms_core/sidebar.ex:748
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:238
 #, elixir-autogen, elixir-format
 msgid "Top level"
@@ -5763,7 +5763,7 @@ msgstr ""
 msgid "Translation saved"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:496
+#: lib/mishka_cms_core/sidebar.ex:478
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/translation/index.ex:36
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/translation/index.html.heex:9
 #, elixir-autogen, elixir-format
@@ -5784,7 +5784,7 @@ msgid_plural "Try again in %{count} seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mishka_cms_core/sidebar.ex:978
+#: lib/mishka_cms_core/sidebar.ex:954
 #, elixir-autogen, elixir-format
 msgid "Turn off to hide this entry from the sidebar for everyone who can see it."
 msgstr ""
@@ -5866,7 +5866,7 @@ msgid "Undo"
 msgstr ""
 
 #: lib/mishka_cms_core/core_components.ex:420
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:159
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:169
 #, elixir-autogen, elixir-format
 msgid "Unknown"
 msgstr ""
@@ -5964,7 +5964,7 @@ msgstr ""
 msgid "Use a full web address that starts with https://"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:143
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:153
 #, elixir-autogen, elixir-format
 msgid "User ID"
 msgstr ""
@@ -5982,8 +5982,8 @@ msgstr ""
 #: lib/mishka_cms_core/dashboard/widgets/overview_metrics.ex:72
 #: lib/mishka_cms_core/dashboard/widgets/users_summary.ex:46
 #: lib/mishka_cms_core/dashboard/widgets/users_summary.ex:79
-#: lib/mishka_cms_core/sidebar.ex:522
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:47
+#: lib/mishka_cms_core/sidebar.ex:498
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:48
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.html.heex:18
 #, elixir-autogen, elixir-format
 msgid "Users"
@@ -6056,12 +6056,12 @@ msgstr ""
 msgid "View all sites"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:57
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:66
 #, elixir-autogen, elixir-format
 msgid "View and manage permission information"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:69
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:78
 #, elixir-autogen, elixir-format
 msgid "View and manage user information"
 msgstr ""
@@ -6380,7 +6380,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/live_user_auth.ex:86
 #: lib/mishka_cms_core/runtime/plugs/require_permission.ex:102
-#: lib/mishka_cms_core/sidebar.ex:1105
+#: lib/mishka_cms_core/sidebar.ex:1081
 #, elixir-autogen, elixir-format
 msgid "You don't have permission to access this page"
 msgstr ""
@@ -6605,7 +6605,7 @@ msgstr ""
 msgid "larger than %{size}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:253
+#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:267
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:222
 #, elixir-autogen, elixir-format
 msgid "live"
@@ -7777,7 +7777,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:253
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:289
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:332
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:265
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:275
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.html.heex:451
 #, elixir-autogen, elixir-format
 msgid "Checking…"
@@ -7791,7 +7791,7 @@ msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:247
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:326
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:259
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:269
 #, elixir-autogen, elixir-format
 msgid "Current code from your authenticator app"
 msgstr ""
@@ -7857,7 +7857,7 @@ msgid "Too many authenticator codes"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:335
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:268
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:278
 #, elixir-autogen, elixir-format
 msgid "Turn off"
 msgstr ""
@@ -7889,34 +7889,34 @@ msgstr ""
 msgid "Show less"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:86
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:95
 #, elixir-autogen, elixir-format
 msgid "Confirm account"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:89
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:149
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:185
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:193
 #, elixir-autogen, elixir-format
 msgid "Enter the 6-digit code your authenticator app shows."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:193
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:201
 #, elixir-autogen, elixir-format
 msgid "The account is confirmed."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:268
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:276
 #, elixir-autogen, elixir-format
 msgid "This account could not be changed."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:95
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:104
 #, elixir-autogen, elixir-format
 msgid "Turn off two-step"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:177
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:185
 #, elixir-autogen, elixir-format
 msgid "Two-step sign-in is turned off for this account."
 msgstr ""
@@ -8005,7 +8005,7 @@ msgstr ""
 msgid "Set up two-step sign-in for your own account first"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:293
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:303
 #, elixir-autogen, elixir-format
 msgid "Set up yours"
 msgstr ""
@@ -8015,12 +8015,12 @@ msgstr ""
 msgid "They come with two-step sign-in: set up your authenticator first."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:237
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:247
 #, elixir-autogen, elixir-format
 msgid "They then sign in with their password alone, and their recovery codes stop working. Enter a current code from your own authenticator app to confirm."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:225
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:235
 #, elixir-autogen, elixir-format
 msgid "Turn off two-step sign-in for this account?"
 msgstr ""
@@ -8030,7 +8030,7 @@ msgstr ""
 msgid "Turning it off for someone else asks a code from your own authenticator app. Set it up on Settings → Preferences."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:282
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:292
 #, elixir-autogen, elixir-format
 msgid "Turning it off for someone else asks a code from your own authenticator app. Set up two-step sign-in for your own account first."
 msgstr ""
@@ -8423,18 +8423,18 @@ msgstr ""
 msgid "Redirect"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.ex:65
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.ex:66
 #, elixir-autogen, elixir-format
 msgid "Redirect created"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.ex:68
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.ex:69
 #, elixir-autogen, elixir-format
 msgid "Redirect updated"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:509
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.ex:40
+#: lib/mishka_cms_core/sidebar.ex:488
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.ex:41
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.html.heex:9
 #, elixir-autogen, elixir-format
 msgid "Redirects"
@@ -20770,4 +20770,10 @@ msgstr ""
 #: lib/mishka_cms_core_web/auth_controller.ex:550
 #, elixir-autogen, elixir-format
 msgid "This sign-in link was used already or has ended. Send yourself a new one."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:63
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:75
+#, elixir-autogen, elixir-format
+msgid "Discard your changes?"
 msgstr ""
