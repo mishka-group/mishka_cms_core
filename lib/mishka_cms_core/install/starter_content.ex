@@ -2210,6 +2210,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
   @dashed_class "mt-[10px] flex h-11 w-full items-center justify-center gap-2 rounded-[12px] border border-dashed border-[#d9d7d0] bg-white text-[12.5px] font-bold text-[#4f4bcc] hover:border-[#5b57d6] hover:bg-[#faf9ff]"
   @spinner_class "size-[15px] animate-spin rounded-full border-2 border-white/35 border-t-white"
 
+  # A FORM THE LIVEVIEW SUBMITS IS PRESSED ONLY ONCE IT IS CONNECTED: a press before the join is
+  # dropped by the client, or sent by the browser as a GET with the email in the address. The
+  # button is drawn disabled, enabled when the LiveView mounts it or connects again, and disabled
+  # while the connection is lost.
+  @until_connected ~s|disabled phx-mounted={JS.remove_attribute("disabled")} phx-connected={JS.remove_attribute("disabled")} phx-disconnected={JS.set_attribute({"disabled", ""})}|
+
   # EVERY LANGUAGE THE SITE PUBLISHES IN that `auth_words/0` holds words for; English is the key
   # itself, and a language with no words reads the English until its rows are filled in. A row the
   # site holds keeps its value.
@@ -2474,7 +2480,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
             ~w(password_strategy build_form register_form register_action token_path) ++
             @rate_limit ++
             ~w(password_rules password_score strength_label strength_text strength_bar) ++
-            ~w(confirm_state chevron_left_svg alert_svg mail_svg lock_svg eye_svg eye_off_svg) ++
+            ~w(confirm_state without_passwords passwords_blank) ++
+            ~w(chevron_left_svg alert_svg mail_svg lock_svg eye_svg eye_off_svg) ++
             ~w(tick_svg cross_svg)
       },
       %{
@@ -2814,6 +2821,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
     """
   end
 
+  # A MASTER ACCOUNT IS NEVER SELF-REGISTERED: the master sign-in (`?master_user=true`, which leaves
+  # the request with no tenant) offers no new account. The builder's canvas, with no site, does.
   defp sign_in_template do
     ~s"""
     <div>
@@ -2904,7 +2913,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
             </div>
           </div>
 
-          <button type="submit" class="#{@cta_class} mt-[7px]">
+          <button
+            type="submit"
+            aria-label={t("Verify and sign in")}
+            #{@until_connected}
+            class="#{@cta_class} mt-[7px]"
+          >
             <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
               <span class="#{@spinner_class}">
               </span>{t("Checking…")}
@@ -3041,7 +3055,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
           <.captcha form={f} for="sign_in" tenant={assigns[:current_tenant]} class="mt-[3px] justify-center" />
 
-          <button type="submit" class="#{@cta_class} mt-[7px]">
+          <button
+            type="submit"
+            aria-label={t("Sign in")}
+            #{@until_connected}
+            class="#{@cta_class} mt-[7px]"
+          >
             <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
               <span class="#{@spinner_class}">
               </span>{t("Signing in…")}
@@ -3060,7 +3079,11 @@ defmodule MishkaCmsCore.Install.StarterContent do
           <.bolt_svg size={15} />{t("Email me a magic link instead")}
         </.link>
 
-        <div class="mt-[22px] border-t border-[#ecebe6] pt-[18px] text-center text-[12.5px] font-medium text-[#6d6a63]">
+        <div
+          :if={!assigns[:current_site] or assigns[:current_tenant]}
+          id="auth-signup-offer"
+          class="mt-[22px] border-t border-[#ecebe6] pt-[18px] text-center text-[12.5px] font-medium text-[#6d6a63]"
+        >
           {t("New to %{site}?", site: site_name(assigns))}
           <.link
             navigate={returning(assigns, site_path("/:lang/auth/register", @page.language))}
@@ -3155,6 +3178,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
               id="auth-reg-pw"
               name={f[:password].name}
               value={Phoenix.HTML.Form.normalize_value("password", f[:password].value)}
+              phx-patch-focused={passwords_blank(f)}
               placeholder={t("Minimum 8 characters")}
               autocomplete="new-password"
               required
@@ -3221,6 +3245,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
               id="auth-reg-pw2"
               name={f[:password_confirmation].name}
               value={Phoenix.HTML.Form.normalize_value("password", f[:password_confirmation].value)}
+              phx-patch-focused={passwords_blank(f)}
               placeholder={t("Re-enter your password")}
               autocomplete="new-password"
               required
@@ -3244,14 +3269,22 @@ defmodule MishkaCmsCore.Install.StarterContent do
           >
             {t("Passwords don't match yet.")}
           </p>
-          <p :for={err <- f[:password_confirmation].errors} class="#{@error_class}">
+          <p
+            :for={err <- if(f[:password].errors == [], do: f[:password_confirmation].errors, else: [])}
+            class="#{@error_class}"
+          >
             {MishkaCmsCore.CoreComponents.translate_error(err)}
           </p>
         </div>
 
         <.captcha form={f} for="register" tenant={assigns[:current_tenant]} class="mt-[3px] justify-center" />
 
-        <button type="submit" class="#{@cta_class} mt-[7px]">
+        <button
+          type="submit"
+          aria-label={t("Create account")}
+          #{@until_connected}
+          class="#{@cta_class} mt-[7px]"
+        >
           <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
             <span class="#{@spinner_class}">
             </span>{t("Creating…")}
@@ -3332,7 +3365,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </div>
         <.captcha form={f} for="reset_request" tenant={assigns[:current_tenant]} class="mt-[18px] justify-center" />
 
-        <button type="submit" class="#{@cta_class} mt-[18px]">
+        <button
+          type="submit"
+          aria-label={t("Send reset instructions")}
+          #{@until_connected}
+          class="#{@cta_class} mt-[18px]"
+        >
           <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
             <span class="#{@spinner_class}">
             </span>{t("Sending…")}
@@ -3430,7 +3468,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </div>
         <.captcha form={f} for="magic_link" tenant={assigns[:current_tenant]} class="mt-[18px] justify-center" />
 
-        <button type="submit" class="#{@cta_class} mt-[18px]">
+        <button
+          type="submit"
+          aria-label={t("Send magic link")}
+          #{@until_connected}
+          class="#{@cta_class} mt-[18px]"
+        >
           <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
             <span class="#{@spinner_class}">
             </span>{t("Sending…")}
@@ -3523,7 +3566,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </p>
       </div>
 
-      <button type="submit" class="#{@cta_class} mt-[7px]">
+      <button
+        type="submit"
+        aria-label={t("Set password")}
+        #{@until_connected}
+        class="#{@cta_class} mt-[7px]"
+      >
         <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
           <span class="#{@spinner_class}">
           </span>{t("Saving…")}
@@ -3550,7 +3598,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     </div>
     <.form for={%{}} id="auth-confirm-form" action={token_action(assigns, :confirm_new_user, :confirm)} method="post" class="mt-6">
       <input type="hidden" name="user[confirm]" value={@query_params["token"]} />
-      <button type="submit" class="#{@cta_class}">
+      <button type="submit" aria-label={t("Confirm your account")} class="#{@cta_class}">
         {t("Confirm your account")}<.arrow_right_svg />
       </button>
     </.form>
@@ -3571,7 +3619,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     </div>
     <.form for={%{}} id="auth-magic-sign-in-form" action={token_action(assigns, :magic_link, :sign_in)} method="post" class="mt-6">
       <input type="hidden" name="user[token]" value={@query_params["token"]} />
-      <button type="submit" class="#{@cta_class}">
+      <button type="submit" aria-label={t("Sign in")} class="#{@cta_class}">
         {t("Sign in")}<.arrow_right_svg />
       </button>
     </.form>
@@ -3591,7 +3639,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     </div>
 
     <.form for={%{}} id="auth-sign-out-form" action={returning(assigns, "/auth/sign-out")} method="delete" class="mt-6">
-      <button type="submit" class="#{@cta_class}">
+      <button type="submit" aria-label={t("Sign out")} class="#{@cta_class}">
         <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
           <span class="#{@spinner_class}">
           </span>{t("Signing out…")}
@@ -3718,7 +3766,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
           {:error, form} ->
             {:noreply,
              socket
-             |> assign(:register_form, form)
+             |> assign(:register_form, without_passwords(form))
              |> refused_or(
                form,
                &assign(&1, :message, %{
@@ -3832,38 +3880,46 @@ defmodule MishkaCmsCore.Install.StarterContent do
         MishkaCmsCore.Accounts.AuthGate.closed?(:magic_link, site && site.id) or
           MishkaCmsCore.Accounts.AuthGate.closed?(:sign_in, site && site.id)
 
-      answer = fn socket ->
+      answer = fn socket, text ->
         socket
-        |> sent(
-          :magic_form,
-          user,
-          if(closed?,
-            do:
-              t(
-                "Sign-in links are closed on this site. If your account may still use them, a link is on its way."
-              ),
-            else: t("If an account exists for that email, a magic sign-in link is on its way.")
-          )
-        )
+        |> sent(:magic_form, user, text)
         |> resend_wait()
       end
 
+      requested =
+        if closed?,
+          do:
+            t(
+              "Sign-in links are closed on this site. If your account may still use them, a link is on its way."
+            ),
+          else: t("If an account exists for that email, a magic sign-in link is on its way.")
+
       # A LINK SENT A MOMENT AGO is the answer to asking again inside its cooldown: the same panel,
-      # counting down to when another may be sent, rather than a refusal beside it.
+      # saying no new link was sent, counting down to when another may be asked for, rather than a
+      # refusal beside it. The cooldown is the address's, whether or not an account holds it.
       case AshPhoenix.Form.submit(magic_form(socket.assigns), params: user) do
         {:error, form} ->
           case form
                |> AshPhoenix.Form.raw_errors(for_path: :all)
                |> MishkaCmsCore.Accounts.AuthRateLimit.limited() do
             %{key: :cooldown} ->
-              {:noreply, answer.(socket)}
+              {:noreply,
+               answer.(
+                 socket,
+                 t(
+                   "A sign-in link was asked for this email a moment ago, so no new one was sent. If an account exists for it, check your inbox, or ask again when the countdown ends."
+                 )
+               )}
 
             _refused ->
-              {:noreply, socket |> assign(:magic_form, form) |> refused_or(form, answer)}
+              {:noreply,
+               socket
+               |> assign(:magic_form, form)
+               |> refused_or(form, &answer.(&1, requested))}
           end
 
         _requested ->
-          {:noreply, answer.(socket)}
+          {:noreply, answer.(socket, requested)}
       end
       """
     }
@@ -4443,13 +4499,15 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  # THE CONFIRMATION IS COMPARED ONLY ONCE BOTH ARE TYPED: with no password there is nothing it can
+  # match, and the submit says the password is required.
   defp auth_helper("confirm_state") do
     helper("confirm_state", "form", ~S'''
     password = to_string(form[:password].value || "")
     confirmation = to_string(form[:password_confirmation].value || "")
 
     cond do
-      confirmation == "" ->
+      password == "" or confirmation == "" ->
         %{shown?: false, matched?: false, frame: nil, icon_color: nil}
 
       password == confirmation ->
@@ -4468,6 +4526,28 @@ defmodule MishkaCmsCore.Install.StarterContent do
           icon_color: "text-[#c0473d]"
         }
     end
+    ''')
+  end
+
+  # A REFUSED REGISTRATION COMES BACK WITH BOTH PASSWORDS EMPTY, its errors kept: neither is sent
+  # back to the page, and the visitor types the pair again. The changeset has run, so only what the
+  # form shows is changed; the next keystroke builds a new one from what is typed.
+  defp auth_helper("without_passwords") do
+    helper("without_passwords", "form", ~S'''
+    changeset =
+      form.source.source
+      |> Ash.Changeset.force_set_argument(:password, nil)
+      |> Ash.Changeset.force_set_argument(:password_confirmation, nil)
+
+    %{form | source: %{form.source | source: changeset}}
+    ''')
+  end
+
+  # BOTH PASSWORDS EMPTY, as a refused registration leaves them: the page then empties the field
+  # the visitor is in too (`phx-patch-focused`), which LiveView otherwise leaves as typed.
+  defp auth_helper("passwords_blank") do
+    helper("passwords_blank", "form", ~S'''
+    form[:password].value in [nil, ""] and form[:password_confirmation].value in [nil, ""]
     ''')
   end
 
@@ -4613,6 +4693,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Send magic link" => "ارسال لینک جادویی",
       "If an account exists for that email, a magic sign-in link is on its way." =>
         "اگر حسابی با این ایمیل وجود داشته باشد، لینک ورود جادویی در راه است.",
+      "A sign-in link was asked for this email a moment ago, so no new one was sent. If an account exists for it, check your inbox, or ask again when the countdown ends." =>
+        "چند لحظه پیش برای این ایمیل لینک ورود درخواست شد، پس لینک تازه‌ای فرستاده نشد. اگر حسابی با این ایمیل وجود دارد، صندوق ایمیلتان را ببینید، یا پس از پایان شمارش دوباره درخواست کنید.",
       "Set your password" => "رمز عبورتان را تعیین کنید",
       "Choose a password for your account." => "برای حسابتان رمز عبوری برگزینید.",
       "Confirm your account" => "تأیید حساب",

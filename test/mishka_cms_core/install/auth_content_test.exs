@@ -213,6 +213,43 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
     end
 
     # EDITABLE IN THE BUILDER, which reads a template through its own parser.
+    # A SCREEN READER NAMES EVERY SUBMIT BY ITS IDLE LABEL, whichever of the busy and idle labels is
+    # drawn; a form the LiveView submits is pressed only once it is connected, never before.
+    test "every submit button has a name, and a LiveView form waits for its connection", %{
+      site: site
+    } do
+      StarterContent.ensure_auth!(site)
+
+      for page <- auth_pages(site) do
+        html = page_html(compiled!(page, site, "Page"), site, "en", %{"token" => "t"})
+        document = LazyHTML.from_fragment(html)
+
+        for button <- document |> LazyHTML.query("button[type=submit]") |> Enum.to_list() do
+          assert [name] = LazyHTML.attribute(button, "aria-label"), page.path
+          assert String.trim(name) != "", page.path
+        end
+
+        for button <-
+              document |> LazyHTML.query("form[phx-submit] button[type=submit]") |> Enum.to_list() do
+          assert LazyHTML.attribute(button, "disabled") == [""], page.path
+          assert [mounted] = LazyHTML.attribute(button, "phx-mounted"), page.path
+          assert mounted =~ "remove_attr", page.path
+          assert [_] = LazyHTML.attribute(button, "phx-connected"), page.path
+          assert [_] = LazyHTML.attribute(button, "phx-disconnected"), page.path
+        end
+      end
+    end
+
+    # A MASTER ACCOUNT IS NEVER SELF-REGISTERED: the master sign-in has no tenant.
+    test "the master sign-in offers no new account, a site's sign-in does", %{site: site} do
+      StarterContent.ensure_auth!(site)
+      module = compiled!(page_at(site, "/:lang/auth"), site, "Page")
+
+      assert page_html(module, site) =~ ~s(id="auth-go-signup")
+      refute page_html(module, site, "en", %{}, %{current_tenant: nil}) =~ "auth-go-signup"
+      assert page_html(module, site, "en", %{}, %{current_site: nil}) =~ ~s(id="auth-go-signup")
+    end
+
     test "the builder can read every sign-in template", %{site: site} do
       StarterContent.ensure_auth!(site)
 
@@ -444,6 +481,8 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       html = page_html(module, site, "en", %{}, %{sent: socket.assigns.sent})
 
       refute html =~ "Try again in"
+      refute socket.assigns.sent.text =~ "on its way"
+      assert socket.assigns.sent.text =~ "no new one was sent"
       assert length(Regex.scan(~r/Send again in \d+ s/, html)) == 1
 
       ready = Map.put(socket.assigns.sent, :wait, 0)
@@ -611,6 +650,45 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
 
       assert "The passwords do not match." in messages
       refute socket.redirected
+
+      html = page_html(module, site, "en", %{}, %{register_form: socket.assigns.register_form})
+      document = LazyHTML.from_fragment(html)
+
+      assert length(
+               Regex.scan(~r/The passwords do not match\.|Passwords don't match yet\./, html)
+             ) ==
+               1
+
+      for id <- ~w(#auth-reg-pw #auth-reg-pw2) do
+        input = LazyHTML.query(document, id)
+
+        assert LazyHTML.attribute(input, "value") == [], id
+        assert LazyHTML.attribute(input, "phx-patch-focused") == [""], id
+      end
+    end
+
+    # NOTHING TO MATCH WITHOUT A PASSWORD: the confirmation alone is not called a mismatch, live or
+    # on the submit, which says the password is required.
+    test "a confirmation typed with no password asks for the password", %{site: site} do
+      module = compiled!(page_at(site, "/:lang/auth/register"), site, "Page")
+
+      typed = %{
+        "email" => "alone@example.com",
+        "password" => "",
+        "password_confirmation" => "Abc1!"
+      }
+
+      {:noreply, typing} =
+        module.handle_event("validate_register", %{"user" => typed}, socket(site))
+
+      refute module.confirm_state(typing.assigns.register_form).shown?
+
+      {:noreply, socket} = module.handle_event("register", %{"user" => typed}, socket(site))
+      html = page_html(module, site, "en", %{}, %{register_form: socket.assigns.register_form})
+
+      assert html =~ "is required"
+      refute html =~ "The passwords do not match."
+      refute html =~ "Passwords don't match yet."
     end
   end
 
