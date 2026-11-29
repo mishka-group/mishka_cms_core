@@ -452,6 +452,27 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
       assert {:ok, true} = MishkaCmsCore.Accounts.Token.revoked(token)
     end
 
+    # EVERY OTHER TAB SIGNS OUT TOO: the sign-in names the browser's live sockets after the account,
+    # and signing out tells all of them to disconnect, so each reconnects with the session it has
+    # now, which holds nobody.
+    test "a sign-in names the live sockets, and signing out disconnects every one of them", %{
+      conn: conn,
+      site: site
+    } do
+      user = register_user("other-tabs@example.com", site.id)
+      topic = MishkaCmsCore.Accounts.LiveSockets.live_socket_id(user)
+      MishkaCmsCore.TestEndpoint.subscribe(topic)
+
+      signed_in = get(conn, handoff(user))
+      assert Plug.Conn.get_session(signed_in, "live_socket_id") == topic
+
+      signed_out =
+        signed_in |> Phoenix.ConnTest.recycle() |> with_host() |> delete("/auth/sign-out")
+
+      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect"}
+      refute Plug.Conn.get_session(signed_out, "live_socket_id")
+    end
+
     # THE PAGE SIGNED OUT FROM, signed by the header's Sign out, is where the visitor stays; a
     # forgery goes home, as it does after signing in.
     test "stays on the page it was asked from, and goes home for a forgery", %{
