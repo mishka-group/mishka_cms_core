@@ -130,9 +130,9 @@ defmodule MishkaCmsCoreWeb.Test.DashboardHomeTest do
     # Sidebar: logo + a nav link into the runtime pages.
     assert html =~ "MishkaCMS"
     assert has_element?(view, "a[href='/admin/dashboard/runtime/sites']", "Sites")
-    # Topbar: the signed-in user's email + a logout link.
+    # Topbar: the signed-in user's email + the sign-out form.
     assert html =~ "boss@example.com"
-    assert has_element?(view, "a[href='/auth/sign-out']")
+    assert has_element?(view, "form#admin-sign-out-form[action='/auth/sign-out']")
     # The Home item is highlighted active for `/admin/dashboard`.
     assert html =~ "bg-[#f2f1fc]"
   end

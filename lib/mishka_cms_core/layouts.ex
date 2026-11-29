@@ -731,7 +731,9 @@ defmodule MishkaCmsCore.Layouts do
 
   @doc """
   The admin topbar — search, theme toggle, notifications, and the user's menu: Account settings, the
-  language the dashboard is read in, and Sign out.
+  language the dashboard is read in, and Sign out — a DELETE of `sign_out` with the form's CSRF
+  token, so one press signs out (the site's sign-out page, which asks first, is only for a plain GET
+  of that address).
 
   The search box is `MishkaCmsCore.Layouts.TopbarSearch.Combo`, which lists what extensions find on
   the `"topbar:search"` event (`MishkaCmsCore.Layouts.TopbarSearch`); `placeholder` is what an
@@ -789,7 +791,12 @@ defmodule MishkaCmsCore.Layouts do
   attr :current_path, :string, default: nil
   attr :language, :string, default: "en"
   attr :languages, :list, default: []
-  attr :sign_out, :string, default: "/auth/sign-out"
+
+  attr :sign_out, :string,
+    default: "/auth/sign-out",
+    doc:
+      "the route Sign out sends its DELETE to, with the form's CSRF token: one press signs out " <>
+        "and goes home; the sign-out page asks only a plain GET of that address"
 
   def topbar(assigns) do
     {shown, more} = split_languages(assigns.languages, assigns.language)
@@ -1187,13 +1194,15 @@ defmodule MishkaCmsCore.Layouts do
                 </button>
               </.form>
               <div :if={@languages != []} class="mx-1 my-1.5 h-px bg-[#f0efea]"></div>
-              <.link
-                id="admin-sign-out"
-                href={@sign_out}
-                class="flex items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] font-semibold text-[#d5544b] hover:bg-[#fbe9e7]"
-              >
-                <.icon name="hero-arrow-right-on-rectangle" class="size-4" /> {gettext("Sign out")}
-              </.link>
+              <.form for={%{}} id="admin-sign-out-form" action={@sign_out} method="delete">
+                <button
+                  type="submit"
+                  id="admin-sign-out"
+                  class="flex w-full cursor-pointer items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-start text-[13px] font-semibold text-[#d5544b] hover:bg-[#fbe9e7]"
+                >
+                  <.icon name="hero-arrow-right-on-rectangle" class="size-4" /> {gettext("Sign out")}
+                </button>
+              </.form>
             </div>
           </div>
         </div>

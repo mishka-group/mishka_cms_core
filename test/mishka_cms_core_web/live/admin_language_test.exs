@@ -80,7 +80,32 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
       assert has_element?(view, "#topbar-user-button [data-role='user-email']")
       refute has_element?(view, "#topbar-user-button .hero-chevron-down")
       assert has_element?(view, "#topbar-user-button[phx-click*='topbar-user']")
-      assert has_element?(view, "#topbar-user a[href='/auth/sign-out']")
+      assert has_element?(view, "#topbar-user form#admin-sign-out-form[action='/auth/sign-out']")
+    end
+
+    # ONE PRESS SIGNS OUT: the menu's Sign out is the DELETE the sign-out page's own form sends, with
+    # the CSRF token a form carries, so it asks nothing first.
+    test "Sign out is one press: a DELETE of the sign-out route with the form's token", %{
+      conn: conn
+    } do
+      {:ok, view, html} = live(conn, @home)
+
+      assert has_element?(view, "#admin-sign-out-form input[name='_method'][value='delete']")
+      assert has_element?(view, "#admin-sign-out-form button#admin-sign-out[type='submit']")
+
+      [token] =
+        html
+        |> LazyHTML.from_document()
+        |> LazyHTML.query("#admin-sign-out-form input[name='_csrf_token']")
+        |> LazyHTML.attribute("value")
+
+      close(view)
+
+      signed_out =
+        conn |> recycle() |> on_localhost() |> delete("/auth/sign-out", %{"_csrf_token" => token})
+
+      assert redirected_to(signed_out) == "/"
+      assert get_session(signed_out, "user_token") == nil
     end
 
     test "offers the site's languages and English, with English chosen until one is", %{
@@ -95,7 +120,7 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
       assert has_element?(view, "#admin-language-en[aria-current='true']")
       refute has_element?(view, "#admin-language-fa[aria-current='true']")
       assert has_element?(view, "#admin-language-form input[name='return_to'][value='#{@home}']")
-      assert has_element?(view, "#topbar-user a[href='/auth/sign-out']", "Sign out")
+      assert has_element?(view, "#topbar-user #admin-sign-out-form", "Sign out")
 
       assert has_element?(
                view,
@@ -128,7 +153,7 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
       {:ok, view, _html} = conn |> recycle() |> on_localhost() |> live(@home)
 
       assert has_element?(view, "#admin-language-fa[aria-current='true']")
-      assert has_element?(view, "#topbar-user a[href='/auth/sign-out']", "[fa] Sign out")
+      assert has_element?(view, "#topbar-user #admin-sign-out-form", "[fa] Sign out")
       assert has_element?(view, "#admin-language-form", "[fa] Language")
       close(view)
     end
