@@ -333,6 +333,48 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
                "Your password has successfully been reset"
     end
 
+    # A STORE'S ACCOUNT WITH A RANDOM PASSWORD: the link it mails with `setup: true` sets the
+    # buyer's first password, though the account had one.
+    test "a setup link says the password is set, for an account its maker gave a password", %{
+      conn: conn,
+      site: site
+    } do
+      buyer = register_user("store-made@example.com", site.id)
+
+      {reset_token, query} = set_up_link(buyer, return_to: "/library", setup: true)
+      conn = set_password(conn, reset_token, Map.take(query, ["return_to"]))
+
+      assert redirected_to(conn) == "/library"
+      assert Phoenix.Flash.get(conn.assigns.flash, :success) == "Your password is set."
+
+      other = register_user("store-made-home@example.com", site.id)
+      {reset_token, query} = set_up_link(other, setup: true)
+
+      assert ReturnTo.setup?(@endpoint, query["return_to"])
+
+      home =
+        set_password(build_conn() |> with_host(), reset_token, Map.take(query, ["return_to"]))
+
+      assert redirected_to(home) == "/"
+      assert Phoenix.Flash.get(home.assigns.flash, :success) == "Your password is set."
+    end
+
+    test "only a signed setup mark is believed", %{site: site} do
+      {_token, plain} =
+        set_up_link(register_user("plain-link@example.com", site.id), return_to: "/library")
+
+      refute ReturnTo.setup?(@endpoint, plain["return_to"])
+      refute ReturnTo.setup?(@endpoint, ReturnTo.sign(@endpoint, "/library"))
+      refute ReturnTo.setup?(@endpoint, "/library")
+      refute ReturnTo.setup?(@endpoint, nil)
+      assert ReturnTo.sign(@endpoint, "/library", setup: true) == nil
+
+      assert ReturnTo.verify(
+               @endpoint,
+               ReturnTo.sign(@endpoint, "/library", max_age: 60, setup: true)
+             ) == "/library"
+    end
+
     test "a mailed link carries no return_to for anywhere off this site", %{site: site} do
       buyer = guest("guest-phished@example.com", site.id)
 
