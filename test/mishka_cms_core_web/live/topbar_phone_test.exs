@@ -64,6 +64,12 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
       # A long title wraps to a second line on a phone instead of being cut ("Refunds and di…").
       assert classes(html, "#admin-phone-section [data-role=title]") =~ "line-clamp-2"
       refute classes(html, "#admin-phone-section [data-role=title]") =~ "truncate"
+
+      # It breaks only between words ("Customer / s" was a word split by the narrow box): a word
+      # wider than the line ends in an ellipsis instead.
+      title = classes(html, "#admin-phone-section [data-role=title]")
+      assert title =~ "break-normal" and title =~ "hyphens-none" and title =~ "text-ellipsis"
+      refute title =~ "break-words" or title =~ "hyphens-auto"
       assert classes(html, "#admin-phone-section") =~ "#{@phone}:block!"
       assert classes(html, "#admin-phone-section") =~ "hidden"
 
@@ -118,8 +124,10 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
       assert classes(html, "#admin-topbar-search-phone") =~ "@max-[12rem]:flex!"
       assert classes(html, "#admin-topbar-search-form input") =~ "#{@touch}:h-11"
 
-      # A long one-word title is hyphenated, never cut in the middle of a word.
-      assert classes(html, "#admin-phone-section [data-role=title]") =~ "hyphens-auto"
+      # A long one-word title is never split inside the word: wider than the line, it ends in an
+      # ellipsis.
+      assert classes(html, "#admin-phone-section [data-role=title]") =~ "text-ellipsis"
+      refute classes(html, "#admin-phone-section [data-role=title]") =~ "hyphens-auto"
     end
   end
 

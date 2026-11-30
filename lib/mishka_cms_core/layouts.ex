@@ -838,7 +838,7 @@ defmodule MishkaCmsCore.Layouts do
         </div>
         <div
           data-role="title"
-          class="line-clamp-2 break-words hyphens-auto font-['Space_Grotesk'] text-[17px] font-semibold leading-[1.15] text-[#17161a] max-[400px]:text-[15.5px]"
+          class="line-clamp-2 break-normal hyphens-none text-ellipsis font-['Space_Grotesk'] text-[17px] font-semibold leading-[1.15] text-[#17161a] max-[400px]:text-[15.5px]"
         >
           {(@section.title && label(@section.title)) || "MishkaCMS"}
         </div>
