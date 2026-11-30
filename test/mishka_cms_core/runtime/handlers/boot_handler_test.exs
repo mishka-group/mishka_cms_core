@@ -8,6 +8,50 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandlerTest do
 
   alias MishkaCmsCore.Runtime.Handlers.BootHandler
 
+  describe "extension_queues/2" do
+    setup do
+      Application.put_env(:boot_handler_test_ext_a, :oban_queues, ext_a: 10, shared: 3)
+      Application.put_env(:boot_handler_test_ext_b, :oban_queues, ext_b: [limit: 2, paused: true])
+      Application.put_env(:boot_handler_test_ext_c, :oban_queues, "not a list")
+
+      on_exit(fn ->
+        for app <- [:boot_handler_test_ext_a, :boot_handler_test_ext_b, :boot_handler_test_ext_c],
+            do: Application.delete_env(app, :oban_queues)
+      end)
+
+      %{apps: [:boot_handler_test_ext_b, :boot_handler_test_ext_a, :boot_handler_test_ext_c]}
+    end
+
+    test "adds the queues extensions declare, and the host's own entry wins", %{apps: apps} do
+      config = BootHandler.extension_queues([queues: [default: 5, shared: 1], repo: :repo], apps)
+
+      assert config[:repo] == :repo
+      assert config[:queues][:default] == 5
+      assert config[:queues][:shared] == 1
+      assert config[:queues][:ext_a] == 10
+      assert config[:queues][:ext_b] == [limit: 2, paused: true]
+    end
+
+    test "gives a config with no queues the declared ones, and keeps false as it is", %{
+      apps: apps
+    } do
+      assert Keyword.keys(BootHandler.extension_queues([], apps)[:queues]) == [
+               :ext_a,
+               :shared,
+               :ext_b
+             ]
+
+      assert BootHandler.extension_queues([queues: false], apps)[:queues] == false
+    end
+
+    test "reads every loaded application by default" do
+      Application.put_env(:mishka_cms_core, :oban_queues, core_probe: 1)
+      on_exit(fn -> Application.delete_env(:mishka_cms_core, :oban_queues) end)
+
+      assert BootHandler.extension_queues(queues: [])[:queues][:core_probe] == 1
+    end
+  end
+
   describe "asset_job/3 — unique + debounced per-site build job" do
     test "targets the :assets queue with the runtime compiler worker" do
       job = BootHandler.asset_job("site_a", "site-a-id", "css")
