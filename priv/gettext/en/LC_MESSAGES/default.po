@@ -20783,3 +20783,13 @@ msgstr ""
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Show more"
 msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/ask.ex:89
+#, elixir-autogen, elixir-format
+msgid "Keep editing"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/windows.ex:157
+#, elixir-autogen, elixir-format
+msgid "What you typed in this window is lost."
+msgstr ""
