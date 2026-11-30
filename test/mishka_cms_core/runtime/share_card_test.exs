@@ -247,6 +247,24 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
         assert Image.width(image) == 1200
       end
     end
+
+    # A dark logo with see-through parts would vanish on the card's dark background: it stands on a
+    # light ground, read on the far side from the text, where the card darkens it least.
+    test "a picture's see-through parts stand on a light ground, so a dark logo still shows", %{
+      site: site,
+      dir: dir
+    } do
+      folder = Path.join([dir, "uploads", site.id, "media", "covers"])
+      File.mkdir_p!(folder)
+      clear = Image.new!(64, 64, color: [0, 0, 0, 0], bands: 4)
+      Image.write!(clear, Path.join(folder, "clear.png"))
+
+      card = %{"title" => "A logo", "picture" => "/uploads/#{site.id}/media/covers/clear.png"}
+      assert {:ok, image} = drawn(site, card)
+
+      {:ok, [r, g, b | _alpha]} = Image.get_pixel(image, 1150, 315)
+      assert r + g + b > 3 * 150, "the far side is #{inspect([r, g, b])}, not light"
+    end
   end
 
   describe "the description" do

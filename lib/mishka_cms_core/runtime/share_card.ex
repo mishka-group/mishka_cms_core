@@ -25,7 +25,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     * `logo` — the `site.logo` setting, on a white tile; the site's first letter without one
     * `people` — `[%{name: name, image: path}]`: round photos, the names beside them; up to four
     * `byline`, `meta` — a line under the names: a team, a date, a reading time
-    * `picture` — a picture behind the card, darkened under the text
+    * `picture` — a picture behind the card, darkened under the text; its see-through parts stand
+      on a light ground, so a dark logo or a cut-out product still shows
 
   A picture is a file of the site's own (`site_file/2`): a `/uploads/<site_id>/media/…` path of
   its media (`MishkaCmsCore.Runtime.Media.storage_paths/2`), or a `/…` path under the host's static
@@ -97,12 +98,15 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   alias Vix.Vips.Operation, as: Op
 
   # Raise it when what a card looks like changes: every card is drawn again under a new key.
-  @version 2
+  @version 3
 
   @width 1200
   @height 630
   @margin 72
   @background [10, 9, 18]
+  # What a picture with see-through parts (a logo, an icon, a cut-out product) stands on: a dark one
+  # on the card's own dark background would not show.
+  @picture_ground [238, 236, 230]
   @avatar 60
   @logo 52
 
@@ -1108,7 +1112,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   defp picture(path, rtl?) do
     with true <- image?(path, false),
          {:ok, img} <- Image.thumbnail(path, "#{@width}x#{@height}", crop: :attention),
-         {:ok, img} <- opaque(img) do
+         {:ok, img} <- opaque(img, @picture_ground) do
       # Solid behind the text, fading out over the far half of the other side.
       {slope, start} = if rtl?, do: {0.3, 408 - 0.3 * @width}, else: {-0.3, 408.0}
       alpha = @width |> ramp(@height, slope, start) |> scale(235 / 255)
@@ -1225,11 +1229,11 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   defp svg?(head), do: head |> String.trim_leading() |> String.starts_with?(["<svg", "<?xml"])
 
-  defp opaque(img) do
+  defp opaque(img, ground \\ @background) do
     img = srgb(img)
 
     if Image.has_alpha?(img),
-      do: Image.flatten(img, background_color: @background),
+      do: Image.flatten(img, background: ground),
       else: {:ok, img}
   end
 
