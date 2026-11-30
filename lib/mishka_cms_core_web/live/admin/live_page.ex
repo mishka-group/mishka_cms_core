@@ -1,0 +1,165 @@
+# SPDX-FileCopyrightText: 2026 Mishka Group contributors <https://github.com/mishka-group/mishka_cms_core/graphs/contributors>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
+  @moduledoc """
+  What an extension's admin LiveView needs to stay live with its site's changes: follow the site's
+  topics, hand a changed row to the gervaz table that lists it, and read the rest of the page again
+  once for a burst of changes.
+
+      def mount(_params, _session, socket) do
+        {:ok, LivePage.follow(socket, &MyExtension.Orders.topics/1)}
+      end
+
+      def handle_info(%Phoenix.Socket.Broadcast{} = message, socket) do
+        tables = %{MyExtension.Order => "orders-table"}
+        {:noreply, LivePage.heard_row(socket, message, tables, &load_counts/1)}
+      end
+
+  The page mounts `on_mount MishkaCmsCore.Accounts.AdminSite` first, so `current_user` and
+  `:all_sites` say which sites it shows.
+
+    * `follow/3` subscribes the page, once it is connected, to the topics of the site it shows (the
+      user's `site_id`, a master's picked site included), or of every active site for a master on
+      All sites. `topics` is the extension's own function of a site id, so the core names no
+      extension's topic.
+    * `heard_row/4` takes a broadcast the page heard. A row a gervaz table with `realtime` follows is
+      handed to it by gervaz (`MishkaGervaz.Table.Realtime.forward/1`); a row of a resource named in
+      `tables` is handed to that table (`send_update/2` with `pubsub_notification:`), so it slides
+      in, is placed again or leaves without the table reading again. Either way, and for any other
+      broadcast, the page's `refresh` runs through `soon/2`, for its counts and tiles.
+    * `soon/2` runs `refresh` once for the changes that come together: the first change sends the
+      page a message of its own, behind every message already waiting, and each change heard before
+      it is read joins it. A sale that is ten broadcasts arriving together is one read of the
+      counts. `refresh` is the page's own named function (`&load_counts/1`), so it is held once.
+
+  ## Telemetry
+
+    * `[:mishka_cms, :live_page, :row_handed]` when a row is handed to a table named in `tables`,
+      with the measurement `:count` (`1`) and the metadata `:page` (the LiveView module), `:table`
+      (its id) and `:resource`.
+    * `[:mishka_cms, :live_page, :settled]` when the held reads ran, with the measurements
+      `:changes` (how many changes they were held for) and `:reads` (how many functions ran), and
+      the metadata `:page`.
+  """
+
+  import Phoenix.LiveView, only: [attach_hook: 4, connected?: 1, put_private: 3, send_update: 2]
+
+  alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaGervaz.Table.Realtime
+
+  @held :mishka_cms_live_page
+  @handed [:mishka_cms, :live_page, :row_handed]
+  @settled [:mishka_cms, :live_page, :settled]
+
+  @typedoc "A function of the page's socket that reads part of the page again."
+  @type refresh :: (Phoenix.LiveView.Socket.t() -> Phoenix.LiveView.Socket.t())
+
+  @doc "The telemetry event of a row handed to a table, see the moduledoc."
+  @spec row_handed_event() :: [atom()]
+  def row_handed_event, do: @handed
+
+  @doc "The telemetry event of the held reads having run, see the moduledoc."
+  @spec settled_event() :: [atom()]
+  def settled_event, do: @settled
+
+  @doc """
+  Subscribes the page, once connected, to `topics.(site_id)` of the site it shows, or of every
+  active site for a master on All sites (`:all_sites`). Nothing for a page with neither, nor before
+  the page is connected. `opts`: `pubsub:`, the PubSub server (`MishkaCmsCore.PubSub`).
+  """
+  @spec follow(Phoenix.LiveView.Socket.t(), (String.t() -> [String.t()]), keyword()) ::
+          Phoenix.LiveView.Socket.t()
+  def follow(socket, topics, opts \\ []) when is_function(topics, 1) do
+    pubsub = Keyword.get(opts, :pubsub, MishkaCmsCore.PubSub)
+
+    socket
+    |> followed_sites(connected?(socket))
+    |> Enum.flat_map(topics)
+    |> Enum.uniq()
+    |> Enum.each(&Phoenix.PubSub.subscribe(pubsub, &1))
+
+    socket
+  end
+
+  defp followed_sites(_socket, false), do: []
+
+  defp followed_sites(%{assigns: %{current_user: %{site_id: site_id}}}, true)
+       when is_binary(site_id),
+       do: [site_id]
+
+  defp followed_sites(%{assigns: %{all_sites: true}}, true),
+    do: Enum.map(SiteState.get_active_sites(), & &1.id)
+
+  defp followed_sites(_socket, true), do: []
+
+  @doc """
+  Takes the broadcast `message` the page heard: a row gervaz's `realtime` tables follow goes to
+  them, a row of a resource in `tables` (`%{resource => table_id}`) goes to that table as its
+  `pubsub_notification`, and the page's `refresh` runs once for the burst (`soon/2`) whatever it was.
+  """
+  @spec heard_row(Phoenix.LiveView.Socket.t(), term(), %{module() => String.t()}, refresh()) ::
+          Phoenix.LiveView.Socket.t()
+  def heard_row(
+        socket,
+        %Phoenix.Socket.Broadcast{payload: %Ash.Notifier.Notification{} = notification} =
+          message,
+        tables,
+        refresh
+      ) do
+    case Realtime.forward(message) do
+      [] -> hand(socket, notification, Map.get(tables, notification.resource))
+      _followed -> :ok
+    end
+
+    soon(socket, refresh)
+  end
+
+  def heard_row(socket, _message, _tables, refresh), do: soon(socket, refresh)
+
+  defp hand(_socket, _notification, nil), do: :ok
+
+  defp hand(socket, %{resource: resource} = notification, table_id) do
+    send_update(MishkaGervaz.Table.Web.Live, id: table_id, pubsub_notification: notification)
+
+    :telemetry.execute(@handed, %{count: 1}, %{
+      page: socket.view,
+      table: table_id,
+      resource: resource
+    })
+  end
+
+  @doc """
+  Runs `refresh` once for the changes that come together (see the moduledoc). Returns the socket
+  with the read held; the read runs when the page reads its own message.
+  """
+  @spec soon(Phoenix.LiveView.Socket.t(), refresh()) :: Phoenix.LiveView.Socket.t()
+  def soon(%{private: %{@held => {reads, changes}}} = socket, refresh)
+      when is_function(refresh, 1),
+      do: put_private(socket, @held, {Enum.uniq([refresh | reads]), changes + 1})
+
+  def soon(socket, refresh) when is_function(refresh, 1) do
+    send(self(), @held)
+
+    socket
+    |> hear_settled()
+    |> put_private(@held, {[refresh], 1})
+  end
+
+  defp hear_settled(%{private: %{@held => :quiet}} = socket), do: socket
+  defp hear_settled(socket), do: attach_hook(socket, @held, :handle_info, &settled/2)
+
+  defp settled(@held, %{private: %{@held => {reads, changes}}} = socket) do
+    read =
+      reads
+      |> Enum.reverse()
+      |> Enum.reduce(put_private(socket, @held, :quiet), & &1.(&2))
+
+    :telemetry.execute(@settled, %{changes: changes, reads: length(reads)}, %{page: socket.view})
+    {:halt, read}
+  end
+
+  defp settled(@held, socket), do: {:halt, socket}
+  defp settled(_message, socket), do: {:cont, socket}
+end
