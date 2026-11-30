@@ -157,17 +157,34 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
   # A SETTING IS SHOWN TO WHOEVER MAY WRITE IT: a pages-only admin holds no setting area, so only
   # their own Preferences are theirs, and the site-wide tabs are not drawn.
-  test "an admin of the pages alone gets only the Preferences tab", %{conn: conn, site: site} do
+  # The Pages entry of the sidebar is the page area's own, so its admin arranges that entry and no
+  # other: the Sidebar tab holds the Pages switches alone, next to Preferences.
+  test "an admin of the pages alone gets Preferences and the Pages entry of the Sidebar tab", %{
+    conn: conn,
+    site: site
+  } do
     user = create_admin("pages@example.com", site.id, "admin:dashboard:runtime:page")
     conn = log_in(conn, user, false)
 
     {:ok, view, _html} = live(conn, @path)
 
     assert has_element?(view, "#tab-preferences")
+    assert has_element?(view, "#tab-sidebar")
     refute has_element?(view, "#tab-general")
     refute has_element?(view, "#tab-notifications")
     refute has_element?(view, "#tab-security")
-    refute has_element?(view, "#tab-sidebar")
+
+    {:ok, view, _html} = live(conn, @path <> "?tab=sidebar")
+
+    assert has_element?(view, ~s(#settings-form [name="settings[sidebar.runtime.pages.visible]"]))
+
+    refute has_element?(
+             view,
+             ~s(#settings-form [name="settings[sidebar.runtime.layouts.visible]"])
+           )
+
+    refute has_element?(view, ~s(#settings-form [name="settings[sidebar.account.users.visible]"]))
+    refute has_element?(view, ~s(#settings-form [name="settings[sidebar.home.visible]"]))
   end
 
   test "an admin holding admin:dashboard:setting gets the site-wide tabs", %{
