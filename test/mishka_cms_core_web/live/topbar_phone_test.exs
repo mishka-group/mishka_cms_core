@@ -73,6 +73,14 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
       assert classes(html, "#admin-phone-section") =~ "#{@phone}:block!"
       assert classes(html, "#admin-phone-section") =~ "hidden"
 
+      # On a narrow phone the title takes its own line under the buttons ("Subscri…" was cut in
+      # the room four buttons left it): the bar wraps and grows, the eyebrow stays in the row.
+      assert classes(html, "header") =~ "max-[560px]:flex-wrap"
+      assert classes(html, "header") =~ "max-[560px]:h-auto!"
+      assert classes(html, "#admin-phone-section") =~ "max-[560px]:contents!"
+      assert classes(html, "#admin-phone-section [data-role=eyebrow]") =~ "max-[560px]:flex-1"
+      assert title =~ "max-[560px]:basis-full" and title =~ "max-[560px]:order-last"
+
       assert attr(html, "#admin-menu-button", "phx-click") =~ "#admin-sidebar"
       assert classes(html, "#admin-menu-button") =~ "#{@phone}:size-11!"
 
