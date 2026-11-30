@@ -1273,18 +1273,12 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
   end
 
   describe "who may open it" do
-    # A CONTENT LIST: every dashboard admin reads it, whatever area they hold.
-    test "an admin of another dashboard area opens the list, with no button that writes", %{
-      conn: conn
-    } do
+    # THE TRANSLATION SECTION'S LIST: an admin of another area is refused it, and sent to Home.
+    test "an admin of another dashboard area is refused the list", %{conn: conn} do
       conn = log_in(conn, admin!(["admin:dashboard:runtime:page"]))
 
-      assert {:ok, view, _html} = live(conn, @path)
-      render_async(view, @await)
-
-      refute has_element?(view, "#translations-sync")
-      refute has_element?(view, "#translations-purge-unused")
-      refute has_element?(view, "#translations-add")
+      assert {:error, {:redirect, %{to: "/admin/dashboard", flash: flash}}} = live(conn, @path)
+      assert flash["error"] =~ "permission"
     end
 
     test "a holder of admin:dashboard:runtime:translation gets the buttons that write", %{

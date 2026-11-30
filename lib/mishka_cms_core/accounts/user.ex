@@ -649,8 +649,9 @@ defmodule MishkaCmsCore.Accounts.User do
 
   # Signing in with a password, asking for a reset and asking for a sign-in link are each limited
   # per address and per account, and changing the password per account, before any password is
-  # checked or mail is sent. The numbers in those actions are the defaults; the `security.*`
-  # settings change them — see `MishkaCmsCore.Accounts.AuthRateLimit`.
+  # checked or mail is sent, and a reset or a sign-in link is mailed to one address once per
+  # cooldown. The numbers in those actions are the defaults; the `security.*` settings change them —
+  # see `MishkaCmsCore.Accounts.AuthRateLimit`.
   rate_limit do
     backend MishkaCmsCore.Accounts.AuthRateLimit
 
@@ -733,7 +734,8 @@ defmodule MishkaCmsCore.Accounts.User do
 
       argument :password_confirmation, :string, sensitive?: true, allow_nil?: false
 
-      validate confirm(:password, :password_confirmation)
+      validate confirm(:password, :password_confirmation),
+        message: dgettext_noop("errors", "The passwords do not match.")
 
       # An account with no password sets its first one instead (`set_password`).
       validate present(:hashed_password),
@@ -980,7 +982,8 @@ defmodule MishkaCmsCore.Accounts.User do
       change AshAuthentication.GenerateTokenChange
 
       # validates that the password matches the confirmation
-      validate AshAuthentication.Strategy.Password.PasswordConfirmationValidation
+      validate AshAuthentication.Strategy.Password.PasswordConfirmationValidation,
+        message: dgettext_noop("errors", "The passwords do not match.")
 
       metadata :token, :string do
         description "A JWT that can be used to authenticate the user."
@@ -1047,7 +1050,8 @@ defmodule MishkaCmsCore.Accounts.User do
 
       argument :password_confirmation, :string, sensitive?: true, allow_nil?: false
 
-      validate confirm(:password, :password_confirmation)
+      validate confirm(:password, :password_confirmation),
+        message: dgettext_noop("errors", "The passwords do not match.")
 
       # Asked of the account as stored, before the password below is hashed onto it.
       validate absent(:hashed_password), message: dgettext_noop("errors", "is already set")
@@ -1076,6 +1080,14 @@ defmodule MishkaCmsCore.Accounts.User do
 
       # BETWEEN THE TWO LIMITS — see `MishkaCmsCore.Accounts.CaptchaCheck`.
       prepare &MishkaCmsCore.Accounts.CaptchaCheck.prepare(&1, &2, :reset_request)
+
+      # ONE MAIL PER COOLDOWN for an address, before the hour's allowance is counted, so a double
+      # press or a resend is refused without spending it.
+      prepare AshRateLimiter.BuiltinPreparations.rate_limit(
+                limit: 1,
+                per: :timer.seconds(60),
+                key: &MishkaCmsCore.Accounts.AuthRateLimit.by_cooldown/2
+              )
 
       prepare AshRateLimiter.BuiltinPreparations.rate_limit(
                 limit: 3,
@@ -1205,7 +1217,9 @@ defmodule MishkaCmsCore.Accounts.User do
       validate {MishkaCmsCore.Accounts.Validations.GrantWithinActorScope, []},
         before_action?: true
 
-      validate confirm(:password, :password_confirmation)
+      validate confirm(:password, :password_confirmation),
+        message: dgettext_noop("errors", "The passwords do not match.")
+
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
 
       change fn changeset, context ->
@@ -1244,7 +1258,9 @@ defmodule MishkaCmsCore.Accounts.User do
       validate {MishkaCmsCore.Accounts.Validations.GrantWithinActorScope, []},
         before_action?: true
 
-      validate confirm(:password, :password_confirmation)
+      validate confirm(:password, :password_confirmation),
+        message: dgettext_noop("errors", "The passwords do not match.")
+
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
 
       change set_context(%{strategy_name: :password})
@@ -1294,7 +1310,7 @@ defmodule MishkaCmsCore.Accounts.User do
           password != password_confirmation ->
             {:error,
              field: :password_confirmation,
-             message: dgettext_noop("errors", "does not match password")}
+             message: dgettext_noop("errors", "The passwords do not match.")}
 
           true ->
             :ok
@@ -1381,7 +1397,7 @@ defmodule MishkaCmsCore.Accounts.User do
           {:error,
            Ash.Error.Changes.InvalidArgument.exception(
              field: :password_confirmation,
-             message: dgettext_noop("errors", "does not match password")
+             message: dgettext_noop("errors", "The passwords do not match.")
            )}
         else
           # Fetch user with multitenancy bypass
@@ -1564,7 +1580,7 @@ defmodule MishkaCmsCore.Accounts.User do
           password != password_confirmation ->
             {:error,
              field: :password_confirmation,
-             message: dgettext_noop("errors", "does not match password")}
+             message: dgettext_noop("errors", "The passwords do not match.")}
 
           true ->
             :ok
@@ -1728,13 +1744,25 @@ defmodule MishkaCmsCore.Accounts.User do
       validate AshAuthentication.Strategy.Password.ResetTokenValidation
 
       # validates that the password matches the confirmation
-      validate AshAuthentication.Strategy.Password.PasswordConfirmationValidation
+      validate AshAuthentication.Strategy.Password.PasswordConfirmationValidation,
+        message: dgettext_noop("errors", "The passwords do not match.")
 
       # Hashes the provided password
       change AshAuthentication.Strategy.Password.HashPasswordChange
 
       # Generates an authentication token for the user
       change AshAuthentication.GenerateTokenChange
+
+      # A FIRST PASSWORD, set from the link a store mails a buyer whose account has none, is told
+      # apart from a reset in `__metadata__.first_password?`, so the page after it can say which.
+      change after_action(fn changeset, user, _context ->
+               {:ok,
+                Ash.Resource.put_metadata(
+                  user,
+                  :first_password?,
+                  is_nil(changeset.data.hashed_password)
+                )}
+             end)
     end
 
     # TWO-FACTOR, beside the `totp` strategy's own `setup_with_totp` and `verify_with_totp` — see
@@ -1921,6 +1949,14 @@ defmodule MishkaCmsCore.Accounts.User do
 
       # BETWEEN THE TWO LIMITS — see `MishkaCmsCore.Accounts.CaptchaCheck`.
       prepare &MishkaCmsCore.Accounts.CaptchaCheck.prepare(&1, &2, :magic_link)
+
+      # ONE MAIL PER COOLDOWN for an address, before the hour's allowance is counted, so a double
+      # press or a resend is refused without spending it.
+      prepare AshRateLimiter.BuiltinPreparations.rate_limit(
+                limit: 1,
+                per: :timer.seconds(60),
+                key: &MishkaCmsCore.Accounts.AuthRateLimit.by_cooldown/2
+              )
 
       prepare AshRateLimiter.BuiltinPreparations.rate_limit(
                 limit: 3,

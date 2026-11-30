@@ -54,13 +54,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
   use Gettext, backend: MishkaCmsCore.Gettext
 
   import MishkaCmsCore.CoreComponents,
-    only: [icon: 1, modal: 1, select_chevron: 1, show_modal: 2]
+    only: [icon: 1, modal: 1, show_modal: 2]
 
   import Phoenix.LiveView, only: [put_flash: 3]
 
   alias MishkaCmsCore.Install.Extensions
   alias MishkaCmsCore.Runtime.{PageProvision, ShareCard}
-  alias MishkaCmsCoreWeb.Live.Admin.Components.{DoctorChecks, KitUpgradePanel, ShareCardRedraw}
+
+  alias MishkaCmsCoreWeb.Live.Admin.Components.{
+    DoctorChecks,
+    KitUpgradePanel,
+    SearchPicker,
+    ShareCardRedraw
+  }
+
   alias Phoenix.LiveView.JS
 
   require Logger
@@ -363,35 +370,27 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
         {@blurb}
       </div>
 
-      <%!-- CHANGING THE SITE CLEARS THE REPORT. Without it a master picks another site and reads
-            the previous one's answer as though it were about this one. --%>
+      <%!-- CHANGING THE SITE CLEARS THE REPORT: the picker sends `extension_site`. Without it a
+            master picks another site and reads the previous one's answer as though it were about
+            this one. --%>
       <form
         id={"#{@id}-form"}
-        phx-change="extension_site"
         phx-submit="extension_install"
         class="mt-[18px] flex flex-wrap items-center gap-2.5"
       >
-        <%!-- A CARD WITH NO PICKER STILL SAYS WHICH SITE IT IS ABOUT. In the doctor modal the
+        <%!-- THE SUBMIT SAYS WHICH SITE IT IS ABOUT, picked or not. In the doctor modal the
               picker is the one at the top — there is only ever one — so without this the submit
               carries no site and a master is told to choose one they have already chosen. --%>
-        <input :if={@sites == []} type="hidden" name="site_id" value={@setup.site_id} />
+        <input type="hidden" name="site_id" value={@setup.site_id} />
 
-        <div :if={@sites != []} class="relative">
-          <select
+        <div :if={@sites != []} class="min-w-[220px]">
+          <.site_picker
             id={"#{@id}-site"}
-            name="site_id"
-            aria-label={gettext("Site")}
-            class="h-[34px] min-w-[220px] cursor-pointer appearance-none rounded-[9px] border border-[#ecebe6] bg-white ps-2.5 pe-8 text-[12.5px] font-semibold text-[#3a382f]"
-          >
-            <option
-              :for={{label, value} <- @sites}
-              value={value}
-              selected={@setup.site_id == value}
-            >
-              {label}
-            </option>
-          </select>
-          <.select_chevron />
+            sites={@sites}
+            value={@setup.site_id}
+            event="extension_site"
+            class="h-[34px] rounded-[9px] px-2.5 text-[12.5px]"
+          />
         </div>
 
         <button
@@ -660,7 +659,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
 
         <form
           id={"#{@id}-form"}
-          phx-change="kit_check"
           phx-submit="kit_check"
           class="mt-[18px] flex flex-wrap gap-2.5"
         >
@@ -676,22 +674,21 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
             {@site_name}
           </div>
 
-          <div :if={@sites != []} class="relative min-w-[220px] flex-1">
-            <select
+          <input
+            :if={@sites != []}
+            type="hidden"
+            name="site_id"
+            value={@kit.site_id || @setup.site_id}
+          />
+
+          <div :if={@sites != []} class="min-w-[220px] flex-1">
+            <.site_picker
               id={"#{@id}-site"}
-              name="site_id"
-              aria-label={gettext("Site")}
-              class="h-[42px] w-full cursor-pointer appearance-none rounded-xl border border-[#ecebe6] bg-white ps-[15px] pe-9 text-[12.5px] font-semibold text-[#3a382f] outline-none"
-            >
-              <option
-                :for={{label, value} <- @sites}
-                value={value}
-                selected={(@kit.site_id || @setup.site_id) == value}
-              >
-                {label}
-              </option>
-            </select>
-            <.select_chevron />
+              sites={@sites}
+              value={@kit.site_id || @setup.site_id}
+              event="kit_check"
+              class="h-[42px] rounded-xl px-[15px] text-[12.5px]"
+            />
           </div>
 
           <button
@@ -796,6 +793,41 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
     </div>
     """
   end
+
+  attr :id, :string, required: true
+  attr :sites, :list, required: true
+  attr :value, :string, default: nil
+  attr :event, :string, required: true
+  attr :class, :string, required: true
+
+  # THE MASTER'S SITE, OUT OF EVERY SITE THE PAGE OFFERED: searched and paged over the list the page
+  # already holds (`SearchPicker.from_list/4`), so a picker over many sites draws ten of them. A pick
+  # sends the page `event` with the `site_id` its form sends, and the page's `chosen_site` still
+  # decides whether that site was one it offered.
+  defp site_picker(assigns) do
+    assigns =
+      assign(assigns,
+        options: Enum.map(assigns.sites, fn {label, value} -> %{id: value, label: label} end)
+      )
+
+    ~H"""
+    <.live_component
+      module={SearchPicker}
+      id={@id}
+      read={&SearchPicker.from_list(@options, &1, &2, &3)}
+      value={@value}
+      label={site_label(@options, @value)}
+      placeholder={gettext("Choose a site")}
+      aria_label={gettext("Site")}
+      event={@event}
+      param="site_id"
+      class={@class}
+    />
+    """
+  end
+
+  defp site_label(options, value),
+    do: Enum.find_value(options, fn %{id: id, label: label} -> id == value && label end)
 
   defp refuse(socket, message), do: put_flash(socket, :error, message)
 end

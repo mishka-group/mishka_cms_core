@@ -112,13 +112,13 @@ defmodule MishkaCmsCore.SidebarTest do
       refute group(menu, "account")
     end
 
-    test "a user admin sees Users and not Permissions, and Runtime without Sites" do
+    test "a user admin sees Users and not Permissions, and no Runtime" do
       user = create_user_with_permissions!(["admin:dashboard:user"])
 
       menu = Sidebar.menu(user)
 
       assert labels(group(menu, "account").items) == ["Users"]
-      refute "Sites" in labels(group(menu, "runtime").items)
+      refute group(menu, "runtime")
     end
 
     test "a permission admin sees Permissions and not Users" do
@@ -127,19 +127,39 @@ defmodule MishkaCmsCore.SidebarTest do
       assert labels(group(Sidebar.menu(user), "account").items) == ["Permissions"]
     end
 
-    test "every dashboard admin sees the content lists, whatever area they hold" do
-      user = create_user_with_permissions!(["admin:dashboard:blog:post"])
+    test "an admin of another area, an extension's, sees no content list" do
+      for names <- [["admin:dashboard:blog:post"], ["admin:dashboard:file_seller:*"]] do
+        refute group(Sidebar.menu(create_user_with_permissions!(names)), "runtime"),
+               "#{inspect(names)} was shown Runtime"
+      end
+    end
 
-      assert labels(group(Sidebar.menu(user), "runtime").items) == [
+    test "each content list is shown to its own area, and the code lists to code" do
+      for {area, label} <- [
+            {"component", "Components"},
+            {"layout", "Layouts"},
+            {"error_page", "Error Pages"},
+            {"page", "Pages"},
+            {"media", "Media"},
+            {"stylesheet", "Stylesheets"},
+            {"js_hook", "JS Hooks"},
+            {"translation", "Translations"},
+            {"redirect", "Redirects"}
+          ] do
+        user = create_user_with_permissions!(["admin:dashboard:runtime:#{area}"])
+
+        assert labels(group(Sidebar.menu(user), "runtime").items) == [label]
+      end
+
+      coder = create_user_with_permissions!(["admin:dashboard:code"])
+
+      assert labels(group(Sidebar.menu(coder), "runtime").items) == [
                "Components",
                "Layouts",
                "Error Pages",
                "Pages",
-               "Media",
                "Stylesheets",
-               "JS Hooks",
-               "Translations",
-               "Redirects"
+               "JS Hooks"
              ]
     end
 
@@ -149,7 +169,8 @@ defmodule MishkaCmsCore.SidebarTest do
       menu = Sidebar.menu(user)
 
       refute group(menu, "account")
-      assert labels(menu.main) == ["Home", "Runtime"]
+      refute group(menu, "runtime")
+      assert labels(menu.main) == ["Home"]
       assert labels(menu.footer) == ["Settings"]
     end
 
@@ -555,12 +576,20 @@ defmodule MishkaCmsCore.SidebarTest do
       AccessPermissions.match?(user, %{}, permissions: Sidebar.permissions_for_module(module))
     end
 
-    test "a content list opens to every dashboard admin and to no API admin" do
-      unrelated = create_user_with_permissions!(["admin:dashboard:blog:comment"])
+    test "a content list opens to its own area, and to no other area or API admin" do
+      unrelated = create_user_with_permissions!(["admin:dashboard:file_seller:*"])
       api = create_user_with_permissions!(["admin:api:*"])
 
-      for module <- [Runtime.Page.Index, Runtime.Media.Index, Runtime.Translation.Index] do
-        assert opens?(unrelated, module), "#{inspect(module)} refused a dashboard admin"
+      for {area, module} <- [
+            {"page", Runtime.Page.Index},
+            {"media", Runtime.Media.Index},
+            {"translation", Runtime.Translation.Index},
+            {"redirect", Runtime.Redirect.Index}
+          ] do
+        holder = create_user_with_permissions!(["admin:dashboard:runtime:#{area}"])
+
+        assert opens?(holder, module), "#{inspect(module)} refused its own area"
+        refute opens?(unrelated, module), "#{inspect(module)} opened to another area"
         refute opens?(api, module), "#{inspect(module)} opened to an API admin"
       end
     end
@@ -659,15 +688,11 @@ defmodule MishkaCmsCore.SidebarTest do
 
       assert definitions[Sidebar.order_key("home")].permission == ["admin:dashboard:setting"]
       assert definitions[Sidebar.visible_key("runtime")].permission == ["admin:dashboard:setting"]
-
-      assert definitions[Sidebar.visible_key("runtime.pages")].permission == [
-               "admin:dashboard:setting"
-             ]
     end
 
-    # A CONTENT LIST IS SEEN BY EVERY DASHBOARD ADMIN, so hiding or moving it changes the menu of all
-    # of them: the settings area arranges it, and an admin of the list's own area does not.
-    test "each content list is arranged by the settings area, and not by its own area" do
+    # A CONTENT LIST IS SEEN BY ITS OWN AREA ALONE, so its switches are theirs, as Users' are the
+    # user area's: an admin is never offered a switch for an entry they are not shown.
+    test "each content list is arranged by its own area, and not by another" do
       definitions = Map.new(Sidebar.settings_definitions(), &{&1.key, &1})
 
       lists = [
@@ -683,7 +708,10 @@ defmodule MishkaCmsCore.SidebarTest do
       ]
 
       areas = Enum.map(lists, &elem(&1, 1))
-      holders = Map.new(areas, &{&1, create_user_with_permissions!(["admin:dashboard:#{&1}"])})
+
+      holders =
+        Map.new(areas, &{&1, create_user_with_permissions!(["admin:dashboard:runtime:#{&1}"])})
+
       settings = create_user_with_permissions!(["admin:dashboard:setting"])
 
       for {{key, area}, index} <- Enum.with_index(lists),
@@ -691,8 +719,8 @@ defmodule MishkaCmsCore.SidebarTest do
           setting <- [Sidebar.order_key(key), Sidebar.visible_key(key)] do
         definition = Map.fetch!(definitions, setting)
 
-        refute Settings.permitted?(definition, holders[area]), "#{setting} let #{area} in"
-        assert Settings.permitted?(definition, settings), "#{setting} refused the settings area"
+        assert Settings.permitted?(definition, holders[area]), "#{setting} refused #{area}"
+        refute Settings.permitted?(definition, settings), "#{setting} let the settings area in"
         refute Settings.permitted?(definition, holders[other]), "#{setting} let #{other} in"
       end
     end

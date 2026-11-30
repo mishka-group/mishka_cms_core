@@ -20,7 +20,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
 
   Given a `folder` name, an upload is filed in the folder of that name at the top of the site's
   media, made on the first upload; without one, at the top. The author may file it elsewhere — any
-  folder of the site, none, or a new one made there and then. `library: :closed` shows the upload
+  folder of the site, picked from a search over them ten at a time
+  (`MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker`), none, or a new one made there and then. `library: :closed` shows the upload
   alone, and the files only once they are asked for; `back: false` leaves out Back; `in_form: true`
   is for a chooser drawn inside another form, whose upload and folder controls must not be a form
   inside it. `opened` is the count of the form it is drawn in (`MishkaGervaz.Form.Web.State`): when
@@ -36,7 +37,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   require Ash.Query
 
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
-  alias MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker
+  alias MishkaCmsCoreWeb.Live.Admin.Components.{ContentComponentPicker, SearchPicker}
   alias Phoenix.LiveView.AsyncResult
 
   @extensions %{images: ~w(.jpg .jpeg .png .gif .webp), videos: ~w(.mp4 .webm .mov)}
@@ -58,7 +59,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
       notify: socket.assigns[:notify] || ContentComponentPicker,
       folder: socket.assigns[:folder],
       destination: :default,
-      folders: nil,
       trail: [],
       subfolders: nil,
       choosing_folder?: false,
@@ -186,14 +186,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
     end
   end
 
-  def handle_event("choose_folder", _params, socket) do
-    %{current_user: user, site_id: site_id} = socket.assigns
-
-    {:noreply,
-     socket
-     |> assign(choosing_folder?: true, folder_failure: nil, folders: AsyncResult.loading())
-     |> MishkaGervaz.Messages.start_async(:folders, fn -> read_folders(user, site_id) end)}
-  end
+  def handle_event("choose_folder", _params, socket),
+    do: {:noreply, assign(socket, choosing_folder?: true, folder_failure: nil)}
 
   def handle_event("folder", %{"folder" => "new"}, socket),
     do: {:noreply, assign(socket, naming_folder?: true, folder_failure: nil)}
@@ -284,15 +278,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   def handle_async(:subfolders, {:exit, reason}, socket),
     do: {:noreply, assign(socket, :subfolders, AsyncResult.failed(%AsyncResult{}, reason))}
 
-  def handle_async(:folders, {:ok, {:ok, folders}}, socket),
-    do: {:noreply, assign(socket, :folders, AsyncResult.ok(folders))}
-
-  def handle_async(:folders, {:ok, {:error, reason}}, socket),
-    do: {:noreply, assign(socket, :folders, AsyncResult.failed(socket.assigns.folders, reason))}
-
-  def handle_async(:folders, {:exit, reason}, socket),
-    do: {:noreply, assign(socket, :folders, AsyncResult.failed(socket.assigns.folders, reason))}
-
   # The file is the library's once the action has stored it; picking it is what the author came for.
   defp handle_progress(:file, %{done?: true}, socket) do
     %{current_user: user, site_id: site_id} = socket.assigns
@@ -349,17 +334,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   defp destination_id(%{destination: :default} = assigns),
     do: folder_id(assigns.current_user, assigns.site_id, assigns.folder)
 
-  defp destination("", _socket), do: :none
+  defp destination("none", _socket), do: :none
   defp destination("default", _socket), do: :default
 
-  defp destination(id, %{assigns: %{folders: %AsyncResult{ok?: true, result: folders}}}) do
-    case List.keyfind(folders, id, 0) do
-      {id, path} -> {id, path}
-      nil -> :default
+  # A picked folder is read again as the author, on the record's site, so an id the picker never
+  # offered files nothing anywhere else.
+  defp destination(id, %{assigns: %{current_user: user, site_id: site_id}}) do
+    case one_folder(user, site_id, id) do
+      {:ok, %{id: id, name: name}} ->
+        {id, Map.get(MediaCategory.paths([id], actor: user), id, name)}
+
+      _unread ->
+        :default
     end
   end
-
-  defp destination(_id, _socket), do: :default
 
   defp folder_chosen(socket),
     do:
@@ -375,36 +363,69 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   defp destination_label(%{destination: :default, folder: nil}), do: gettext("No folder")
   defp destination_label(%{destination: :default, folder: name}), do: name
 
-  # THE SITE'S FOLDERS, each by its whole path, read as the author: a master's on the record's site, a
-  # site user's on their own. The first 100 by name; the rest are reached by making one.
-  defp read_folders(%{site_id: nil} = user, site_id) do
+  # A PAGE OF THE SITE'S FOLDERS for the folder picker, by name, each by its whole path, read as the
+  # author: a master's on the record's site, a site user's on their own. One more than the page is
+  # read to know whether any is left; the opener's own folder at the top is left out, as the picker
+  # pins it above the list.
+  defp folder_page(user, site_id, opener, search, offset, limit) do
+    user
+    |> folders(site_id)
+    |> without_opener(opener)
+    |> named(search)
+    |> Ash.Query.sort(name: :asc, id: :asc)
+    |> window(user, offset, limit + 1)
+    |> case do
+      {:ok, folders} ->
+        page = Enum.take(folders, limit)
+        paths = page |> Enum.map(& &1.id) |> MediaCategory.paths(actor: user)
+        options = Enum.map(page, &%{id: &1.id, label: Map.get(paths, &1.id, &1.name)})
+        {:ok, {options, length(folders) > limit}}
+
+      {:error, _reason} = error ->
+        error
+    end
+  end
+
+  defp without_opener(query, nil), do: query
+
+  defp without_opener(query, opener),
+    do: Ash.Query.filter(query, not (name == ^opener and is_nil(parent_id)))
+
+  defp folders(%{site_id: nil} = user, site_id) do
     MediaCategory
     |> Ash.Query.for_read(:master_read, %{}, actor: user)
     |> Ash.Query.filter(site_id == ^site_id)
-    |> Ash.Query.sort(name: :asc)
-    |> Ash.read(page: [limit: @folders_shown])
-    |> with_paths(user)
   end
 
-  defp read_folders(user, site_id) do
-    MediaCategory
-    |> Ash.Query.for_read(:read, %{}, actor: user, tenant: site_id)
-    |> Ash.Query.sort(name: :asc)
-    |> Ash.Query.limit(@folders_shown)
-    |> Ash.read()
-    |> with_paths(user)
+  defp folders(user, site_id),
+    do: Ash.Query.for_read(MediaCategory, :read, %{}, actor: user, tenant: site_id)
+
+  defp window(query, %{site_id: nil}, offset, limit) do
+    case Ash.read(query, page: [limit: limit, offset: offset]) do
+      {:ok, %{results: folders}} -> {:ok, folders}
+      {:error, _reason} = error -> error
+    end
   end
 
-  defp with_paths({:ok, %{results: folders}}, user), do: with_paths({:ok, folders}, user)
+  defp window(query, _user, offset, limit),
+    do: query |> Ash.Query.limit(limit) |> Ash.Query.offset(offset) |> Ash.read()
 
-  defp with_paths({:ok, folders}, user) do
-    paths = folders |> Enum.map(& &1.id) |> MediaCategory.paths(actor: user)
-
-    {:ok,
-     folders |> Enum.map(&{&1.id, Map.get(paths, &1.id, &1.name)}) |> Enum.sort_by(&elem(&1, 1))}
+  defp one_folder(user, site_id, id) do
+    user
+    |> folders(site_id)
+    |> Ash.Query.filter(id == ^id)
+    |> Ash.read_one(page: false)
   end
 
-  defp with_paths({:error, _reason} = error, _user), do: error
+  defp folder_pins(folder) do
+    [%{id: "none", label: gettext("No folder")}] ++
+      ((folder && [%{id: "default", label: folder, sub: gettext("The default folder")}]) || []) ++
+      [%{id: "new", label: gettext("New folder…")}]
+  end
+
+  defp destination_value({id, _path}), do: id
+  defp destination_value(:none), do: "none"
+  defp destination_value(:default), do: "default"
 
   # THE OPENER'S FOLDER, at the top of the site's media, read as the uploader and made by them the
   # first time. One that cannot be read or made — a user who may not make folders — files the upload
@@ -643,7 +664,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
         label={destination_label(assigns)}
         destination={@destination}
         folder={@folder}
-        folders={@folders}
+        read={&folder_page(@current_user, @site_id, @folder, &1, &2, &3)}
         choosing?={@choosing_folder?}
         naming?={@naming_folder?}
         name={@folder_name}
@@ -757,15 +778,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   attr :label, :string, required: true
   attr :destination, :any, required: true
   attr :folder, :string, default: nil
-  attr :folders, :any, default: nil
+  attr :read, :any, required: true
   attr :choosing?, :boolean, default: false
   attr :naming?, :boolean, default: false
   attr :name, :string, default: ""
   attr :failure, :string, default: nil
 
   # Where an upload is filed, and the way to file it elsewhere: one of the site's folders, none, or a
-  # new one named here. The controls belong to the chooser's own folder form, drawn at the end of the
-  # page inside another form, so a choice or a name never reaches the form around them.
+  # new one named here. The new folder's name belongs to the chooser's own folder form, drawn at the
+  # end of the page inside another form, so a name never reaches the form around it; the picker is
+  # no form at all.
   defp destination(assigns) do
     ~H"""
     <div id={@id <> "-destination"} class="flex flex-col gap-1.5">
@@ -789,60 +811,35 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
         </button>
       </div>
 
-      <.async_result :let={folders} :if={@choosing?} assign={@folders}>
-        <:loading>
-          <p class="text-[11.5px] font-medium text-[#8a877f]">{gettext("Loading folders…")}</p>
-        </:loading>
-        <:failed>
-          <p class="text-[11.5px] font-medium text-[#b5495f]">
-            {gettext("The folders could not be read.")}
-          </p>
-        </:failed>
-
-        <div class="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium text-[#8a877f]">
-          <label for={@id <> "-folder"}>{gettext("Uploads go to")}</label>
-          <div class="relative min-w-0 max-w-full">
-            <select
-              id={@id <> "-folder"}
-              name="folder"
-              form={@id <> "-folder-form"}
-              phx-change="folder"
-              phx-target={@myself}
-              dir="auto"
-              class="h-8 w-full min-w-0 cursor-pointer appearance-none rounded-[9px] border border-[#ecebe6] bg-[#faf9f6] ps-2.5 pe-8 text-[12px] font-semibold text-[#1b1a18] outline-none focus:border-[#c3c1f0] focus:bg-white"
-            >
-              <option value="" selected={@destination == :none}>{gettext("No folder")}</option>
-              <option
-                :if={@folder && !Enum.any?(folders, &(elem(&1, 1) == @folder))}
-                value="default"
-                selected={@destination == :default}
-              >
-                {gettext("%{name} (made on the first upload)", name: @folder)}
-              </option>
-              <option
-                :for={{id, path} <- folders}
-                value={id}
-                selected={chosen?(@destination, @folder, id, path)}
-              >
-                {path}
-              </option>
-              <option value="new">{gettext("New folder…")}</option>
-            </select>
-            <.icon
-              name="hero-chevron-down-mini"
-              class="pointer-events-none absolute end-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[#a8a5a0]"
-            />
-          </div>
-          <button
-            type="button"
-            phx-click="cancel_folder"
-            phx-target={@myself}
-            class="font-semibold text-[#8a877f] hover:text-[#3a382f]"
-          >
-            {gettext("Done")}
-          </button>
+      <div
+        :if={@choosing?}
+        class="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium text-[#8a877f]"
+      >
+        <span>{gettext("Uploads go to")}</span>
+        <div class="min-w-[180px] max-w-full flex-1">
+          <.live_component
+            module={SearchPicker}
+            id={@id <> "-folder"}
+            read={@read}
+            value={destination_value(@destination)}
+            label={@label}
+            pinned={folder_pins(@folder)}
+            aria_label={gettext("Uploads go to")}
+            event="folder"
+            param="folder"
+            target={@myself}
+            class="h-8 rounded-[9px] bg-[#faf9f6] px-2.5 text-[12px]"
+          />
         </div>
-      </.async_result>
+        <button
+          type="button"
+          phx-click="cancel_folder"
+          phx-target={@myself}
+          class="font-semibold text-[#8a877f] hover:text-[#3a382f]"
+        >
+          {gettext("Done")}
+        </button>
+      </div>
 
       <div :if={@naming?} class="flex items-center gap-1.5">
         <input
@@ -967,10 +964,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
     """
   end
 
-  defp chosen?({id, _path}, _folder, id, _path_shown), do: true
-  defp chosen?(:default, folder, _id, path), do: folder == path
-  defp chosen?(_destination, _folder, _id, _path), do: false
-
   attr :uploads, :map, required: true
   attr :failure, :string, default: nil
   attr :myself, :any, required: true
@@ -984,12 +977,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
     <label
       for={@uploads.file.ref}
       phx-drop-target={@uploads.file.ref}
-      class="flex cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-dashed border-[#c3c1f0] bg-[#faf9ff] px-3 py-3 text-[12.5px] font-semibold text-[#4f4bcc] hover:bg-[#f2f1fc]"
+      class="relative flex cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-dashed border-[#c3c1f0] bg-[#faf9ff] px-3 py-3 text-[12.5px] font-semibold text-[#4f4bcc] hover:bg-[#f2f1fc]"
     >
       <.icon name="hero-arrow-up-tray-mini" class="size-4" />
       {gettext("Upload a file, or drop it here")}
+      <%!-- Inside the `relative` label: an `sr-only` input with no positioned box around it stands
+      against the page's body and makes the whole window scroll past its bottom. --%>
+      <.live_file_input upload={@uploads.file} form={@form} class="sr-only" />
     </label>
-    <.live_file_input upload={@uploads.file} form={@form} class="sr-only" />
 
     <div
       :for={entry <- @uploads.file.entries}

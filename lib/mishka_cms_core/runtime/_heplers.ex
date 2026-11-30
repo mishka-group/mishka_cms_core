@@ -137,8 +137,7 @@ defmodule MishkaCmsCore.Runtime.Helpers do
   Whether the reader of a Gervaz table or form (`state.current_user`) writes `type`'s records from
   the dashboard: it holds one of `writers/1`.
 
-  Combine with `master_or_tenant_owned?/2` so a list stays readable to every dashboard admin while
-  only a writer is offered its writes:
+  Combine with `master_or_tenant_owned?/2` so only a writer is offered a list's writes:
 
       visible fn record, state ->
         state.archive_status == :active and

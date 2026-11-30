@@ -81,8 +81,9 @@ defmodule MishkaCmsCore.Builder.Events do
   `builder:attr:choices` is where the choices of an attribute come from when they are not in the
   bundle: the products of the site a block shows, the categories of a blog. The kit names a source in
   the attribute's `opts.choices` (`"choices": "acme:products"`), and a plugin that knows the source
-  appends `%{value, label}` choices for the site being edited. The Inspector draws them as a select
-  by their labels and writes the value. See `attr_choices/1`.
+  appends `%{value, label}` choices for the site being edited, reading only what the ask's `query`,
+  `limit` and `values` name. The Inspector draws a searchable picker by their labels and writes the
+  value. See `attr_choices/1`.
 
   `page:form:submitted` is the one row here that fires from a published page rather than from the
   editor, and the one whose plugins WRITE. A plugin that stored the submission answers with
@@ -625,17 +626,30 @@ defmodule MishkaCmsCore.Builder.Events do
   of `%{value: String.t(), label: String.t()}`.
 
   `meta` says what is asked: `source` (the name in `opts.choices`), `component` (the component's
-  name), `attr` (the attribute's name), `site_id` and `site_name`. Editor only, so a plugin may read
-  what it needs (one read for one source). A plugin that knows the source appends to `:choices`:
+  name), `attr` (the attribute's name), `site_id` and `site_name`. The editor asks for one page at a
+  time, so a source with thousands of choices is never read whole, and adds:
+
+  | Key | Meaning |
+  |---|---|
+  | `query` | the words the author typed, `""` for none; a choice matches when its label or value holds them, case ignored |
+  | `limit` | answer at most this many choices, newest first |
+  | `values` | answer only the choices of these values (the one a block holds, for its label), or `nil` for any |
+
+  Editor only, so a plugin may read what it needs (one read for one ask). A plugin that knows the
+  source appends to `:choices`:
 
       use MishkaInstaller.Event.Hook, event: "builder:attr:choices"
 
       def call(%{source: "acme:products", site_id: site_id} = payload) do
-        choices = for p <- Acme.products(site_id), do: %{value: p.slug, label: p.title}
+        products = Acme.products(site_id, search: payload[:query], limit: payload[:limit])
+        choices = for p <- products, do: %{value: p.slug, label: p.title}
         {:reply, %{payload | choices: payload.choices ++ choices}}
       end
 
       def call(payload), do: {:reply, payload}
+
+  A plugin that ignores `query`, `limit` and `values` still works: the editor matches and cuts its
+  answer itself, so it only reads more than is drawn.
 
   A choice of another shape is dropped, and so is a second choice of the same value. With no plugin,
   while the plugins cannot run, or when one of them raises, exits or answers something that is not

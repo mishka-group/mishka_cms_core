@@ -48,7 +48,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
     * `@current_user` — a signed-in visitor sees their email and a menu in place of Sign in: the
       console and their account settings when `MishkaCmsCore.Sidebar.landing_path/1` says they may
-      open it, and Sign out, which is the DELETE the sign-out page's own form sends. Naming the
+      open it, and Sign out, which is the DELETE the sign-out page's own form sends, with the page
+      it is on signed as `return_to` so the visitor stays on it, signed out. Naming the
       visitor in the layout is also what makes the runtime load one for pages that use it
       (`MishkaCmsCore.Runtime.Compilers.UserClosure`).
     * `@page_languages` — the languages the page is written in, each at its own address, as
@@ -218,6 +219,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     Translation
   }
 
+  alias MishkaCmsCore.Install.Extensions
   alias MishkaCmsCore.Settings
   alias MishkaInstaller.Event.Hook
 
@@ -437,7 +439,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
           pages: [String.t()],
           renamed_pages: [PageProvision.renamed()],
           skipped_pages: [PageProvision.held()],
-          translations: non_neg_integer()
+          translations: non_neg_integer(),
+          rewritten: [String.t()]
         }
 
   @doc """
@@ -607,11 +610,33 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
   Raises when the site is not there, or when a write is refused for any reason but a row being
   taken. See `ensure_auth/1` for the answer a job reads.
-  """
-  @spec ensure_auth!(map() | String.t()) :: auth_report()
-  def ensure_auth!(site_id) when is_binary(site_id), do: site_id |> site!() |> ensure_auth!()
 
-  def ensure_auth!(%{id: site_id, name: site_name} = site)
+  ## Taking the current sign-in content
+
+  A site keeps the sign-in content it was given, so a site made before a release changed it keeps
+  the old one. `rewrite: true` writes the current starter templates over the rows the starter gave
+  it, and over nothing else:
+
+    * the `auth` layout, the one at `/layouts/auth`;
+    * every sign-in page stamped as the core's (`MishkaCmsCore.Runtime.PageProvision.ours?/2`) at
+      one of the addresses above. A page an admin wrote at one of them is not stamped, and is left
+      alone;
+    * the `site-header` component, keeping the brand and the logo it shows.
+
+  Their template, code, attributes and marks are replaced; the rows themselves, their ids and
+  addresses stay, and an edit made to them in the admin or the builder is lost, which is the point.
+  Every other row of the site, and every translation it holds, is left as it is. `rewritten` in the
+  report names what was written over: the layout's name, the pages' paths and `"site-header"`. A
+  release, which has no Mix, calls this through `bin/<app> rpc`;
+  `mix mishka.auth_pages.rewrite --site <host>` is the same from a checkout.
+  """
+  @spec ensure_auth!(map() | String.t(), keyword()) :: auth_report()
+  def ensure_auth!(site, opts \\ [])
+
+  def ensure_auth!(site_id, opts) when is_binary(site_id),
+    do: site_id |> site!() |> ensure_auth!(opts)
+
+  def ensure_auth!(%{id: site_id, name: site_name} = site, opts)
       when is_binary(site_id) and is_binary(site_name) do
     Hook.call("runtime:site:before_auth_pages", %{site_id: site_id, site_name: site_name},
       return: false
@@ -627,13 +652,21 @@ defmodule MishkaCmsCore.Install.StarterContent do
       |> PageProvision.missing(auth_page_attrs(site_id, layout.id), stamp: :mishka_cms_core)
       |> PageProvision.create(&write_auth_page!/1)
 
+    pages = Enum.map(created, & &1.path)
+
+    rewritten =
+      if Keyword.get(opts, :rewrite, false),
+        do: rewrite_auth!(site, layout, layouts, pages),
+        else: []
+
     report = %{
       layout_id: layout.id,
       layouts: layouts,
-      pages: Enum.map(created, & &1.path),
+      pages: pages,
       renamed_pages: renamed,
       skipped_pages: skipped,
-      translations: translations
+      translations: translations,
+      rewritten: rewritten
     }
 
     Hook.call("runtime:site:after_auth_pages", Map.put(report, :site_id, site_id), return: false)
@@ -1065,7 +1098,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
               </button>
               <.link
                 :if={!@current_user}
-                navigate={site_path("/:lang/auth", @lang)}
+                navigate={MishkaCmsCoreWeb.ReturnTo.returning(site_path("/:lang/auth", @lang), @current_path)}
                 class="flex h-[38px] items-center rounded-[11px] border border-edge bg-surface px-4 font-medium text-fg max-lg:flex-1 max-lg:justify-center dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
               >
                 Sign in
@@ -1182,8 +1215,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
                       class="mx-1 my-1.5 h-px bg-edge dark:bg-edge-dark"
                     >
                     </div>
-                    <%!-- The sign-out route answers a DELETE, which is what the sign-out page's own form sends; `<.form>` adds the method override and the CSRF token. --%>
-                    <.form for={%{}} id="site-sign-out-form" action="/auth/sign-out" method="delete">
+                    <%!-- The sign-out route answers a DELETE, which is what the sign-out page's own form sends; `<.form>` adds the method override and the CSRF token. The page it is sent from rides along signed, so signing out stays on it. --%>
+                    <.form
+                      for={%{}}
+                      id="site-sign-out-form"
+                      action={MishkaCmsCoreWeb.ReturnTo.returning("/auth/sign-out", @current_path)}
+                      method="delete"
+                    >
                       <button
                         type="submit"
                         id="site-sign-out"
@@ -1219,6 +1257,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
           logo_attr(logo),
           lang_attr(),
           user_attr(),
+          path_attr(),
           editions_attr(),
           class_attr("Extra classes for the header itself")
         ],
@@ -1327,6 +1366,18 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "opts" => %{
         "default" => nil,
         "doc" => "`@current_user`, the signed-in visitor. Their menu takes the place of Sign in."
+      }
+    }
+  end
+
+  defp path_attr do
+    %{
+      "name" => "current_path",
+      "type" => "string",
+      "opts" => %{
+        "default" => nil,
+        "doc" =>
+          "`@current_path`, the page being viewed. Sign in carries it as a signed `return_to` (`MishkaCmsCoreWeb.ReturnTo.returning/2`), so the visitor lands back on it."
       }
     }
   end
@@ -1484,6 +1535,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         site="#{site_name}"
         lang={lang(assigns)}
         current_user={assigns[:current_user]}
+        current_path={assigns[:current_path]}
         editions={assigns[:page_languages] || []}
       >#{nav_links(nav)}
       </.component>
@@ -1554,6 +1606,118 @@ defmodule MishkaCmsCore.Install.StarterContent do
       {entry, _index} ->
         entry |> nav_target() |> nav_link()
     end)
+  end
+
+  @doc """
+  Adds `link` to the header menu of `site_id`, as an admin adding it in the header editor would:
+  the starter layout's `site-header` call gets one more link (`nav_links/1`'s markup) after the
+  links it holds, and nothing else of the layout changes. `link` is `%{label:, path:}` (a path
+  behind the page's language) or `%{label:, to:}` (a literal path); its label is translated into
+  the site's primary language (`MishkaCmsCore.Gettext`).
+
+  It adds a link once: a header that already links the same path, in any form (behind the
+  language, as a literal path with or without a language in front, a full address on any host, in
+  a dropdown), is `:held` and left as it is. A site whose layout has no `site-header` call (the
+  owner replaced the starter's) is `:no_header`. One read, and one write when it adds.
+  `MishkaCmsCore.Install.Extensions.install/4` calls it for the links an extension declares, the
+  first time the extension is set up on a site.
+  """
+  @spec add_nav_link(String.t(), Extensions.nav_link()) :: :added | :held | :no_header
+  def add_nav_link(site_id, %{label: label} = link) when is_binary(site_id) do
+    with %{template: template} = layout <- held_row(Layout, site_id, @layout_name),
+         {start, close} <- header_call(template) do
+      header = binary_part(template, start, close - start)
+
+      case nav_path(link) in header_paths(header) do
+        true -> :held
+        false -> write_nav_link(layout, template, close, translated(link, label, site_id))
+      end
+    else
+      _no_header -> :no_header
+    end
+  end
+
+  # Where the layout's `site-header` call starts and where its closing tag is. A call that closes
+  # itself (`/>`) has no links between tags, and the next `</.component>` is another call's.
+  defp header_call(template) do
+    with {start, _length} <- :binary.match(template, ~s(component_name="site-header")),
+         rest = binary_part(template, start, byte_size(template) - start),
+         {close, _length} <- :binary.match(rest, "</.component>"),
+         :nomatch <- :binary.match(binary_part(rest, 0, close), "<.component") do
+      {start, start + trim_back(rest, close)}
+    else
+      _no_header_call -> nil
+    end
+  end
+
+  # Before the closing tag's indentation, so the new link sits on its own line after the others.
+  defp trim_back(rest, at) do
+    head = binary_part(rest, 0, at)
+    byte_size(String.trim_trailing(head))
+  end
+
+  defp write_nav_link(layout, template, at, link) do
+    head = binary_part(template, 0, at)
+    tail = binary_part(template, at, byte_size(template) - at)
+
+    layout
+    |> Ash.Changeset.for_update(:update, %{template: head <> nav_links([link]) <> tail},
+      tenant: layout.site_id,
+      authorize?: false,
+      context: %{page_code: :package}
+    )
+    |> Ash.update!()
+
+    :added
+  end
+
+  defp translated(link, label, site_id) do
+    language = Languages.primary(site_id)
+
+    text =
+      Gettext.with_locale(MishkaCmsCore.Gettext, language, fn ->
+        Gettext.gettext(MishkaCmsCore.Gettext, label)
+      end)
+
+    %{link | label: text}
+  end
+
+  # THE PATHS A HEADER LINKS, each as the site path it opens: behind the language
+  # (`site_path("/:lang/blog", …)`), a literal `/blog` or `/en/blog`, or a full address.
+  @link_target ~r/(?:navigate|href|patch)=(?:"([^"]*)"|\{\s*site_path\(\s*"([^"]*)")/
+
+  defp header_paths(header) do
+    for [_whole | targets] <- Regex.scan(@link_target, header),
+        target = Enum.find(targets, &(&1 != "")),
+        is_binary(target),
+        do: site_link_path(target)
+  end
+
+  defp nav_path(%{path: path}), do: site_link_path(path)
+  defp nav_path(%{to: path}), do: site_link_path(path)
+
+  defp site_link_path(target) do
+    path = URI.parse(target).path || "/"
+
+    path
+    |> String.replace_prefix("/:lang", "")
+    |> without_language()
+    |> String.trim_trailing("/")
+    |> case do
+      "" -> "/"
+      path -> path
+    end
+  end
+
+  # `/en/blog` and `/pt-BR/blog` are `/blog`: the first segment is a language code.
+  defp without_language(path) do
+    case String.split(path, "/", parts: 3) do
+      ["", code, rest] when byte_size(code) in [2, 5] ->
+        if Regex.match?(~r/\A[a-z]{2}(-[A-Za-z]{2})?\z/, code), do: "/" <> rest, else: path
+
+      _other ->
+        path
+    end
   end
 
   defp nav_target({label, path}), do: {label, {:lang, path}}
@@ -2046,6 +2210,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
   @dashed_class "mt-[10px] flex h-11 w-full items-center justify-center gap-2 rounded-[12px] border border-dashed border-[#d9d7d0] bg-white text-[12.5px] font-bold text-[#4f4bcc] hover:border-[#5b57d6] hover:bg-[#faf9ff]"
   @spinner_class "size-[15px] animate-spin rounded-full border-2 border-white/35 border-t-white"
 
+  # A FORM THE LIVEVIEW SUBMITS IS PRESSED ONLY ONCE IT IS CONNECTED: a press before the join is
+  # dropped by the client, or sent by the browser as a GET with the email in the address. The
+  # button is drawn disabled, enabled when the LiveView mounts it or connects again, and disabled
+  # while the connection is lost.
+  @until_connected ~s|disabled phx-mounted={JS.remove_attribute("disabled")} phx-connected={JS.remove_attribute("disabled")} phx-disconnected={JS.set_attribute({"disabled", ""})}|
+
   # EVERY LANGUAGE THE SITE PUBLISHES IN that `auth_words/0` holds words for; English is the key
   # itself, and a language with no words reads the English until its rows are filled in. A row the
   # site holds keeps its value.
@@ -2152,7 +2322,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       format: :heex,
       helpers:
         Enum.map(
-          ~w(moon_svg sun_svg shield_svg lock_svg globe_svg feature_svg quotes),
+          ~w(site_name moon_svg sun_svg shield_svg lock_svg globe_svg feature_svg quotes),
           &auth_helper/1
         ),
       seo_tags: @unindexed ++ @titled,
@@ -2173,6 +2343,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         format: :heex,
         template: page.template,
         events: Enum.map(page.events, &auth_event/1),
+        infos: Enum.map(Map.get(page, :infos, []), &auth_info/1),
         helpers: Enum.map(page.helpers, &auth_helper/1),
         seo_tags: @unindexed,
         precompile: true,
@@ -2190,6 +2361,78 @@ defmodule MishkaCmsCore.Install.StarterContent do
   defp auth_extra("sign_out" = role), do: %{"auth_role" => role, "signed_in_only" => true}
   defp auth_extra(role), do: %{"auth_role" => role, "visitors_only" => true}
 
+  # The fields a rewrite replaces: what the starter writes, never the row's name or address.
+  @rewritten_layout [:template, :helpers, :seo_tags, :description]
+  @rewritten_page [:template, :events, :infos, :helpers, :seo_tags, :layout_id, :description]
+
+  # WHAT THIS CALL WROTE IS ALREADY CURRENT, so only the rows that were there before it are written
+  # over: the layout when it was found, and the pages it did not just create.
+  defp rewrite_auth!(%{id: site_id} = site, layout, written_layouts, written_pages) do
+    layouts =
+      if written_layouts == [],
+        do: [rewrite_row!(layout, Map.take(auth_layout_attrs(), @rewritten_layout), site_id)],
+        else: []
+
+    ours =
+      Page
+      |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
+      |> Ash.Query.filter(site_id == ^site_id and section == ^@auth_section)
+      |> rows()
+      |> Enum.filter(&PageProvision.ours?(&1, :mishka_cms_core))
+      |> Map.new(&{&1.path, &1})
+
+    pages =
+      for attrs <- auth_page_attrs(site_id, layout.id),
+          attrs.path not in written_pages,
+          %Page{} = page <- [ours[attrs.path]] do
+        changes =
+          attrs
+          |> Map.take(@rewritten_page)
+          |> Map.put(:extra, Map.merge(page.extra || %{}, attrs.extra))
+
+        rewrite_row!(page, changes, site_id)
+        page.path
+      end
+
+    layouts ++ pages ++ rewrite_header!(site)
+  end
+
+  # THE BRAND AND THE LOGO IT SHOWS ARE THE SITE'S, so they are carried over from the row.
+  defp rewrite_header!(%{id: site_id} = site) do
+    case held_row(Component, site_id, "site-header") do
+      nil ->
+        []
+
+      header ->
+        brand = attr_default(header.attrs, "brand") || site.name
+        logo = attr_default(header.attrs, "logo") || site |> ensure_logo() |> elem(0)
+        spec = brand |> components(logo) |> Enum.find(&(&1.name == "site-header"))
+
+        rewrite_row!(header, Map.take(spec, [:template, :attrs, :slots, :description]), site_id)
+        [header.name]
+    end
+  end
+
+  defp attr_default(attrs, name) do
+    Enum.find_value(attrs || [], fn
+      %{"name" => ^name, "opts" => %{"default" => value}} when is_binary(value) -> value
+      _other -> nil
+    end)
+  end
+
+  # CODE A PACKAGE SHIPS, as when it was first written: see `write_auth_page!/1`.
+  defp rewrite_row!(row, changes, site_id) do
+    row
+    |> Ash.Changeset.for_update(:update, changes,
+      tenant: site_id,
+      authorize?: false,
+      context: %{page_code: :package}
+    )
+    |> Ash.update!()
+
+    Map.get(row, :name)
+  end
+
   # CODE A PACKAGE SHIPS: a write with no actor and no `page_code: :package` has its Elixir refused.
   defp write_auth_page!(attrs) do
     Page
@@ -2200,7 +2443,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     |> Ash.create!()
   end
 
-  @navigation ~w(returning return_params)
+  @navigation ~w(returning return_params return_path)
   # What a refused sign-in form says: a captcha not passed, a rate limit, or a way in the site has
   # closed.
   @rate_limit ~w(refused_or captcha_message rate_limited rate_limit_message gate_message)
@@ -2217,7 +2460,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
         events: ~w(sign_in second_factor_mode),
         helpers:
           @navigation ++
-            ~w(password_strategy build_form sign_in_form code_step_form sign_in_action token_path) ++
+            ~w(site_name password_strategy build_form sign_in_form code_step_form sign_in_action) ++
+            ~w(token_path) ++
             @rate_limit ++
             ~w(second_factor_message) ++
             ~w(filled_svg mail_svg lock_svg eye_svg eye_off_svg arrow_right_svg bolt_svg alert_svg) ++
@@ -2235,8 +2479,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
           @navigation ++
             ~w(password_strategy build_form register_form register_action token_path) ++
             @rate_limit ++
-            ~w(password_rules password_score strength_label strength_text strength_bar) ++
-            ~w(confirm_state chevron_left_svg alert_svg mail_svg lock_svg eye_svg eye_off_svg) ++
+            ~w(password_rules password_score password_typed) ++
+            ~w(strength_label strength_text strength_bar) ++
+            ~w(confirm_state without_passwords passwords_blank) ++
+            ~w(chevron_left_svg alert_svg mail_svg lock_svg eye_svg eye_off_svg) ++
             ~w(tick_svg cross_svg)
       },
       %{
@@ -2260,20 +2506,24 @@ defmodule MishkaCmsCore.Install.StarterContent do
         description: "Ask for a single-use link that signs in.",
         template: magic_link_template(),
         events: ~w(request_magic_link resend_magic_link),
+        infos: ["{:auth_resend_tick, tick}"],
         helpers:
           @navigation ++
-            ~w(magic_link_strategy build_form magic_form sent) ++
+            ~w(magic_link_strategy build_form magic_form sent resend_wait) ++
             @rate_limit ++ ~w(chevron_left_svg bolt_svg alert_svg tick_svg mail_svg)
       },
       %{
         name: "Auth password reset",
-        title: "Reset your password",
+        title: "Set your password",
         path: "/:lang/auth/password-reset/:token",
         role: "password_reset",
-        description: "Set a new password from the link in the reset email.",
+        description: "Set a password, first time or after a reset, from the link in an email.",
         template: password_reset_template(),
-        events: [],
-        helpers: @navigation ++ ~w(chevron_left_svg lock_alert_svg)
+        events: ["set_password"],
+        helpers:
+          @navigation ++
+            ~w(password_strategy build_form new_password_form new_password_action) ++
+            ~w(chevron_left_svg lock_alert_svg lock_svg eye_svg eye_off_svg arrow_right_svg)
       },
       %{
         name: "Auth confirm new user",
@@ -2283,7 +2533,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         description: "Confirm a new account from the link in the confirmation email.",
         template: confirm_new_user_template(),
         events: [],
-        helpers: @navigation ++ ~w(chevron_left_svg shield_svg)
+        helpers: @navigation ++ ~w(token_action chevron_left_svg shield_svg arrow_right_svg)
       },
       %{
         name: "Auth magic link sign in",
@@ -2293,7 +2543,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         description: "Finish signing in from the link in the magic link email.",
         template: magic_link_sign_in_template(),
         events: [],
-        helpers: @navigation ++ ~w(chevron_left_svg bolt_svg)
+        helpers: @navigation ++ ~w(token_action chevron_left_svg bolt_svg arrow_right_svg)
       },
       %{
         name: "Auth sign out",
@@ -2303,7 +2553,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         description: "Confirm signing out.",
         template: sign_out_template(),
         events: [],
-        helpers: ~w(sign_out_svg arrow_right_svg chevron_left_svg)
+        helpers: @navigation ++ ~w(sign_out_svg arrow_right_svg chevron_left_svg)
       }
     ]
   end
@@ -2323,9 +2573,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </span>
 
         <div class="relative z-[1] mb-auto flex items-center gap-3">
-          <img src="/images/mishka-logo.svg" alt="MishkaCMS" class="block size-[30px] shrink-0" />
+          <img src="/images/mishka-logo.svg" alt={site_name(assigns)} class="block size-[30px] shrink-0" />
           <span class="font-['Space_Grotesk'] text-[15px] font-extrabold tracking-[-0.02em] text-[#17161a]">
-            MishkaCMS
+            {site_name(assigns)}
           </span>
           <span class="flex-1"></span>
           <button
@@ -2357,7 +2607,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </div>
 
         <div class="relative z-[1] mt-auto flex flex-wrap items-center gap-[14px] text-[11.5px] font-semibold text-[#6d6a63] max-[620px]:justify-center!">
-          <span>© {Date.utc_today().year} MishkaCMS</span>
+          <span>© {Date.utc_today().year} {site_name(assigns)}</span>
           <span class="flex-1 max-[620px]:hidden!"></span>
           <.link
             href="https://mishka.tools/cms/extensions/documentation"
@@ -2396,7 +2646,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
           <span class="h-[26px] w-px shrink-0 bg-white/15"></span>
           <div class="min-w-0">
             <div class="font-['Space_Grotesk'] text-[13px] font-extrabold tracking-[-0.01em] text-white">
-              MishkaCMS
+              {site_name(assigns)}
             </div>
             <div class="mt-[3px] flex items-center gap-1.5">
               <span class="relative flex shrink-0 size-1.5">
@@ -2572,6 +2822,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
     """
   end
 
+  # A MASTER ACCOUNT IS NEVER SELF-REGISTERED: the master sign-in (`?master_user=true`, which leaves
+  # the request with no tenant) offers no new account. The builder's canvas, with no site, does.
   defp sign_in_template do
     ~s"""
     <div>
@@ -2662,7 +2914,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
             </div>
           </div>
 
-          <button type="submit" class="#{@cta_class} mt-[7px]">
+          <button
+            type="submit"
+            aria-label={t("Verify and sign in")}
+            #{@until_connected}
+            class="#{@cta_class} mt-[7px]"
+          >
             <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
               <span class="#{@spinner_class}">
               </span>{t("Checking…")}
@@ -2692,7 +2949,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
           </span>{t("Welcome")}
         </div>
         <h1 class="#{@title_class}">{t("Welcome back")}</h1>
-        <p class="#{@lede_class}">{t("Sign in to manage your content, media and team.")}</p>
+        <p class="#{@lede_class}">{t("Sign in to your account.")}</p>
 
         <.sign_in_providers
           site={assigns[:current_site]}
@@ -2799,7 +3056,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
           <.captcha form={f} for="sign_in" tenant={assigns[:current_tenant]} class="mt-[3px] justify-center" />
 
-          <button type="submit" class="#{@cta_class} mt-[7px]">
+          <button
+            type="submit"
+            aria-label={t("Sign in")}
+            #{@until_connected}
+            class="#{@cta_class} mt-[7px]"
+          >
             <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
               <span class="#{@spinner_class}">
               </span>{t("Signing in…")}
@@ -2818,8 +3080,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
           <.bolt_svg size={15} />{t("Email me a magic link instead")}
         </.link>
 
-        <div class="mt-[22px] border-t border-[#ecebe6] pt-[18px] text-center text-[12.5px] font-medium text-[#6d6a63]">
-          {t("New to MishkaCMS?")}
+        <div
+          :if={!assigns[:current_site] or assigns[:current_tenant]}
+          id="auth-signup-offer"
+          class="mt-[22px] border-t border-[#ecebe6] pt-[18px] text-center text-[12.5px] font-medium text-[#6d6a63]"
+        >
+          {t("New to %{site}?", site: site_name(assigns))}
           <.link
             navigate={returning(assigns, site_path("/:lang/auth/register", @page.language))}
             id="auth-go-signup"
@@ -2913,6 +3179,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
               id="auth-reg-pw"
               name={f[:password].name}
               value={Phoenix.HTML.Form.normalize_value("password", f[:password].value)}
+              phx-patch-focused={passwords_blank(f)}
               placeholder={t("Minimum 8 characters")}
               autocomplete="new-password"
               required
@@ -2939,10 +3206,14 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 )
               ]}
             ></span>
-            <span class={[
-              "ml-1.5 shrink-0 text-[10.5px] font-bold",
-              strength_text(password_score(f))
-            ]}>
+            <span
+              :if={password_typed(f)}
+              id="auth-reg-strength"
+              class={[
+                "ml-1.5 shrink-0 text-[10.5px] font-bold",
+                strength_text(password_score(f))
+              ]}
+            >
               {strength_label(password_score(f))}
             </span>
           </div>
@@ -2950,16 +3221,28 @@ defmodule MishkaCmsCore.Install.StarterContent do
           <div class="mt-[9px] flex flex-wrap gap-x-[14px] gap-y-1.5">
             <span
               :for={rule <- password_rules(f)}
+              data-rule={cond do
+                rule.met? -> "met"
+                password_typed(f) -> "unmet"
+                true -> "neutral"
+              end}
               class={[
                 "inline-flex items-center gap-[5px] text-[10.5px] font-bold",
-                if(rule.met?, do: "text-[#177a53]", else: "text-[#6d6a63]")
+                cond do
+                  rule.met? -> "text-[#177a53]"
+                  password_typed(f) -> "text-[#6d6a63]"
+                  true -> "text-[#a8a5a0]"
+                end
               ]}
             >
               <.tick_svg :if={rule.met?} size={11} stroke="3" /><.cross_svg
-                :if={!rule.met?}
+                :if={!rule.met? and password_typed(f)}
                 size={11}
                 stroke="3"
-              />{rule.label}
+              /><span
+                :if={!password_typed(f)}
+                class="mx-[3px] size-[5px] shrink-0 rounded-full bg-[#d6d3cc]"
+              ></span>{rule.label}
             </span>
           </div>
 
@@ -2979,6 +3262,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
               id="auth-reg-pw2"
               name={f[:password_confirmation].name}
               value={Phoenix.HTML.Form.normalize_value("password", f[:password_confirmation].value)}
+              phx-patch-focused={passwords_blank(f)}
               placeholder={t("Re-enter your password")}
               autocomplete="new-password"
               required
@@ -3002,14 +3286,22 @@ defmodule MishkaCmsCore.Install.StarterContent do
           >
             {t("Passwords don't match yet.")}
           </p>
-          <p :for={err <- f[:password_confirmation].errors} class="#{@error_class}">
+          <p
+            :for={err <- if(f[:password].errors == [], do: f[:password_confirmation].errors, else: [])}
+            class="#{@error_class}"
+          >
             {MishkaCmsCore.CoreComponents.translate_error(err)}
           </p>
         </div>
 
         <.captcha form={f} for="register" tenant={assigns[:current_tenant]} class="mt-[3px] justify-center" />
 
-        <button type="submit" class="#{@cta_class} mt-[7px]">
+        <button
+          type="submit"
+          aria-label={t("Create account")}
+          #{@until_connected}
+          class="#{@cta_class} mt-[7px]"
+        >
           <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
             <span class="#{@spinner_class}">
             </span>{t("Creating…")}
@@ -3090,7 +3382,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </div>
         <.captcha form={f} for="reset_request" tenant={assigns[:current_tenant]} class="mt-[18px] justify-center" />
 
-        <button type="submit" class="#{@cta_class} mt-[18px]">
+        <button
+          type="submit"
+          aria-label={t("Send reset instructions")}
+          #{@until_connected}
+          class="#{@cta_class} mt-[18px]"
+        >
           <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
             <span class="#{@spinner_class}">
             </span>{t("Sending…")}
@@ -3148,9 +3445,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
             id="auth-resend-link"
             phx-click="resend_magic_link"
             phx-value-email={@sent.email}
-            class="h-[30px] rounded-lg border border-[#cfe3d6] bg-white px-3 text-[11px] font-bold text-[#177a53] hover:bg-[#f7fcf9]"
+            phx-disable-with={t("Sending…")}
+            disabled={(@sent[:wait] || 0) > 0}
+            class="h-[30px] rounded-lg border border-[#cfe3d6] bg-white px-3 text-[11px] font-bold text-[#177a53] tabular-nums hover:bg-[#f7fcf9] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-white"
           >
-            {t("Resend link")}
+            {if (@sent[:wait] || 0) > 0,
+              do: t("Send again in %{count} s", count: @sent.wait),
+              else: t("Resend link")}
           </button>
         </div>
       </div>
@@ -3184,7 +3485,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </div>
         <.captcha form={f} for="magic_link" tenant={assigns[:current_tenant]} class="mt-[18px] justify-center" />
 
-        <button type="submit" class="#{@cta_class} mt-[18px]">
+        <button
+          type="submit"
+          aria-label={t("Send magic link")}
+          #{@until_connected}
+          class="#{@cta_class} mt-[18px]"
+        >
           <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
             <span class="#{@spinner_class}">
             </span>{t("Sending…")}
@@ -3205,22 +3511,93 @@ defmodule MishkaCmsCore.Install.StarterContent do
       <span class="mb-4 flex size-[46px] items-center justify-center rounded-[14px] bg-[#fbf1df] text-[#a5691a]">
         <.lock_alert_svg />
       </span>
-      <h1 class="#{@title_class}">{t("Reset your password")}</h1>
-      <p class="#{@lede_class}">{t("Choose a new password for your account.")}</p>
+      <h1 class="#{@title_class}">{t("Set your password")}</h1>
+      <p class="#{@lede_class}">{t("Choose a password for your account.")}</p>
     </div>
-    <div class="mt-6">
-      <.live_component
-        module={AshAuthentication.Phoenix.Components.Reset}
-        id="reset"
-        otp_app={nil}
-        token={@query_params["token"]}
-        auth_routes_prefix="/api/auth"
-        overrides={[MishkaCmsCoreWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]}
-        current_tenant={assigns[:current_tenant]}
-        context={%{}}
-        gettext_fn={nil}
-      />
-    </div>
+    <.form
+      :let={f}
+      for={new_password_form(assigns)}
+      id="auth-new-password-form"
+      class="mt-6 flex flex-col gap-[15px]"
+      phx-submit="set_password"
+      phx-trigger-action={assigns[:trigger_action]}
+      action={new_password_action(assigns)}
+      method="POST"
+    >
+      <input type="hidden" name={f[:reset_token].name} value={@query_params["token"]} />
+      <p :for={err <- f[:reset_token].errors} id="auth-new-password-link-error" class="#{@error_class}">
+        {MishkaCmsCore.CoreComponents.translate_error(err)}
+      </p>
+
+      <div>
+        <label for="auth-new-pw" class="#{@label_class} mb-[7px] block">{t("Password")}</label>
+        <div class="relative">
+          <span class="#{@icon_left_class}"><.lock_svg /></span>
+          <input
+            type="password"
+            id="auth-new-pw"
+            name={f[:password].name}
+            placeholder={t("Minimum 8 characters")}
+            autocomplete="new-password"
+            required
+            class="#{@input_class} pl-10 pr-11"
+          />
+          <button
+            type="button"
+            aria-label={t("Show password")}
+            class="#{@eye_button_class}"
+            phx-click={
+              JS.toggle_attribute({"type", "text", "password"}, to: "#auth-new-pw")
+              |> JS.toggle_attribute({"type", "text", "password"}, to: "#auth-new-pw2")
+              |> JS.toggle_class("hidden", to: "#auth-new-pw-show")
+              |> JS.toggle_class("hidden", to: "#auth-new-pw-hide")
+            }
+          >
+            <span id="auth-new-pw-show"><.eye_svg /></span>
+            <span id="auth-new-pw-hide" class="hidden"><.eye_off_svg /></span>
+          </button>
+        </div>
+        <p :for={err <- f[:password].errors} class="#{@error_class}">
+          {MishkaCmsCore.CoreComponents.translate_error(err)}
+        </p>
+      </div>
+
+      <div>
+        <label for="auth-new-pw2" class="#{@label_class} mb-[7px] block">
+          {t("Confirm password")}
+        </label>
+        <div class="relative">
+          <span class="#{@icon_left_class}"><.lock_svg /></span>
+          <input
+            type="password"
+            id="auth-new-pw2"
+            name={f[:password_confirmation].name}
+            placeholder={t("Re-enter your password")}
+            autocomplete="new-password"
+            required
+            class="#{@input_class} pl-10 pr-11"
+          />
+        </div>
+        <p :for={err <- f[:password_confirmation].errors} class="#{@error_class}">
+          {MishkaCmsCore.CoreComponents.translate_error(err)}
+        </p>
+      </div>
+
+      <button
+        type="submit"
+        aria-label={t("Set password")}
+        #{@until_connected}
+        class="#{@cta_class} mt-[7px]"
+      >
+        <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
+          <span class="#{@spinner_class}">
+          </span>{t("Saving…")}
+        </span>
+        <span class="inline-flex items-center gap-[9px] phx-submit-loading:hidden">
+          {t("Set password")}<.arrow_right_svg />
+        </span>
+      </button>
+    </.form>
     """
   end
 
@@ -3236,21 +3613,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
       <h1 class="#{@title_class}">{t("Confirm your account")}</h1>
       <p class="#{@lede_class}">{t("One more step to activate your account.")}</p>
     </div>
-    <div class="mt-6">
-      <.live_component
-        module={AshAuthentication.Phoenix.Components.Confirm}
-        id="confirm"
-        otp_app={nil}
-        token={@query_params["token"]}
-        auth_routes_prefix="/api/auth"
-        overrides={[MishkaCmsCoreWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]}
-        current_tenant={assigns[:current_tenant]}
-        context={%{}}
-        gettext_fn={nil}
-        resource={MishkaCmsCore.Accounts.User}
-        strategy={:confirm_new_user}
-      />
-    </div>
+    <.form for={%{}} id="auth-confirm-form" action={token_action(assigns, :confirm_new_user, :confirm)} method="post" class="mt-6">
+      <input type="hidden" name="user[confirm]" value={@query_params["token"]} />
+      <button type="submit" aria-label={t("Confirm your account")} class="#{@cta_class}">
+        {t("Confirm your account")}<.arrow_right_svg />
+      </button>
+    </.form>
     """
   end
 
@@ -3266,21 +3634,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
       <h1 class="#{@title_class}">{t("Magic sign in")}</h1>
       <p class="#{@lede_class}">{t("Confirm below to finish signing in.")}</p>
     </div>
-    <div class="mt-6">
-      <.live_component
-        module={AshAuthentication.Phoenix.Components.MagicLink.SignIn}
-        id="magic-sign-in"
-        otp_app={nil}
-        token={@query_params["token"]}
-        strategy={:magic_link}
-        auth_routes_prefix="/api/auth"
-        overrides={[MishkaCmsCoreWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]}
-        resource={MishkaCmsCore.Accounts.User}
-        current_tenant={assigns[:current_tenant]}
-        context={%{}}
-        gettext_fn={nil}
-      />
-    </div>
+    <.form for={%{}} id="auth-magic-sign-in-form" action={token_action(assigns, :magic_link, :sign_in)} method="post" class="mt-6">
+      <input type="hidden" name="user[token]" value={@query_params["token"]} />
+      <button type="submit" aria-label={t("Sign in")} class="#{@cta_class}">
+        {t("Sign in")}<.arrow_right_svg />
+      </button>
+    </.form>
     """
   end
 
@@ -3296,8 +3655,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
       <p class="#{@lede_class}">{t("You'll need your email and password to get back in.")}</p>
     </div>
 
-    <.form for={%{}} id="auth-sign-out-form" action="/auth/sign-out" method="delete" class="mt-6">
-      <button type="submit" class="#{@cta_class}">
+    <.form for={%{}} id="auth-sign-out-form" action={returning(assigns, "/auth/sign-out")} method="delete" class="mt-6">
+      <button type="submit" aria-label={t("Sign out")} class="#{@cta_class}">
         <span class="hidden items-center gap-[9px] phx-submit-loading:inline-flex">
           <span class="#{@spinner_class}">
           </span>{t("Signing out…")}
@@ -3424,7 +3783,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
           {:error, form} ->
             {:noreply,
              socket
-             |> assign(:register_form, form)
+             |> assign(:register_form, without_passwords(form))
              |> refused_or(
                form,
                &assign(&1, :message, %{
@@ -3455,6 +3814,20 @@ defmodule MishkaCmsCore.Install.StarterContent do
         )
 
       {:noreply, assign(socket, :register_form, form)}
+      """
+    }
+  end
+
+  # THE FORM IS CHECKED HERE AND POSTED BY THE BROWSER: the reset route signs the visitor in, which
+  # only a request can, and the `return_to` it is posted with is where it lands.
+  defp auth_event("set_password") do
+    %{
+      name: "set_password",
+      code: ~S"""
+      form = AshPhoenix.Form.validate(new_password_form(socket.assigns), params["user"] || %{})
+
+      {:noreply,
+       socket |> assign(:new_password_form, form) |> assign(:trigger_action, form.source.valid?)}
       """
     }
   end
@@ -3524,26 +3897,46 @@ defmodule MishkaCmsCore.Install.StarterContent do
         MishkaCmsCore.Accounts.AuthGate.closed?(:magic_link, site && site.id) or
           MishkaCmsCore.Accounts.AuthGate.closed?(:sign_in, site && site.id)
 
-      answer =
-        &sent(
-          &1,
-          :magic_form,
-          user,
-          if(closed?,
-            do:
-              t(
-                "Sign-in links are closed on this site. If your account may still use them, a link is on its way."
-              ),
-            else: t("If an account exists for that email, a magic sign-in link is on its way.")
-          )
-        )
+      answer = fn socket, text ->
+        socket
+        |> sent(:magic_form, user, text)
+        |> resend_wait()
+      end
 
+      requested =
+        if closed?,
+          do:
+            t(
+              "Sign-in links are closed on this site. If your account may still use them, a link is on its way."
+            ),
+          else: t("If an account exists for that email, a magic sign-in link is on its way.")
+
+      # A LINK SENT A MOMENT AGO is the answer to asking again inside its cooldown: the same panel,
+      # saying no new link was sent, counting down to when another may be asked for, rather than a
+      # refusal beside it. The cooldown is the address's, whether or not an account holds it.
       case AshPhoenix.Form.submit(magic_form(socket.assigns), params: user) do
         {:error, form} ->
-          {:noreply, socket |> assign(:magic_form, form) |> refused_or(form, answer)}
+          case form
+               |> AshPhoenix.Form.raw_errors(for_path: :all)
+               |> MishkaCmsCore.Accounts.AuthRateLimit.limited() do
+            %{key: :cooldown} ->
+              {:noreply,
+               answer.(
+                 socket,
+                 t(
+                   "A sign-in link was asked for this email a moment ago, so no new one was sent. If an account exists for it, check your inbox, or ask again when the countdown ends."
+                 )
+               )}
+
+            _refused ->
+              {:noreply,
+               socket
+               |> assign(:magic_form, form)
+               |> refused_or(form, &answer.(&1, requested))}
+          end
 
         _requested ->
-          {:noreply, answer.(socket)}
+          {:noreply, answer.(socket, requested)}
       end
       """
     }
@@ -3564,6 +3957,19 @@ defmodule MishkaCmsCore.Install.StarterContent do
         {:noreply, socket |> assign(:sent, nil) |> assign(:magic_form, form)}
       else
         handle_event("request_magic_link", %{"user" => %{"email" => params["email"]}}, socket)
+      end
+      """
+    }
+  end
+
+  # A COUNT FROM AN EARLIER SEND, or one that arrives after the panel closed, is dropped.
+  defp auth_info("{:auth_resend_tick, tick}" = name) do
+    %{
+      name: name,
+      code: ~S"""
+      case socket.assigns[:sent] do
+        %{tick: ^tick} -> {:noreply, resend_wait(socket)}
+        _stale -> {:noreply, socket}
       end
       """
     }
@@ -3634,6 +4040,17 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  # THE SITE A VISITOR SIGNS IN TO, by its own name: a store's buyer signs in to the store, not to
+  # the CMS it runs on. The product's name where no site is assigned, as on the builder's canvas.
+  defp auth_helper("site_name") do
+    helper("site_name", "assigns", ~S'''
+    case assigns[:current_site] do
+      %{name: name} when is_binary(name) and name != "" -> name
+      _no_site -> "Mishka CMS"
+    end
+    ''')
+  end
+
   defp auth_helper("quotes") do
     helper("quotes", "", ~S'''
     [
@@ -3679,6 +4096,18 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  # THE PATH A VERIFIED `return_to` NAMES, or `nil`.
+  defp auth_helper("return_path") do
+    helper("return_path", "assigns", ~S'''
+    endpoint = Application.fetch_env!(:mishka_cms_core, :endpoint)
+
+    case assigns[:query_params] do
+      %{"return_to" => token} -> MishkaCmsCoreWeb.ReturnTo.verify(endpoint, token)
+      _none -> nil
+    end
+    ''')
+  end
+
   # ONLY A TOKEN THIS APPLICATION SIGNED; a stranger's string never reaches a form action.
   defp auth_helper("return_params") do
     helper("return_params", "assigns", ~S'''
@@ -3709,13 +4138,16 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
-  # THE FORM THE STRATEGY'S OWN ROUTE WOULD BUILD, for the tenant signing in and the address asking.
+  # THE FORM THE STRATEGY'S OWN ROUTE WOULD BUILD, for the tenant signing in and the address asking,
+  # with the page a verified `return_to` names: the email a request sends links back to it
+  # (`MishkaCmsCore.Accounts.Helper.requested_return_to/1`).
   defp auth_helper("build_form") do
     helper("build_form", "assigns, strategy, action, token_type", ~S'''
     context = %{
       strategy: strategy,
       private: %{ash_authentication?: true},
-      ash_authentication_request: assigns[:client_request]
+      ash_authentication_request: assigns[:client_request],
+      return_to: return_path(assigns)
     }
 
     MishkaCmsCore.Accounts.User
@@ -3778,6 +4210,32 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  defp auth_helper("new_password_form") do
+    helper("new_password_form", "assigns", ~S'''
+    assigns[:new_password_form] ||
+      build_form(
+        assigns,
+        password_strategy(),
+        password_strategy().resettable.password_reset_action_name,
+        nil
+      )
+    ''')
+  end
+
+  # THE RESET ROUTE, with the verified `return_to` the set-a-password link carried.
+  defp auth_helper("new_password_action") do
+    helper("new_password_action", "assigns", ~S'''
+    AshAuthentication.Phoenix.Components.Helpers.auth_path(
+      nil,
+      "user",
+      "/api/auth",
+      password_strategy(),
+      :reset,
+      return_params(assigns)
+    )
+    ''')
+  end
+
   defp auth_helper("magic_form") do
     helper("magic_form", "assigns", ~S'''
     assigns[:magic_form] ||
@@ -3806,6 +4264,21 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "/api/auth",
       password_strategy(),
       :register,
+      return_params(assigns)
+    )
+    ''')
+  end
+
+  # WHERE A TOKEN PAGE POSTS its emailed token: the strategy's own route, with the verified
+  # `return_to` the link carried, which is where the visitor lands.
+  defp auth_helper("token_action") do
+    helper("token_action", "assigns, strategy_name, phase", ~S'''
+    AshAuthentication.Phoenix.Components.Helpers.auth_path(
+      nil,
+      "user",
+      "/api/auth",
+      AshAuthentication.Info.strategy!(MishkaCmsCore.Accounts.User, strategy_name),
+      phase,
       return_params(assigns)
     )
     ''')
@@ -3915,12 +4388,14 @@ defmodule MishkaCmsCore.Install.StarterContent do
     %{
       id: "auth-rate-limited",
       title:
-        case limited.action do
-          :sign_in -> t("Too many sign-in attempts")
-          :reset_request -> t("Too many password reset requests")
-          :magic_link -> t("Too many sign-in link requests")
-          :register -> t("Too many new accounts")
-          :totp -> t("Too many authenticator codes")
+        case limited do
+          %{action: :magic_link, key: :cooldown} -> t("A sign-in link was just sent")
+          %{action: :reset_request, key: :cooldown} -> t("Reset instructions were just sent")
+          %{action: :sign_in} -> t("Too many sign-in attempts")
+          %{action: :reset_request} -> t("Too many password reset requests")
+          %{action: :magic_link} -> t("Too many sign-in link requests")
+          %{action: :register} -> t("Too many new accounts")
+          %{action: :totp} -> t("Too many authenticator codes")
           _other -> t(MishkaCmsCore.Accounts.AuthRateLimit.describe(limited).title)
         end,
       text:
@@ -3962,10 +4437,32 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  # THE RESEND WAITS OUT THE COOLDOWN the server holds the address to
+  # (`MishkaCmsCore.Accounts.AuthRateLimit.cooldown_left/3`), counted down by the server once a
+  # second. Each count carries the tick it was sent with, so an earlier send's count stops.
+  defp auth_helper("resend_wait") do
+    helper("resend_wait", "socket", ~S'''
+    sent = socket.assigns[:sent]
+
+    wait =
+      MishkaCmsCore.Accounts.AuthRateLimit.cooldown_left(
+        :magic_link,
+        socket.assigns[:current_tenant],
+        sent.email
+      )
+
+    tick = make_ref()
+    if wait > 0, do: Process.send_after(self(), {:auth_resend_tick, tick}, 1000)
+
+    assign(socket, :sent, Map.merge(sent, %{wait: wait, tick: tick}))
+    ''')
+  end
+
   defp auth_helper("sent") do
     helper("sent", "socket, form, params, text", ~S'''
     socket
     |> assign(:sent, %{email: params["email"], text: text})
+    |> assign(:message, nil)
     |> assign(form, nil)
     ''')
   end
@@ -3980,6 +4477,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
       %{label: t("Number"), met?: String.match?(password, ~r/[0-9]/)},
       %{label: t("Symbol"), met?: String.match?(password, ~r/[^A-Za-z0-9]/)}
     ]
+    ''')
+  end
+
+  # AN EMPTY PASSWORD FAILS NO RULE YET: the meter's word and the rules' marks wait for a typed one.
+  defp auth_helper("password_typed") do
+    helper("password_typed", "form", ~S'''
+    to_string(form[:password].value || "") != ""
     ''')
   end
 
@@ -4019,13 +4523,15 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  # THE CONFIRMATION IS COMPARED ONLY ONCE BOTH ARE TYPED: with no password there is nothing it can
+  # match, and the submit says the password is required.
   defp auth_helper("confirm_state") do
     helper("confirm_state", "form", ~S'''
     password = to_string(form[:password].value || "")
     confirmation = to_string(form[:password_confirmation].value || "")
 
     cond do
-      confirmation == "" ->
+      password == "" or confirmation == "" ->
         %{shown?: false, matched?: false, frame: nil, icon_color: nil}
 
       password == confirmation ->
@@ -4044,6 +4550,28 @@ defmodule MishkaCmsCore.Install.StarterContent do
           icon_color: "text-[#c0473d]"
         }
     end
+    ''')
+  end
+
+  # A REFUSED REGISTRATION COMES BACK WITH BOTH PASSWORDS EMPTY, its errors kept: neither is sent
+  # back to the page, and the visitor types the pair again. The changeset has run, so only what the
+  # form shows is changed; the next keystroke builds a new one from what is typed.
+  defp auth_helper("without_passwords") do
+    helper("without_passwords", "form", ~S'''
+    changeset =
+      form.source.source
+      |> Ash.Changeset.force_set_argument(:password, nil)
+      |> Ash.Changeset.force_set_argument(:password_confirmation, nil)
+
+    %{form | source: %{form.source | source: changeset}}
+    ''')
+  end
+
+  # BOTH PASSWORDS EMPTY, as a refused registration leaves them: the page then empties the field
+  # the visitor is in too (`phx-patch-focused`), which LiveView otherwise leaves as typed.
+  defp auth_helper("passwords_blank") do
+    helper("passwords_blank", "form", ~S'''
+    form[:password].value in [nil, ""] and form[:password_confirmation].value in [nil, ""]
     ''')
   end
 
@@ -4095,8 +4623,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Multi-site ready" => "آماده برای چند سایت",
       "Welcome" => "خوش آمدید",
       "Welcome back" => "خوش برگشتید",
-      "Sign in to manage your content, media and team." =>
-        "وارد شوید تا محتوا، رسانه و تیمتان را مدیریت کنید.",
+      "Sign in to your account." => "وارد حساب کاربری خود شوید.",
       "Continue with %{provider}" => "ادامه با %{provider}",
       "or with email" => "یا با ایمیل",
       "This sign-in has expired" => "این ورود منقضی شده است",
@@ -4109,11 +4636,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Magic link" => "لینک جادویی",
       "Forgot?" => "فراموش کرده‌اید؟",
       "Enter your password" => "رمز عبورتان را وارد کنید",
+      "Set password" => "ثبت رمز عبور",
+      "Saving…" => "در حال ذخیره…",
       "Show password" => "نمایش رمز عبور",
       "Signing in…" => "در حال ورود…",
       "Sign in" => "ورود",
       "Email me a magic link instead" => "به‌جایش یک لینک جادویی برایم بفرست",
-      "New to MishkaCMS?" => "با MishkaCMS تازه آشنا شده‌اید؟",
+      "New to %{site}?" => "با %{site} تازه آشنا شده‌اید؟",
       "Create an account" => "یک حساب بسازید",
       "Invalid email or password" => "ایمیل یا رمز عبور نادرست است",
       "Check your details and try again." => "اطلاعاتتان را بررسی کنید و دوباره تلاش کنید.",
@@ -4125,6 +4654,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
         "بررسی را دوباره انجام دهید و سپس فرم را بفرستید.",
       "Too many password reset requests" => "درخواست بازنشانی رمز عبور بیش از اندازه بوده است",
       "Too many sign-in link requests" => "درخواست لینک ورود بیش از اندازه بوده است",
+      "A sign-in link was just sent" => "همین حالا یک لینک ورود فرستاده شد",
+      "Reset instructions were just sent" => "همین حالا راهنمای بازنشانی فرستاده شد",
       "Too many new accounts" => "ساخت حساب جدید بیش از اندازه بوده است",
       "Too many authenticator codes" => "کدهای احراز هویت بیش از اندازه وارد شده است",
       "Enter your authenticator code" => "کد احراز هویت را وارد کنید",
@@ -4182,10 +4713,14 @@ defmodule MishkaCmsCore.Install.StarterContent do
         "لینکی یک‌بارمصرف برایتان ایمیل می‌کنیم که شما را در همین دستگاه وارد می‌کند.",
       "Didn't arrive?" => "نرسید؟",
       "Resend link" => "ارسال دوباره‌ی لینک",
+      "Send again in %{count} s" => "ارسال دوباره تا %{count} ثانیه‌ی دیگر",
       "Send magic link" => "ارسال لینک جادویی",
       "If an account exists for that email, a magic sign-in link is on its way." =>
         "اگر حسابی با این ایمیل وجود داشته باشد، لینک ورود جادویی در راه است.",
-      "Choose a new password for your account." => "برای حسابتان رمز عبور تازه‌ای برگزینید.",
+      "A sign-in link was asked for this email a moment ago, so no new one was sent. If an account exists for it, check your inbox, or ask again when the countdown ends." =>
+        "چند لحظه پیش برای این ایمیل لینک ورود درخواست شد، پس لینک تازه‌ای فرستاده نشد. اگر حسابی با این ایمیل وجود دارد، صندوق ایمیلتان را ببینید، یا پس از پایان شمارش دوباره درخواست کنید.",
+      "Set your password" => "رمز عبورتان را تعیین کنید",
+      "Choose a password for your account." => "برای حسابتان رمز عبوری برگزینید.",
       "Confirm your account" => "تأیید حساب",
       "One more step to activate your account." => "یک گام دیگر تا فعال شدن حسابتان.",
       "Magic sign in" => "ورود جادویی",

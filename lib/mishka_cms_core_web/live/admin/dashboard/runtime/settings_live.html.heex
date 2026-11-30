@@ -20,26 +20,19 @@ SPDX-License-Identifier: Apache-2.0
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <form :if={@master?} id="scope-form" phx-change="switch_scope" class="relative">
-          <select
-            id="scope-select"
-            name="scope"
-            aria-label={gettext("Settings for")}
-            class="h-10 cursor-pointer appearance-none rounded-[11px] border border-[#ecebe6] bg-white ps-3.5 pe-[34px] text-[12.5px] font-semibold text-[#3a382f] outline-none"
-          >
-            <option
-              :for={{label, value} <- @scopes}
-              value={value || "global"}
-              selected={@active_scope == value}
-            >
-              {label}
-            </option>
-          </select>
-          <.icon
-            name="hero-chevron-down"
-            class="pointer-events-none absolute end-3 top-1/2 size-[14px] -translate-y-1/2 text-[#a8a5a0]"
+        <div :if={@master?} class="w-[240px] max-w-full">
+          <.live_component
+            module={SearchPicker}
+            id="scope-picker"
+            read={&scope_sites/3}
+            value={@active_scope || "global"}
+            label={scope_label(@active_scope)}
+            pinned={global_scope()}
+            aria_label={gettext("Settings for")}
+            event="switch_scope"
+            param="scope"
           />
-        </form>
+        </div>
 
         <span
           :if={!@master?}
@@ -47,7 +40,7 @@ SPDX-License-Identifier: Apache-2.0
           class="inline-flex h-10 items-center gap-2 rounded-[11px] border border-[#ecebe6] bg-[#f7f6f3] px-3.5 text-[12.5px] font-semibold text-[#3a382f]"
         >
           <.icon name="hero-globe-alt" class="size-[14px] text-[#a8a5a0]" />
-          {gettext("Editing: %{scope}", scope: scope_label(@active_scope, @scopes))}
+          {gettext("Editing: %{scope}", scope: gettext("this site"))}
         </span>
 
         <button

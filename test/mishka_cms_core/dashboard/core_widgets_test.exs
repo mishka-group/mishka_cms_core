@@ -133,18 +133,54 @@ defmodule MishkaCmsCore.Dashboard.CoreWidgetsTest do
       refute html =~ "New layout"
     end
 
-    test "the overview band shows a count only to whoever may see the card it comes from" do
+    test "the overview band shows a tile only to whoever may see the card it comes from" do
       site = create_site!()
 
       users = fn user ->
         Enum.find(
           MishkaCmsCore.Dashboard.Widgets.OverviewMetrics.load(user).kpis,
           &(&1.label == "Users")
-        ).value
+        )
       end
 
-      assert users.(holder(["admin:dashboard:user"], site)) =~ ~r/^\d+$/
-      assert users.(holder(["admin:dashboard:runtime:media"], site)) == "—"
+      assert users.(holder(["admin:dashboard:user"], site)).value =~ ~r/^\d+$/
+      assert users.(holder(["admin:dashboard:runtime:media"], site)) == nil
+    end
+
+    test "the overview band draws only the tiles its viewer may read, and none is a dash" do
+      site = create_site!()
+      overview = MishkaCmsCore.Dashboard.Widgets.OverviewMetrics
+      reader = holder(["admin:dashboard:user"], site)
+
+      data = overview.load(reader)
+
+      assert "Users" in Enum.map(data.kpis, & &1.label)
+      refute "Sites" in Enum.map(data.kpis, & &1.label)
+      refute Enum.any?(data.kpis, &(&1.value == "—"))
+
+      html =
+        render_component(&Widget.card/1,
+          widget: overview.widget(),
+          state: {:ok, data},
+          current_user: reader
+        )
+
+      refute html =~ "—"
+      assert html =~ "Users"
+
+      nobody = holder(["admin:dashboard:runtime:media"], site)
+      empty = overview.load(nobody)
+
+      assert Enum.all?(empty.kpis, &(&1.value != "—"))
+
+      html =
+        render_component(&Widget.card/1,
+          widget: overview.widget(),
+          state: {:ok, %{kpis: []}},
+          current_user: nobody
+        )
+
+      refute html =~ "data-accent-panel"
     end
 
     test "the users card counts a holder of one area among its admins" do

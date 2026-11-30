@@ -72,6 +72,14 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     )
   end
 
+  defp rows_drawn(view, list) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(list <> " > [role=option]")
+    |> LazyHTML.attribute("id")
+  end
+
   defp rows(site) do
     Component
     |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
@@ -96,7 +104,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
     {:ok, view, _html} = host(conn, bad, [site])
 
-    view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+    view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
     assert has_element?(view, "#kit-safe")
 
@@ -117,7 +125,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
     {:ok, view, _html} = host(conn, notes, [site])
 
-    view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+    view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
     assert has_element?(view, "#kit-flash-error", "could not be read against the bundle")
     refute has_element?(view, "#kit-report")
@@ -132,7 +140,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
     {:ok, view, _html} = host(conn, bundle, [%{name: "Gone", id: "not-a-site-id"}])
 
-    view |> form("#kit-form", %{"site_id" => "not-a-site-id"}) |> render_submit()
+    view |> form("#kit-form") |> render_submit(%{"site_id" => "not-a-site-id"})
 
     assert has_element?(view, "#kit-flash-error", "could not be read against the bundle")
     assert has_element?(view, "#kit"), "the modal went down with the read"
@@ -159,16 +167,16 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
     {:ok, view, _html} = host(conn, bundle, [site])
 
-    view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+    view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
     assert has_element?(view, "#kit-headline", "none of this kit's components in use")
     assert has_element?(view, "#kit-absent-0", "pnl-card")
     refute has_element?(view, "#kit-headline", "up to date")
   end
 
-  # THE BUTTONS WRITE TO THE SITE THE REPORT IS ABOUT, and they sit outside the form, so the select
+  # THE BUTTONS WRITE TO THE SITE THE REPORT IS ABOUT, and they sit outside the form, so the picker
   # moving without the report moving would point them at a site the admin had stopped looking at.
-  test "follows the site select without waiting to be submitted", %{
+  test "follows the site picker without waiting to be submitted", %{
     conn: conn,
     dir: dir,
     site: site,
@@ -181,15 +189,55 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
     {:ok, view, _html} = host(conn, new, [site, other])
 
-    view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+    view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
     assert has_element?(view, "#kit-safe", "Update 1 component")
 
-    view |> form("#kit-form", %{"site_id" => other.id}) |> render_change()
+    view |> element("#kit-site-button") |> render_click()
+    render_async(view)
+    view |> element("#kit-site-option-#{other.id}") |> render_click()
+
+    assert has_element?(view, "#kit-site[data-value='#{other.id}']")
 
     refute has_element?(view, "#kit-safe"),
-           "the report still offers the first site's components while the select reads the second"
+           "the report still offers the first site's components while the picker reads the second"
 
+    assert has_element?(view, "#kit-absent-0", "pnl-card")
+  end
+
+  # MORE SITES THAN A PAGE OF THE PICKER: ten are drawn, Show more draws the rest, a search narrows
+  # them, and the site picked from a search is the one the report is about.
+  test "the site picker searches and pages the offered sites", %{
+    conn: conn,
+    dir: dir,
+    site: site,
+    other: other
+  } do
+    bundle = write!(dir, "kit.json", "1.0.0", "<span>one</span>\n")
+    filler = for n <- 1..11, do: %{name: "aaa filler #{n}", id: Ecto.UUID.generate()}
+
+    {:ok, view, _html} = host(conn, bundle, filler ++ [site, other])
+
+    view |> element("#kit-site-button") |> render_click()
+    render_async(view)
+
+    assert length(rows_drawn(view, "#kit-site-rows")) == 10
+    refute has_element?(view, "#kit-site-option-#{other.id}")
+
+    view |> element("#kit-site-more") |> render_click()
+    render_async(view)
+    assert has_element?(view, "#kit-site-option-#{other.id}")
+    refute has_element?(view, "#kit-site-more")
+
+    view |> with_target("#kit-site") |> render_change("search", %{"query" => other.name})
+    render_async(view)
+    assert has_element?(view, "#kit-site-option-#{other.id}")
+    refute has_element?(view, "#kit-site-option-#{site.id}")
+
+    view |> element("#kit-site-option-#{other.id}") |> render_click()
+
+    assert has_element?(view, "#kit-site[data-value='#{other.id}']")
+    assert has_element?(view, "#kit-site-label", other.name)
     assert has_element?(view, "#kit-absent-0", "pnl-card")
   end
 
@@ -239,7 +287,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
       refute has_element?(view, "#kit-pages")
 
-      view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+      view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
       assert has_element?(view, "#kit-pages-headline", "create a draft?")
       assert has_element?(view, "#kit-pages-behind-0", "/:lang/panel-manual")
@@ -254,7 +302,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
       {:ok, view, _html} = host(conn, bundle, [site], pages)
 
-      view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+      view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
       html = view |> element("#kit-pages-offer") |> render_click()
 
       assert html =~ "Created 1 draft"
@@ -271,13 +319,13 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
       {:ok, view, _html} = host(conn, bundle, [site], pages)
 
-      view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+      view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
       view |> element("#kit-pages-offer") |> render_click()
 
       refute has_element?(view, "#kit-pages-offer"), "there is still something to offer"
       assert has_element?(view, "#kit-pages-waiting-0", "waiting as a draft")
 
-      view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+      view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
       assert has_element?(view, "#kit-pages-headline", "waiting in the builder")
       assert [_one] = drafts(page)
@@ -293,7 +341,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
       {:ok, view, _html} = host(conn, bundle, [site], pages)
 
-      view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+      view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
       assert has_element?(view, "#kit-pages-mode", "API-only")
 
@@ -345,7 +393,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
       {:ok, view, _html} = host(conn, bundle, [site], pages)
 
-      view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+      view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
       refute has_element?(view, "#kit-pages-offer"),
              "a draft was offered for a page nothing draws"
@@ -367,7 +415,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
       {:ok, view, _html} = host(conn, bundle, [site], "raise")
 
-      view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+      view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
       assert has_element?(view, "#kit-flash-error", "The sample pages could not be read")
       refute has_element?(view, "#kit-pages")

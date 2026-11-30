@@ -7,12 +7,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Redirect.Index do
   The admin's list of a site's redirect rules — a Gervaz table and a Gervaz form, nothing drawn by
   hand.
 
-  Every dashboard admin reads the list; its buttons that write are offered to the holders of the
-  redirect section (`MishkaCmsCore.Runtime.Redirects.writes?/1`), and the resource's policies hold
-  each write to the actor's own site. See `MishkaCmsCore.Runtime.Redirect` for the table, filter, row
+  The list opens to the holders of the redirect section, as its sidebar entry declares
+  (`MishkaCmsCore.Sidebar`); its buttons that write are offered to them
+  (`MishkaCmsCore.Runtime.Redirects.writes?/1`), and the resource's policies hold each write to the
+  actor's own site. See `MishkaCmsCore.Runtime.Redirect` for the table, filter, row
   action and form definitions.
   """
   use MishkaCmsCore.ExtensionLiveView
+
+  on_mount MishkaCmsCore.Accounts.AdminSite
 
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.{Redirect, Redirects}

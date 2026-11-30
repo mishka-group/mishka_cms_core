@@ -25,7 +25,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
   - **Sign In**: Standard email/password authentication
   - **Email Confirmation**: New user email verification
   - **Password Reset**: Secure password reset workflow
-  - **Sign Out**: Session termination and cleanup
+  - **Sign Out**: Session termination and cleanup, back to the page signed out from
 
   ## Success Flow
 
@@ -52,7 +52,8 @@ defmodule MishkaCmsCoreWeb.AuthController do
     goes on to open can be cut the moment this account's authentication or authorization changes —
     see `MishkaCmsCore.Accounts.LiveSockets`
   - **Return Path Never Stored**: The destination travels as a `MishkaCmsCoreWeb.ReturnTo` token, so
-    the session holds nothing to clean up and a sign-out always goes home
+    the session holds nothing to clean up. A sign-out follows one the same way (the site header's
+    Sign out signs the page it is on), and goes home without one
   - **Second Factor**: An account with an authenticator gets a session only from the password
     sign-in, which asked for its code (`MishkaCmsCore.Accounts.SecondFactor`); any other way in
     ends on the sign-in page with its token revoked
@@ -71,10 +72,18 @@ defmodule MishkaCmsCoreWeb.AuthController do
   "Incorrect email or password"
   ```
 
+  ### An Emailed Link Spent Or Ended
+  ```
+  "This sign-in link was used already or has ended. Send yourself a new one."
+  ```
+  Sent to the page that sends a new one, with the `return_to` the link carried.
+
   ## Success Message Examples
 
   - **Email Confirmation**: "Your email address has now been confirmed"
-  - **Password Reset**: "Your password has successfully been reset"
+  - **Password Reset**: "Your password has successfully been reset", or "Your password is set." for
+    an account that had none, or from a link mailed with `setup: true`
+    (`MishkaCmsCore.Accounts.Helper.auth_link/5`)
   - **Sign In**: "You are now signed in"
   - **Sign Out**: "You are now signed out"
 
@@ -305,11 +314,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
               |> then(&{:email_confirmation, &1.message})
 
             {:password, :reset} ->
-              %{
-                conn: conn,
-                user: user,
-                message: gettext("Your password has successfully been reset")
-              }
+              %{conn: conn, user: user, message: reset_message(conn, user)}
               |> then(&Hook.call("AuthController.Success.PasswordReset", &1))
               |> then(&{:password_reset, &1.message})
 
@@ -342,6 +347,18 @@ defmodule MishkaCmsCoreWeb.AuthController do
         {result, %{}}
       end
     )
+  end
+
+  # A FIRST PASSWORD, NOT A RESET: an account that had none (a buyer's who paid as a guest), or a
+  # link its maker mailed with `setup: true` for an account it gave a random password
+  # (`MishkaCmsCore.Accounts.Helper.auth_link/5`), whose signed `return_to` says so.
+  defp reset_message(_conn, %{__metadata__: %{first_password?: true}}),
+    do: gettext("Your password is set.")
+
+  defp reset_message(conn, _user) do
+    if ReturnTo.setup?(conn, conn.params["return_to"]),
+      do: gettext("Your password is set."),
+      else: gettext("Your password has successfully been reset")
   end
 
   # A sign-in or a request refused for its rate is answered with how long to wait, not as a wrong
@@ -446,7 +463,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
           %{
             conn: conn,
             message: message,
-            redirect_to: sign_in_page(conn),
+            redirect_to: failure_page(conn, failure_type),
             failure_type: failure_type
           }
           |> then(&Hook.call("AuthController.Failure.BeforeRedirect", &1))
@@ -528,6 +545,39 @@ defmodule MishkaCmsCoreWeb.AuthController do
         |> then(&Hook.call("AuthController.Failure.UnconfirmedUser", &1))
         |> then(&{:unconfirmed_user, &1.message})
 
+      # AN EMAILED LINK SPENT OR ENDED — opened twice, or after its time — says so, and sends the
+      # visitor where a new one is asked for (`failure_page/2`), not that a password was wrong.
+      {{:magic_link, _phase}, _reason} ->
+        spent_link(
+          conn,
+          activity,
+          reason,
+          :magic_link_spent,
+          gettext("This sign-in link was used already or has ended. Send yourself a new one.")
+        )
+
+      {{:password, :reset}, _reason} ->
+        spent_link(
+          conn,
+          activity,
+          reason,
+          :reset_link_spent,
+          gettext(
+            "This link to set your password was used already or has ended. Ask for a new one."
+          )
+        )
+
+      {{:confirm_new_user, _phase}, _reason} ->
+        spent_link(
+          conn,
+          activity,
+          reason,
+          :confirm_link_spent,
+          gettext(
+            "This confirmation link was used already or has ended. Sign in, or ask for a sign-in link."
+          )
+        )
+
       # A PROVIDER'S SIGN-IN THAT DID NOT FINISH — cancelled there, expired, or the site does not
       # offer it — says so, not that a password was wrong.
       {{strategy, _phase}, _reason} when strategy in @provider_strategies ->
@@ -552,6 +602,29 @@ defmodule MishkaCmsCoreWeb.AuthController do
     end
   end
 
+  # `AuthController.Failure.SpentLink` may word it.
+  defp spent_link(conn, activity, reason, failure_type, message) do
+    %{conn: conn, activity: activity, reason: reason, message: message}
+    |> then(&Hook.call("AuthController.Failure.SpentLink", &1))
+    |> then(&{failure_type, &1.message})
+  end
+
+  # A SPENT LINK IS ANSWERED WHERE A NEW ONE IS ASKED FOR, with the `return_to` it carried, so the
+  # new link lands where the old one would have: the sign-in link page for a sign-in link, the
+  # forgot-password page for a reset. Anything else goes back to sign in.
+  defp failure_page(conn, :magic_link_spent), do: asking_again(conn, "/magic-link")
+  defp failure_page(conn, :reset_link_spent), do: asking_again(conn, "/forgot-password")
+  defp failure_page(conn, _failure_type), do: sign_in_page(conn)
+
+  defp asking_again(conn, page) do
+    address = sign_in_page(conn) <> page
+
+    case ReturnTo.verify(conn, conn.params["return_to"]) do
+      nil -> address
+      _path -> address <> "?" <> URI.encode_query(%{"return_to" => conn.params["return_to"]})
+    end
+  end
+
   def sign_out(conn, _params) do
     user_id =
       case conn.assigns[:current_user] do
@@ -568,10 +641,10 @@ defmodule MishkaCmsCoreWeb.AuthController do
           |> then(&Hook.call("AuthController.SignOut.BeforeSignOut", &1))
           |> Map.get(:conn)
 
-        # HOME, AND ONLY HOME. Signing out is asked for from wherever you are, so there is nothing
-        # to come back to that is not the front page; a `return_to` on this route is ignored rather
-        # than honoured.
-        return_to = path(conn, "/")
+        # BACK TO THE PAGE SIGNED OUT FROM, or home: the same signed `return_to` a sign-in follows,
+        # so nothing anyone writes into the URL is followed. A page only a signed-in visitor may
+        # open then sends them to sign in, as it would anyone.
+        return_to = ReturnTo.verify(conn, conn.params["return_to"]) || path(conn, "/")
 
         :telemetry.execute(
           [:mishka_cms, :auth, :sign_out_event],

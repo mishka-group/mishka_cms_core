@@ -673,6 +673,10 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   A widget card header — the tinted icon chip + title (+ optional subtitle) on the left, and an
   optional `:right` slot (a status pill/badge). `tone` colours the chip: `:violet`, `:green`,
   `:gray`, `:amber`, `:red`, `:blue`.
+
+  A card a third of the board wide is narrow between 980px and about 1100px. When the title and
+  the `:right` slot do not fit on one line, the slot moves under the title instead of the title being
+  cut to its first letter.
   """
   attr(:icon, :string, required: true)
   attr(:tone, :atom, default: :gray)
@@ -682,7 +686,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
 
   def card_header(assigns) do
     ~H"""
-    <div class="mb-[18px] flex items-center justify-between gap-3">
+    <div class="mb-[18px] flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
       <div class="flex min-w-0 items-center gap-[11px]">
         <span class={["grid size-8 shrink-0 place-items-center rounded-[9px]", chip_tone(@tone)]}>
           <span class={[@icon, "size-4"]} />

@@ -17,6 +17,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
   """
   use MishkaCmsCore.ExtensionLiveView
 
+  on_mount MishkaCmsCore.Accounts.AdminSite
+
   alias MishkaCmsCore.Runtime.{Translation, Translations}
   alias MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup
   alias MishkaGervaz.Table.Web.UrlSync
@@ -170,8 +172,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
 
   def handle_event("noop", _params, socket), do: {:noreply, socket}
 
-  # Whether the viewer may write words at all: the page shows the list to every dashboard admin, and
-  # its buttons to the holders of the translation section.
+  # Whether the viewer may write words on the scope it reads: the page opens to the holders of the
+  # translation section (its sidebar entry), and its buttons ask the site as well.
   defp writable?(socket) do
     case scope(socket) do
       :none -> false

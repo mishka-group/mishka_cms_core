@@ -19,6 +19,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
       edit_mode?: false,
       loading?: false,
       form_record_id: nil,
+      form_dirty?: false,
       allowed: [],
       turn_off?: false,
       turn_off_error: nil,
@@ -109,6 +110,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
      |> close_user_modal()
      |> put_flash(:success, dgettext("mishka_gervaz", "User updated successfully"))}
   end
+
+  # The form says each time it comes to hold typed changes, or holds none again, so the window asks
+  # before it closes over them.
+  @impl true
+  def handle_info({:form_dirty, _form_id, dirty?}, socket),
+    do:
+      {:noreply, assign(socket, :user_modal, %{socket.assigns.user_modal | form_dirty?: dirty?})}
 
   # Cancel closes the modal, as on every other page — opened from a row's Edit or from the details.
   # Going back to the details would show them over a form Gervaz has already emptied.

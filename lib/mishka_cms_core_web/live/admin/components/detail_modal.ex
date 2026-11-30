@@ -12,6 +12,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   - `shell/1` — the modal wrapper (`<id>` / `-bg` / `-container` family driven by
     `CoreComponents.show_modal/hide_modal`), header (gradient icon box + title + slots), and the
     segmented tab bar. Closing pushes `close_event` after hiding, and Escape / click-away do the same.
+    With `confirm_close`, such as "Discard your changes?" while a form in it holds changes, the close
+    button asks it first through `data-confirm`, and Escape and click-away leave the modal open.
   - `detail/1`, `status_row/1`, `metric/1`, `datetime/1` — the card primitives shared by every tab.
   """
   use Phoenix.Component
@@ -31,12 +33,22 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   attr :tab_event, :string, required: true
   attr :tab_style, :atom, default: :segmented
   attr :close_event, :string, required: true
+
+  attr :confirm_close, :any,
+    default: nil,
+    doc: "the question the close button asks first; `nil` or `false` closes at once"
+
   slot :title_prefix
   slot :subtitle
   slot :actions
   slot :inner_block, required: true
 
   def shell(assigns) do
+    assigns =
+      assigns
+      |> assign(:confirm_close, assigns.confirm_close || nil)
+      |> assign(:dismiss_js, !assigns.confirm_close && close(assigns.id, assigns.close_event))
+
     ~H"""
     <div id={@id} class="relative z-50 hidden">
       <div
@@ -49,13 +61,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
         role="dialog"
         aria-modal="true"
         tabindex="0"
-        phx-window-keydown={close(@id, @close_event)}
+        phx-window-keydown={@dismiss_js}
         phx-key="escape"
       >
         <div class="flex min-h-full items-start justify-center px-5 py-[5vh]">
           <.focus_wrap
             id={"#{@id}-container"}
-            phx-click-away={close(@id, @close_event)}
+            phx-click-away={@dismiss_js}
             class={[
               "relative hidden w-full rounded-[20px] bg-white shadow-[0_30px_80px_rgba(20,18,26,0.4)] transition",
               @max_width
@@ -101,7 +113,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
                 </div>
               </div>
               <button
+                id={"#{@id}-close"}
                 type="button"
+                data-confirm={@confirm_close}
                 phx-click={close(@id, @close_event)}
                 aria-label={gettext("close")}
                 class="grid size-9 shrink-0 place-items-center rounded-[10px] border border-[#ecebe6] bg-white text-[#8a877f] transition-colors hover:bg-[#f7f6f3] hover:text-[#1b1a18]"

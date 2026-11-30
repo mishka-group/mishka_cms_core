@@ -170,6 +170,9 @@ defmodule MishkaCmsCoreWeb.Test.MediaEditFormTest do
     assert saved.relative_path == row.relative_path
   end
 
+  # The form hands the action only what its own upload staged: an upload entry put into the request
+  # by hand is dropped before the save, so the rest of the edit goes through and no file is touched.
+  # `MishkaCmsCore.Runtime.MediaStorageTest` pins the action's own refusal of such an entry.
   test "a save carrying an upload entry for another site's file stores nothing", %{
     conn: conn,
     dir: dir,
@@ -195,7 +198,9 @@ defmodule MishkaCmsCoreWeb.Test.MediaEditFormTest do
 
     saved = stored(row)
     assert saved.relative_path == row.relative_path
-    assert saved.description == row.description
+
+    assert saved.description == "Edited",
+           "the form refused the save instead of dropping the entry"
   end
 
   test "a file uploaded through the form replaces the row's own", %{

@@ -73,6 +73,52 @@ defmodule MishkaCmsCoreWeb.Test.AccountFormCancelTest do
     assert js =~ "remove_class"
   end
 
+  # TYPED CHANGES ARE NOT LOST TO A STRAY KEY. While the form holds what was typed, the close button
+  # asks "Discard your changes?" and Escape and a click outside leave the window open; the form
+  # telling the page it holds changes is a message the page handles before the next render.
+  for {path, add, modal, resource} <- [
+        {"/admin/dashboard/account/users", "#add-user", "user-details-modal", User},
+        {"/admin/dashboard/account/permissions", ~s(button[phx-click="permission_modal_add"]),
+         "permission-details-modal", Permission}
+      ] do
+    @path path
+    @add add
+    @modal modal
+    @resource resource
+
+    test "#{inspect(resource)}'s Add window asks before closing over typed changes", ctx do
+      view = open(ctx.conn, ctx.master, @path)
+      view |> element(@add) |> render_click()
+
+      assert closes_at_once?(view, @modal)
+
+      view
+      |> element("##{Form.component_id(@resource)}-form")
+      |> render_change(%{"form" => typed(@resource)})
+
+      refute closes_at_once?(view, @modal)
+
+      assert has_element?(
+               view,
+               ~s(##{@modal}-close[data-confirm="Discard your changes?"])
+             )
+
+      view |> element("##{@modal}-close") |> render_click()
+      view |> element(@add) |> render_click()
+
+      assert closes_at_once?(view, @modal)
+    end
+  end
+
+  defp typed(User), do: %{"email" => "typed-#{System.unique_integer([:positive])}@example.com"}
+  defp typed(Permission), do: %{"name" => "admin:dashboard:typed"}
+
+  defp closes_at_once?(view, modal) do
+    has_element?(view, "##{modal} [role=dialog][phx-window-keydown]") and
+      has_element?(view, "##{modal}-container[phx-click-away]") and
+      not has_element?(view, "##{modal}-close[data-confirm]")
+  end
+
   defp cancel(view, resource) do
     view
     |> element("##{Form.component_id(resource)}-form-wrapper button", "Cancel")

@@ -63,6 +63,21 @@ defmodule MishkaCmsCoreWeb.Test.SettingsShareCardsTest do
     {:ok, conn: conn, site: site}
   end
 
+  # The scope a master picks: open the header's picker, search the site's name, press its row.
+  defp pick_scope(view, site_id) do
+    view |> element("#scope-picker-button") |> render_click()
+    render_async(view)
+
+    view
+    |> with_target("#scope-picker")
+    |> render_change("search", %{
+      "query" => MishkaCmsCore.Runtime.States.SiteState.get!(site_id).name
+    })
+
+    render_async(view)
+    view |> element("#scope-picker-option-#{site_id}") |> render_click()
+  end
+
   defp cache_site(site) do
     SiteState.save(%{
       id: site.id,
@@ -180,7 +195,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsShareCardsTest do
   test "a producer's row redraws that producer's cards alone", %{conn: conn, site: site} do
     conn = log_in(conn, create_admin("boss@example.com", nil))
     {:ok, view, _html} = live(conn, @path)
-    view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+    pick_scope(view, site.id)
 
     view |> element("#share-cards-redraw-test_producer-button") |> render_click()
 

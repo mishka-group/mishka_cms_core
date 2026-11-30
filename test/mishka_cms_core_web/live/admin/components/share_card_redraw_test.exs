@@ -97,7 +97,7 @@ defmodule MishkaCmsCore.Test.Web.ShareCardRedrawTest do
         session: %{"bundle" => bundle, "sites" => [{site.name, site.id}]}
       )
 
-    view |> form("#kit-form", %{"site_id" => site.id}) |> render_submit()
+    view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
     view
   end
 

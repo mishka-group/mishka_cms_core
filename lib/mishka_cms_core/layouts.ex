@@ -30,8 +30,17 @@ defmodule MishkaCmsCore.Layouts do
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
+  alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Helpers
-  alias MishkaCmsCore.Layouts.{SidebarStatus, TopbarNeeds, TopbarSearch, TopbarStatus}
+
+  alias MishkaCmsCore.Layouts.{
+    SidebarStatus,
+    SiteSwitcher,
+    TopbarNeeds,
+    TopbarSearch,
+    TopbarStatus
+  }
+
   alias MishkaCmsCore.Localized
   alias MishkaCmsCore.Runtime.Languages
   alias MishkaCmsCore.Sidebar
@@ -722,7 +731,9 @@ defmodule MishkaCmsCore.Layouts do
 
   @doc """
   The admin topbar — search, theme toggle, notifications, and the user's menu: Account settings, the
-  language the dashboard is read in, and Sign out.
+  language the dashboard is read in, and Sign out — a DELETE of `sign_out` with the form's CSRF
+  token, so one press signs out (the site's sign-out page, which asks first, is only for a plain GET
+  of that address).
 
   The search box is `MishkaCmsCore.Layouts.TopbarSearch.Combo`, which lists what extensions find on
   the `"topbar:search"` event (`MishkaCmsCore.Layouts.TopbarSearch`); `placeholder` is what an
@@ -737,8 +748,13 @@ defmodule MishkaCmsCore.Layouts do
   (`MishkaCmsCore.Layouts.TopbarItems`). They are drawn in order at the right, before the theme
   toggle, in `#admin-topbar-items`, each with `current_user`, `current_site`, `current_path` and `view`; with
   none, the slot is not drawn. `current_site` and `view` are for these items and the search box. Below
-  640px only an item that sets `phone: true` stays (a site switcher a person needs everywhere), and it
+  640px only an item that sets `phone: true` stays (a control a person needs everywhere), and it
   draws itself small enough for the phone's bar.
+
+  A master of a CMS with two active sites or more gets the site switcher
+  (`MishkaCmsCore.Layouts.SiteSwitcher`) after the extensions' items, on every admin page and on a
+  phone too; `admin_site` is the page's `@admin_site` (`MishkaCmsCore.Accounts.AdminSite`), what the
+  switcher names and how it knows the page follows a pick. A site user never gets it.
 
   `needs` is `@topbar_needs`, the bell's "What needs you" items (`MishkaCmsCore.Layouts.TopbarNeeds`),
   listed above the notifications under one folding header per group (`TopbarNeeds.groups/1`), each
@@ -746,8 +762,10 @@ defmodule MishkaCmsCore.Layouts do
   `notification_count`, the unread notifications.
 
   Below 640px the bar is the phone's, 60px tall: the menu button, the page's heading and the bell
-  (with the user's menu, so Sign out stays in reach). The heading is two lines at most, a word too
-  long for its line is hyphenated, and it is a little smaller on a narrow phone.
+  (with the user's menu, so Sign out stays in reach). The heading is two lines at most, broken only
+  between words, and it is a little smaller on a narrow phone. Below 560px the buttons leave the
+  heading too little room beside them, so its eyebrow stays in the row of buttons and its title
+  takes its own full-width line under them; the bar grows to hold it.
 
   On a touch screen of any width (a tablet, `pointer-coarse:`) every button of the bar is 44px, the
   size a finger needs, and the rows of the bell's panel and the status panel keep their 44px rows.
@@ -759,6 +777,11 @@ defmodule MishkaCmsCore.Layouts do
   """
   attr :current_user, :any, default: nil
   attr :current_site, :any, default: nil
+
+  attr :admin_site, :string,
+    default: nil,
+    doc: "the page's `@admin_site`, `MishkaCmsCore.Accounts.AdminSite`"
+
   attr :view, :atom, default: nil
   attr :items, :list, default: []
   attr :status, :list, default: [], doc: "`@topbar_status`, `MishkaCmsCore.Layouts.TopbarStatus`"
@@ -770,7 +793,12 @@ defmodule MishkaCmsCore.Layouts do
   attr :current_path, :string, default: nil
   attr :language, :string, default: "en"
   attr :languages, :list, default: []
-  attr :sign_out, :string, default: "/auth/sign-out"
+
+  attr :sign_out, :string,
+    default: "/auth/sign-out",
+    doc:
+      "the route Sign out sends its DELETE to, with the form's CSRF token: one press signs out " <>
+        "and goes home; the sign-out page asks only a plain GET of that address"
 
   def topbar(assigns) do
     {shown, more} = split_languages(assigns.languages, assigns.language)
@@ -785,7 +813,7 @@ defmodule MishkaCmsCore.Layouts do
       )
 
     ~H"""
-    <header class="relative z-40 flex h-[66px] flex-none items-center gap-4 border-b border-[#ecebe6] bg-white/80 px-7 backdrop-blur-[10px] max-[560px]:gap-2.5! max-[560px]:px-[14px]! max-[640px]:h-[60px]! max-[640px]:gap-2! max-[640px]:bg-white! max-[640px]:px-3!">
+    <header class="relative z-40 flex h-[66px] flex-none items-center gap-4 border-b border-[#ecebe6] bg-white/80 px-7 backdrop-blur-[10px] max-[560px]:h-auto! max-[560px]:flex-wrap max-[560px]:gap-x-2.5! max-[560px]:gap-y-0.5! max-[560px]:px-[14px]! max-[560px]:py-2 max-[640px]:h-[60px]! max-[640px]:gap-2! max-[640px]:bg-white! max-[640px]:px-3!">
       <button
         type="button"
         id="admin-menu-button"
@@ -803,16 +831,19 @@ defmodule MishkaCmsCore.Layouts do
         <.icon name="hero-bars-3" class="size-[18px]" />
       </button>
 
-      <div id="admin-phone-section" class="hidden min-w-0 flex-1 max-[640px]:block!">
+      <div
+        id="admin-phone-section"
+        class="hidden min-w-0 flex-1 max-[560px]:contents! max-[640px]:block!"
+      >
         <div
           data-role="eyebrow"
-          class="truncate text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#4f4bcc]"
+          class="truncate text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#4f4bcc] max-[560px]:min-w-0 max-[560px]:flex-1"
         >
           {(@section.eyebrow && label(@section.eyebrow)) || gettext("Admin console")}
         </div>
         <div
           data-role="title"
-          class="line-clamp-2 break-words hyphens-auto font-['Space_Grotesk'] text-[17px] font-semibold leading-[1.15] text-[#17161a] max-[400px]:text-[15.5px]"
+          class="line-clamp-2 break-normal hyphens-none text-ellipsis font-['Space_Grotesk'] text-[17px] font-semibold leading-[1.15] text-[#17161a] max-[400px]:text-[15.5px] max-[560px]:order-last max-[560px]:basis-full max-[560px]:pb-0.5"
         >
           {(@section.title && label(@section.title)) || "MishkaCMS"}
         </div>
@@ -864,6 +895,15 @@ defmodule MishkaCmsCore.Layouts do
                 })}
           </div>
         </div>
+
+        <.live_component
+          :if={AdminSite.master?(@current_user)}
+          module={SiteSwitcher}
+          id="admin-site-switcher"
+          current_user={@current_user}
+          current_path={@current_path}
+          admin_site={@admin_site}
+        />
 
         <div :if={@status != []} class="relative">
           <button
@@ -1159,13 +1199,15 @@ defmodule MishkaCmsCore.Layouts do
                 </button>
               </.form>
               <div :if={@languages != []} class="mx-1 my-1.5 h-px bg-[#f0efea]"></div>
-              <.link
-                id="admin-sign-out"
-                href={@sign_out}
-                class="flex items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] font-semibold text-[#d5544b] hover:bg-[#fbe9e7]"
-              >
-                <.icon name="hero-arrow-right-on-rectangle" class="size-4" /> {gettext("Sign out")}
-              </.link>
+              <.form for={%{}} id="admin-sign-out-form" action={@sign_out} method="delete">
+                <button
+                  type="submit"
+                  id="admin-sign-out"
+                  class="flex w-full cursor-pointer items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-start text-[13px] font-semibold text-[#d5544b] hover:bg-[#fbe9e7]"
+                >
+                  <.icon name="hero-arrow-right-on-rectangle" class="size-4" /> {gettext("Sign out")}
+                </button>
+              </.form>
             </div>
           </div>
         </div>

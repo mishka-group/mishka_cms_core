@@ -14,6 +14,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
   `record_id` flows through the template (NOT `send_update`) so a parent re-render can't reset it, and the
   form stays mounted across the view/edit toggle. See the parent
   MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index.
+
+  The form is mounted with `notify_dirty`, and while it holds what was typed (`form_dirty?`) the
+  close button asks "Discard your changes?" first, and Escape and a click outside leave the window
+  open, as in gervaz's own windows.
   """
   use Phoenix.Component
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
@@ -40,6 +44,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
       |> assign(:edit_mode?, Map.get(um, :edit_mode?) == true)
       |> assign(:loading?, Map.get(um, :loading?) == true)
       |> assign(:form_record_id, Map.get(um, :form_record_id))
+      |> assign(
+        :form_dirty?,
+        Map.get(um, :edit_mode?) == true and Map.get(um, :form_dirty?) == true
+      )
       |> assign(:allowed, Map.get(um, :allowed, []))
       |> assign(:turn_off?, Map.get(um, :turn_off?) == true)
       |> assign(:turn_off_error, Map.get(um, :turn_off_error))
@@ -64,6 +72,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
       tabs={[]}
       tab_event="noop"
       close_event="close_user_modal"
+      confirm_close={@form_dirty? && gettext("Discard your changes?")}
     >
       <:subtitle>
         <span class="text-xs text-zinc-500">{gettext("View and manage user information")}</span>
@@ -115,6 +124,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
             resource={User}
             current_user={@current_user}
             record_id={@form_record_id}
+            notify_dirty
           />
         </div>
       </div>

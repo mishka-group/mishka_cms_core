@@ -199,7 +199,7 @@ msgstr ""
 msgid "Add Permission"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:60
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:68
 #, elixir-autogen, elixir-format
 msgid "Add User"
 msgstr ""
@@ -1213,17 +1213,17 @@ msgstr ""
 msgid "User"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:59
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:67
 #, elixir-autogen, elixir-format
 msgid "User Details"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:102
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:103
 #, elixir-autogen, elixir-format
 msgid "User created successfully"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:110
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:111
 #, elixir-autogen, elixir-format
 msgid "User updated successfully"
 msgstr ""
@@ -2384,7 +2384,7 @@ msgid "Confirm account"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:434
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:79
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:88
 #, elixir-autogen, elixir-format
 msgid "Confirm this account's email address without the confirmation email?"
 msgstr ""

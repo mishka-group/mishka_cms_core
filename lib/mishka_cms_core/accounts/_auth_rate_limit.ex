@@ -22,6 +22,18 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
   | `change_password` | — | 10 per 15 minutes | `security.change_password_per_account` |
   | `verify_with_totp`, `confirm_setup_with_totp`, `verify_with_recovery_code` | — | 5 per 5 minutes, together | `security.totp_per_account` |
 
+  ## The cooldown
+
+  Each address is also sent at most one sign-in link and one reset mail per cooldown: once
+  `request_magic_link` or `request_password_reset_token` has been let through for an address, the
+  next request for it is refused until the cooldown ends, so a double press, a resend button or a
+  script cannot send a second mail on the heels of the first. The cooldown is
+  `security.magic_link_cooldown` and `security.reset_request_cooldown`, in seconds (60 unless a master
+  changes it, `0` for none), keyed `"auth:<action>:cooldown:<site id | master>:<digest of the email>"`
+  by `by_cooldown/2`. It counts before the per-account limit, so a refused press spends none of the
+  hour's allowance. `cooldown_left/3` is what a page reads to count the wait down, and
+  `limited/1` names a refusal by it `key: :cooldown`.
+
   A master changes the numbers on the Settings page (`MishkaCmsCore.Settings`); the windows stay.
   `hit/3` reads the setting from the settings cache on every attempt, so a change takes effect on
   the next one. `config :mishka_cms_core, #{inspect(__MODULE__)}, limit: n` holds every action to
@@ -45,7 +57,7 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
 
   @type limited :: %{
           action: :sign_in | :reset_request | :magic_link | :register | :change_password | :totp,
-          key: :ip | :account,
+          key: :ip | :account | :cooldown,
           retry_after: pos_integer()
         }
 
@@ -71,7 +83,9 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
     "totp" => :totp
   }
 
-  @scopes %{"ip" => :ip, "account" => :account}
+  @scopes %{"ip" => :ip, "account" => :account, "cooldown" => :cooldown}
+
+  @cooldown_buckets %{magic_link: "magic_link", reset_request: "reset_request"}
 
   @titles %{
     sign_in: gettext_noop("Too many sign-in attempts"),
@@ -80,6 +94,11 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
     register: gettext_noop("Too many new accounts"),
     change_password: gettext_noop("Too many password change attempts"),
     totp: gettext_noop("Too many authenticator codes")
+  }
+
+  @cooldown_titles %{
+    magic_link: gettext_noop("A sign-in link was just sent"),
+    reset_request: gettext_noop("Reset instructions were just sent")
   }
 
   # Cloudflare Workers' address for a request to another zone. It lies inside Cloudflare's
@@ -91,16 +110,39 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
   Counts one hit on `key` in `MishkaCmsCore.Runtime.States.RateLimitState`, held to the setting
   `"security.<action>_per_<ip|account>"` the key names, or `limit` while that holds no positive
   integer.
+
+  A cooldown key is held to one hit in a window of `"security.<action>_cooldown"` seconds, or `per`
+  while that holds no integer of `0` or more; `0` lets every hit through and counts none.
   """
   @impl AshRateLimiter.Backend
-  def hit(key, per, limit), do: RateLimitState.hit(key, per, limit_for(key, limit))
+  def hit(key, per, limit) do
+    case String.split(key, ":", parts: 4) do
+      [_auth, action, "cooldown", _site_and_id] ->
+        cooldown_hit(key, action, per, limit)
 
-  defp limit_for(key, written) do
-    [_auth, action, scope, _site_and_id] = String.split(key, ":", parts: 4)
+      [_auth, action, scope, _site_and_id] ->
+        RateLimitState.hit(key, per, limit_for(action, scope, limit))
+    end
+  end
 
+  defp limit_for(action, scope, written) do
     case configured() || Settings.get("security.#{action}_per_#{scope}", written) do
       limit when is_integer(limit) and limit > 0 -> limit
       _not_a_limit -> written
+    end
+  end
+
+  defp cooldown_hit(key, action, per, limit) do
+    case cooldown_window(action, per) do
+      0 -> {:allow, 0}
+      window -> RateLimitState.hit(key, window, configured() || limit)
+    end
+  end
+
+  defp cooldown_window(action, written) do
+    case Settings.get("security.#{action}_cooldown") do
+      seconds when is_integer(seconds) and seconds >= 0 -> :timer.seconds(seconds)
+      _not_a_cooldown -> written
     end
   end
 
@@ -132,6 +174,33 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
 
   def by_user(%Ash.ActionInput{} = input, _context),
     do: key(input, "account", input |> Ash.ActionInput.get_argument(:user) |> Map.get(:id))
+
+  @doc """
+  The key a request that mails the account it names waits out its cooldown under, within its site:
+  `"auth:<action>:cooldown:<site id | master>:<digest of the email>"`.
+  """
+  @spec by_cooldown(Ash.Query.t() | Ash.ActionInput.t(), map()) :: String.t()
+  def by_cooldown(subject, _context), do: key(subject, "cooldown", subject |> email() |> digest())
+
+  @doc """
+  The seconds left before another `:magic_link` or `:reset_request` may be mailed to `email` on the
+  site `tenant` (`nil` for masters), `0` when it may be now. A read of the ETS table alone, the same
+  answer whether or not an account holds the address.
+
+      AuthRateLimit.cooldown_left(:magic_link, site.id, "someone@example.com")
+      #=> 42
+  """
+  @spec cooldown_left(:magic_link | :reset_request, String.t() | nil, String.t() | nil) ::
+          non_neg_integer()
+  def cooldown_left(action, tenant, email) do
+    key =
+      "auth:#{Map.fetch!(@cooldown_buckets, action)}:cooldown:#{tenant || "master"}:#{digest(email)}"
+
+    case RateLimitState.expires_at(key, 0) do
+      0 -> 0
+      expires_at -> max(div(expires_at - System.system_time(:millisecond) + 999, 1000), 0)
+    end
+  end
 
   defp key(%{action: %{name: name}, tenant: tenant}, scope, id),
     do: "auth:#{bucket(name)}:#{scope}:#{tenant || "master"}:#{id}"
@@ -259,6 +328,13 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
       #=> %{title: "Too many sign-in attempts", text: "Try again in 2 minutes."}
   """
   @spec describe(limited()) :: %{title: String.t(), text: String.t()}
+  def describe(%{action: action, key: :cooldown, retry_after: seconds})
+      when is_map_key(@cooldown_titles, action),
+      do: %{
+        title: Gettext.gettext(MishkaCmsCore.Gettext, Map.fetch!(@cooldown_titles, action)),
+        text: wait(seconds)
+      }
+
   def describe(%{action: action, retry_after: seconds}),
     do: %{
       title: Gettext.gettext(MishkaCmsCore.Gettext, Map.fetch!(@titles, action)),

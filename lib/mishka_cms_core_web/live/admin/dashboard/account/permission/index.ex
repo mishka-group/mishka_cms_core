@@ -11,7 +11,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
   @permission_modal_id "permission-details-modal"
 
   defp default_permission_modal,
-    do: %{record: nil, edit_mode?: false, loading?: false, form_record_id: nil}
+    do: %{
+      record: nil,
+      edit_mode?: false,
+      loading?: false,
+      form_record_id: nil,
+      form_dirty?: false
+    }
 
   defp show_permission_modal(socket),
     do:
@@ -92,6 +98,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
      |> close_permission_modal()
      |> put_flash(:success, gettext("Permission saved successfully"))}
   end
+
+  # The form says each time it comes to hold typed changes, or holds none again, so the window asks
+  # before it closes over them.
+  @impl true
+  def handle_info({:form_dirty, _form_id, dirty?}, socket),
+    do:
+      {:noreply,
+       assign(socket, :permission_modal, %{socket.assigns.permission_modal | form_dirty?: dirty?})}
 
   # Cancel closes the modal, as on every other page — opened from a row's Edit or from the details.
   # Going back to the details would show them over a form Gervaz has already emptied.

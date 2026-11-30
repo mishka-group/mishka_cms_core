@@ -299,11 +299,79 @@ defmodule MishkaCmsCore.Accounts.Helper do
   @doc """
   The link a sign-in email carries: `<site>/auth/<path>/<token>/`, marked for the sign-in pool the
   token belongs to — a master's when there is no tenant.
+
+  ## Options
+
+    * `:return_to` — a path of this site (`"/library"`, `"/fa/account/orders"`) the visitor lands on
+      once the link has done its work: a password set from a `"password-reset"` link, a sign-in from
+      a `"magic-link"` one, an address confirmed from a `"confirm-new-user"` one. The page each link
+      opens carries it into its form. It travels as a `MishkaCmsCoreWeb.ReturnTo` token that lasts a
+      week, so it outlives the link it rides on. Anything that is not a path of this site
+      (`"//evil.example"`, `"https://…"`) is left off, and the visitor lands home.
+    * `:setup` — `true` for a `"password-reset"` link that sets the account's first password, for an
+      account its maker gave a random one (a buyer's account a store made at checkout). The reset
+      then says "Your password is set." rather than that it was reset. The mark is signed into the
+      link's `return_to` (`MishkaCmsCoreWeb.ReturnTo.sign/3` with `setup: true`), so nobody can add
+      it to a link by hand; without a `:return_to` the link still carries one, for the home page.
+
+  A store that mails a buyer the link that sets their first password sends them back to their
+  library this way:
+
+      {:ok, token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+
+      Helper.auth_link(site.host, "password-reset", token, site.id,
+        return_to: "/library",
+        setup: true
+      )
   """
-  @spec auth_link(String.t(), String.t(), String.t(), term()) :: String.t()
-  def auth_link(domain, path, token, tenant),
-    do:
-      "#{create_sender_email_link_domain(domain).url}/auth/#{path}/#{token}/?master_user=#{is_nil(tenant)}"
+  @spec auth_link(String.t(), String.t(), String.t(), term(), keyword()) :: String.t()
+  def auth_link(domain, path, token, tenant, opts \\ []) do
+    setup? = Keyword.get(opts, :setup) == true
+
+    query =
+      opts
+      |> Keyword.get(:return_to)
+      |> link_return_to(setup?)
+      |> Map.put("master_user", to_string(is_nil(tenant)))
+      |> URI.encode_query()
+
+    "#{create_sender_email_link_domain(domain).url}/auth/#{path}/#{token}/?#{query}"
+  end
+
+  @doc """
+  The page a sign-in email's link should come back to, as the sign-in page that asked for the email
+  put it in the action's context under `:return_to`: a path `MishkaCmsCoreWeb.ReturnTo` verified
+  off the page's own `return_to`, or `nil`. `context` is what AshAuthentication hands a sender: the
+  request's context sits under `:source_context` for a sign-in link, under `:context` for a reset,
+  and on the register changeset (`:changeset`) for a confirmation.
+  """
+  @spec requested_return_to(keyword() | map()) :: String.t() | nil
+  def requested_return_to(context) do
+    Enum.find_value([:source_context, :context, :changeset], fn key ->
+      case context[key] do
+        %Ash.Changeset{context: %{return_to: path}} when is_binary(path) -> path
+        %{return_to: path} when is_binary(path) -> path
+        _none -> nil
+      end
+    end)
+  end
+
+  # A week: longer than any link a sign-in email carries stays good.
+  @link_return_to_max_age 7 * 24 * 60 * 60
+
+  defp link_return_to(path, setup?) do
+    endpoint = Application.fetch_env!(:mishka_cms_core, :endpoint)
+    opts = [max_age: @link_return_to_max_age, setup: setup?]
+
+    case MishkaCmsCoreWeb.ReturnTo.sign(endpoint, path, opts) || setup_home(endpoint, opts) do
+      token when is_binary(token) -> %{"return_to" => token}
+      nil -> %{}
+    end
+  end
+
+  # A link that sets a first password says so even with no page to come back to: home carries it.
+  defp setup_home(endpoint, opts),
+    do: if(opts[:setup], do: MishkaCmsCoreWeb.ReturnTo.sign(endpoint, "/", opts))
 
   @doc """
   Sends one of the sign-in emails through `MishkaCmsCore.Mail`, from the scope the tenant names —

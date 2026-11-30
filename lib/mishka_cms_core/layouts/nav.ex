@@ -11,9 +11,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
 
   It also puts the page in the language its admin reads the dashboard in —
   `MishkaCmsCore.Runtime.Languages.admin/1`, chosen in the topbar's user menu — as Gettext's locale
-  and as `@admin_language`, with the choices the menu offers as `@admin_languages`. The menu's Sign
-  out is the site's sign-out page in the language its admin reads the site in, `@sign_out_path`
-  (`MishkaCmsCore.Runtime.Plugs.SiteLookupPlug.auth_address/3`). And it names the page's
+  and as `@admin_language`, with the choices the menu offers as `@admin_languages`. And it names the page's
   `@footer_credit`: the name and address of the extension that owns the page, or `nil` on the core's
   own (`MishkaCmsCore.Sidebar.credit/1`); `@footer_shown` is `false` for an extension that draws no such line (`MishkaCmsCore.Sidebar.footer?/1`).
 
@@ -65,7 +63,6 @@ defmodule MishkaCmsCore.Layouts.Nav do
   alias MishkaCmsCore.Layouts.{TopbarBands, TopbarItems, TopbarNeeds, TopbarSearch}
   alias MishkaCmsCore.Layouts.{SidebarStatus, TopbarStatus}
   alias MishkaCmsCore.Runtime.Languages
-  alias MishkaCmsCore.Runtime.Plugs.SiteLookupPlug
   alias MishkaCmsCore.Sidebar
   alias MishkaCmsCore.Sidebar.Counts
 
@@ -112,8 +109,6 @@ defmodule MishkaCmsCore.Layouts.Nav do
       |> assign(
         admin_language: language,
         admin_languages: Languages.admin_choices(site_id(session)),
-        sign_out_path:
-          SiteLookupPlug.auth_address(session[Languages.session()], site_id(session), "/sign-out"),
         footer_credit: Sidebar.credit(socket.view),
         footer_shown: Sidebar.footer?(socket.view)
       )

@@ -265,6 +265,170 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
              )
     end
 
+    # THE LINK A STORE MAILS A BUYER WHO PAID AS A GUEST: the account has no password, the link
+    # sets its first one, and the reset page posts the link's `return_to` on with the form.
+    defp set_up_link(user, opts) do
+      strategy = AshAuthentication.Info.strategy!(User, :password)
+      {:ok, token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+
+      link =
+        MishkaCmsCore.Accounts.Helper.auth_link(
+          "localhost",
+          "password-reset",
+          token,
+          user.site_id,
+          opts
+        )
+
+      {token, link |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()}
+    end
+
+    defp set_password(conn, reset_token, query) do
+      post(conn, "/api/auth/user/password/reset?" <> URI.encode_query(query), %{
+        "user" => %{
+          "reset_token" => reset_token,
+          "password" => @password,
+          "password_confirmation" => @password
+        }
+      })
+    end
+
+    defp guest(email, site_id) do
+      User
+      |> Ash.Changeset.for_create(:create, %{email: email}, tenant: site_id, authorize?: false)
+      |> Ash.create!()
+    end
+
+    test "a first password set from a mailed link says it is set, and lands on the link's page",
+         %{
+           conn: conn,
+           site: site
+         } do
+      buyer = guest("guest-buyer@example.com", site.id)
+      {reset_token, query} = set_up_link(buyer, return_to: "/library")
+
+      assert %{"master_user" => "false", "return_to" => _signed} = query
+
+      conn = set_password(conn, reset_token, Map.take(query, ["return_to"]))
+
+      assert redirected_to(conn) == "/library"
+      assert Phoenix.Flash.get(conn.assigns.flash, :success) == "Your password is set."
+      assert get_session(conn, "user_token")
+    end
+
+    test "a reset of an account that had a password still says it was reset", %{
+      conn: conn,
+      site: site
+    } do
+      user = register_user("had-one@example.com", site.id)
+      {reset_token, query} = set_up_link(user, [])
+
+      refute Map.has_key?(query, "return_to")
+
+      conn = set_password(conn, reset_token, %{})
+
+      assert redirected_to(conn) == "/"
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :success) ==
+               "Your password has successfully been reset"
+    end
+
+    # A STORE'S ACCOUNT WITH A RANDOM PASSWORD: the link it mails with `setup: true` sets the
+    # buyer's first password, though the account had one.
+    test "a setup link says the password is set, for an account its maker gave a password", %{
+      conn: conn,
+      site: site
+    } do
+      buyer = register_user("store-made@example.com", site.id)
+
+      {reset_token, query} = set_up_link(buyer, return_to: "/library", setup: true)
+      conn = set_password(conn, reset_token, Map.take(query, ["return_to"]))
+
+      assert redirected_to(conn) == "/library"
+      assert Phoenix.Flash.get(conn.assigns.flash, :success) == "Your password is set."
+
+      other = register_user("store-made-home@example.com", site.id)
+      {reset_token, query} = set_up_link(other, setup: true)
+
+      assert ReturnTo.setup?(@endpoint, query["return_to"])
+
+      home =
+        set_password(build_conn() |> with_host(), reset_token, Map.take(query, ["return_to"]))
+
+      assert redirected_to(home) == "/"
+      assert Phoenix.Flash.get(home.assigns.flash, :success) == "Your password is set."
+    end
+
+    test "only a signed setup mark is believed", %{site: site} do
+      {_token, plain} =
+        set_up_link(register_user("plain-link@example.com", site.id), return_to: "/library")
+
+      refute ReturnTo.setup?(@endpoint, plain["return_to"])
+      refute ReturnTo.setup?(@endpoint, ReturnTo.sign(@endpoint, "/library"))
+      refute ReturnTo.setup?(@endpoint, "/library")
+      refute ReturnTo.setup?(@endpoint, nil)
+      assert ReturnTo.sign(@endpoint, "/library", setup: true) == nil
+
+      assert ReturnTo.verify(
+               @endpoint,
+               ReturnTo.sign(@endpoint, "/library", max_age: 60, setup: true)
+             ) == "/library"
+    end
+
+    test "a mailed link carries no return_to for anywhere off this site", %{site: site} do
+      buyer = guest("guest-phished@example.com", site.id)
+
+      for elsewhere <- ["//evil.example", "https://evil.example/library", "/\\evil.example", nil] do
+        {_token, query} = set_up_link(buyer, return_to: elsewhere)
+        refute Map.has_key?(query, "return_to"), "#{inspect(elsewhere)} was carried"
+      end
+    end
+
+    # A MAILED LINK IS OPENED HOURS LATER: its `return_to` lasts the `max_age` it was signed with,
+    # under a salt a page's fifteen-minute token cannot be passed off under.
+    test "a mailed link's return_to outlives a page's, and not its own max_age" do
+      an_hour_ago = System.system_time(:second) - 3600
+
+      lasting =
+        Phoenix.Token.sign(@endpoint, "return_to:link", "/library",
+          max_age: 86_400,
+          signed_at: an_hour_ago
+        )
+
+      lapsed =
+        Phoenix.Token.sign(@endpoint, "return_to:link", "/library",
+          max_age: 60,
+          signed_at: an_hour_ago
+        )
+
+      assert ReturnTo.verify(@endpoint, lasting) == "/library"
+      assert ReturnTo.verify(@endpoint, lapsed) == nil
+      assert ReturnTo.sign(@endpoint, "//evil.example", max_age: 86_400) == nil
+
+      assert ReturnTo.verify(@endpoint, ReturnTo.sign(@endpoint, "/library", max_age: 60)) ==
+               "/library"
+    end
+
+    # THE HEADER'S SIGN IN LINK (`ReturnTo.returning/2`): the page it sits on, signed, is where the
+    # sign-in lands.
+    test "comes back to the page a Sign in link was on", %{conn: conn, site: site} do
+      user = register_user("header-sign-in@example.com", site.id)
+
+      %URI{path: "/auth", query: query} = URI.parse(ReturnTo.returning("/auth", "/buy/x"))
+      %{"return_to" => token} = URI.decode_query(query)
+
+      assert redirected_to(get(conn, handoff(user, %{"return_to" => token}))) == "/buy/x"
+    end
+
+    test "a Sign in link carries nothing from home, the sign-in pages or off this site" do
+      for path <- ["/", "/auth", "/auth/sign-out", "//evil.example", "https://evil.example", nil] do
+        assert ReturnTo.returning("/auth", path) == "/auth", "#{inspect(path)} was carried"
+      end
+
+      assert ReturnTo.returning("/fa/auth", "/fa/auth/magic-link") == "/fa/auth"
+      assert ReturnTo.returning(nil, "/buy/x") == nil
+    end
+
     test "is not signed for anywhere but this site in the first place" do
       for elsewhere <- [
             "https://evil.example/en/members",
@@ -312,6 +476,147 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
     end
   end
 
+  # THE LINK AN EMAIL CARRIES COMES BACK TO THE PAGE THE EMAIL WAS ASKED FROM: the sign-in page puts
+  # the verified path in the request's context (`:return_to`), the sender signs it onto the link,
+  # and the page the link opens posts it on with the token.
+  describe "an emailed link asked for with a return_to" do
+    defp mailed_link(to) do
+      assert_email_sent(fn email ->
+        assert email.to == [{"", to}]
+        send(self(), {:link, Regex.run(~r{https?://\S+}, email.text_body) |> hd()})
+      end)
+
+      assert_received {:link, link}
+      %URI{path: path, query: query} = URI.parse(link)
+      {path |> String.trim_trailing("/") |> Path.basename(), URI.decode_query(query)}
+    end
+
+    defp asked(action, args, site, return_to) do
+      User
+      |> Ash.ActionInput.for_action(action, args,
+        tenant: site.id,
+        context: %{return_to: return_to, private: %{ash_authentication?: true}}
+      )
+      |> Ash.run_action()
+    end
+
+    test "a sign-in link lands on the page, and a second use asks for a new one with it", %{
+      site: site
+    } do
+      user = register_user("magic-return@example.com", site.id)
+      :ok = asked(:request_magic_link, %{email: to_string(user.email)}, site, "/buy/x")
+
+      {token, query} = mailed_link(to_string(user.email))
+      assert ReturnTo.verify(@endpoint, query["return_to"]) == "/buy/x"
+
+      posted = fn ->
+        build_conn()
+        |> with_host()
+        |> post(
+          "/api/auth/user/magic_link?" <> URI.encode_query(Map.take(query, ["return_to"])),
+          %{"user" => %{"token" => token}}
+        )
+      end
+
+      assert redirected_to(posted.()) == "/buy/x"
+
+      spent = posted.()
+
+      assert redirected_to(spent) ==
+               "/auth/magic-link?" <> URI.encode_query(Map.take(query, ["return_to"]))
+
+      assert Phoenix.Flash.get(spent.assigns.flash, :error) ==
+               "This sign-in link was used already or has ended. Send yourself a new one."
+    end
+
+    test "a reset link carries it to the page that sets the password", %{site: site} do
+      user = register_user("reset-return@example.com", site.id)
+
+      :ok =
+        asked(:request_password_reset_token, %{email: to_string(user.email)}, site, "/buy/x")
+
+      {_token, query} = mailed_link(to_string(user.email))
+      assert ReturnTo.verify(@endpoint, query["return_to"]) == "/buy/x"
+    end
+
+    test "a spent reset link asks for a new one, with the page it carried", %{site: site} do
+      user = register_user("reset-spent@example.com", site.id)
+      strategy = AshAuthentication.Info.strategy!(User, :password)
+      {:ok, reset_token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+      return_to = ReturnTo.sign(@endpoint, "/buy/x", max_age: 86_400)
+
+      reset = fn ->
+        build_conn()
+        |> with_host()
+        |> post(
+          "/api/auth/user/password/reset?" <> URI.encode_query(%{"return_to" => return_to}),
+          %{
+            "user" => %{
+              "reset_token" => reset_token,
+              "password" => @password,
+              "password_confirmation" => @password
+            }
+          }
+        )
+      end
+
+      assert redirected_to(reset.()) == "/buy/x"
+
+      spent = reset.()
+
+      assert redirected_to(spent) ==
+               "/auth/forgot-password?" <> URI.encode_query(%{"return_to" => return_to})
+
+      assert Phoenix.Flash.get(spent.assigns.flash, :error) ==
+               "This link to set your password was used already or has ended. Ask for a new one."
+    end
+
+    test "a confirmation link lands on the page the account was registered from", %{site: site} do
+      email = "confirm-return@example.com"
+
+      {:ok, _user} =
+        User
+        |> Ash.Changeset.for_create(
+          :register_with_password,
+          %{email: email, password: @password, password_confirmation: @password},
+          tenant: site.id,
+          authorize?: false,
+          context: %{return_to: "/buy/x"}
+        )
+        |> Ash.create()
+
+      {token, query} = mailed_link(email)
+      assert ReturnTo.verify(@endpoint, query["return_to"]) == "/buy/x"
+
+      confirmed =
+        build_conn()
+        |> with_host()
+        |> post(
+          "/api/auth/user/confirm_new_user?" <>
+            URI.encode_query(Map.take(query, ["return_to"])),
+          %{"user" => %{"confirm" => token}}
+        )
+
+      assert redirected_to(confirmed) == "/buy/x"
+    end
+
+    test "nothing off this site rides on a link" do
+      for elsewhere <- ["//evil.example", "https://evil.example/buy/x", nil] do
+        assert MishkaCmsCore.Accounts.Helper.requested_return_to(
+                 source_context: %{return_to: elsewhere}
+               ) ==
+                 elsewhere
+
+        link =
+          MishkaCmsCore.Accounts.Helper.auth_link("localhost", "magic-link", "t", nil,
+            return_to: elsewhere
+          )
+
+        refute link =~ "return_to", "#{inspect(elsewhere)} rode on the link"
+      end
+    end
+  end
+
   describe "signing out" do
     # The token is revoked through the token resource's own policies, which AshAuthentication
     # 5.0.0-rc.16 asks for the lookup it makes first.
@@ -328,6 +633,53 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
       assert redirected_to(signed_out) == "/"
       refute Plug.Conn.get_session(signed_out, "user_token")
       assert {:ok, true} = MishkaCmsCore.Accounts.Token.revoked(token)
+    end
+
+    # EVERY OTHER TAB SIGNS OUT TOO: the sign-in names the browser's live sockets after the account,
+    # and signing out tells all of them to disconnect, so each reconnects with the session it has
+    # now, which holds nobody.
+    test "a sign-in names the live sockets, and signing out disconnects every one of them", %{
+      conn: conn,
+      site: site
+    } do
+      user = register_user("other-tabs@example.com", site.id)
+      topic = MishkaCmsCore.Accounts.LiveSockets.live_socket_id(user)
+      MishkaCmsCore.TestEndpoint.subscribe(topic)
+
+      signed_in = get(conn, handoff(user))
+      assert Plug.Conn.get_session(signed_in, "live_socket_id") == topic
+
+      signed_out =
+        signed_in |> Phoenix.ConnTest.recycle() |> with_host() |> delete("/auth/sign-out")
+
+      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect"}
+      refute Plug.Conn.get_session(signed_out, "live_socket_id")
+    end
+
+    # THE PAGE SIGNED OUT FROM, signed by the header's Sign out, is where the visitor stays; a
+    # forgery goes home, as it does after signing in.
+    test "stays on the page it was asked from, and goes home for a forgery", %{
+      conn: conn,
+      site: site
+    } do
+      user = register_user("leaving-a-page@example.com", site.id)
+
+      for {return_to, landed} <- [
+            {signed("/buy/x"), "/buy/x"},
+            {"/buy/x", "/"},
+            {"//evil.example", "/"},
+            {Phoenix.Token.sign(@endpoint, "return_to", "//evil.example"), "/"}
+          ] do
+        signed_out =
+          conn
+          |> get(handoff(user))
+          |> Phoenix.ConnTest.recycle()
+          |> with_host()
+          |> delete("/auth/sign-out?" <> URI.encode_query(%{"return_to" => return_to}))
+
+        assert redirected_to(signed_out) == landed, "signing out went on to #{return_to}"
+        refute Plug.Conn.get_session(signed_out, "user_token")
+      end
     end
   end
 

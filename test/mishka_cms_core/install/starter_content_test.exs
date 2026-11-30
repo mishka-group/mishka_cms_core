@@ -474,6 +474,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
             logo: "/logo.png",
             lang: "en",
             current_user: nil,
+            current_path: nil,
             editions: [],
             class: nil,
             inner_block: []
@@ -545,6 +546,12 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
                @github,
                "https://mishka.tools/sponsor"
              ]
+    end
+
+    # A typed year goes stale on the first of January; the template reads the date it is drawn on.
+    test "the footer's year is the year it is drawn in, never one typed into it", %{site: site} do
+      assert footer_html(site) =~ "© #{Date.utc_today().year} ·"
+      refute component(site, "site-footer").template =~ ~r/©\s*\d{4}/
     end
 
     test "prefix every language in prefix_all", %{site: site} do
@@ -1022,6 +1029,31 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       refute html =~ "site-sign-out"
     end
 
+    # THE PAGE BEING VIEWED TRAVELS AS A SIGNED `return_to`, so signing in from the header lands
+    # back on it; the sign-in pages themselves carry none.
+    test "Sign in carries the page being viewed, signed, and nothing on home or the sign-in pages",
+         %{
+           site: site
+         } do
+      sign_in = sign_in_href(header_html(site, %{current_path: "/buy/x"}))
+
+      assert %URI{path: "/auth", query: query} = URI.parse(sign_in)
+      assert %{"return_to" => token} = URI.decode_query(query)
+      assert MishkaCmsCoreWeb.ReturnTo.verify(MishkaCmsCore.TestEndpoint, token) == "/buy/x"
+
+      for path <- ["/", "/auth", "/auth/sign-out", "/auth/register", nil] do
+        assert sign_in_href(header_html(site, %{current_path: path})) == "/auth",
+               "Sign in on #{inspect(path)} carried a return_to"
+      end
+    end
+
+    defp sign_in_href(html) do
+      [href] =
+        Regex.run(~r/<a href="([^"]*)"[^>]*>\s*Sign in\s*<\/a>/, html, capture: :all_but_first)
+
+      String.replace(href, "&amp;", "&")
+    end
+
     test "a signed-in visitor sees their email, and Sign in is gone", %{site: site} do
       user = create_user!()
       html = signed_in(site, user)
@@ -1045,6 +1077,25 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert form =~ ~s(name="_csrf_token")
       assert form =~ ~s(id="site-sign-out")
       assert form =~ "Sign out"
+    end
+
+    # SIGNING OUT STAYS ON THE PAGE: the page being viewed rides on the form, signed, and home
+    # carries nothing.
+    test "Sign out carries the page being viewed, signed", %{site: site} do
+      user = create_user!()
+
+      html = header_html(site, %{current_user: user, current_path: "/buy/x"})
+      [form] = Regex.run(~r/<form[^>]*id="site-sign-out-form"[^>]*>/, html)
+      [action] = Regex.run(~r/action="([^"]*)"/, form, capture: :all_but_first)
+
+      assert %URI{path: "/auth/sign-out", query: query} =
+               URI.parse(String.replace(action, "&amp;", "&"))
+
+      assert %{"return_to" => token} = URI.decode_query(query)
+      assert MishkaCmsCoreWeb.ReturnTo.verify(MishkaCmsCore.TestEndpoint, token) == "/buy/x"
+
+      assert header_html(site, %{current_user: user, current_path: "/"}) =~
+               ~s(action="/auth/sign-out")
     end
 
     test "the menu is the host's own toggle: closed, opened by its button, closed away from it",
@@ -1084,13 +1135,18 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert MishkaCmsCore.Runtime.Compilers.UserClosure.reads_user?(one(Layout, site))
     end
 
-    test "the layout hands the header the visitor and the page's languages", %{site: site} do
+    test "the layout hands the header the visitor, the page's address and its languages", %{
+      site: site
+    } do
       template = one(Layout, site).template
 
       assert template =~
                ~r/component_name="site-header".*?current_user=\{assigns\[:current_user\]\}/s
 
       assert template =~ ~r/component_name="site-header".*?editions=\{assigns\[:page_languages\]/s
+
+      assert template =~
+               ~r/component_name="site-header".*?current_path=\{assigns\[:current_path\]\}/s
     end
   end
 
@@ -1979,6 +2035,125 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       refute template =~ "<.input"
       refute template =~ "style="
       refute template =~ "<script"
+    end
+  end
+
+  # A SITE MADE BEFORE A RELEASE CHANGED THE SIGN-IN CONTENT takes the current one on demand: the
+  # rows the starter gave it are written over in place, and nothing an admin wrote is touched.
+  describe "rewriting a site's sign-in content" do
+    defp stale!(row, changes) do
+      row
+      |> Ash.Changeset.for_update(:update, changes,
+        tenant: row.site_id,
+        authorize?: false,
+        context: %{page_code: :package}
+      )
+      |> Ash.update!()
+    end
+
+    defp auth_layout(site),
+      do: site |> then(&rows(Layout, &1)) |> Enum.find(&(&1.path == "/layouts/auth"))
+
+    test "writes the current templates over the starter's rows, in place", %{site: site} do
+      StarterContent.seed!(site)
+      StarterContent.ensure_auth!(site)
+
+      reset = page(site, "/:lang/auth/password-reset/:token")
+      layout = auth_layout(site)
+      header = component(site, "site-header")
+      current = {reset.template, layout.template, header.template}
+
+      stale!(reset, %{template: "<p>an older sign-in page</p>", events: [], helpers: []})
+      stale!(layout, %{template: "<main>{@inner_content}</main>", helpers: []})
+      stale!(header, %{template: "<header>an older header</header>"})
+
+      report = StarterContent.ensure_auth!(site, rewrite: true)
+
+      assert "/:lang/auth/password-reset/:token" in report.rewritten
+      assert layout.name in report.rewritten
+      assert "site-header" in report.rewritten
+      assert report.pages == []
+
+      rewritten = page(site, "/:lang/auth/password-reset/:token")
+      assert rewritten.id == reset.id
+      assert PageProvision.ours?(rewritten, :mishka_cms_core)
+      assert rewritten.extra["auth_role"] == "password_reset"
+      assert Enum.any?(rewritten.events, &(&1[:name] == "set_password"))
+
+      assert {rewritten.template, auth_layout(site).template,
+              component(site, "site-header").template} == current
+
+      assert component(site, "site-header").attrs == header.attrs
+    end
+
+    test "leaves a sign-in page an admin wrote, and writes over nothing without the option", %{
+      site: site
+    } do
+      StarterContent.ensure_auth!(site)
+
+      starter = page(site, "/:lang/auth/register")
+
+      starter
+      |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id, authorize?: false)
+      |> Ash.destroy!()
+
+      admins =
+        create_page!(site_id: site.id, name: "Our own register", path: "/:lang/auth/register")
+
+      magic = page(site, "/:lang/auth/magic-link")
+
+      stale!(magic, %{
+        template: "<p>an older magic link page</p>",
+        events: [],
+        infos: [],
+        helpers: []
+      })
+
+      assert StarterContent.ensure_auth!(site).rewritten == []
+      assert page(site, "/:lang/auth/magic-link").template == "<p>an older magic link page</p>"
+
+      report = StarterContent.ensure_auth!(site, rewrite: true)
+
+      refute "/:lang/auth/register" in report.rewritten
+      assert "/:lang/auth/magic-link" in report.rewritten
+      assert page(site, "/:lang/auth/register").template == admins.template
+      refute page(site, "/:lang/auth/magic-link").template =~ "an older"
+    end
+  end
+
+  describe "mix mishka.auth_pages.rewrite" do
+    setup do
+      Mix.shell(Mix.Shell.Process)
+      on_exit(fn -> Mix.shell(Mix.Shell.IO) end)
+    end
+
+    test "rewrites the sign-in content of the site with that host", %{site: site} do
+      StarterContent.ensure_auth!(site)
+      sign_in = page(site, "/:lang/auth")
+
+      sign_in
+      |> Ash.Changeset.for_update(:update, %{template: "<p>older</p>", events: [], helpers: []},
+        tenant: site.id,
+        authorize?: false,
+        context: %{page_code: :package}
+      )
+      |> Ash.update!()
+
+      Mix.Tasks.Mishka.AuthPages.Rewrite.run(["--site", site.host])
+
+      assert_received {:mix_shell, :info, [said]}
+      assert said =~ "/:lang/auth"
+      assert page(site, "/:lang/auth").template == sign_in.template
+    end
+
+    test "names no site it cannot find" do
+      assert_raise Mix.Error, ~r/No site has the host/, fn ->
+        Mix.Tasks.Mishka.AuthPages.Rewrite.run(["--site", "nowhere.test"])
+      end
+
+      assert_raise Mix.Error, ~r/Name the site/, fn ->
+        Mix.Tasks.Mishka.AuthPages.Rewrite.run([])
+      end
     end
   end
 
