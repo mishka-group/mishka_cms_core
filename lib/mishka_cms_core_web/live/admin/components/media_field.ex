@@ -75,11 +75,43 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.MediaField do
 
   defp start_over(socket, _assigns), do: socket
 
+  @doc """
+  Whether the preview may load `value`: a path of the site (`/uploads/a.png`, not `//host/a.png`) or
+  an `https://` address with a host, with no space or quote in it. Anything else typed in the field
+  (`javascript:`, `http://`, a half-typed address) is not loaded, so the admin's browser never asks
+  for an address the record would refuse.
+
+      iex> MishkaCmsCoreWeb.Live.Admin.Components.MediaField.previewable?("/uploads/a.png")
+      true
+      iex> MishkaCmsCoreWeb.Live.Admin.Components.MediaField.previewable?("javascript:alert(1)")
+      false
+  """
+  @spec previewable?(term()) :: boolean()
+  def previewable?(value) when is_binary(value) do
+    cond do
+      String.match?(value, ~r/[\s"'<>]/) -> false
+      String.starts_with?(value, "//") -> false
+      String.starts_with?(value, "/") -> true
+      String.starts_with?(value, "https://") -> https_host?(value)
+      true -> false
+    end
+  end
+
+  def previewable?(_value), do: false
+
+  defp https_host?(value) do
+    case URI.new(value) do
+      {:ok, %URI{host: host}} when is_binary(host) and host != "" -> true
+      _not_an_address -> false
+    end
+  end
+
   @impl true
   def render(assigns) do
     assigns =
       assign(assigns,
         shown?: is_binary(assigns.value) and assigns.value != "",
+        preview?: previewable?(assigns.value),
         select:
           assigns.select ||
             (&JS.push("combobox_select",
@@ -95,8 +127,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.MediaField do
           id={@id <> "-preview"}
           class="grid size-11 flex-none place-items-center overflow-hidden rounded-[10px] border border-[#ecebe6] bg-[#f6f5f2]"
         >
-          <img :if={@shown?} src={@value} alt="" class="size-full object-cover" />
-          <.icon :if={!@shown?} name="hero-photo" class="size-5 text-[#b3b0a8]" />
+          <img :if={@preview?} src={@value} alt="" class="size-full object-cover" />
+          <.icon :if={!@preview?} name="hero-photo" class="size-5 text-[#b3b0a8]" />
         </span>
         <input
           type="text"
