@@ -68,8 +68,10 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     render_async(view)
 
     view
-    |> element("#scope-picker-search")
-    |> render_keyup(%{"value" => MishkaCmsCore.Runtime.States.SiteState.get!(site_id).name})
+    |> with_target("#scope-picker")
+    |> render_change("search", %{
+      "query" => MishkaCmsCore.Runtime.States.SiteState.get!(site_id).name
+    })
 
     render_async(view)
     view |> element("#scope-picker-option-#{site_id}") |> render_click()
@@ -238,7 +240,17 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     assert has_element?(view, "#scope-picker-option-#{site.id}")
     refute has_element?(view, "#scope-picker-more")
 
-    view |> element("#scope-picker-search") |> render_keyup(%{"value" => "filler-11"})
+    # The box searches on each change of its text, pasted or filled in as well as typed: it belongs
+    # to the picker's own form, drawn in a portal at the end of the body, whose phx-change searches.
+    assert view |> element("#scope-picker-search") |> render() =~ ~s(form="scope-picker-detached")
+    refute view |> element("#scope-picker-search") |> render() =~ "phx-keyup"
+
+    portal = view |> element("#scope-picker-search-portal") |> render()
+    assert portal =~ ~s(<form id="scope-picker-detached" phx-change="search" phx-submit="search")
+    assert portal =~ ~s(phx-target=)
+    assert view |> element("#scope-picker-search[name=query]") |> has_element?()
+
+    view |> with_target("#scope-picker") |> render_change("search", %{"query" => "filler-11"})
     render_async(view)
     assert has_element?(view, "#scope-picker-option-#{List.last(sites).id}")
     refute has_element?(view, "#scope-picker-option-#{hd(sites).id}")

@@ -536,7 +536,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
       assert has_element?(view, "#chooser-folder-pinned-none")
       refute has_element?(view, "#chooser-folder-empty")
 
-      view |> element("#chooser-folder-search") |> render_keyup(%{"value" => "zzz"})
+      view |> with_target("#chooser-folder") |> render_change("search", %{"query" => "zzz"})
       render_async(view, @await)
 
       assert has_element?(view, "#chooser-folder-empty", "Nothing matches")
@@ -563,7 +563,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
       assert has_element?(view, "#chooser-folder-option-#{List.last(folders).id}", "album-21")
       refute has_element?(view, "#chooser-folder-more")
 
-      view |> element("#chooser-folder-search") |> render_keyup(%{"value" => "ALBUM-2"})
+      view |> with_target("#chooser-folder") |> render_change("search", %{"query" => "ALBUM-2"})
       render_async(view, @await)
       assert has_element?(view, "#chooser-folder-option-#{List.last(folders).id}")
       refute has_element?(view, "#chooser-folder-option-#{hd(folders).id}")

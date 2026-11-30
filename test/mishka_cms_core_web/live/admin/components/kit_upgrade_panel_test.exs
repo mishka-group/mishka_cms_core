@@ -229,7 +229,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     assert has_element?(view, "#kit-site-option-#{other.id}")
     refute has_element?(view, "#kit-site-more")
 
-    view |> element("#kit-site-search") |> render_keyup(%{"value" => other.name})
+    view |> with_target("#kit-site") |> render_change("search", %{"query" => other.name})
     render_async(view)
     assert has_element?(view, "#kit-site-option-#{other.id}")
     refute has_element?(view, "#kit-site-option-#{site.id}")

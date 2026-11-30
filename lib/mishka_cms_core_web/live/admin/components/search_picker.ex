@@ -41,9 +41,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
   same params a `<select>`'s change sent it, and stays the one that decides what the pick means and
   whether it is allowed. The page then hands the picker its new `value` and `label`.
 
-  Nothing in it is a form: the search box belongs to no form (`form` names one that is not there),
-  so the picker sits inside a page's form without its typing reaching that form's `phx-change`, and
-  without a form inside a form.
+  Its search box belongs to a form of its own that the picker draws at the end of the `body`
+  (`Phoenix.Component.portal/1`), named by the box's `form` attribute: the picker sits inside a
+  page's form without its typing reaching that form's `phx-change`, and without a form inside a
+  form. The box searches on every change of its text, typed, pasted or filled in, through that
+  form's `phx-change`, and Enter in it stays in the picker.
 
   While open its button says `aria-expanded="true"`, which is what lets a modal
   (`MishkaCmsCore.CoreComponents.modal/1`) show a panel that hangs past its edge.
@@ -158,7 +160,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
 
   def handle_event("open", _params, socket), do: {:noreply, socket}
 
-  def handle_event("search", %{"value" => query}, socket) when is_binary(query) do
+  def handle_event("search", %{"query" => query}, socket) when is_binary(query) do
     new_socket =
       case String.trim(query) do
         same when same == socket.assigns.query and socket.assigns.loaded? -> socket
@@ -256,13 +258,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
             type="search"
             id={@id <> "-search"}
             form={@id <> "-detached"}
+            name="query"
             value={@query}
             dir="auto"
             autocomplete="off"
             placeholder={gettext("Search")}
             aria-label={gettext("Search")}
-            phx-keyup="search"
-            phx-target={@myself}
             phx-debounce="250"
             class="h-9 w-full rounded-[10px] border border-[#ecebe6] bg-[#f7f6f3] pe-3 ps-8 text-[12.5px] font-medium text-[#1b1a18] outline-none focus:border-[#c3c1f0] max-[640px]:h-11 max-[640px]:text-[16px]"
           />
@@ -320,6 +321,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
           </button>
         </div>
       </div>
+
+      <.portal id={@id <> "-search-portal"} target="body">
+        <form id={@id <> "-detached"} phx-change="search" phx-submit="search" phx-target={@myself}>
+        </form>
+      </.portal>
     </div>
     """
   end

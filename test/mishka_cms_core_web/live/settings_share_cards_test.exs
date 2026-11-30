@@ -69,8 +69,10 @@ defmodule MishkaCmsCoreWeb.Test.SettingsShareCardsTest do
     render_async(view)
 
     view
-    |> element("#scope-picker-search")
-    |> render_keyup(%{"value" => MishkaCmsCore.Runtime.States.SiteState.get!(site_id).name})
+    |> with_target("#scope-picker")
+    |> render_change("search", %{
+      "query" => MishkaCmsCore.Runtime.States.SiteState.get!(site_id).name
+    })
 
     render_async(view)
     view |> element("#scope-picker-option-#{site_id}") |> render_click()
