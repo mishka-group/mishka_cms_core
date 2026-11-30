@@ -31,7 +31,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
   label. `from_list/4` answers it from a list the page already holds.
 
   `pinned` options stand above the list while nothing is searched (Global, No folder, New folder…),
-  whatever the page.
+  whatever the page. "Nothing matches" shows only for a search that found nothing, or a list with
+  no options and no pinned ones: the pinned options alone are a list to choose from.
 
   ## A pick is the page's own event
 
@@ -299,7 +300,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
             {gettext("The list could not be read.")}
           </p>
           <p
-            :if={@loaded? and @loaded == 0 and not @loading?}
+            :if={@loaded? and @loaded == 0 and not @loading? and (@query != "" or @pinned == [])}
             id={@id <> "-empty"}
             class="px-3 py-3 text-center text-[12px] font-medium text-[#8a877f]"
           >

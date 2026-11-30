@@ -527,6 +527,21 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
       assert id == year.id
     end
 
+    # A SITE WITH NO FOLDERS YET: the pinned choices are the list, so nothing reads as empty until a
+    # search finds no folder.
+    test "with no folders the pinned choices show without the empty text, until a search", ctx do
+      view = open(ctx, %{"folder" => "blog"})
+      choose_folders(view)
+
+      assert has_element?(view, "#chooser-folder-pinned-none")
+      refute has_element?(view, "#chooser-folder-empty")
+
+      view |> element("#chooser-folder-search") |> render_keyup(%{"value" => "zzz"})
+      render_async(view, @await)
+
+      assert has_element?(view, "#chooser-folder-empty", "Nothing matches")
+    end
+
     # MORE FOLDERS THAN A PAGE OF THE PICKER: ten are drawn and Show more draws the rest, a search
     # narrows them, the opener's own folder is pinned rather than listed, and the upload goes to the
     # folder picked from a search.
