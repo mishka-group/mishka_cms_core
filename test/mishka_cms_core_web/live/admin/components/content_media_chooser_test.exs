@@ -493,8 +493,12 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
 
     defp choose_folders(view) do
       view |> element("#chooser-change-folder") |> render_click()
+      view |> element("#chooser-folder-button") |> render_click()
       render_async(view, @await)
     end
+
+    defp pick_pinned(view, id),
+      do: view |> element("#chooser-folder-pinned-#{id}") |> render_click()
 
     defp uploaded(site), do: Ash.read!(Media, tenant: site.id, authorize?: false)
 
@@ -508,14 +512,14 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
 
       choose_folders(view)
 
-      refute has_element?(view, "#chooser-folder option[value=''][selected]")
+      refute has_element?(view, "#chooser-folder-pinned-none[aria-selected=true]")
 
-      assert has_element?(view, "#chooser-folder option[value=default][selected]", "blog")
-      assert has_element?(view, "#chooser-folder option[value='#{year.id}']", "photos / 2024")
-      assert has_element?(view, "#chooser-folder option[value=new]")
-      refute has_element?(view, "#chooser-folder option[value='#{theirs.id}']")
+      assert has_element?(view, "#chooser-folder-pinned-default[aria-selected=true]", "blog")
+      assert has_element?(view, "#chooser-folder-option-#{year.id}", "photos / 2024")
+      assert has_element?(view, "#chooser-folder-pinned-new")
+      refute has_element?(view, "#chooser-folder-option-#{theirs.id}")
 
-      view |> element("#chooser-folder") |> render_change(%{"folder" => year.id})
+      view |> element("#chooser-folder-option-#{year.id}") |> render_click()
       assert has_element?(view, "#chooser-destination-name", "photos / 2024")
 
       upload(view, "one.png")
@@ -523,10 +527,58 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
       assert id == year.id
     end
 
+    # MORE FOLDERS THAN A PAGE OF THE PICKER: ten are drawn and Show more draws the rest, a search
+    # narrows them, the opener's own folder is pinned rather than listed, and the upload goes to the
+    # folder picked from a search.
+    test "the folder picker pages and searches the site's folders", ctx do
+      blog = create_media_category!(site_id: ctx.site.id, name: "blog")
+
+      folders =
+        for n <- 10..21, do: create_media_category!(site_id: ctx.site.id, name: "album-#{n}")
+
+      view = open(ctx, %{"folder" => "blog"})
+      choose_folders(view)
+
+      assert has_element?(view, "#chooser-folder-option-#{hd(folders).id}", "album-10")
+      refute has_element?(view, "#chooser-folder-option-#{List.last(folders).id}")
+      refute has_element?(view, "#chooser-folder-option-#{blog.id}")
+
+      view |> element("#chooser-folder-more") |> render_click()
+      render_async(view, @await)
+      assert has_element?(view, "#chooser-folder-option-#{List.last(folders).id}", "album-21")
+      refute has_element?(view, "#chooser-folder-more")
+
+      view |> element("#chooser-folder-search") |> render_keyup(%{"value" => "ALBUM-2"})
+      render_async(view, @await)
+      assert has_element?(view, "#chooser-folder-option-#{List.last(folders).id}")
+      refute has_element?(view, "#chooser-folder-option-#{hd(folders).id}")
+      refute has_element?(view, "#chooser-folder-pinned-none")
+
+      view |> element("#chooser-folder-option-#{List.last(folders).id}") |> render_click()
+      assert has_element?(view, "#chooser-destination-name", "album-21")
+
+      upload(view, "one.png")
+      assert [%{media_category_id: id}] = uploaded(ctx.site)
+      assert id == List.last(folders).id
+    end
+
+    # AN ID THE PICKER NEVER OFFERED, another site's folder sent by hand, files nothing there.
+    test "a folder of another site sent by hand files the upload in the opener's folder", ctx do
+      theirs = create_media_category!(site_id: ctx.other.id, name: "theirs")
+      view = open(ctx, %{"folder" => "blog"})
+      choose_folders(view)
+
+      view
+      |> element("#chooser-folder-pinned-none")
+      |> render_click(%{"folder" => theirs.id})
+
+      assert has_element?(view, "#chooser-destination-name", "blog")
+    end
+
     test "No folder files it at the top, and makes no folder", ctx do
       view = open(ctx, %{"folder" => "blog"})
       choose_folders(view)
-      view |> element("#chooser-folder") |> render_change(%{"folder" => ""})
+      pick_pinned(view, "none")
 
       assert has_element?(view, "#chooser-destination-name", "No folder")
 
@@ -546,7 +598,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
       for {user, site} <- [{ctx.user, ctx.site}, {master, ctx.other}] do
         view = open(%{ctx | user: user, site: site}, %{"site_id" => site.id})
         choose_folders(view)
-        view |> element("#chooser-folder") |> render_change(%{"folder" => "new"})
+        pick_pinned(view, "new")
         assert has_element?(view, "#chooser-folder-name")
 
         view |> element("#chooser-folder-form") |> render_submit(%{"name" => "Team Photos"})
@@ -568,7 +620,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
          ctx do
       view = open(ctx, %{})
       choose_folders(view)
-      view |> element("#chooser-folder") |> render_change(%{"folder" => "new"})
+      pick_pinned(view, "new")
 
       view |> element("#chooser-folder-form") |> render_change(%{"name" => "Team Ph"})
 
@@ -576,7 +628,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
 
       view |> element("#chooser-folder-form") |> render_submit(%{"name" => "Team Photos"})
       choose_folders(view)
-      view |> element("#chooser-folder") |> render_change(%{"folder" => "new"})
+      pick_pinned(view, "new")
 
       refute view |> element("#chooser-folder-name") |> render() =~ "Team Ph"
     end
@@ -585,7 +637,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
       create_media_category!(site_id: ctx.site.id, name: "covers")
       view = open(ctx, %{})
       choose_folders(view)
-      view |> element("#chooser-folder") |> render_change(%{"folder" => "new"})
+      pick_pinned(view, "new")
 
       view |> element("#chooser-folder-form") |> render_submit(%{"name" => "  "})
       assert render(view) =~ "Name the folder first."

@@ -67,6 +67,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   alias MishkaCmsCoreWeb.Live.Admin.Components.{
     MediaField,
+    SearchPicker,
     SecurityCards,
     SettingsPanels,
     ShareCardRedraw
@@ -124,7 +125,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
      |> assign(master?: master?, categories: categories, active_tab: nil, active_panel: nil)
      |> assign(panels: SettingsPanels.collect(user, categories))
      |> assign(security_cards: SecurityCards.collect())
-     |> assign(scopes: scope_options(master?))
      |> assign(active_scope: first_scope(master?, user))
      |> assign(can_redraw_cards?: can_redraw_cards?(user))
      |> subscribe_settings()}
@@ -695,21 +695,27 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp write_scope(%{assigns: %{master?: true, active_scope: scope}}), do: scope
   defp write_scope(%{assigns: %{current_user: %{site_id: site_id}}}), do: site_id
 
-  defp scope_options(false), do: []
-
-  # Every site, a switched-off one included: its settings are still the master's to manage.
-  defp scope_options(true) do
-    sites = Enum.map(SiteState.stream(%{}), &{site_label(&1), &1.id})
-    [{gettext("Global"), nil} | sites]
+  # A page of the sites the master's scope picker offers, by name, whose name or host holds `search`:
+  # every site, a switched-off one included and marked so, as its settings are still the master's
+  # to manage. Read from `SiteState`, so it runs no query; Global stands above them, pinned.
+  defp scope_sites(search, offset, limit) do
+    %{sort: :name}
+    |> SiteState.stream()
+    |> Enum.map(&%{id: &1.id, label: site_label(&1), sub: &1.host})
+    |> SearchPicker.from_list(search, offset, limit)
   end
 
   defp site_label(%{name: name, active: false}), do: gettext("%{name} (inactive)", name: name)
   defp site_label(%{name: name}), do: name
 
-  defp scope_label(scope, scopes) do
-    case Enum.find(scopes, fn {_label, value} -> value == scope end) do
-      {label, _} -> label
-      nil -> gettext("this site")
+  defp global_scope, do: [%{id: "global", label: gettext("Global")}]
+
+  defp scope_label(nil), do: gettext("Global")
+
+  defp scope_label(site_id) do
+    case SiteState.get(site_id) do
+      {:ok, site} -> site_label(site)
+      {:error, :not_found} -> gettext("this site")
     end
   end
 

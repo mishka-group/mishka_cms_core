@@ -97,7 +97,7 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
       :ok = AdminSite.keep(ctx.master, ctx.other.id)
       view = open(ctx.conn, @settings)
       assert has_element?(view, "[data-testid=site-switcher-name]", "second-site")
-      assert has_element?(view, ~s(#scope-form option[selected][value="#{ctx.other.id}"]))
+      assert has_element?(view, ~s(#scope-picker[data-value="#{ctx.other.id}"]))
     end
 
     test "a site user never has it", ctx do

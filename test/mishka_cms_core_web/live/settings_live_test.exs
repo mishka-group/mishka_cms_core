@@ -62,6 +62,19 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     {:ok, conn: conn, site: site}
   end
 
+  # The scope a master picks: open the header's picker, search the site's name, press its row.
+  defp pick_scope(view, site_id) do
+    view |> element("#scope-picker-button") |> render_click()
+    render_async(view)
+
+    view
+    |> element("#scope-picker-search")
+    |> render_keyup(%{"value" => MishkaCmsCore.Runtime.States.SiteState.get!(site_id).name})
+
+    render_async(view)
+    view |> element("#scope-picker-option-#{site_id}") |> render_click()
+  end
+
   defp cache_site(site) do
     SiteState.save(%{
       id: site.id,
@@ -138,7 +151,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     assert has_element?(view, "#tab-notifications")
     assert has_element?(view, "#settings-save")
     # Master gets the scope picker (Global + each site), not a locked badge.
-    assert has_element?(view, "#scope-select")
+    assert has_element?(view, "#scope-picker")
     refute has_element?(view, "#scope-badge")
   end
 
@@ -177,7 +190,51 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     conn = log_in(conn, create_admin("boss@example.com", nil))
     {:ok, view, _html} = live(conn, @path)
 
-    assert has_element?(view, ~s(#scope-select option[value="#{off.id}"]), "dormant (inactive)")
+    view |> element("#scope-picker-button") |> render_click()
+    render_async(view)
+
+    assert has_element?(view, "#scope-picker-option-#{off.id}", "dormant (inactive)")
+  end
+
+  # MORE SITES THAN A PAGE OF THE PICKER: Global stays on top, ten sites are drawn and Show more
+  # draws the rest, a search narrows them and keeps Global out, and a pick switches the scope.
+  test "the scope picker pages and searches the sites, Global first", %{conn: conn, site: site} do
+    sites =
+      for n <- 1..11 do
+        filler = create_site!(name: "filler-#{n}", host: "filler-#{n}.test", active: true)
+        cache_site(filler)
+        filler
+      end
+
+    conn = log_in(conn, create_admin("boss@example.com", nil))
+    {:ok, view, _html} = live(conn, @path)
+
+    view |> element("#scope-picker-button") |> render_click()
+    render_async(view)
+
+    assert has_element?(view, "#scope-picker-pinned-global", "Global")
+    assert has_element?(view, "#scope-picker-more")
+    refute has_element?(view, "#scope-picker-option-#{site.id}")
+
+    view |> element("#scope-picker-more") |> render_click()
+    render_async(view)
+    assert has_element?(view, "#scope-picker-option-#{site.id}")
+    refute has_element?(view, "#scope-picker-more")
+
+    view |> element("#scope-picker-search") |> render_keyup(%{"value" => "filler-11"})
+    render_async(view)
+    assert has_element?(view, "#scope-picker-option-#{List.last(sites).id}")
+    refute has_element?(view, "#scope-picker-option-#{hd(sites).id}")
+    refute has_element?(view, "#scope-picker-pinned-global")
+
+    view |> element("#scope-picker-option-#{List.last(sites).id}") |> render_click()
+    assert has_element?(view, "#scope-picker[data-value='#{List.last(sites).id}']")
+    assert has_element?(view, "#scope-picker-label", "filler-11")
+
+    view |> element("#scope-picker-button") |> render_click()
+    render_async(view)
+    view |> element("#scope-picker-pinned-global") |> render_click()
+    assert has_element?(view, "#scope-picker[data-value='global']")
   end
 
   test "switching tabs shows that category's settings", %{conn: conn} do
@@ -215,7 +272,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     global_before = Settings.get("site.title")
 
     # Switch from Global to the site, then save a per-site title.
-    view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+    pick_scope(view, site.id)
 
     view
     |> form("#settings-form", settings: %{"site.title" => "Per-Site Title"})
@@ -237,7 +294,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
         refute has_element?(view, "#media-#{key}-library")
       end
 
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
 
       for key <- ~w(site-logo site-favicon site-app_icon) do
         assert has_element?(view, "#set-#{key}")
@@ -251,7 +308,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     } do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=general")
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
       logo = "/uploads/#{site.id}/media/brand/logo.svg"
 
       # What a pick in Media Manager pushes (`MediaField`'s `select`).
@@ -274,7 +331,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     } do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=general")
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
 
       view
       |> form("#settings-form", settings: %{"site.favicon" => "javascript:alert(1)"})
@@ -294,7 +351,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
     {:ok, view, _html} = live(conn, @path)
 
-    view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+    pick_scope(view, site.id)
 
     assert has_element?(view, ~s(#set-site-languages[value="en, fa"]))
 
@@ -313,7 +370,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
     {:ok, view, _html} = live(conn, @path)
 
-    view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+    pick_scope(view, site.id)
 
     for typed <- ["English, Persian", ""] do
       view
@@ -334,7 +391,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     assert has_element?(view, "#set-site-allowed_languages")
     refute has_element?(view, "#set-site-allowed_languages[disabled]")
 
-    view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+    pick_scope(view, site.id)
 
     # Site view: a :master setting disappears completely (not even read-only); a :both stays editable.
     refute has_element?(view, "#set-site-allowed_languages")
@@ -352,7 +409,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert has_element?(view, "#set-site-required_languages")
       refute has_element?(view, "#set-site-allowed_languages[disabled]")
 
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
 
       refute has_element?(view, "#set-site-allowed_languages")
       refute has_element?(view, "#set-site-required_languages")
@@ -390,7 +447,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path)
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
 
       view
       |> form("#settings-form", settings: %{"site.languages" => "en, fr"})
@@ -432,7 +489,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     assert has_element?(view, "#set-cms-offline")
     refute has_element?(view, "#set-cms-offline[disabled]")
 
-    view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+    pick_scope(view, site.id)
 
     assert has_element?(view, "#set-cms-offline")
     refute has_element?(view, "#set-cms-offline[disabled]")
@@ -448,7 +505,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
     assert has_element?(view, "#settings")
     assert has_element?(view, "#scope-badge")
-    refute has_element?(view, "#scope-select")
+    refute has_element?(view, "#scope-picker")
     # A tenant edits :site/:both settings; :master settings (whole-CMS) are hidden entirely.
     assert has_element?(view, "#set-site-title")
     refute has_element?(view, "#set-site-allowed_languages")
@@ -497,7 +554,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert has_element?(view, "#set-cms-offline[checked]")
       refute has_element?(view, "#held-cms-offline")
 
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
 
       refute has_element?(view, "#set-cms-offline[checked]")
       assert has_element?(view, "#held-cms-offline")
@@ -525,7 +582,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
     assert view |> element("#settings-form") |> render() =~ "Take every site offline"
 
-    view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+    pick_scope(view, site.id)
 
     html = view |> element("#settings-form") |> render()
     assert html =~ "Take this site offline"
@@ -992,7 +1049,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert has_element?(view, "textarea#set-seo-robots-extra")
       refute has_element?(view, "#set-seo-sitemap-paths")
 
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
 
       assert has_element?(view, "textarea#set-seo-robots-extra")
       assert has_element?(view, "#set-seo-sitemap-paths")
@@ -1039,7 +1096,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
                ~s(input#set-share_cards-workers[type="number"][min="0"][max="4"][value="1"])
              )
 
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
       refute has_element?(view, "#set-share_cards-workers")
     end
 
@@ -1097,7 +1154,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     } do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=email")
-      view |> element("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
       choose!(view, "mailer.provider", "resend")
 
       view
@@ -1384,7 +1441,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       view |> element("#tab-email") |> render_click()
       assert badge(view, "mailer-provider") == "Global"
 
-      view |> element("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
       assert badge(view, "mailer-provider") == "This site"
 
       view |> element("#tab-notifications") |> render_click()
@@ -1442,7 +1499,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       {:ok, view, _html} =
         live(log_in(conn, create_admin("boss@example.com", nil)), @path <> "?tab=security")
 
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
 
       view
       |> form("#settings-form",
@@ -1480,7 +1537,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
     defp site_view(conn, site) do
       {:ok, view, _html} = live(conn, @path <> "?tab=general")
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
       view
     end
 
@@ -1604,12 +1661,12 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert has_element?(view, "#{section(site)}#{@group}")
       refute has_element?(view, "#{section(site)}[open]")
 
-      view |> form("#scope-form") |> render_change(%{"scope" => other.id})
+      pick_scope(view, other.id)
       assert has_element?(view, "#{section(other)}#{@group}")
       refute has_element?(view, "#{section(other)}[open]")
       refute has_element?(view, section(site))
 
-      view |> form("#scope-form") |> render_change(%{"scope" => site.id})
+      pick_scope(view, site.id)
       assert has_element?(view, "#{section(site)}#{@group}")
       refute has_element?(view, "#{section(site)}[open]")
       assert has_element?(view, ~s(#set-site-theme_color[value="#07070d"]))
