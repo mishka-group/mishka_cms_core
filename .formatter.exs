@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+spark_locals_without_parens = [default_options: 1, features: 1]
+
 [
   import_deps: [
     :ash_paper_trail,
@@ -22,6 +24,8 @@
     :phoenix
   ],
   subdirectories: ["priv/*/migrations"],
+  locals_without_parens: spark_locals_without_parens,
+  export: [locals_without_parens: spark_locals_without_parens],
   plugins: [Spark.Formatter, Phoenix.LiveView.HTMLFormatter],
   inputs: [
     "{mix,.formatter}.exs",
