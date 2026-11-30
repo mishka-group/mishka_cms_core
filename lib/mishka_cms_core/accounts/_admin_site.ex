@@ -23,7 +23,10 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
       go across sites (`:master_read`) and gervaz labels each row with its site;
     * a site user is left as they are, whatever a master picked.
 
-  The page also gets `:admin_site`: `"all"` (`all/0`) or the id of the site it shows.
+  The page also gets `:admin_site`: `"all"` (`all/0`) or the id of the site it shows, and
+  `:all_sites`: `true` only for a master looking at every site at once, the one viewer whose page
+  reads across sites and says whose each row is; `false` for a master in one picked site, a site
+  user and nobody.
 
   A master the hook hands a page as one site's admin is still a master (`master?/1`): the hook marks
   them with Ash metadata, so `chosen/1` and `keep/2` read and write their pick as before, and the
@@ -135,8 +138,14 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
   def on_mount(:default, _params, _session, socket) do
     case socket.assigns[:current_user] do
       %{site_id: nil} = master -> {:cont, follow(socket, master)}
-      user -> {:cont, assign(socket, :admin_site, chosen(user))}
+      user -> {:cont, one_site(socket, chosen(user))}
     end
+  end
+
+  defp one_site(socket, chosen) do
+    socket
+    |> assign(:admin_site, chosen)
+    |> assign(:all_sites, false)
   end
 
   defp follow(socket, master) do
@@ -145,6 +154,7 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
     socket
     |> assign(:current_user, as_admin_of(master, chosen))
     |> assign(:admin_site, chosen)
+    |> assign(:all_sites, chosen == @all)
     |> hear_picks(master)
   end
 

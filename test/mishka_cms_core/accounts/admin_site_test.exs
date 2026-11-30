@@ -36,6 +36,18 @@ defmodule MishkaCmsCore.Test.Accounts.AdminSiteTest do
     assert %{admin_site: "all", current_user: %{site_id: nil}} = mount(master)
   end
 
+  test "only a master looking at every site is on All sites", %{master: master, site_a: site_a} do
+    assert %{all_sites: true} = mount(master)
+
+    :ok = AdminSite.keep(master, site_a.id)
+    assert %{all_sites: false, admin_site: picked} = mount(master)
+    assert picked == site_a.id
+
+    admin = create_user!(site_id: site_a.id)
+    assert %{all_sites: false} = mount(admin)
+    assert %{all_sites: false, admin_site: nil} = mount(nil)
+  end
+
   test "a master's pick is kept, and the page is the picked site's alone", %{
     master: master,
     site_b: site_b
