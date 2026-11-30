@@ -984,12 +984,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
     <label
       for={@uploads.file.ref}
       phx-drop-target={@uploads.file.ref}
-      class="flex cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-dashed border-[#c3c1f0] bg-[#faf9ff] px-3 py-3 text-[12.5px] font-semibold text-[#4f4bcc] hover:bg-[#f2f1fc]"
+      class="relative flex cursor-pointer items-center justify-center gap-2 rounded-[12px] border border-dashed border-[#c3c1f0] bg-[#faf9ff] px-3 py-3 text-[12.5px] font-semibold text-[#4f4bcc] hover:bg-[#f2f1fc]"
     >
       <.icon name="hero-arrow-up-tray-mini" class="size-4" />
       {gettext("Upload a file, or drop it here")}
+      <%!-- Inside the `relative` label: an `sr-only` input with no positioned box around it stands
+      against the page's body and makes the whole window scroll past its bottom. --%>
+      <.live_file_input upload={@uploads.file} form={@form} class="sr-only" />
     </label>
-    <.live_file_input upload={@uploads.file} form={@form} class="sr-only" />
 
     <div
       :for={entry <- @uploads.file.entries}
