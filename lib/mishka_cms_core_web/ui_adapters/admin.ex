@@ -473,6 +473,103 @@ defmodule MishkaCmsCoreWeb.UIAdapters.Admin do
 
   def text_input(assigns), do: super(assigns)
 
+  @doc """
+  A list of picture addresses for a `:string_list` field that says `ui do extra %{media: :images}
+  end` (a product's More images): each row is the picture field `text_input/1` draws for one
+  address (its preview, the address, and the site's media library to upload to or choose from),
+  with Remove beside it and Add under the rows. A pick fills its own row (`set_list_item`); the
+  rows post as the field's list. Every other list is gervaz's own.
+  """
+  def string_list_input(%{extra: %{media: kind}} = assigns) when kind in [:images, :videos] do
+    state = assigns[:state]
+    items = assigns[:items] || []
+
+    assigns =
+      assign(assigns,
+        kind: kind,
+        rows: Enum.with_index(items),
+        folder: Map.get(assigns.extra, :folder),
+        site_id: ContentComponentPicker.site(state),
+        user: state && Map.get(state, :current_user),
+        opened: state && Map.get(state, :opened),
+        field_atom: String.to_existing_atom(assigns.field_name),
+        full?: is_integer(assigns[:max_items]) and length(items) >= assigns[:max_items],
+        input_class: MishkaGervaz.UIAdapters.Tailwind.input_class(false)
+      )
+
+    ~H"""
+    <div id={"string-list-#{@table_id}-#{@field_name}"} class="flex flex-col gap-3">
+      <input type="hidden" name={"form[#{@field_name}][]"} value="" />
+      <div
+        :for={{item, idx} <- @rows}
+        id={"string-list-#{@table_id}-#{@field_name}-#{idx}"}
+        data-role="media-list-row"
+        class="flex items-start gap-2"
+      >
+        <div class="min-w-0 flex-1">
+          <.live_component
+            module={MediaField}
+            id={"#{@table_id}-#{@field_name}-#{idx}-media"}
+            input_id={"#{@table_id}-#{@field_name}-#{idx}"}
+            name={"form[#{@field_name}][]"}
+            value={item}
+            field={@field_atom}
+            form={@target}
+            select={&set_row(@field_name, idx, @target, &1)}
+            site_id={@site_id}
+            current_user={@user}
+            accepts={@kind}
+            folder={@folder}
+            placeholder={@placeholder}
+            disabled={@disabled}
+            debounce={300}
+            class={@input_class}
+            opened={@opened}
+          />
+        </div>
+        <button
+          :if={!@disabled}
+          type="button"
+          phx-click="remove_list_item"
+          phx-value-field={@field_name}
+          phx-value-index={idx}
+          phx-target={@target}
+          title={@remove_label}
+          aria-label={@remove_label}
+          class="mt-1.5 inline-flex flex-none items-center rounded-[8px] p-1.5 text-[#a8a5a0] transition-colors hover:bg-[#fdf4f3] hover:text-[#c0392b]"
+        >
+          <.icon name="hero-trash-mini" class="size-4" />
+        </button>
+      </div>
+      <div :if={!@disabled} data-role="gervaz-list-add" class="flex h-11 items-center">
+        <button
+          type="button"
+          phx-click="add_list_item"
+          phx-value-field={@field_name}
+          phx-target={@target}
+          disabled={@full?}
+          class="inline-flex h-9 items-center gap-[7px] rounded-[10px] border border-[#dcdbf5] bg-[#f2f1fc] px-[13px] text-[12px] font-semibold text-[#4f4bcc] transition-colors hover:bg-[#e9e7fb] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {@add_label}
+        </button>
+        <span :if={@full?} class="ms-3 text-[12px] font-medium text-[#8a877f]">
+          {dgettext("mishka_gervaz", "Up to %{count}", count: @max_items)}
+        </span>
+      </div>
+    </div>
+    """
+  end
+
+  def string_list_input(assigns), do: super(assigns)
+
+  # A picture picked in a row's library fills that row of the list.
+  defp set_row(field_name, index, target, url),
+    do:
+      Phoenix.LiveView.JS.push("set_list_item",
+        value: %{field: field_name, index: index, value: url},
+        target: target
+      )
+
   # The record an update form edits; `nil` on a create form.
   defp edited(%{form: %Phoenix.HTML.Form{source: %{data: %{__struct__: _} = record}}}), do: record
   defp edited(_state), do: nil
