@@ -542,6 +542,29 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
       assert has_element?(view, "#chooser-folder-empty", "Nothing matches")
     end
 
+    # THE OPENER'S FOLDER IS PINNED, not read: a search for it keeps it listed, with no empty text
+    # under it, and drops the pinned choices it does not name.
+    test "a search keeps the pinned choices it names, and is empty only when nothing is listed",
+         ctx do
+      view = open(ctx, %{"folder" => "site"})
+      choose_folders(view)
+
+      view |> with_target("#chooser-folder") |> render_change("search", %{"query" => "SIT"})
+      render_async(view, @await)
+
+      assert has_element?(view, "#chooser-folder-pinned-default", "site")
+      refute has_element?(view, "#chooser-folder-pinned-none")
+      refute has_element?(view, "#chooser-folder-pinned-new")
+      refute has_element?(view, "#chooser-folder-empty")
+
+      view |> with_target("#chooser-folder") |> render_change("search", %{"query" => "new"})
+      render_async(view, @await)
+
+      assert has_element?(view, "#chooser-folder-pinned-new")
+      refute has_element?(view, "#chooser-folder-pinned-default")
+      refute has_element?(view, "#chooser-folder-empty")
+    end
+
     # MORE FOLDERS THAN A PAGE OF THE PICKER: ten are drawn and Show more draws the rest, a search
     # narrows them, the opener's own folder is pinned rather than listed, and the upload goes to the
     # folder picked from a search.

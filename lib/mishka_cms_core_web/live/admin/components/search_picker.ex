@@ -30,9 +30,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
   left after them. An option is `%{id: id, label: label}`, with an optional `:sub` drawn under the
   label. `from_list/4` answers it from a list the page already holds.
 
-  `pinned` options stand above the list while nothing is searched (Global, No folder, New folder…),
-  whatever the page. "Nothing matches" shows only for a search that found nothing, or a list with
-  no options and no pinned ones: the pinned options alone are a list to choose from.
+  `pinned` options stand above the list whatever the page (Global, No folder, New folder…), and a
+  search keeps those whose label or sub holds it, as `from_list/4` keeps a row. "Nothing matches"
+  shows only when nothing at all is listed: no option read and no pinned one kept.
 
   ## A pick is the page's own event
 
@@ -215,7 +215,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, panel: assigns.id <> "-panel", button: assigns.id <> "-button")
+    assigns =
+      assign(assigns,
+        panel: assigns.id <> "-panel",
+        button: assigns.id <> "-button",
+        shown: Enum.filter(assigns.pinned, &holds?(&1, String.downcase(assigns.query)))
+      )
 
     ~H"""
     <div
@@ -271,7 +276,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
 
         <div role="listbox" class="max-h-[300px] overflow-y-auto">
           <.row
-            :for={option <- (@query == "" && @pinned) || []}
+            :for={option <- @shown}
             id={@id <> "-pinned-" <> to_string(option.id)}
             option={option}
             chosen?={to_string(option.id) == to_string(@value)}
@@ -301,7 +306,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
             {gettext("The list could not be read.")}
           </p>
           <p
-            :if={@loaded? and @loaded == 0 and not @loading? and (@query != "" or @pinned == [])}
+            :if={@loaded? and @loaded == 0 and not @loading? and @shown == []}
             id={@id <> "-empty"}
             class="px-3 py-3 text-center text-[12px] font-medium text-[#8a877f]"
           >
