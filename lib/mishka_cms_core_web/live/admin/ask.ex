@@ -27,6 +27,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
   own `handle_event/3`, or a function of the socket. Only a press of the window's button runs it,
   so the question cannot be skipped by sending the kept event's name: the page answers that name
   as any other event, and the server keeps what the question runs.
+
+  ## A question that asks why
+
+  With `reason: [label: "Why", placeholder: "Replaced by a newer workflow", required: true]` in
+  `confirm` the window asks for a few words instead of a word to type: a box under the sentence,
+  with its label and placeholder. A needed reason left empty keeps the window open with "Please say
+  why, in a few words."; otherwise the answer runs the kept event with the words in its params as
+  `"reason"` (an empty text when none was given). A question that asks why runs a page event, not a
+  function.
   """
 
   use Phoenix.Component
@@ -64,13 +73,25 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
   def ask(socket, confirm, subject, run, params \\ %{})
       when is_binary(run) or is_function(run, 1) do
     {cancel_event, confirm} = Keyword.pop(confirm, :cancel_event)
+    {reason, confirm} = Keyword.pop(confirm, :reason)
 
     question =
       confirm
       |> Question.build(subject)
       |> Map.merge(%{event: run, params: params, cancel_event: cancel_event})
+      |> with_reason(reason, run)
 
     assign(socket, :question, question)
+  end
+
+  defp with_reason(question, nil, _run), do: question
+
+  defp with_reason(question, reason, run) when is_list(reason) and is_binary(run) do
+    Map.put(question, :reason, %{
+      label: Keyword.get(reason, :label, gettext("Why")),
+      placeholder: Keyword.get(reason, :placeholder),
+      required: Keyword.get(reason, :required, false)
+    })
   end
 
   @doc """
@@ -97,6 +118,91 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
   attr :id, :string, default: "admin-question"
 
   @spec window(map()) :: Phoenix.LiveView.Rendered.t()
+  def window(%{question: %{reason: %{}}} = assigns) do
+    ~H"""
+    <div
+      id={@id}
+      data-role="admin-question"
+      data-tone={@question.tone}
+      phx-window-keydown="question_cancel"
+      phx-key="escape"
+      class="fixed inset-0 z-[60] flex items-center justify-center px-6 py-8 max-[640px]:items-end max-[640px]:p-0"
+    >
+      <div
+        aria-hidden="true"
+        phx-click="question_cancel"
+        class="absolute inset-0 bg-[#17161a]/40"
+      />
+      <form
+        id={@id <> "-dialog"}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={@id <> "-title"}
+        phx-submit="question_confirm"
+        phx-change="question_typed"
+        class="relative w-[460px] max-w-full rounded-[18px] bg-white px-[22px] pt-[22px] pb-[18px] shadow-[0_30px_80px_rgba(23,22,26,0.32)] max-[640px]:w-full max-[640px]:rounded-b-none"
+      >
+        <.focus_wrap id={@id <> "-focus"}>
+          <h2 id={@id <> "-title"} class="text-[17px] font-semibold text-[#17161a]">
+            {@question.title}
+          </h2>
+          <p
+            :if={@question.body}
+            class="mt-[7px] text-[12.5px] font-medium leading-[1.6] text-[#5c5a54]"
+          >
+            {@question.body}
+          </p>
+          <label
+            for={@id <> "-reason"}
+            class="mt-[14px] mb-[7px] block text-[12px] font-bold text-[#3a382f]"
+          >
+            {@question.reason.label}
+            <span :if={@question.reason.required} class="text-[#b3445c]">*</span>
+          </label>
+          <textarea
+            id={@id <> "-reason"}
+            name="reason"
+            rows="2"
+            maxlength="500"
+            placeholder={@question.reason.placeholder}
+            aria-invalid={@question.error && "true"}
+            data-role="admin-question-reason"
+            phx-mounted={Phoenix.LiveView.JS.focus()}
+            class="box-border w-full resize-none rounded-[11px] border border-[#e2e0d9] px-3 py-2.5 text-[13px] font-medium text-[#17161a] outline-none focus:border-[#8b87ea] focus:shadow-[0_0_0_3px_rgba(109,105,230,0.16)]"
+          >{@question.typed}</textarea>
+          <p
+            :if={@question.error}
+            role="alert"
+            class="mt-[6px] text-[12px] font-semibold text-[#a23a52]"
+          >
+            {@question.error}
+          </p>
+          <div class="mt-[18px] flex justify-end gap-2 max-[640px]:flex-col-reverse">
+            <button
+              type="button"
+              phx-click="question_cancel"
+              class="h-10 rounded-[11px] border border-[#ecebe6] bg-white px-[15px] text-[12.5px] font-semibold text-[#3a382f] transition-colors hover:bg-[#f7f6f3] max-[640px]:min-h-[48px]"
+            >
+              {@question.cancel_label}
+            </button>
+            <button
+              type="submit"
+              data-role="admin-question-confirm"
+              phx-disable-with={@question[:loading_label]}
+              class={[
+                "h-10 rounded-[11px] px-[17px] text-[13px] font-bold text-white max-[640px]:min-h-[48px]",
+                tone_class(@question.tone)
+              ]}
+            >
+              {@question.confirm_label}
+            </button>
+          </div>
+        </.focus_wrap>
+      </form>
+    </div>
+    """
+  end
+
   def window(assigns) do
     assigns = assign(assigns, :ui, @ui)
 
@@ -104,6 +210,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
     <Question.window question={@question} id={@id} ui={@ui} />
     """
   end
+
+  defp tone_class(:warn), do: "bg-[#a5691a] hover:bg-[#8a5a00]"
+  defp tone_class(:info), do: "bg-[linear-gradient(140deg,#625ee0,#4f4bcc)] hover:opacity-95"
+  defp tone_class(_danger), do: "bg-[#b3445c] hover:bg-[#9c3a50]"
 
   defp answer(
          "question_cancel",
@@ -117,9 +227,36 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
 
   defp answer("question_cancel", _params, socket), do: {:halt, assign(socket, :question, nil)}
 
+  defp answer(
+         "question_typed",
+         params,
+         %{assigns: %{question: %{reason: %{}} = question}} = socket
+       ) do
+    typed = %{question | typed: to_string(params["reason"] || ""), error: nil}
+    {:halt, assign(socket, :question, typed)}
+  end
+
   defp answer("question_typed", params, %{assigns: %{question: %{} = question}} = socket) do
     typed = Question.put_typed(question, params["answer"])
     {:halt, assign(socket, :question, typed)}
+  end
+
+  defp answer(
+         "question_confirm",
+         params,
+         %{assigns: %{question: %{reason: reason} = question}} = socket
+       ) do
+    typed = String.trim(to_string(params["reason"] || question.typed || ""))
+
+    case reason.required and typed == "" do
+      true ->
+        error = gettext("Please say why, in a few words.")
+        {:halt, assign(socket, :question, %{question | typed: typed, error: error})}
+
+      false ->
+        closed = assign(socket, :question, nil)
+        {:halt, run(closed, %{question | params: Map.put(question.params, "reason", typed)})}
+    end
   end
 
   defp answer("question_confirm", _params, %{assigns: %{question: %{} = question}} = socket) do

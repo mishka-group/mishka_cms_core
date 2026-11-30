@@ -31,6 +31,19 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsHostLive do
     {:noreply, Ask.ask(socket, confirm, nil, "do_pay")}
   end
 
+  def handle_event("archive", _params, socket) do
+    confirm = [
+      title: "Archive it?",
+      confirm_label: "Archive it",
+      reason: [label: "Why", placeholder: "No longer needed", required: true]
+    ]
+
+    {:noreply, Ask.ask(socket, confirm, nil, "do_archive", %{"id" => "7"})}
+  end
+
+  def handle_event("do_archive", %{"id" => id, "reason" => reason}, socket),
+    do: {:noreply, assign(socket, :left, "#{id}:#{reason}")}
+
   def handle_event("do_pay", _params, socket), do: {:noreply, update(socket, :paid, &(&1 + 1))}
   def handle_event("leave", _params, socket), do: {:noreply, update(socket, :left, &(&1 + 1))}
   def handle_event("open", %{"id" => id}, socket), do: {:noreply, Windows.open(socket, id)}
@@ -67,6 +80,26 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsTest do
   end
 
   defp state(view), do: view |> element("#state") |> render()
+
+  describe "a question that asks why" do
+    test "keeps the window open while a needed reason is empty", %{view: view} do
+      render_click(view, "archive")
+      assert has_element?(view, "[data-role=admin-question-reason]")
+
+      render_submit(view, "question_confirm", %{"reason" => "  "})
+      assert render(view) =~ "Please say why, in a few words."
+      assert state(view) =~ "left=0"
+    end
+
+    test "hands the words typed to the kept event", %{view: view} do
+      render_click(view, "archive")
+      render_change(view, "question_typed", %{"reason" => "Replaced"})
+      render_submit(view, "question_confirm", %{"reason" => " Replaced "})
+
+      refute has_element?(view, "[data-role=admin-question]")
+      assert state(view) =~ "left=7:Replaced"
+    end
+  end
 
   describe "a question" do
     test "runs its event only when the window's button answers it", %{view: view} do
