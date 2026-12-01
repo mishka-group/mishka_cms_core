@@ -389,6 +389,26 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       assert subject == "user?id=#{user.id}"
     end
 
+    test "a registration goes to the route that signs it in, return_to and all", %{site: site} do
+      module = compiled!(page_at(site, "/:lang/auth/register"), site, "Page")
+      token = ReturnTo.sign(MishkaCmsCore.TestEndpoint, "/en/members")
+
+      typed = %{
+        "email" => "returning@example.com",
+        "password" => "Abcdefg1!",
+        "password_confirmation" => "Abcdefg1!"
+      }
+
+      {:noreply, socket} =
+        module.handle_event("register", %{"user" => typed}, socket(site, %{"return_to" => token}))
+
+      assert {:redirect, %{to: to}} = socket.redirected
+      %URI{path: path, query: query} = URI.parse(to)
+
+      assert path == "/api/auth/user/password/sign_in_with_token"
+      assert %{"return_to" => ^token} = URI.decode_query(query)
+    end
+
     test "a sign-in refused for its rate says how long to wait while auth:live:rate_limited cannot run",
          %{site: site} do
       previous = Application.fetch_env(:mishka_cms_core, AuthRateLimit)
