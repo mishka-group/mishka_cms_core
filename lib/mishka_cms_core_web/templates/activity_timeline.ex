@@ -14,7 +14,8 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
 
   Row content comes from each column's `render`, mapped by position: 0 the event (message + badge),
   1 the actor, 2 the date, 3+ inline badges. The resource's `row_actions` a row may show (their
-  `visible` rule) are drawn by gervaz at the end of the actor line.
+  `visible` rule) are drawn by gervaz at the end of the actor line, and the drawer a `:drawer` row
+  action opens is drawn with the table's other overlays.
 
   ## What a resource has to give it
 
@@ -163,6 +164,7 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
 
         <.render_pagination :if={@show_pagination} static={@static} state={@state} myself={@myself} />
       </div>
+      {Shared.render_overlays(assigns)}
     </div>
     """
   end
