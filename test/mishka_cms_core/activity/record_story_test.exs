@@ -323,15 +323,57 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
       assert [%{label: "Open it", path: "/admin/x", primary?: true}] = drawn.actions
     end
 
-    test "an entry no source draws shows its facts and who did it and when", %{site: site} do
-      component = create_component!(site_id: site.id, active: true)
+    test "an entry no source draws shows its plain facts, its code in a block and who did it",
+         %{site: site} do
+      component =
+        create_component!(
+          site_id: site.id,
+          active: true,
+          template: "<div>\n  <%= @title %>\n</div>"
+        )
+
       [row | _rest] = Query.page(%{site_id: site.id, about_id: component.id})
       entry = ActivityEntry.from_entry(row)
 
       assert ActivityDrawer.source_spec(entry) == %{}
       {spec, sqls} = sql_of(fn -> ActivityDrawer.spec(entry) end)
       assert sqls == []
-      assert %{kind: :rows} = section(spec, "Who and when")
+
+      rows = section(spec, "Details").rows
+
+      refute Enum.any?(rows, fn row ->
+               match?({:ok, _}, Ecto.UUID.cast(row.value)) or row.label =~ ~r/(^Id$| id$)/ or
+                 String.contains?(row.value, "\n")
+             end)
+
+      assert %{kind: :code, code: "<div>" <> _} = section(spec, "Template")
+      assert %{rows: [%{label: "Done by"}]} = section(spec, "Who")
+      refute section(spec, "Who and when")
+    end
+
+    test "the facts leave out ids, moments and secrets, and give code and long text apart" do
+      payload = %{
+        "site_id" => Ecto.UUID.generate(),
+        "id" => "x",
+        "owner" => Ecto.UUID.generate(),
+        "inserted_at" => "2026-12-01T10:00:00Z",
+        "published_at" => "2026-12-01T10:00:00Z",
+        "api_token" => "secret",
+        "css" => "body { color: red }",
+        "note" => String.duplicate("long ", 50),
+        "active" => true,
+        "priority" => 0
+      }
+
+      facts = MishkaCmsCore.Activity.Helpers.facts(payload)
+      labels = Enum.map(facts, &elem(&1, 0))
+
+      assert labels == ["Active", "Priority", "Published at"]
+      assert {"Active", "Yes"} in facts
+      refute {"Published at", "2026-12-01T10:00:00Z"} in facts
+
+      assert [{"Css", "body { color: red }"}, {"Note", _long}] =
+               MishkaCmsCore.Activity.Helpers.code_facts(payload)
     end
   end
 

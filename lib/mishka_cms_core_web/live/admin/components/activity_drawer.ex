@@ -40,8 +40,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer do
 
   With no spec of its source, a drawer shows the entry's sentence over where it is filed, when and
   who; its severity as a chip; the facts it keeps (`facts`, never a value that may be a secret,
-  `MishkaCmsCore.Activity.Helpers.facts/1`) and who did it and when, in their own sections; and the
-  record's page in its foot.
+  `MishkaCmsCore.Activity.Helpers.facts/1`: never an id, a moment or a secret), its code and long
+  text each in a block of its own (`Helpers.code_facts/1`, a template, a stylesheet), and who did
+  it, in their own sections; and the record's page in its foot.
 
   ## What it reads
 
@@ -196,7 +197,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer do
   # -- the sections --------------------------------------------------------------------------------
 
   # The source's sections, with its first keys (`:error`, `:facts`, `:note`) where they drew; with
-  # none of them, the entry's facts and who did it and when.
+  # none of them, the entry's facts, its code and who did it.
   defp sections(own, entry) do
     case Enum.any?([:sections, :error, :facts, :note], &Map.has_key?(own, &1)) do
       true ->
@@ -209,18 +210,22 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer do
     end
   end
 
+  # The entry's plain facts, its code and long text each in a block of its own, then who did it
+  # (the head already says where and when).
   defp default_sections(entry) do
-    [
-      %{title: gettext("Details"), rows: entry.facts || []},
-      %{
-        title: gettext("Who and when"),
-        rows: [
-          {gettext("Where"), entry.resource_label},
-          {gettext("When"), Localized.datetime(entry.inserted_at)},
-          {gettext("Who"), entry.actor_label}
-        ]
-      }
-    ] ++ note(default_note(entry), :mute)
+    code =
+      for {label, text} <- Helpers.code_facts(Map.get(entry, :payload)),
+          do: %{title: label, code: text}
+
+    [%{title: gettext("Details"), rows: entry.facts || []}] ++
+      code ++
+      [
+        %{
+          title: gettext("Who"),
+          rows: [{gettext("Done by"), entry.actor_label || Helpers.actor_label(%{}, nil)}]
+        }
+      ] ++
+      note(default_note(entry), :mute)
   end
 
   defp default_note(%{kind: :email}), do: Mail.no_body()
@@ -479,7 +484,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer do
     ~H"""
     <pre
       data-role="activity-drawer-code"
-      class="m-0 whitespace-pre-wrap rounded-xl bg-[#17161a] px-[13px] py-[11px] font-mono text-[11.5px] leading-[1.6] text-[#e8e6f0] [overflow-wrap:anywhere]"
+      tabindex="0"
+      class="m-0 max-h-[240px] overflow-auto whitespace-pre-wrap rounded-xl bg-[#17161a] px-[13px] py-[11px] font-mono text-[11.5px] leading-[1.6] text-[#e8e6f0] [overflow-wrap:anywhere]"
     >{@section.code}</pre>
     """
   end

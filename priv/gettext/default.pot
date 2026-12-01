@@ -955,7 +955,7 @@ msgid "Active site"
 msgstr ""
 
 #: lib/mishka_cms_core/sidebar.ex:521
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:162
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:163
 #, elixir-autogen, elixir-format
 msgid "Activity"
 msgstr ""
@@ -2007,7 +2007,7 @@ msgstr ""
 msgid "Desktop"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:214
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:220
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:605
 #, elixir-autogen, elixir-format
 msgid "Details"
@@ -2217,7 +2217,7 @@ msgid "Entries to show"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/sources/mail.ex:227
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:533
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:539
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:225
 #, elixir-autogen, elixir-format
 msgid "Error"
@@ -2740,7 +2740,7 @@ msgstr ""
 msgid "Incorrect email or password"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:536
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:542
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:223
 #, elixir-autogen, elixir-format
 msgid "Info"
@@ -6128,7 +6128,7 @@ msgstr ""
 msgid "Waiting on components"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:534
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:540
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:224
 #, elixir-autogen, elixir-format
 msgid "Warning"
@@ -15201,7 +15201,7 @@ msgid "Opacity"
 msgstr ""
 
 #: lib/mishka_cms_core/layouts.ex:950
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:308
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:313
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr ""
@@ -20498,7 +20498,7 @@ msgstr ""
 msgid "Skip this job?"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:535
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:541
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:226
 #, elixir-autogen, elixir-format
 msgid "Skipped"
@@ -20905,7 +20905,7 @@ msgstr ""
 msgid "The text of an email is not kept: some emails carry a sign-in link that must not be stored."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:355
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:360
 #, elixir-autogen, elixir-format
 msgid "This entry keeps nothing more than its sentence."
 msgstr ""
@@ -20968,24 +20968,9 @@ msgstr ""
 msgid "Sent to"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:219
-#, elixir-autogen, elixir-format
-msgid "When"
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:218
-#, elixir-autogen, elixir-format
-msgid "Where"
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:220
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:224
 #, elixir-autogen, elixir-format
 msgid "Who"
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:216
-#, elixir-autogen, elixir-format
-msgid "Who and when"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/sources/mail.ex:182
@@ -21006,4 +20991,9 @@ msgstr ""
 #: lib/mishka_cms_core/activity/sources/mail.ex:161
 #, elixir-autogen, elixir-format
 msgid "try %{count}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:225
+#, elixir-autogen, elixir-format
+msgid "Done by"
 msgstr ""

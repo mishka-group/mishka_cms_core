@@ -326,25 +326,81 @@ defmodule MishkaCmsCore.Activity.Helpers do
   @secret_key ~r/pass|token|secret|hash|salt|otp|recovery|api_key|private/i
   @max_facts 12
 
+  # A record's own keys and moments say nothing to a reader: the drawer's head already says when.
+  @hidden_keys ~w(id inserted_at updated_at version_inserted_at version_updated_at)
+  # A key whose value is code or long text, shown in a block of its own rather than as a row.
+  @code_keys ~w(template body content css js script style html heex source code markdown
+                head_code body_code)
+  @max_row_text 160
+  @max_code 4000
+
   @doc """
   The facts an entry's drawer lists for a `payload` no source laid out itself: its plain values
   (text, numbers, true or false) as `{label, value}`, the label the key in words, at most twelve,
-  sorted by label. A key that may hold a secret (a password, a token, a hash…) and a nested map or
-  list are left out. `[]` for anything that is not a map.
+  sorted by label. Left out: a key that may hold a secret (a password, a token, a hash…), a nested
+  map or list, an id (`id`, any `*_id`, any uuid value), the record's own moments, and code or long
+  text, which `code_facts/1` gives. `[]` for anything that is not a map.
   """
   @spec facts(term()) :: [{String.t(), String.t()}]
   def facts(payload) when is_map(payload) do
     payload
-    |> Enum.filter(fn {key, value} ->
-      plain?(value) and not Regex.match?(@secret_key, to_string(key))
-    end)
-    |> Enum.map(fn {key, value} -> {fact_label(key), to_string(value)} end)
+    |> Enum.filter(fn {key, value} -> row?(to_string(key), value) end)
+    |> Enum.map(fn {key, value} -> {fact_label(key), fact_value(value)} end)
     |> Enum.reject(fn {_label, value} -> value == "" end)
     |> Enum.sort()
     |> Enum.take(@max_facts)
   end
 
   def facts(_payload), do: []
+
+  @doc """
+  The code and long text of a `payload` (a component's template, a stylesheet's css), as
+  `{label, text}`, each cut to its first #{@max_code} characters: what the drawer shows in blocks of
+  their own, never as a row. A key that may hold a secret is left out. `[]` for anything that is not
+  a map.
+  """
+  @spec code_facts(term()) :: [{String.t(), String.t()}]
+  def code_facts(payload) when is_map(payload) do
+    for {key, value} <- payload,
+        key = to_string(key),
+        is_binary(value) and value != "",
+        shown_key?(key) and code?(key, value) do
+      {fact_label(key), String.slice(value, 0, @max_code)}
+    end
+    |> Enum.sort()
+  end
+
+  def code_facts(_payload), do: []
+
+  defp row?(key, value),
+    do: plain?(value) and shown_key?(key) and not uuid?(value) and not code?(key, value)
+
+  defp shown_key?(key) do
+    not Regex.match?(@secret_key, key) and key not in @hidden_keys and
+      not String.ends_with?(key, ["_id", "_ids"])
+  end
+
+  defp code?(key, value) when is_binary(value),
+    do:
+      key in @code_keys or String.contains?(value, "\n") or
+        String.length(value) > @max_row_text
+
+  defp code?(_key, _value), do: false
+
+  defp uuid?(value) when is_binary(value), do: match?({:ok, _}, Ecto.UUID.cast(value))
+  defp uuid?(_value), do: false
+
+  defp fact_value(true), do: translate("Yes")
+  defp fact_value(false), do: translate("No")
+
+  defp fact_value(value) when is_binary(value) do
+    case DateTime.from_iso8601(value) do
+      {:ok, at, _offset} -> MishkaCmsCore.Localized.datetime(at)
+      _not_a_moment -> value
+    end
+  end
+
+  defp fact_value(value), do: to_string(value)
 
   defp plain?(value), do: is_binary(value) or is_number(value) or is_boolean(value)
 
