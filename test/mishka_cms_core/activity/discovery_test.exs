@@ -37,9 +37,52 @@ defmodule MishkaCmsCore.Activity.DiscoveryTest do
     end
   end
 
+  test "the caches phase scans once at boot, so a later read checks no table" do
+    assert Discovery in MishkaCmsCore.Supervision.children(:caches)
+
+    Discovery.invalidate()
+    assert Discovery.start_link([]) == :ignore
+
+    assert table_checks(fn ->
+             Discovery.paper_trailed()
+             Discovery.event_logs()
+           end) == []
+  end
+
   test "invalidate/0 clears the memoized sets; recompute is stable" do
     before = Discovery.paper_trailed()
     assert :ok = Discovery.invalidate()
     assert Enum.sort(Discovery.paper_trailed()) == Enum.sort(before)
+  end
+
+  defp table_checks(fun) do
+    repo = Application.fetch_env!(:mishka_cms_core, :repo)
+    event = repo.config()[:telemetry_prefix] ++ [:query]
+    test = self()
+    id = {__MODULE__, make_ref()}
+
+    :telemetry.attach(
+      id,
+      event,
+      fn _event, _measure, %{query: sql}, _config ->
+        if self() == test and sql =~ "to_regclass", do: send(test, {id, sql})
+      end,
+      nil
+    )
+
+    try do
+      fun.()
+      collect(id, [])
+    after
+      :telemetry.detach(id)
+    end
+  end
+
+  defp collect(id, acc) do
+    receive do
+      {^id, sql} -> collect(id, [sql | acc])
+    after
+      0 -> acc
+    end
   end
 end
