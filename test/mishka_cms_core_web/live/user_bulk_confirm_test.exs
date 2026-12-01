@@ -20,7 +20,8 @@ defmodule MishkaCmsCoreWeb.Test.UserBulkConfirmTest do
 
   @users "/admin/dashboard/account/users"
   @password "Password123!"
-  @bulk ~s(button[phx-click="bulk_action"][phx-value-action="confirm_email"])
+  @bulk ~s(button[phx-value-action="confirm_email"])
+  @answer "[data-role=gervaz-question] form"
 
   setup %{conn: conn} do
     SiteState.clear()
@@ -52,6 +53,7 @@ defmodule MishkaCmsCoreWeb.Test.UserBulkConfirmTest do
     for user <- [first, second, confirmed], do: pick(view, user)
 
     view |> element(@bulk) |> render_click()
+    view |> element(@answer) |> render_submit()
     render_async(view)
 
     assert reload(first).confirmed_at
@@ -69,6 +71,7 @@ defmodule MishkaCmsCoreWeb.Test.UserBulkConfirmTest do
     for user <- [here, there], do: pick(view, user)
 
     view |> element(@bulk) |> render_click()
+    view |> element(@answer) |> render_submit()
     render_async(view)
 
     assert reload(here).confirmed_at

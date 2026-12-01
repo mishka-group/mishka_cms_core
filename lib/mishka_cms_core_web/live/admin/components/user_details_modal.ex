@@ -84,12 +84,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
           type="button"
           id="user-modal-confirm"
           phx-click="user_modal_confirm"
-          data-confirm={
-            dgettext(
-              "mishka_gervaz",
-              "Confirm this account's email address without the confirmation email?"
-            )
-          }
           class={[@head_button, "text-[#5c5a54] hover:bg-[#f7f6f3]"]}
         >
           <.icon name="hero-check-badge" class="size-4" /> {gettext("Confirm account")}

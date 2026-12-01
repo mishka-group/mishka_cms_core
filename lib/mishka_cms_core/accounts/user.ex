@@ -431,12 +431,15 @@ defmodule MishkaCmsCore.Accounts.User do
           action :confirm_by_admin
           visible fn record, _state -> is_nil(record.confirmed_at) end
 
-          confirm fn _record ->
-            dgettext(
-              "mishka_gervaz",
-              "Confirm this account's email address without the confirmation email?"
-            )
-          end
+          confirm title: fn _record -> dgettext("mishka_gervaz", "Confirm this account?") end,
+                  body: fn _record ->
+                    dgettext(
+                      "mishka_gervaz",
+                      "Its email address counts as confirmed without the confirmation email."
+                    )
+                  end,
+                  tone: :info,
+                  confirm_label: fn _record -> dgettext("mishka_gervaz", "Confirm account") end
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Confirm account") end
@@ -447,12 +450,11 @@ defmodule MishkaCmsCore.Accounts.User do
         action :delete do
           type :destroy
 
-          confirm fn _record ->
-            dgettext(
-              "mishka_gervaz",
-              "Are you sure you want to delete this user? This action cannot be undone."
-            )
-          end
+          confirm title: fn _record -> dgettext("mishka_gervaz", "Delete this user?") end,
+                  body: fn _record ->
+                    dgettext("mishka_gervaz", "This action cannot be undone.")
+                  end,
+                  confirm_label: fn _record -> dgettext("mishka_gervaz", "Delete user") end
         end
       end
 
@@ -461,10 +463,15 @@ defmodule MishkaCmsCore.Accounts.User do
           type :update
           action :confirm_pending
 
-          confirm dgettext_noop(
-                    "mishka_gervaz",
-                    "Confirm the email address of the selected users without the confirmation email?"
-                  )
+          confirm title: fn _count -> dgettext("mishka_gervaz", "Confirm the selected users?") end,
+                  body: fn _count ->
+                    dgettext(
+                      "mishka_gervaz",
+                      "Their email addresses count as confirmed without the confirmation email."
+                    )
+                  end,
+                  tone: :info,
+                  confirm_label: fn _count -> dgettext("mishka_gervaz", "Confirm email") end
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Confirm email") end
@@ -474,11 +481,11 @@ defmodule MishkaCmsCore.Accounts.User do
 
         action :delete,
           type: :destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Delete the selected users? This action cannot be undone."
-            )
+          confirm: [
+            title: fn _count -> dgettext("mishka_gervaz", "Delete the selected users?") end,
+            body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete users") end
+          ]
       end
 
       hooks do

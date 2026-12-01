@@ -23,6 +23,7 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
   @password "Password123!"
   @confirm "#user-modal-confirm"
   @turn_off "#user-modal-turn-off-two-step"
+  @answer "[data-role=gervaz-question] form"
 
   setup %{conn: conn} do
     SiteState.clear()
@@ -51,6 +52,8 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
 
       show(view, writer)
       view |> element(@confirm) |> render_click()
+      refute reload(writer).confirmed_at
+      view |> element(@answer) |> render_submit()
       render_async(view)
 
       refute has_element?(view, @confirm)
@@ -149,9 +152,33 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
       confirm = "button[phx-value-event=confirm_account][phx-value-id='#{writer.id}']"
 
       view |> element(confirm) |> render_click()
+      refute reload(writer).confirmed_at
+      view |> element(@answer) |> render_submit()
 
       refute has_element?(view, confirm)
       assert reload(writer).confirmed_at
+    end
+
+    test "asks every question in its own window, never the browser's", ctx do
+      master = admin!(nil, ["admin:dashboard:*"])
+      writer = create_user!(site_id: ctx.site.id)
+      view = open(ctx.conn, master)
+      show(view, writer)
+
+      refute render(view) =~ "data-confirm"
+    end
+
+    test "Cancel on the question leaves the account unconfirmed", ctx do
+      master = admin!(nil, ["admin:dashboard:*"])
+      writer = create_user!(site_id: ctx.site.id)
+      view = open(ctx.conn, master)
+
+      show(view, writer)
+      view |> element(@confirm) |> render_click()
+      render_click(view, "question_cancel", %{})
+
+      refute has_element?(view, "[data-role=gervaz-question]")
+      refute reload(writer).confirmed_at
     end
 
     test "has no Turn off two-step on the admin's own row", ctx do

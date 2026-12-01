@@ -1389,8 +1389,8 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/site_health_panel.ex:309
 #: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:105
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:301
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:285
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:310
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:279
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:304
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr ""
@@ -1520,7 +1520,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1242
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1535
 #: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:116
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:212
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:206
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr ""
@@ -1701,12 +1701,12 @@ msgstr ""
 msgid "Confirm your email address"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:173
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:167
 #, elixir-autogen, elixir-format
 msgid "Confirmation Status"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:177
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:171
 #, elixir-autogen, elixir-format
 msgid "Confirmed"
 msgstr ""
@@ -2156,7 +2156,7 @@ msgstr ""
 msgid "Edit Permission"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:219
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:213
 #, elixir-autogen, elixir-format
 msgid "Edit User"
 msgstr ""
@@ -2190,7 +2190,7 @@ msgstr ""
 #: lib/mishka_cms_core/activity/query.ex:915
 #: lib/mishka_cms_core/activity/sources/mail.ex:42
 #: lib/mishka_cms_core/activity/sources/mail.ex:204
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:157
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:151
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "Email"
@@ -2498,7 +2498,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/activity_feed.ex:576
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1619
 #: lib/mishka_cms_core_web/live/admin/components/site_health_panel.ex:354
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:168
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:162
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:582
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:711
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:713
@@ -3188,7 +3188,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:299
 #: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:325
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:135
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:112
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:106
 #, elixir-autogen, elixir-format
 msgid "Loading…"
 msgstr ""
@@ -3198,7 +3198,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2516
+#: lib/mishka_cms_core/accounts/user.ex:2549
 #, elixir-autogen, elixir-format
 msgid "Logged out successfully"
 msgstr ""
@@ -3679,7 +3679,7 @@ msgstr ""
 msgid "Not built"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:185
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:179
 #, elixir-autogen, elixir-format
 msgid "Not confirmed"
 msgstr ""
@@ -4057,7 +4057,7 @@ msgstr ""
 msgid "Payment Required"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:184
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:178
 #, elixir-autogen, elixir-format
 msgid "Pending"
 msgstr ""
@@ -4109,7 +4109,7 @@ msgid "Permission saved successfully"
 msgstr ""
 
 #: lib/mishka_cms_core/sidebar.ex:508
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:192
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:186
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/permission/index.html.heex:9
 #, elixir-autogen, elixir-format
 msgid "Permissions"
@@ -4906,7 +4906,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:821
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:543
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:645
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:164
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:158
 #: lib/mishka_cms_core_web/templates/site_cell.ex:41
 #, elixir-autogen, elixir-format
 msgid "Site"
@@ -5881,7 +5881,7 @@ msgid "Undo"
 msgstr ""
 
 #: lib/mishka_cms_core/core_components.ex:420
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:169
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:163
 #, elixir-autogen, elixir-format
 msgid "Unknown"
 msgstr ""
@@ -5979,7 +5979,7 @@ msgstr ""
 msgid "Use a full web address that starts with https://"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:153
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:147
 #, elixir-autogen, elixir-format
 msgid "User ID"
 msgstr ""
@@ -5998,7 +5998,7 @@ msgstr ""
 #: lib/mishka_cms_core/dashboard/widgets/users_summary.ex:46
 #: lib/mishka_cms_core/dashboard/widgets/users_summary.ex:79
 #: lib/mishka_cms_core/sidebar.ex:498
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:48
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:49
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.html.heex:18
 #, elixir-autogen, elixir-format
 msgid "Users"
@@ -7795,7 +7795,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:253
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:289
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:332
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:275
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:269
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.html.heex:444
 #, elixir-autogen, elixir-format
 msgid "Checking…"
@@ -7809,7 +7809,7 @@ msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:247
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:326
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:269
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:263
 #, elixir-autogen, elixir-format
 msgid "Current code from your authenticator app"
 msgstr ""
@@ -7875,7 +7875,7 @@ msgid "Too many authenticator codes"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:335
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:278
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:272
 #, elixir-autogen, elixir-format
 msgid "Turn off"
 msgstr ""
@@ -7907,34 +7907,34 @@ msgstr ""
 msgid "Show less"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:95
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:89
 #, elixir-autogen, elixir-format
 msgid "Confirm account"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:89
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:149
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:193
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:195
 #, elixir-autogen, elixir-format
 msgid "Enter the 6-digit code your authenticator app shows."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:201
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:213
 #, elixir-autogen, elixir-format
 msgid "The account is confirmed."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:276
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:291
 #, elixir-autogen, elixir-format
 msgid "This account could not be changed."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:104
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:98
 #, elixir-autogen, elixir-format
 msgid "Turn off two-step"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:185
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:187
 #, elixir-autogen, elixir-format
 msgid "Two-step sign-in is turned off for this account."
 msgstr ""
@@ -8023,7 +8023,7 @@ msgstr ""
 msgid "Set up two-step sign-in for your own account first"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:303
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:297
 #, elixir-autogen, elixir-format
 msgid "Set up yours"
 msgstr ""
@@ -8033,12 +8033,12 @@ msgstr ""
 msgid "They come with two-step sign-in: set up your authenticator first."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:247
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:241
 #, elixir-autogen, elixir-format
 msgid "They then sign in with their password alone, and their recovery codes stop working. Enter a current code from your own authenticator app to confirm."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:235
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:229
 #, elixir-autogen, elixir-format
 msgid "Turn off two-step sign-in for this account?"
 msgstr ""
@@ -8048,7 +8048,7 @@ msgstr ""
 msgid "Turning it off for someone else asks a code from your own authenticator app. Set it up on Settings → Preferences."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:292
+#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:286
 #, elixir-autogen, elixir-format
 msgid "Turning it off for someone else asks a code from your own authenticator app. Set up two-step sign-in for your own account first."
 msgstr ""
@@ -9127,7 +9127,7 @@ msgstr ""
 msgid "Plain text"
 msgstr ""
 
-#: lib/mishka_cms_core/builder/events.ex:355
+#: lib/mishka_cms_core/builder/events.ex:357
 #, elixir-autogen, elixir-format
 msgid "An extension that checks this change is not loaded, so it cannot be made now."
 msgstr ""
@@ -11706,7 +11706,7 @@ msgstr ""
 msgid "That kit's name is not valid — use lowercase letters, numbers, - and _, start with a letter or a number, and stay within 64 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2511
+#: lib/mishka_cms_core/accounts/user.ex:2544
 #, elixir-autogen, elixir-format
 msgid "You could not be logged out. Try again."
 msgstr ""
