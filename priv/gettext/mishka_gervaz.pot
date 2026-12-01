@@ -176,12 +176,12 @@ msgstr ""
 msgid "Active & Compile"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:121
+#: lib/mishka_cms_core/activity/activity_entry.ex:113
 #, elixir-autogen, elixir-format
 msgid "Activity"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:190
+#: lib/mishka_cms_core/activity/activity_entry.ex:182
 #, elixir-autogen, elixir-format
 msgid "Actor"
 msgstr ""
@@ -342,7 +342,7 @@ msgstr ""
 msgid "Confirmed"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:280
+#: lib/mishka_cms_core/activity/activity_entry.ex:272
 #: lib/mishka_cms_core/runtime/resources/layout.ex:743
 #: lib/mishka_cms_core/runtime/resources/page.ex:998
 #, elixir-autogen, elixir-format
@@ -383,7 +383,7 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:221
+#: lib/mishka_cms_core/activity/activity_entry.ex:213
 #, elixir-autogen, elixir-format
 msgid "Date"
 msgstr ""
@@ -896,7 +896,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:298
+#: lib/mishka_cms_core/activity/activity_entry.ex:290
 #, elixir-autogen, elixir-format
 msgid "Resource"
 msgstr ""
@@ -948,7 +948,7 @@ msgstr ""
 msgid "Schema (JSON)"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:307
+#: lib/mishka_cms_core/activity/activity_entry.ex:299
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:205
 #: lib/mishka_cms_core/runtime/resources/layout.ex:372
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:126
@@ -998,14 +998,14 @@ msgstr ""
 msgid "Select site..."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:271
+#: lib/mishka_cms_core/activity/activity_entry.ex:263
 #: lib/mishka_cms_core/notify/notification.ex:183
 #, elixir-autogen, elixir-format
 msgid "Severity"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:328
-#: lib/mishka_cms_core/activity/activity_entry.ex:242
+#: lib/mishka_cms_core/activity/activity_entry.ex:234
 #: lib/mishka_cms_core/mail/delivery.ex:133
 #: lib/mishka_cms_core/runtime/resources/component.ex:455
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:494
@@ -1046,7 +1046,7 @@ msgstr ""
 msgid "Slots"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:288
+#: lib/mishka_cms_core/activity/activity_entry.ex:280
 #, elixir-autogen, elixir-format
 msgid "Source"
 msgstr ""
@@ -1377,18 +1377,18 @@ msgstr ""
 msgid "Add translation"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:297
+#: lib/mishka_cms_core/activity/activity_entry.ex:289
 #, elixir-autogen, elixir-format
 msgid "All resources"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:270
+#: lib/mishka_cms_core/activity/activity_entry.ex:262
 #: lib/mishka_cms_core/notify/notification.ex:182
 #, elixir-autogen, elixir-format
 msgid "All severities"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:287
+#: lib/mishka_cms_core/activity/activity_entry.ex:279
 #, elixir-autogen, elixir-format
 msgid "All sources"
 msgstr ""
@@ -1483,7 +1483,7 @@ msgstr ""
 msgid "Are you sure you want to delete this user? This action cannot be undone."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:281
+#: lib/mishka_cms_core/activity/activity_entry.ex:273
 #, elixir-autogen, elixir-format
 msgid "Background"
 msgstr ""
@@ -1626,7 +1626,7 @@ msgstr ""
 msgid "Drafts"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:264
+#: lib/mishka_cms_core/activity/activity_entry.ex:256
 #: lib/mishka_cms_core/notify/notification.ex:177
 #, elixir-autogen, elixir-format
 msgid "Error"
@@ -1661,8 +1661,8 @@ msgid "General"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:343
-#: lib/mishka_cms_core/activity/activity_entry.ex:787
-#: lib/mishka_cms_core/activity/activity_entry.ex:790
+#: lib/mishka_cms_core/activity/activity_entry.ex:807
+#: lib/mishka_cms_core/activity/activity_entry.ex:810
 #, elixir-autogen, elixir-format
 msgid "Global"
 msgstr ""
@@ -1702,7 +1702,7 @@ msgstr ""
 msgid "Inactive"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:262
+#: lib/mishka_cms_core/activity/activity_entry.ex:254
 #: lib/mishka_cms_core/notify/notification.ex:174
 #, elixir-autogen, elixir-format
 msgid "Info"
@@ -1734,7 +1734,7 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:376
+#: lib/mishka_cms_core/activity/activity_entry.ex:368
 #, elixir-autogen, elixir-format
 msgid "Load more events"
 msgstr ""
@@ -1797,7 +1797,7 @@ msgstr ""
 msgid "No layouts found"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:393
+#: lib/mishka_cms_core/activity/activity_entry.ex:385
 #, elixir-autogen, elixir-format
 msgid "No matching events"
 msgstr ""
@@ -2123,7 +2123,7 @@ msgstr ""
 msgid "Restored as inactive — activate it to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:306
+#: lib/mishka_cms_core/activity/activity_entry.ex:298
 #, elixir-autogen, elixir-format
 msgid "Search events…"
 msgstr ""
@@ -2199,7 +2199,7 @@ msgstr ""
 msgid "Video"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:263
+#: lib/mishka_cms_core/activity/activity_entry.ex:255
 #: lib/mishka_cms_core/notify/notification.ex:176
 #, elixir-autogen, elixir-format
 msgid "Warning"
@@ -2560,7 +2560,7 @@ msgstr ""
 msgid "Error loading data"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/record_entry.ex:101
+#: lib/mishka_cms_core/activity/record_entry.ex:97
 #, elixir-autogen
 msgid "Retry"
 msgstr ""
@@ -3573,7 +3573,7 @@ msgstr ""
 msgid "Delete forever"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:321
+#: lib/mishka_cms_core/activity/activity_entry.ex:313
 #, elixir-autogen, elixir-format
 msgid "Details"
 msgstr ""
@@ -5696,7 +5696,7 @@ msgstr ""
 msgid "Authors"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:353
+#: lib/mishka_cms_core/activity/activity_entry.ex:345
 #, elixir-autogen, elixir-format
 msgid "Bring back"
 msgstr ""
@@ -5820,7 +5820,7 @@ msgstr ""
 msgid "Export file"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:165
+#: lib/mishka_cms_core/activity/activity_entry.ex:157
 #, elixir-autogen, elixir-format
 msgid "Failed"
 msgstr ""
@@ -6289,8 +6289,8 @@ msgstr ""
 msgid "Search titles..."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:172
-#: lib/mishka_cms_core/activity/activity_entry.ex:265
+#: lib/mishka_cms_core/activity/activity_entry.ex:164
+#: lib/mishka_cms_core/activity/activity_entry.ex:257
 #, elixir-autogen, elixir-format
 msgid "Skipped"
 msgstr ""
@@ -7441,7 +7441,7 @@ msgstr ""
 msgid "When the post is published, in UTC."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:337
+#: lib/mishka_cms_core/activity/activity_entry.ex:329
 #, elixir-autogen, elixir-format
 msgid "Skip"
 msgstr ""
@@ -7476,28 +7476,28 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/record_activity.ex:157
+#: lib/mishka_cms_core_web/templates/record_activity.ex:169
 #, elixir-autogen, elixir-format
 msgid "%{n}d"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/record_activity.ex:156
+#: lib/mishka_cms_core_web/templates/record_activity.ex:168
 #, elixir-autogen, elixir-format
 msgid "%{n}h"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/record_activity.ex:155
+#: lib/mishka_cms_core_web/templates/record_activity.ex:167
 #, elixir-autogen, elixir-format
 msgid "%{n}m"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:282
+#: lib/mishka_cms_core/activity/activity_entry.ex:274
 #, elixir-autogen, elixir-format
 msgid "Emails"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/record_entry.ex:97
-#: lib/mishka_cms_core_web/templates/record_activity.ex:133
+#: lib/mishka_cms_core/activity/record_entry.ex:93
+#: lib/mishka_cms_core_web/templates/record_activity.ex:137
 #, elixir-autogen, elixir-format
 msgid "Nothing happened yet."
 msgstr ""
@@ -7507,12 +7507,12 @@ msgstr ""
 msgid "Record activity"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/record_entry.ex:93
+#: lib/mishka_cms_core/activity/record_entry.ex:89
 #, elixir-autogen, elixir-format
 msgid "Show older"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/record_entry.ex:100
+#: lib/mishka_cms_core/activity/record_entry.ex:96
 #, elixir-autogen, elixir-format
 msgid "The history could not be read."
 msgstr ""
@@ -7522,7 +7522,7 @@ msgstr ""
 msgid "Up to %{count}"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/record_entry.ex:73
+#: lib/mishka_cms_core/activity/record_entry.ex:69
 #, elixir-autogen, elixir-format
 msgid "What happened"
 msgstr ""
@@ -7532,7 +7532,7 @@ msgstr ""
 msgid "What happened to one record, newest first"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/record_activity.ex:154
+#: lib/mishka_cms_core_web/templates/record_activity.ex:166
 #, elixir-autogen, elixir-format
 msgid "now"
 msgstr ""

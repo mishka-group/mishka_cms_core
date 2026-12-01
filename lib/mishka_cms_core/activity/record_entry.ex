@@ -26,6 +26,10 @@ defmodule MishkaCmsCore.Activity.RecordEntry do
     * `kind` — `"content"`, `"job"` or `"email"`;
     * `site_id` — the record's site: a master reads that site, a site's admin only its own.
 
+  It lists ten lines a page; a mount sets its own page size with `page_size` in its `url_state`
+  (`url_state={%{path_params: %{...}, page_size: 14}}`), gervaz's own per-mount size, up to the
+  read's `max_page_size` of 50.
+
   A read with neither `about_id` nor `recipient` shows nothing: the table is one record's, never the
   whole log. Who sees a line is the log's rule: a viewer's sites (`Helpers.reach/1`) and areas
   (`Helpers.resources_for/1`), so an email about an order shows to whoever may see orders. It lists

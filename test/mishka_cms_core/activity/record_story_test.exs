@@ -185,6 +185,37 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
     end
   end
 
+  describe "a source's own drawer" do
+    test "an email draws its status, its error and the facts the log keeps, from the entry alone",
+         %{site: site} do
+      delivery!(site.id, %{status: :failed, error: "refused", subject: "Hi", provider: "resend"})
+      [row] = mails(%{site_id: site.id})
+      entry = ActivityEntry.from_entry(row)
+
+      {_result, sqls} =
+        sql_of(fn -> MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer.spec(entry) end)
+
+      assert sqls == []
+
+      spec = MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer.spec(entry)
+      assert spec.title == "Hi"
+      assert spec.tone == :danger
+      assert [{:danger, "Failed"}] = spec.chips
+      assert spec.error == "refused"
+      assert {"To", "ada@example.com", :mono} in spec.facts
+    end
+
+    test "an entry no source draws keeps the defaults", %{site: site} do
+      component = create_component!(site_id: site.id, active: true)
+      [row | _rest] = Query.page(%{site_id: site.id, about_id: component.id})
+
+      assert MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer.spec(
+               ActivityEntry.from_entry(row)
+             ) ==
+               %{}
+    end
+  end
+
   describe "the drawer's read" do
     test "finds an entry by its id, as its viewer may see it", %{site: site} do
       delivery = delivery!(site.id, %{status: :sent})

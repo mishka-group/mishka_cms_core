@@ -5,8 +5,9 @@
 defmodule MishkaCmsCoreWeb.Test.ActivityDrawerTest do
   @moduledoc """
   The Activity page lists the emails the CMS sent (the Source filter's Emails), and a row's Details
-  opens the drawer with what the entry keeps: an email's address, subject and status, and the line
-  that its text is not kept.
+  opens the email's own drawer (`MishkaCmsCore.Activity.Sources.Mail.drawer/1`): the subject, the
+  provider's reason in its own block, the address in a fixed-width face, the tries and times, and
+  the line that its text is not kept.
   """
   use MishkaCmsCore.ConnCase, async: false
 
@@ -67,10 +68,12 @@ defmodule MishkaCmsCoreWeb.Test.ActivityDrawerTest do
     assert render(view) =~ "ada@example.com"
 
     view |> element("[data-role=row-actions] button", "Details") |> render_click()
-    html = render(view)
 
-    assert html =~ "Welcome aboard"
-    assert html =~ "The provider refused it"
+    assert render(view) =~ "Welcome aboard"
+    assert has_element?(view, "[data-role=activity-drawer-error]", "The provider refused it")
+    assert has_element?(view, "[data-role=activity-drawer-fact].font-mono", "ada@example.com")
+    assert has_element?(view, "[data-role=activity-drawer-facts]", "Tries")
+    assert has_element?(view, "[data-role=activity-drawer-facts]", "Handed over")
     assert has_element?(view, "[data-role=activity-drawer-no-body]")
   end
 

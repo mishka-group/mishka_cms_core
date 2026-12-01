@@ -93,8 +93,10 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
 
   ## The drawer of an entry
 
-  An entry opens a drawer with all it keeps. A source may add buttons to its foot with
-  `entry_links/1` (`[{label, path}]`, local paths only), for its own entries and for the core's
+  An entry opens a drawer with all it keeps. A source may draw the drawer of its own entries with
+  `drawer/1` (its head, chips, an error block, its facts in its own labels, a caption, its links),
+  built from the entry alone, so opening it reads nothing more. A source may add buttons to the foot
+  of any entry's drawer with `entry_links/1` (`[{label, path}]`, local paths only), for its own entries and for the core's
   emails it sent: the store's "Edit this message" beside an email of the store. `purpose_label/1`
   names the purpose of an email it sends (`"file_seller_receipt"` → "Receipt"), which the core's
   email entries read as.
@@ -183,6 +185,13 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   @callback entry_links(map()) :: [{String.t(), String.t()}]
 
   @doc """
+  The drawer the source draws for one of its own entries, as a spec built from the entry alone
+  (`MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer`: `:title`, `:sub`, `:icon`, `:tone`,
+  `:chips`, `:error`, `:facts`, `:note`, `:links`); a key it leaves out keeps the default.
+  """
+  @callback drawer(map()) :: map()
+
+  @doc """
   The `AshEvents.EventLog` resources the source reads itself (see "An event log of its own"), which
   the core's event branch then leaves out.
   """
@@ -193,6 +202,7 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
                       scoped?: 0,
                       purpose_label: 1,
                       entry_links: 1,
+                      drawer: 1,
                       event_logs: 0
 
   @doc "The event a union source registers on."
@@ -290,6 +300,18 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
         is_binary(label),
         path = Helpers.local_path(path),
         do: {label, path}
+  end
+
+  @doc """
+  The drawer `source` draws for `entry` (`drawer/1`), or `%{}` when it draws none or answers
+  anything but a map.
+  """
+  @spec drawer(module(), map()) :: map()
+  def drawer(source, entry) do
+    case function_exported?(source, :drawer, 1) && source.drawer(entry) do
+      %{} = spec -> spec
+      _none -> %{}
+    end
   end
 
   @doc "The event logs the installed sources read themselves (`event_logs/0`)."

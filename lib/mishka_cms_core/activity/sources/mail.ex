@@ -54,6 +54,60 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
     }
   end
 
+  @doc """
+  The drawer of an email's entry, as `MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer` draws
+  a source's own: the subject over what it was for and when it was handed over, how it went as the
+  tile's colour and a chip, the provider's reason in its own block when it failed, then all the mail
+  log keeps (the address and the provider's id in a fixed-width face) and that its text is not kept.
+  Built from the entry's payload alone, so opening it reads nothing.
+  """
+  @spec drawer(map()) :: map()
+  def drawer(%{payload: %{} = payload} = entry) do
+    status = Map.get(@statuses, payload["status"], :queued)
+    kind = purpose(payload["purpose"])
+
+    %{
+      title: title(payload["subject"], kind),
+      sub: kind <> " · " <> (stamp(entry.inserted_at) || "-"),
+      icon: "hero-envelope",
+      tone: tone(status),
+      chips: [{tone(status), MishkaCmsCore.Mail.status_label(status)}],
+      error: blank(payload["error"]),
+      facts: [
+        {gettext("To"), payload["recipient"] || "-", :mono},
+        {gettext("Kind"), kind},
+        {gettext("Status"), MishkaCmsCore.Mail.status_label(status)},
+        {gettext("Provider"), payload["provider"] || "-"},
+        {gettext("Provider's id"), payload["message_id"] || "-", :mono},
+        {gettext("Tries"), to_string(payload["attempts"] || 0)},
+        {gettext("Handed over"), stamp(entry.inserted_at) || "-"},
+        {gettext("Last answer"), stamp(payload["updated_at"]) || "-"}
+      ],
+      note: no_body()
+    }
+  end
+
+  def drawer(_entry), do: %{}
+
+  @doc "The caption an email's drawer ends with: its text is not kept."
+  @spec no_body() :: String.t()
+  def no_body,
+    do:
+      gettext(
+        "The text of an email is not kept: some emails carry a sign-in link that must not be stored."
+      )
+
+  defp title(subject, _kind) when is_binary(subject) and subject != "", do: subject
+  defp title(_subject, kind), do: kind
+
+  defp tone(:sent), do: :ok
+  defp tone(:failed), do: :danger
+  defp tone(:not_configured), do: :warn
+  defp tone(_queued), do: :info
+
+  defp blank(text) when is_binary(text) and text != "", do: text
+  defp blank(_none), do: nil
+
   @doc "What an email was for, in words: an installed source's name for it, else the mail log's."
   @spec purpose(String.t() | nil) :: String.t()
   def purpose(nil), do: gettext("Email")
