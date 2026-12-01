@@ -574,13 +574,18 @@ defmodule MishkaCmsCore.Activity.Query do
   defp event_branches(%{recipient: recipient}, _severity, _shown) when is_binary(recipient),
     do: []
 
+  # An event log that keeps its site in a `site_id` uuid column is read through it (an index); one
+  # that keeps it only inside its JSONB is read there. One whose `record_id` is a uuid is narrowed
+  # to a record by that column, any other by its text.
   defp event_branches(scope, severity, shown) do
     site_id = scope.site_id
-    site_expr = "COALESCE(metadata->>'site_id', data->>'site_id')"
 
     for resource <- Discovery.event_logs(),
         table = table_for(resource),
         valid_ident?(table) do
+      {site_expr, site_clause} = event_site(resource, site_id)
+      record = event_record(resource)
+
       """
       (SELECT 'event' AS source, resource::text AS resource,
               action::text AS action,
@@ -591,10 +596,28 @@ defmodule MishkaCmsCore.Activity.Query do
               occurred_at AS inserted_at,
               (COALESCE(metadata, '{}'::jsonb) || COALESCE(data, '{}'::jsonb)) AS payload
          FROM #{table}
-        WHERE TRUE#{site_text_clause(site_id, site_expr)}#{content_severity_clause(severity, "action")}#{resource_clause("resource::text")}#{shown_clause("resource::text", shown)}#{search_clause(["resource::text", "data::text", "COALESCE(metadata->>'title', metadata->>'name')"])}#{about_resource_clause(scope, "resource::text")}#{scope_clause(scope, record_text: "record_id::text", at: "occurred_at")}
+        WHERE TRUE#{site_clause}#{content_severity_clause(severity, "action")}#{resource_clause("resource::text")}#{shown_clause("resource::text", shown)}#{search_clause(["resource::text", "data::text", "COALESCE(metadata->>'title', metadata->>'name')"])}#{about_resource_clause(scope, "resource::text")}#{scope_clause(scope, [{:at, "occurred_at"}, record])}
         ORDER BY occurred_at DESC
         LIMIT $1)\
       """
+    end
+  end
+
+  defp event_site(resource, site_id) do
+    case Ash.Resource.Info.attribute(resource, :site_id) do
+      %{type: type} when type in [Ash.Type.UUID, Ash.Type.UUIDv7] ->
+        {"site_id::text", version_site_clause(site_id, false)}
+
+      _jsonb ->
+        expr = "COALESCE(metadata->>'site_id', data->>'site_id')"
+        {expr, site_text_clause(site_id, expr)}
+    end
+  end
+
+  defp event_record(resource) do
+    case Ash.Resource.Info.attribute(resource, :record_id) do
+      %{type: type} when type in [Ash.Type.UUID, Ash.Type.UUIDv7] -> {:record, "record_id"}
+      _other -> {:record_text, "record_id::text"}
     end
   end
 
