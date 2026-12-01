@@ -592,7 +592,7 @@ defmodule MishkaCmsCore.Accounts.User do
         field :permission_ids, :relation do
           virtual true
           resource MishkaCmsCore.Accounts.Permission
-          display_field :name
+          display_field &MishkaCmsCore.Accounts.Permission.label/1
           search_field :name
           mode :search_multi
 

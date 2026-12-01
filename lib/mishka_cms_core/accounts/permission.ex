@@ -512,6 +512,25 @@ defmodule MishkaCmsCore.Accounts.Permission do
     end
   end
 
+  @doc """
+  What a permission reads as where an admin picks or reads it: its description, or its name when it
+  has none.
+
+      iex> MishkaCmsCore.Accounts.Permission.label(%{name: "admin:dashboard:user", description: "The Users screen."})
+      "The Users screen."
+      iex> MishkaCmsCore.Accounts.Permission.label(%{name: "admin:dashboard:user", description: " "})
+      "admin:dashboard:user"
+  """
+  @spec label(%{name: String.t(), description: String.t() | nil}) :: String.t()
+  def label(%{name: name, description: description}) when is_binary(description) do
+    case String.trim(description) do
+      "" -> name
+      readable -> readable
+    end
+  end
+
+  def label(%{name: name}), do: name
+
   defp permission_date(nil), do: nil
 
   defp permission_date(datetime), do: MishkaCmsCore.Localized.datetime(datetime, :yMMMdjm)

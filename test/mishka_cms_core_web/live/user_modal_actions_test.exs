@@ -19,6 +19,8 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
   alias MishkaCmsCore.Accounts.{SecondFactor, User}
   alias MishkaCmsCore.Runtime.States.SiteState
 
+  doctest MishkaCmsCore.Accounts.Permission, only: [label: 1]
+
   @users "/admin/dashboard/account/users"
   @password "Password123!"
   @confirm "#user-modal-confirm"
@@ -179,6 +181,29 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
 
       refute has_element?(view, "[data-role=gervaz-question]")
       refute reload(writer).confirmed_at
+    end
+
+    test "names an account's permissions by their description, in its view and its picker", ctx do
+      master = admin!(nil, ["admin:dashboard:*"])
+      create_permission!(name: "admin:dashboard:runtime:redirect", description: "Redirect rules.")
+
+      writer =
+        create_user_with_permissions!(["admin:dashboard:runtime:redirect"], site_id: ctx.site.id)
+
+      view = open(ctx.conn, master)
+
+      show(view, writer)
+
+      assert has_element?(
+               view,
+               "span[title='admin:dashboard:runtime:redirect']",
+               "Redirect rules."
+             )
+
+      send(view.pid, {:row_action, "edit_user_modal", %{"id" => writer.id}})
+      render_async(view)
+      refute has_element?(view, "span[title='admin:dashboard:runtime:redirect']")
+      assert has_element?(view, "#user-details-modal form", "Redirect rules.")
     end
 
     test "has no Turn off two-step on the admin's own row", ctx do

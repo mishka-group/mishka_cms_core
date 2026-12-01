@@ -22,7 +22,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
   use Phoenix.Component
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
-  alias MishkaCmsCore.Accounts.User
+  alias MishkaCmsCore.Accounts.{Permission, User}
   alias MishkaCmsCoreWeb.Live.Admin.Components.DetailModal
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
@@ -134,7 +134,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
       assigns.record.permissions
       |> List.wrap()
       |> Enum.reject(&match?(%Ash.NotLoaded{}, &1))
-      |> Enum.map(& &1.name)
 
     assigns =
       assigns
@@ -187,10 +186,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
       <dd class="rounded-lg bg-zinc-50 px-3 py-2">
         <div :if={@permissions != []} class="flex flex-wrap gap-1.5">
           <span
-            :for={name <- @permissions}
+            :for={permission <- @permissions}
+            title={permission.name}
             class="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700"
           >
-            {name}
+            {Permission.label(permission)}
           </span>
         </div>
         <span :if={@permissions == []} class="text-sm text-zinc-400">—</span>
