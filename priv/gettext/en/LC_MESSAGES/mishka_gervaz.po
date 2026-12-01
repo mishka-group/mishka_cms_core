@@ -896,7 +896,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:294
+#: lib/mishka_cms_core/activity/activity_entry.ex:306
 #, elixir-autogen, elixir-format
 msgid "Resource"
 msgstr ""
@@ -948,7 +948,7 @@ msgstr ""
 msgid "Schema (JSON)"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:303
+#: lib/mishka_cms_core/activity/activity_entry.ex:315
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:205
 #: lib/mishka_cms_core/runtime/resources/layout.ex:372
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:126
@@ -1377,7 +1377,7 @@ msgstr ""
 msgid "Add translation"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:293
+#: lib/mishka_cms_core/activity/activity_entry.ex:305
 #, elixir-autogen, elixir-format
 msgid "All resources"
 msgstr ""
@@ -1651,8 +1651,8 @@ msgid "General"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:344
-#: lib/mishka_cms_core/activity/activity_entry.ex:816
-#: lib/mishka_cms_core/activity/activity_entry.ex:819
+#: lib/mishka_cms_core/activity/activity_entry.ex:833
+#: lib/mishka_cms_core/activity/activity_entry.ex:836
 #, elixir-autogen, elixir-format
 msgid "Global"
 msgstr ""
@@ -1724,7 +1724,7 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:372
+#: lib/mishka_cms_core/activity/activity_entry.ex:384
 #, elixir-autogen, elixir-format
 msgid "Load more events"
 msgstr ""
@@ -1787,7 +1787,7 @@ msgstr ""
 msgid "No layouts found"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:389
+#: lib/mishka_cms_core/activity/activity_entry.ex:401
 #, elixir-autogen, elixir-format
 msgid "No matching events"
 msgstr ""
@@ -2113,7 +2113,7 @@ msgstr ""
 msgid "Restored as inactive — activate it to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:302
+#: lib/mishka_cms_core/activity/activity_entry.ex:314
 #, elixir-autogen, elixir-format
 msgid "Search events…"
 msgstr ""
@@ -2755,7 +2755,7 @@ msgstr ""
 msgid "Search…"
 msgstr ""
 
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1917
+#: lib/mishka_cms_core/activity/activity_entry.ex:292
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""
@@ -3559,7 +3559,7 @@ msgstr ""
 msgid "Delete forever"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:317
+#: lib/mishka_cms_core/activity/activity_entry.ex:329
 #, elixir-autogen, elixir-format
 msgid "Details"
 msgstr ""
@@ -5678,7 +5678,7 @@ msgstr ""
 msgid "Authors"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:349
+#: lib/mishka_cms_core/activity/activity_entry.ex:361
 #, elixir-autogen, elixir-format
 msgid "Bring back"
 msgstr ""
@@ -7423,7 +7423,7 @@ msgstr ""
 msgid "When the post is published, in UTC."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:333
+#: lib/mishka_cms_core/activity/activity_entry.ex:345
 #, elixir-autogen, elixir-format
 msgid "Skip"
 msgstr ""
@@ -7565,4 +7565,14 @@ msgstr ""
 #: lib/mishka_cms_core/accounts/user.ex:487
 #, elixir-autogen, elixir-format
 msgid "This action cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/activity/activity_entry.ex:296
+#, elixir-autogen, elixir-format
+msgid "Finished jobs"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/activity_entry.ex:295
+#, elixir-autogen, elixir-format
+msgid "Hide"
 msgstr ""

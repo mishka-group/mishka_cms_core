@@ -285,6 +285,18 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
           end
         end
 
+        # The jobs that finished well are most of the log and rarely what an admin looks for, so
+        # they stay out of it until "Show" is picked (`normalize_filters/1` reads no value as hide).
+        filter :finished, :select do
+          source :action
+          options fn -> [{dgettext("mishka_gervaz", "Show"), "show"}] end
+
+          ui do
+            prompt dgettext_noop("mishka_gervaz", "Hide")
+            label fn -> dgettext("mishka_gervaz", "Finished jobs") end
+          end
+        end
+
         filter :resource, :select do
           source :resource_label
           options fn -> MishkaCmsCore.Activity.Query.resource_options() end
@@ -531,14 +543,16 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   defp matches_view_filters?(record, filter_values) do
     filters = normalize_filters(filter_values)
 
-    severity_match?(record.severity, Map.get(filters, :severity)) and
+    severity_match?(record, Map.get(filters, :severity), Map.get(filters, :finished)) and
       kind_match?(record.kind, Map.get(filters, :kind)) and
       resource_match?(record, Map.get(filters, :resource)) and
       search_match?(record, Map.get(filters, :search))
   end
 
-  defp severity_match?(_severity, nil), do: true
-  defp severity_match?(severity, value), do: to_string(severity) == value
+  # A job that finished well is left out while finished jobs are hidden, whatever the severity.
+  defp severity_match?(%{kind: :job, action: :completed}, _value, "hide"), do: false
+  defp severity_match?(_record, nil, _finished), do: true
+  defp severity_match?(record, value, _finished), do: to_string(record.severity) == value
 
   defp kind_match?(_kind, nil), do: true
   defp kind_match?(kind, value), do: to_string(kind) == value
@@ -673,6 +687,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
         %{
           kind: Map.get(filters, :kind),
           severity: Map.get(filters, :severity),
+          finished: Map.get(filters, :finished),
           resource: Map.get(filters, :resource),
           search: Map.get(filters, :search)
         },
@@ -737,6 +752,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
       site_id: site_id,
       kind: Map.get(filters, :kind),
       severity: Map.get(filters, :severity),
+      finished: Map.get(filters, :finished),
       resource: Map.get(filters, :resource),
       search: Map.get(filters, :search),
       resources: resources
@@ -785,11 +801,12 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   defp distinct_ids(entries, key),
     do: entries |> Enum.map(&Map.get(&1, key)) |> Enum.reject(&is_nil/1) |> Enum.uniq()
 
-  defp normalize_filters(nil), do: %{}
+  defp normalize_filters(nil), do: normalize_filters(%{})
 
   defp normalize_filters(map) when is_map(map),
     do: %{
       severity: allowed(filter_value(map, :severity), ~w(info warn error skipped)),
+      finished: allowed(filter_value(map, :finished), ~w(show)) || "hide",
       kind: allowed(filter_value(map, :kind), ~w(content job email)),
       resource: filter_value(map, :resource),
       search: filter_value(map, :search)

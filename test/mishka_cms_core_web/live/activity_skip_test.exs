@@ -231,6 +231,31 @@ defmodule MishkaCmsCoreWeb.Test.ActivitySkipTest do
       refute Map.has_key?(meta(job), "skipped")
     end
 
+    test "a job that finished well is listed only once Finished jobs is Show", %{
+      conn: conn,
+      site: site,
+      admin: admin
+    } do
+      done = job!(site.id, "completed")
+      job!(site.id, "discarded")
+      done_row = "[id*='oban-#{done.id}-completed@']"
+
+      view = open(conn, admin, "#{@path}?activity_filter_kind=job")
+      assert has_element?(view, "[data-role=job-failed]")
+      refute has_element?(view, done_row)
+
+      view
+      |> element("form[phx-change=filter]")
+      |> render_change(%{"kind" => "job", "finished" => "show"})
+
+      path = assert_patch(view)
+      settle(view)
+
+      assert URI.decode_query(URI.parse(path).query)["activity_filter_finished"] == "show"
+      assert has_element?(view, done_row)
+      assert has_element?(open(conn, admin, path), done_row)
+    end
+
     test "Cancel skips nothing, and Bring back on a skipped row brings it back", %{
       conn: conn,
       site: site,

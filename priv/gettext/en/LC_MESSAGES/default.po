@@ -2187,7 +2187,7 @@ msgstr ""
 msgid "Edits to this record will be recorded here."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/query.ex:915
+#: lib/mishka_cms_core/activity/query.ex:921
 #: lib/mishka_cms_core/activity/sources/mail.ex:42
 #: lib/mishka_cms_core/activity/sources/mail.ex:204
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:150
@@ -3912,7 +3912,7 @@ msgstr ""
 msgid "Original"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/query.ex:934
+#: lib/mishka_cms_core/activity/query.ex:940
 #: lib/mishka_cms_core/runtime/content_components.ex:1137
 #, elixir-autogen, elixir-format
 msgid "Other"

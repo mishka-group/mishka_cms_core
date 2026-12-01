@@ -111,6 +111,8 @@ defmodule MishkaCmsCore.Activity.Query do
       job branch answers
     * `:resources` — `:all` (the default) or the `"Elixir.Module"` strings whose entries are shown,
       as `MishkaCmsCore.Activity.Helpers.resources_for/1` answers for a viewer
+    * `:finished` — `"hide"` leaves out the jobs that finished well (`state = 'completed'`); any
+      other value, or none, keeps them. `total/1` and `day_counts/1` take it too
     * `:about_id`, `:about_resource`, `:recipient`, `:until` — one record's story (see "One record's
       story")
     * `:limit`    — page size (Ash sets this to `page_size + 1` so `more?` works)
@@ -387,9 +389,13 @@ defmodule MishkaCmsCore.Activity.Query do
       params: params,
       positions: positions,
       next: 6 + length(params),
-      none?: about_id not in [nil, ""] and is_nil(values[:about_id])
+      none?: about_id not in [nil, ""] and is_nil(values[:about_id]),
+      finished: finished(Map.get(opts, :finished))
     }
   end
+
+  defp finished("hide"), do: :hide
+  defp finished(_shown), do: :show
 
   defp uuid(value) when is_binary(value) do
     case Ecto.UUID.cast(value) do
@@ -698,7 +704,7 @@ defmodule MishkaCmsCore.Activity.Query do
                     THEN args || jsonb_build_object('#{Oban.skip_key()}', meta->'skipped')
                     ELSE args END) AS payload
          FROM #{@oban_table}
-        WHERE #{oban_states(severity)}#{site_text_clause(site_id, site_expr)}#{resource_clause("('Elixir.' || (args->>'resource'))")}#{shown_clause("('Elixir.' || (args->>'resource'))", shown)}#{search_clause(["worker::text", "args::text"])}#{scope_clause(scope, at: at_expr)}
+        WHERE #{oban_states(severity)}#{finished_clause(scope)}#{site_text_clause(site_id, site_expr)}#{resource_clause("('Elixir.' || (args->>'resource'))")}#{shown_clause("('Elixir.' || (args->>'resource'))", shown)}#{search_clause(["worker::text", "args::text"])}#{scope_clause(scope, at: at_expr)}
         ORDER BY #{at_expr} DESC
         LIMIT $1)\
       """
@@ -988,6 +994,10 @@ defmodule MishkaCmsCore.Activity.Query do
   defp oban_states(_severity),
     do:
       "(state::text IN ('completed','discarded','retryable') OR (state::text = 'cancelled' AND #{@skipped_job}))"
+
+  # A log that hides the jobs that finished well keeps the failed, retrying and skipped ones.
+  defp finished_clause(%{finished: :hide}), do: " AND state::text <> 'completed'"
+  defp finished_clause(_scope), do: ""
 
   defp version_resource(resource), do: AshPaperTrail.Resource.Info.version_resource(resource)
 
