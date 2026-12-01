@@ -115,6 +115,16 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   store's "Edit this message" beside an email of the store. `purpose_label/1` names the purpose of an
   email it sends (`"file_seller_receipt"` → "Receipt"), which the core's email entries read as.
 
+  ## Its jobs in words
+
+  The core's job entries read as the worker's name in words ("Customer: provider name" for
+  `MyShop.Customer.ProviderNameWorker`). A source whose extension runs jobs of its own may say what
+  each does in plain words with `job_label/1`, which the log asks first:
+
+      def job_label("MyShop.Customer.ProviderNameWorker"),
+        do: gettext("Customer names sent to the provider")
+      def job_label(_worker), do: nil
+
   ## An event log of its own
 
   The core reads every `AshEvents.EventLog` it discovers as one more branch, with one sentence for
@@ -195,6 +205,13 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   @doc "The words an email of its own (`MishkaCmsCore.Mail.deliver/2` `purpose`) reads as, or `nil`."
   @callback purpose_label(String.t()) :: String.t() | nil
 
+  @doc """
+  How a job of its own reads in the log, for its `worker` as Oban stores it
+  (`"MyShop.Order.ReminderWorker"`), in the viewer's language (a `gettext` call); `nil` for a worker
+  it does not name (see "Its jobs in words").
+  """
+  @callback job_label(String.t()) :: String.t() | nil
+
   @doc "The buttons the drawer of `entry` ends with, as `{label, local_path}`; `[]` for none."
   @callback entry_links(map()) :: [{String.t(), String.t()}]
 
@@ -227,6 +244,7 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
                       sentences: 0,
                       scoped?: 0,
                       purpose_label: 1,
+                      job_label: 1,
                       entry_links: 1,
                       drawer: 1,
                       drawer_details: 1,
@@ -312,6 +330,25 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   defp source_purpose(source, purpose) do
     case function_exported?(source, :purpose_label, 1) && source.purpose_label(purpose) do
       label when is_binary(label) -> label
+      _none -> nil
+    end
+  end
+
+  @doc """
+  The words the first installed source gives a job's `worker` (`job_label/1`), or `nil` when none
+  names it.
+  """
+  @spec job_label(String.t() | nil, [module()]) :: String.t() | nil
+  def job_label(worker, sources \\ all())
+
+  def job_label(worker, sources) when is_binary(worker),
+    do: Enum.find_value(sources, &source_job_label(&1, worker))
+
+  def job_label(_worker, _sources), do: nil
+
+  defp source_job_label(source, worker) do
+    case function_exported?(source, :job_label, 1) && source.job_label(worker) do
+      label when is_binary(label) and label != "" -> label
       _none -> nil
     end
   end

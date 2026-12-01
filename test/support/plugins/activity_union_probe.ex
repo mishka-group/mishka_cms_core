@@ -9,7 +9,7 @@ defmodule MishkaCmsCore.Test.Plugins.ActivityUnionProbe do
   through the core's filters and its own values arrive bound, not written into the SQL. Its row
   links to a page of the site, and it names one resource of its own for the Resource filter. Its
   sentence is searchable (`sentences/0`), beside one action that is no plain name and must never
-  reach the SQL.
+  reach the SQL, and it names one job worker in words (`job_label/1`).
   """
   use MishkaCmsCore.ProviderRegistry, event: "activity:sources", priority: 50
 
@@ -50,6 +50,14 @@ defmodule MishkaCmsCore.Test.Plugins.ActivityUnionProbe do
 
   @impl MishkaCmsCore.Activity.Behaviours.UnionSource
   def sentences, do: [{"update", "Probe record updated"}, {"not a name'--", "updated"}]
+
+  @doc "The worker of a job the probe names in words (`job_label/1`)."
+  @spec worker() :: String.t()
+  def worker, do: "MishkaCmsCore.Test.ProbeRecord.SweepWorker"
+
+  @impl MishkaCmsCore.Activity.Behaviours.UnionSource
+  def job_label("MishkaCmsCore.Test.ProbeRecord.SweepWorker"), do: "Probe records swept"
+  def job_label(_worker), do: nil
 
   @impl MishkaCmsCore.Activity.Behaviours.UnionSource
   def resources, do: [{"Probe record", "Elixir.MishkaCmsCore.Test.ProbeRecord"}]

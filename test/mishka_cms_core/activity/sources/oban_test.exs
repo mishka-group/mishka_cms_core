@@ -6,6 +6,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
   use ExUnit.Case, async: true
 
   alias MishkaCmsCore.Activity.Sources.Oban, as: ObanSource
+  alias MishkaCmsCore.Test.Plugins.ActivityUnionProbe
 
   @master_user %{site_id: nil}
   @tenant_user %{site_id: "a103bede-3c79-4f7b-9ece-ad9b391668d2"}
@@ -62,7 +63,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
   end
 
   describe "to_entry/1 — entry shape" do
-    test "builds entry with resource_label \"Job\" and short worker name" do
+    test "builds entry with resource_label \"Job\" and the worker in words" do
       msg = broadcast(%{__oban__: true, job: stub_job(), event: :stop})
       entry = ObanSource.to_entry(msg)
 
@@ -70,7 +71,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
       assert entry.action == :stop
       assert entry.badge_label == "WORKER"
       assert entry.badge_tone == :violet
-      assert entry.message == "RuntimeCompilerWorker stop"
+      assert entry.message == "Runtime compiler stop"
       assert entry.source_id == "42"
       assert "oban-42-stop-" <> _unix = entry.id
       assert %DateTime{} = entry.inserted_at
@@ -91,7 +92,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       entry = ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop}))
-      assert entry.message == "RuntimeCompilerWorker stop — Page \"Home\" update"
+      assert entry.message == "Runtime compiler stop — Page \"Home\" update"
     end
 
     test "BootHandler-style args (uses site_name as title)" do
@@ -105,7 +106,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
       entry = ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :start}))
 
       assert entry.message ==
-               "RuntimeCompilerWorker start — BootHandler \"api-mishka-tools\" boot_handler"
+               "Runtime compiler start — BootHandler \"api-mishka-tools\" boot_handler"
     end
 
     test "falls back to data.name when title is missing" do
@@ -117,7 +118,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "RuntimeCompilerWorker stop — Component \"header\" create"
+               "Runtime compiler stop — Component \"header\" create"
     end
 
     test "exception event preserves detail" do
@@ -130,7 +131,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
 
       entry = ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :exception}))
       assert entry.severity == :error
-      assert entry.message == "RuntimeCompilerWorker exception — Page \"Home\" update"
+      assert entry.message == "Runtime compiler exception — Page \"Home\" update"
     end
 
     test "missing data → resource + action only" do
@@ -141,7 +142,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "RuntimeCompilerWorker stop — Page update"
+               "Runtime compiler stop — Page update"
     end
 
     test "deactivate (update into inactive) reads as purged" do
@@ -153,7 +154,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "RuntimeCompilerWorker stop — Page \"Home\" purged"
+               "Runtime compiler stop — Page \"Home\" purged"
     end
 
     test "destroy reads as purged" do
@@ -165,10 +166,10 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "RuntimeCompilerWorker stop — Page \"Home\" purged"
+               "Runtime compiler stop — Page \"Home\" purged"
     end
 
-    test "SiteTeardownWorker reads as a site teardown" do
+    test "Runtime: site teardown reads as a site teardown" do
       job = %Oban.Job{
         id: 99,
         worker: "MishkaCmsCore.Runtime.Workers.SiteTeardownWorker",
@@ -184,10 +185,10 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
       }
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "SiteTeardownWorker stop — Site \"teardown-test\" torn down"
+               "Runtime: site teardown stop — Site \"teardown-test\" torn down"
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :start})).message ==
-               "SiteTeardownWorker start — Site \"teardown-test\" tearing down"
+               "Runtime: site teardown start — Site \"teardown-test\" tearing down"
     end
 
     test "SiteRuntimeWorker's provision reads as a site getting its sign-in pages" do
@@ -207,10 +208,10 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
       }
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "SiteRuntimeWorker stop — Site \"new-site\" given its sign-in pages"
+               "Runtime: site runtime stop — Site \"new-site\" given its sign-in pages"
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :start})).message ==
-               "SiteRuntimeWorker start — Site \"new-site\" getting its sign-in pages"
+               "Runtime: site runtime start — Site \"new-site\" getting its sign-in pages"
     end
 
     test "active precompiled update reads as compiled" do
@@ -222,7 +223,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "RuntimeCompilerWorker stop — Page \"Home\" compiled"
+               "Runtime compiler stop — Page \"Home\" compiled"
     end
 
     test "active non-precompiled update keeps its raw action (compiles on demand)" do
@@ -239,7 +240,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "RuntimeCompilerWorker stop — Page \"Home\" update"
+               "Runtime compiler stop — Page \"Home\" update"
     end
 
     test "active component (no precompile flag) reads as compiled" do
@@ -251,7 +252,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "RuntimeCompilerWorker stop — Component \"header\" compiled"
+               "Runtime compiler stop — Component \"header\" compiled"
     end
 
     test "start event uses present tense (compiling / purging)" do
@@ -263,7 +264,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: compile, event: :start})).message ==
-               "RuntimeCompilerWorker start — Component \"header\" compiling"
+               "Runtime compiler start — Component \"header\" compiling"
 
       purge =
         stub_job(%{
@@ -273,14 +274,14 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
         })
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: purge, event: :start})).message ==
-               "RuntimeCompilerWorker start — Page \"Home\" purging"
+               "Runtime compiler start — Page \"Home\" purging"
     end
 
     test "empty args → no detail appended" do
       job = stub_job(%{})
 
       assert ObanSource.to_entry(broadcast(%{__oban__: true, job: job, event: :stop})).message ==
-               "RuntimeCompilerWorker stop"
+               "Runtime compiler stop"
     end
   end
 
@@ -439,6 +440,49 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
     end
   end
 
+  # A job's line says what the job did in words an admin reads, not a module name: the extension
+  # that owns the worker names it, and any other reads as its own name in words.
+  describe "a job in words" do
+    test "a union source that names the worker gives its words, asked first" do
+      row = %{
+        "source_id" => "8",
+        "resource" => ActivityUnionProbe.worker(),
+        "action" => "completed",
+        "inserted_at" => ~U[2026-01-01 00:00:00Z],
+        "site_id" => nil,
+        "user_id" => nil,
+        "payload" => %{}
+      }
+
+      assert ObanSource.entry_from_row(row, [ActivityUnionProbe]).message ==
+               "Probe records swept completed"
+
+      assert ObanSource.entry_from_row(row, []).message == "Probe record: sweep completed"
+    end
+
+    test "a worker no source names reads as its name, without Worker or Scheduler" do
+      assert ObanSource.worker_label("MyShop.Customer.ProviderNameWorker", [ActivityUnionProbe]) ==
+               "Customer: provider name"
+
+      assert ObanSource.worker_label("MyShop.Customer.ProviderNameScheduler", []) ==
+               "Customer: provider name"
+
+      assert ObanSource.worker_label("MyShop.OutgoingDelivery.Worker", []) ==
+               "Outgoing delivery"
+
+      assert ObanSource.worker_label("MyShop.Order.AshOban.Worker.SendReminder", []) ==
+               "Order: send reminder"
+
+      assert ObanSource.worker_label("Elixir.MishkaCmsCore.Mail.Workers.DeliverWorker", []) ==
+               "Mail: deliver"
+
+      assert ObanSource.worker_label("MishkaCmsCore.Runtime.Workers.RuntimeCompilerWorker", []) ==
+               "Runtime compiler"
+
+      assert ObanSource.worker_label("Worker", []) == "Worker"
+    end
+  end
+
   describe "a skipped job" do
     test "its row is a Skipped entry with its reason, the mark kept out of the message" do
       row = %{
@@ -458,7 +502,7 @@ defmodule MishkaCmsCore.Activity.Sources.ObanTest do
       assert entry.action == :skipped
       assert entry.severity == :skipped
       assert entry.skip_reason == "known outage"
-      assert entry.message == "RuntimeCompilerWorker skipped"
+      assert entry.message == "Runtime compiler skipped"
 
       assert MishkaCmsCore.Activity.ActivityEntry.job_outcome(
                MishkaCmsCore.Activity.ActivityEntry.from_entry(entry)

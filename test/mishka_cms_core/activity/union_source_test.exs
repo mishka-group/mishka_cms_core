@@ -14,6 +14,7 @@ defmodule MishkaCmsCore.Activity.UnionSourceTest do
   """
   use MishkaCmsCore.DataCase, async: false
 
+  import Ecto.Query, only: [from: 2]
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Activity.ActivityEntry
@@ -207,6 +208,30 @@ defmodule MishkaCmsCore.Activity.UnionSourceTest do
       end
 
       assert ActivityEntry.from_entry(%{id: "x", link: "/admin/a?b=1"}).link == "/admin/a?b=1"
+    end
+  end
+
+  describe "a union source's jobs" do
+    setup do
+      register!(ActivityUnionProbe)
+      :ok
+    end
+
+    test "read in the log in the words it gives their worker" do
+      job =
+        MishkaCmsCore.Repo.insert!(
+          Oban.Job.new(%{}, worker: ActivityUnionProbe.worker(), queue: "default")
+        )
+
+      MishkaCmsCore.Repo.update_all(from(j in Oban.Job, where: j.id == ^job.id),
+        set: [state: "discarded", discarded_at: DateTime.utc_now()]
+      )
+
+      entry = Enum.find(Query.page(%{}), &(&1.source_id == to_string(job.id)))
+
+      assert entry.message == "Probe records swept discarded"
+      assert UnionSource.job_label(ActivityUnionProbe.worker()) == "Probe records swept"
+      assert UnionSource.job_label("MyShop.Other.Worker") == nil
     end
   end
 

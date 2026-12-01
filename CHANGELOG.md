@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.7
 
+- A background job reads on the Activity log in words: an extension's activity source (`activity:sources`, `Activity.Behaviours.UnionSource`) names its own workers in the optional `job_label/1`, which is asked first, and any other worker reads as its name in words, without `Worker`, `Scheduler` or `AshOban` ("Customer: provider name" for `MyShop.Customer.ProviderNameWorker`, `Activity.Sources.Oban.worker_label/2`)
 - An extension that ties something to an email address first hands an unconfirmed account of that address back to its owner with the `User` action `:clear_unconfirmed` (system code only, `authorize?: false`): the password, the authenticator and its recovery codes go, every session is signed out and its live sockets cut, and the account stays unconfirmed. A confirmed account is refused
 - The Activity log hides the background jobs that finished well until its Finished jobs filter is Show (`?activity_filter_finished=show`); failed, retrying and skipped jobs always show. `MishkaCmsCore.Activity.Query.page/1`, `total/1` and `day_counts/1` take `finished: "hide"`, which leaves them out in the same query
 - `MishkaCmsCore.Accounts.Permission.label/1` names a permission by its description, or its key when it has none; the Users form's permission picker and a user's view read it

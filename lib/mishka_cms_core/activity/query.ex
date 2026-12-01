@@ -791,6 +791,7 @@ defmodule MishkaCmsCore.Activity.Query do
 
   defp decode(columns, rows, sources) do
     index = columns |> Enum.with_index() |> Map.new()
+    installed = installed_for(rows, index)
 
     # `complete_entry/1` is the seam: a source writes whatever map it likes, and what leaves here is
     # always whole, so the widgets and the timeline can dot-access an entry without a KeyError.
@@ -800,7 +801,7 @@ defmodule MishkaCmsCore.Activity.Query do
       %{"source" => source, "payload" => payload} = map = to_map(row, index)
 
       map
-      |> dispatch(sources)
+      |> dispatch(sources, installed)
       |> Helpers.complete_entry()
       |> Map.put_new(:source, source)
       |> Map.put_new(:payload, payload)
@@ -809,15 +810,34 @@ defmodule MishkaCmsCore.Activity.Query do
 
   defp to_map(row, index), do: Map.new(index, fn {column, i} -> {column, Enum.at(row, i)} end)
 
-  defp dispatch(%{"source" => "version"} = row, _sources), do: PaperTrail.entry_from_row(row)
-  defp dispatch(%{"source" => "event"} = row, _sources), do: EventLog.entry_from_row(row)
-  defp dispatch(%{"source" => "draft"} = row, _sources), do: RuntimeDraft.entry_from_row(row)
-  defp dispatch(%{"source" => "job"} = row, _sources), do: Oban.entry_from_row(row)
-  defp dispatch(%{"source" => "mail"} = row, _sources), do: Mail.entry_from_row(row)
+  # A job's words come from every installed union source (`UnionSource.job_label/2`), not only the
+  # ones that gave this read a branch, asked once for a page that holds a job.
+  defp installed_for(rows, %{"source" => at}) do
+    case Enum.any?(rows, &(Enum.at(&1, at) == "job")) do
+      true -> UnionSource.all()
+      false -> []
+    end
+  end
+
+  defp installed_for(_rows, _index), do: []
+
+  defp dispatch(%{"source" => "version"} = row, _sources, _installed),
+    do: PaperTrail.entry_from_row(row)
+
+  defp dispatch(%{"source" => "event"} = row, _sources, _installed),
+    do: EventLog.entry_from_row(row)
+
+  defp dispatch(%{"source" => "draft"} = row, _sources, _installed),
+    do: RuntimeDraft.entry_from_row(row)
+
+  defp dispatch(%{"source" => "job"} = row, _sources, installed),
+    do: Oban.entry_from_row(row, installed)
+
+  defp dispatch(%{"source" => "mail"} = row, _sources, _installed), do: Mail.entry_from_row(row)
 
   # A union source's row: the sources were asked once for this read, so every `source` value its
   # SQL can answer with is one of theirs.
-  defp dispatch(%{"source" => source} = row, sources),
+  defp dispatch(%{"source" => source} = row, sources, _installed),
     do: Map.fetch!(sources, source).entry_from_row(row)
 
   # Tenant version scope. A tenant always sees its OWN site; it ALSO sees global
