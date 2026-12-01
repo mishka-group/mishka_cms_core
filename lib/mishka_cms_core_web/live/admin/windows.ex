@@ -39,9 +39,21 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
 
   `open?/2` says whether a window is open: one opened with `open/2`, `show/3` or a button that runs
   `opened/2` is counted, and every close takes it off.
+
+  ## A drawer
+
+  A drawer opens from the right (a bottom sheet on a phone) and is kept the same way: draw it with
+  `drawer/1`, which asks the page before it closes, and open it with `open(socket, id, :drawer)`.
+  Escape and a press outside close it as they close a window, asking first when a form in it holds
+  changes; `close/2` hides it with the drawer's own motion. A drawer holds at most two actions in
+  its foot: what it is for, and Cancel.
+
+      <Windows.drawer id="trigger-drawer" title={gettext("Change the trigger")}>
+        ...
+      </Windows.drawer>
   """
 
-  import Phoenix.Component, only: [assign: 3, update: 3]
+  use Phoenix.Component
   import Phoenix.LiveView, only: [attach_hook: 4, push_event: 3]
   use Gettext, backend: MishkaCmsCore.Gettext
 
@@ -70,6 +82,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     |> assign(:window_start_over, Keyword.get(opts, :start_over))
     |> assign(:dirty_forms, MapSet.new())
     |> assign(:open_windows, MapSet.new())
+    |> assign(:drawers, MapSet.new())
     |> attach_hook(:mishka_cms_windows, :handle_event, &window_event/3)
     |> attach_hook(:mishka_cms_windows, :handle_info, &window_info(&1, &2, outside))
   end
@@ -112,21 +125,67 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   def dirty?(%{dirty_forms: dirty}), do: MapSet.size(dirty) > 0
   def dirty?(_assigns), do: false
 
-  @doc "Shows the window `id`."
-  @spec open(Phoenix.LiveView.Socket.t(), String.t()) :: Phoenix.LiveView.Socket.t()
-  def open(socket, id) do
+  @doc "Shows the window `id`, or the drawer `id` when `kind` is `:drawer`."
+  @spec open(Phoenix.LiveView.Socket.t(), String.t(), :window | :drawer) ::
+          Phoenix.LiveView.Socket.t()
+  def open(socket, id, kind \\ :window) do
     socket
     |> track(&MapSet.put(&1, id))
-    |> exec(id, Tailwind.show_window(id))
+    |> remember_kind(id, kind)
+    |> exec(id, show_js(kind, id))
   end
 
-  @doc "Hides the window `id` and forgets that its forms held changes."
+  @doc "Hides the window or the drawer `id` and forgets that its forms held changes."
   @spec close(Phoenix.LiveView.Socket.t(), String.t()) :: Phoenix.LiveView.Socket.t()
   def close(socket, id) do
+    kind = kind_of(socket, id)
+
     socket
     |> forget_dirty()
     |> track(&MapSet.delete(&1, id))
-    |> exec(id, Tailwind.hide_window(id))
+    |> exec(id, hide_js(kind, id))
+  end
+
+  defp show_js(:drawer, id), do: Tailwind.show_drawer(id)
+  defp show_js(:window, id), do: Tailwind.show_window(id)
+  defp hide_js(:drawer, id), do: Tailwind.hide_drawer(id)
+  defp hide_js(:window, id), do: Tailwind.hide_window(id)
+
+  defp remember_kind(%{assigns: %{drawers: drawers}} = socket, id, :drawer),
+    do: assign(socket, :drawers, MapSet.put(drawers, id))
+
+  defp remember_kind(socket, _id, _kind), do: socket
+
+  defp kind_of(%{assigns: %{drawers: drawers}}, id) do
+    case MapSet.member?(drawers, id) do
+      true -> :drawer
+      false -> :window
+    end
+  end
+
+  defp kind_of(_socket, _id), do: :window
+
+  @doc """
+  A drawer kept by this module: gervaz's drawer from the page's UI adapter (`ui`, the admin's by
+  default), whose close button, backdrop and Escape ask the page first (`ask_close/1`). Every other
+  attribute and slot goes to the drawer as it is (`MishkaGervaz.UIAdapters.Tailwind.drawer/1`).
+  """
+  attr(:id, :string, required: true)
+  attr(:ui, :atom, default: MishkaCmsCoreWeb.UIAdapters.Admin)
+  attr(:rest, :global, include: ~w(title sub icon tone chips class show))
+  slot(:inner_block)
+  slot(:actions)
+  slot(:footer)
+
+  @spec drawer(map()) :: Phoenix.LiveView.Rendered.t()
+  def drawer(assigns) do
+    drawer =
+      assigns
+      |> Map.delete(:rest)
+      |> Map.merge(assigns.rest)
+      |> Map.merge(%{__changed__: nil, request_close: ask_close(assigns.id)})
+
+    assigns.ui.drawer(drawer)
   end
 
   @doc """

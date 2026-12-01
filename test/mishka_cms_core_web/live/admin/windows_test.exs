@@ -48,6 +48,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsHostLive do
   def handle_event("leave", _params, socket), do: {:noreply, update(socket, :left, &(&1 + 1))}
   def handle_event("open", %{"id" => id}, socket), do: {:noreply, Windows.open(socket, id)}
 
+  def handle_event("open_drawer", %{"id" => id}, socket),
+    do: {:noreply, Windows.open(socket, id, :drawer)}
+
   @impl true
   def handle_info({:form_dirty, _id, _dirty?}, socket), do: {:noreply, assign(socket, :left, -1)}
 
@@ -56,6 +59,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsHostLive do
     ~H"""
     <div>
       <p id="state">paid={@paid} left={@left} round={@form_round}</p>
+      <Windows.drawer id="rule-drawer" title="Change the rule">
+        <p id="drawer-body">The rule's form</p>
+      </Windows.drawer>
       <Ask.window question={@question} />
     </div>
     """
@@ -168,6 +174,32 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsTest do
     test "a form outside every window is left to the page", %{view: view} do
       send(view.pid, {:form_dirty, "search-form", true})
       assert state(view) =~ "left=-1"
+    end
+  end
+
+  describe "a drawer" do
+    test "is drawn with its body, and its close asks the page", %{view: view} do
+      assert has_element?(view, "#drawer-body", "The rule's form")
+      assert view |> element("#rule-drawer-close") |> render() =~ "close_window"
+    end
+
+    test "opens and closes with the drawer's own motion", %{view: view} do
+      render_click(view, "open_drawer", %{"id" => "rule-drawer"})
+      assert_push_event(view, "gervaz:exec-js", %{target: "rule-drawer", js: opened})
+      assert opened =~ "translate-x-full"
+
+      render_click(view, "close_window", %{"id" => "rule-drawer"})
+      assert_push_event(view, "gervaz:exec-js", %{target: "rule-drawer", js: closed})
+      assert closed =~ "translate-x-full"
+      refute closed =~ "scale-95"
+    end
+
+    test "with changes asks first, as a window does", %{view: view} do
+      render_click(view, "open_drawer", %{"id" => "rule-drawer"})
+      send(view.pid, {:form_dirty, "rule-form", true})
+      render_click(view, "close_window", %{"id" => "rule-drawer"})
+
+      assert has_element?(view, "[data-role=gervaz-question]")
     end
   end
 end
