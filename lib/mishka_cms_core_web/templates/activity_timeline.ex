@@ -172,7 +172,9 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
   @doc """
   The filter bar: a short `:select` renders as a segmented switch, a long one as a dropdown, a
   `:text` filter as the search box and a `:date_range` as a pair of date inputs. The
-  `phx-change="filter"` form and the input names are Gervaz's contract — only the look is ours.
+  `phx-change="filter"` form and the input names are Gervaz's contract — only the look is ours. The
+  form also sends `"filter"` on submit, so Enter in the search box filters as typing does instead of
+  reloading the page without the search.
   """
   @impl true
   def render_filters(assigns) do
@@ -188,6 +190,7 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
       :if={@filters != []}
       id={"#{@static.stream_name}-filter"}
       phx-change="filter"
+      phx-submit="filter"
       phx-target={@myself}
       class="mb-4 flex flex-wrap items-center gap-4 rounded-[16px] border border-[#ecebe6] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(30,28,24,0.04)]"
     >
