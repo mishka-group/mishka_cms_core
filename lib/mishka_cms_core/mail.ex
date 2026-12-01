@@ -42,10 +42,18 @@ defmodule MishkaCmsCore.Mail do
       Mail.email(site_id, to: "ada@example.com", subject: "Reset your password", html: "<p>…</p>", text: "…")
       |> Mail.deliver(site_id: site_id, purpose: "password_reset")
 
+  ## The record it is about
+
+  `about: {resource, id}` names the record an email is about: the user a sign-in email goes to, an
+  extension's order or subscription. The row keeps it (`about_resource`, `about_id`), and the email
+  joins that record's story on the Activity page (kind Emails), where an extension's record page can
+  show it (`MishkaCmsCore.Activity.RecordEntry`).
+
   ## History
 
   A site's emails older than `mailer.history_days` are deleted when it next sends one — work done
-  when something changed, never on a timer.
+  when something changed, never on a timer. An email about a record is part of that record's story,
+  so it is kept for `mailer.linked_history_days` instead.
   """
 
   use Ash.Domain, otp_app: :mishka_cms_core, validate_config_inclusion?: false
@@ -71,7 +79,9 @@ defmodule MishkaCmsCore.Mail do
   @doc """
   Hands `email` over for `opts[:site_id]` (`nil` for the installation). `:purpose` (required) says
   what the email is for — `"password_reset"`, `"magic_link"`, `"confirmation"`, or anything an
-  extension sends; `:idempotency_key` names this one email so a retry is never sent twice.
+  extension sends; `:idempotency_key` names this one email so a retry is never sent twice;
+  `:about` (`{resource_module, id}`) names the record the email is about (see "The record it is
+  about").
 
   Returns `{:ok, delivery}` once it is queued (or sent, under `env_test?`), `{:ok, :suppressed}`
   when a plugin stopped it, `{:error, :not_configured}` when the scope has no ready provider, or
@@ -85,7 +95,7 @@ defmodule MishkaCmsCore.Mail do
 
     case before_deliver(email, site_id, purpose) do
       :suppress -> {:ok, :suppressed}
-      %Swoosh.Email{} = email -> hand_over(email, site_id, purpose, opts[:idempotency_key])
+      %Swoosh.Email{} = email -> hand_over(email, site_id, purpose, opts)
     end
   end
 
@@ -160,7 +170,7 @@ defmodule MishkaCmsCore.Mail do
          {:ok, provider} <- provider(site_id),
          %Swoosh.Email{} = email <-
            before_deliver(test_email(site_id, String.trim(to)), site_id, "test"),
-         {:ok, delivery} <- record(email, site_id, "test", provider.id(), :queued, nil) do
+         {:ok, delivery} <- record(email, site_id, "test", provider.id(), :queued, nil, nil) do
       case run(delivery, email, provider, nil) do
         {:ok, message_id} -> {:ok, message_id}
         {:error, reason, _final?} -> {:error, describe(reason)}
@@ -274,15 +284,23 @@ defmodule MishkaCmsCore.Mail do
   end
 
   @doc """
-  Deletes `site_id`'s emails older than `mailer.history_days` — every site's for `nil`, the
-  installation's own sweep. Run when a site sends, by the job that sent it.
+  Deletes `site_id`'s emails older than `mailer.history_days`, and those about a record older than
+  `mailer.linked_history_days` — every site's for `nil`, the installation's own sweep. Run when a
+  site sends, by the job that sent it.
   """
   @spec prune(String.t() | nil) :: :ok
   def prune(site_id) do
+    now = DateTime.utc_now()
     days = Settings.get("mailer.history_days", 30)
+    linked_days = Settings.get("mailer.linked_history_days", 365)
 
     Delivery
-    |> Ash.Query.for_read(:prunable, %{before: DateTime.add(DateTime.utc_now(), -days * 86_400)},
+    |> Ash.Query.for_read(
+      :prunable,
+      %{
+        before: DateTime.add(now, -days * 86_400),
+        linked_before: DateTime.add(now, -linked_days * 86_400)
+      },
       authorize?: false,
       tenant: site_id
     )
@@ -347,17 +365,19 @@ defmodule MishkaCmsCore.Mail do
 
   defp short(text), do: String.slice(text, 0, @error_length)
 
-  defp hand_over(email, site_id, purpose, idempotency_key) do
+  defp hand_over(email, site_id, purpose, opts) do
+    about = opts[:about]
+
     case provider(site_id) do
       {:ok, provider} ->
         with {:ok, delivery} <-
-               record(email, site_id, purpose, provider.id(), :queued, nil) do
-          dispatch(delivery, email, provider, idempotency_key)
+               record(email, site_id, purpose, provider.id(), :queued, nil, about) do
+          dispatch(delivery, email, provider, opts[:idempotency_key])
         end
 
       {:error, reason} ->
         with {:ok, delivery} <-
-               record(email, site_id, purpose, nil, :not_configured, describe(reason)),
+               record(email, site_id, purpose, nil, :not_configured, describe(reason), about),
              do: notice("mail:not_configured", delivery, %{reason: reason})
 
         Logger.warning("Email not sent: #{reason} (site #{inspect(site_id)}, purpose #{purpose})")
@@ -397,24 +417,33 @@ defmodule MishkaCmsCore.Mail do
     end
   end
 
-  defp record(email, site_id, purpose, provider, status, error) do
+  defp record(email, site_id, purpose, provider, status, error, about) do
     Delivery
     |> Ash.Changeset.for_create(
       :record,
-      %{
-        site_id: site_id,
-        purpose: purpose,
-        recipient: recipients(email),
-        subject: email.subject,
-        provider: provider,
-        status: status,
-        error: error
-      },
+      Map.merge(
+        %{
+          site_id: site_id,
+          purpose: purpose,
+          recipient: recipients(email),
+          subject: email.subject,
+          provider: provider,
+          status: status,
+          error: error
+        },
+        about(about)
+      ),
       authorize?: false,
       tenant: site_id
     )
     |> Ash.create(authorize?: false)
   end
+
+  # The record an email is about, as the row keeps it; anything but `{module, id}` names none.
+  defp about({resource, id}) when is_atom(resource) and not is_nil(resource) and is_binary(id),
+    do: %{about_resource: to_string(resource), about_id: id}
+
+  defp about(_nothing), do: %{}
 
   defp mark(delivery, changes) do
     delivery

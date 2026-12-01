@@ -411,11 +411,18 @@ defmodule MishkaCmsCore.Accounts.Helper do
     |> MishkaCmsCore.Mail.deliver(
       site_id: site_id,
       purpose: purpose,
-      idempotency_key: "#{purpose}/#{token_digest(Keyword.fetch!(email, :token))}"
+      idempotency_key: "#{purpose}/#{token_digest(Keyword.fetch!(email, :token))}",
+      about: about(user_or_email)
     )
 
     :ok
   end
+
+  # A sign-in email is about the account it goes to; one to an address with no account, about none.
+  defp about(%{__struct__: MishkaCmsCore.Accounts.User, id: id}) when is_binary(id),
+    do: {MishkaCmsCore.Accounts.User, id}
+
+  defp about(_address), do: nil
 
   defp recipient(%{email: email}), do: to_string(email)
   defp recipient(email), do: to_string(email)

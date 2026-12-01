@@ -1245,6 +1245,19 @@ defmodule MishkaCmsCore.Settings do
           label: gettext_noop("Keep the email history for (days)"),
           description:
             gettext_noop("A site's older entries are deleted when it next sends an email.")
+        ),
+        define("mailer.linked_history_days", :integer,
+          default: 365,
+          min: 1,
+          max: 3650,
+          category: "email",
+          group: gettext_noop("History"),
+          scope: :master,
+          label: gettext_noop("Keep an email about an order or account for (days)"),
+          description:
+            gettext_noop(
+              "An email about a record, such as an order's receipt, is part of its history, so it is kept longer."
+            )
         )
       ]
   end
