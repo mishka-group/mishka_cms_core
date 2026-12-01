@@ -86,23 +86,19 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert error.message =~ "document"
     end
 
-    test "when its canvas is not one the builder has" do
-      error =
-        assert_raise DslError, fn ->
-          defmodule Elixir.MishkaCmsCore.Builder.KindTest.UnknownCanvas do
-            use MishkaCmsCore.Builder.Kind
+    test "naming a canvas type is left to the builder's registry, read when the editor opens" do
+      defmodule Elixir.MishkaCmsCore.Builder.KindTest.OwnCanvas do
+        use MishkaCmsCore.Builder.Kind
 
-            editor do
-              key "test.canvas"
-              label "Canvas"
-              canvas(:spreadsheet)
-              document(MishkaCmsCore.Builder.KindTest.NoCode)
-            end
-          end
+        editor do
+          key "test.canvas"
+          label "Canvas"
+          canvas(:spreadsheet)
+          document(MishkaCmsCore.Builder.KindTest.NoCode)
         end
+      end
 
-      assert error.path == [:editor]
-      assert %Spark.Options.ValidationError{key: :canvas, value: :spreadsheet} = error.message
+      assert Info.editor_canvas!(MishkaCmsCore.Builder.KindTest.OwnCanvas) == :spreadsheet
     end
 
     test "when its document module does not exist" do

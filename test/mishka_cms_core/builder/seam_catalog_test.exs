@@ -40,7 +40,7 @@ defmodule MishkaCmsCore.Builder.SeamCatalogTest do
   # and fires `preview_document` and `form_role`.
   @editor_registries ~w(components blocks elements inspector_sections rails studio_tabs
                         canvas_toolbar commands audit_checks page_starters conditions
-                        mention_sources)a
+                        mention_sources canvases)a
 
   @editor_named ~w(history_query before_draft_save after_draft_save before_comment after_comment
                    before_code_apply before_token_set before_class_save before_element_css
@@ -93,7 +93,8 @@ defmodule MishkaCmsCore.Builder.SeamCatalogTest do
   end
 
   # The payload key each registry carries its list under.
-  @payload_keys ~w(entries blocks elements sections tabs actions commands checks structures libraries rules hooks sources kinds)a
+  @payload_keys ~w(entries blocks elements sections tabs actions commands checks structures libraries rules hooks sources kinds
+                   canvases)a
 
   describe "the names themselves" do
     test "every registry event is namespaced to the builder" do

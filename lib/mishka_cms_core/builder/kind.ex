@@ -41,9 +41,17 @@ defmodule MishkaCmsCore.Builder.Kind do
 
   The sections are documented in `MishkaCmsCore.Builder.Kind.Dsl` and read back with
   `MishkaCmsCore.Builder.Kind.Info`. The `document` module implements
-  `MishkaCmsCore.Builder.Kind.Document`. A kind that misses its key, label or document, names a
-  canvas the builder has not, or a document module that does not answer the callbacks its views
-  and palette need, fails when it compiles.
+  `MishkaCmsCore.Builder.Kind.Document`. A kind that misses its key, label or document, or a
+  document module that does not answer the callbacks its views and palette need, fails when it
+  compiles. Its `canvas` names an entry of the `builder:canvases` registry, which is read at run
+  time, so the builder checks it when it opens the editor.
+
+  The builder opens a kind at its own address, `/runtime/builder/<key>/<id>`. An extension that
+  wants the editor under an address of its own points a route at the builder's page with the
+  kind's key as the action, and declares no page of its own:
+
+      {:live, "/my_extension/workflows/:id/edit", MishkaCmsBuilderWeb.Live.BuilderLive,
+       :"my_extension.workflow"}
 
   The contract lives in the core so an extension describes its kind with no dependency on the
   builder. The extension adds its kind on the `builder:kinds` registry

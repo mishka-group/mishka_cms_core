@@ -49,6 +49,7 @@ defmodule MishkaCmsCore.Builder.Events do
   | `builder:js_hooks` | `%{hooks: [Hook]}` | the hook picker |
   | `builder:mention:sources` | `%{sources: [Source]}` | @-mentions in review notes |
   | `builder:kinds` | `%{kinds: [module]}` | the editors the builder opens besides the page editor — each a `use MishkaCmsCore.Builder.Kind` module, read with `MishkaCmsCore.Builder.Kind.all/0` |
+  | `builder:canvases` | `%{canvases: [Descriptor]}` | the canvas types an editor kind's `canvas` names — each a `kind: :canvas` descriptor whose `key` is the name and whose `run` is the module that draws and edits that canvas; the builder seeds its own |
 
   ### Transforms — the value itself, and the return is honoured
 
@@ -172,7 +173,8 @@ defmodule MishkaCmsCore.Builder.Events do
     conditions: {"builder:conditions", :rules},
     js_hooks: {"builder:js_hooks", :hooks},
     mention_sources: {"builder:mention:sources", :sources},
-    kinds: {"builder:kinds", :kinds}
+    kinds: {"builder:kinds", :kinds},
+    canvases: {"builder:canvases", :canvases}
   }
 
   @doc "Every registry event name the builder exposes, for documentation and tests."

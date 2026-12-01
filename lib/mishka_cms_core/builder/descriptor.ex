@@ -6,7 +6,7 @@ defmodule MishkaCmsCore.Builder.Descriptor do
   @moduledoc """
   The one validated shape every page-builder registry entry takes — an inspector section, a right-rail
   tab, a Studio tab, a canvas toolbar action, a command-palette command, an audit check, a
-  marketplace source, an AI backend.
+  marketplace source, an AI backend, a canvas type.
 
   §28 lists these as eight separate structs that all carry the same six fields. They are one struct
   here, with `kind` naming which registry an entry belongs to, because the alternative is eight
@@ -52,7 +52,8 @@ defmodule MishkaCmsCore.Builder.Descriptor do
     :marketplace_source,
     :ai_backend,
     :node_kind,
-    :interaction
+    :interaction,
+    :canvas
   ]
 
   guardedstruct do
@@ -61,7 +62,7 @@ defmodule MishkaCmsCore.Builder.Descriptor do
     field(:kind, atom(),
       enforce: true,
       derives:
-        "validate(enum=Atom[palette_entry::inspector_section::rail_tab::studio_tab::toolbar_action::command::audit_check::marketplace_source::ai_backend::node_kind::interaction])"
+        "validate(enum=Atom[palette_entry::inspector_section::rail_tab::studio_tab::toolbar_action::command::audit_check::marketplace_source::ai_backend::node_kind::interaction::canvas])"
     )
 
     field(:label, String.t(), derives: "sanitize(trim)")

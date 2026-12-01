@@ -41,10 +41,10 @@ end
 
 | Name | Type | Default | Docs |
 |------|------|---------|------|
-| [`key`](#editor-key){: #editor-key .spark-required} | `String.t` |  | The kind's key, unique across every kind: the editor's route action and the `section` its sessions and builder events carry. |
+| [`key`](#editor-key){: #editor-key .spark-required} | `String.t` |  | The kind's key, unique across every kind: the section in the builder's address (`/runtime/builder/<key>/<id>`), the action of a route an extension points at the builder, and the `section` its sessions and builder events carry. |
 | [`label`](#editor-label){: #editor-label .spark-required} | `String.t` |  | The editor's name, as an admin reads it. |
 | [`document`](#editor-document){: #editor-document .spark-required} | `atom` |  | The module that implements `MishkaCmsCore.Builder.Kind.Document` for this kind. |
-| [`canvas`](#editor-canvas){: #editor-canvas } | `:flow \| :graph` | `:graph` | `:graph` draws containers, nodes and edges; `:flow` is the page editor's canvas. |
+| [`canvas`](#editor-canvas){: #editor-canvas } | `atom` | `:graph` | The canvas type that draws the document: the `key` of an entry on `builder:canvases`. The builder brings `:graph` (containers, nodes and edges) and `:flow` (the page editor's); a plugin may add others, and the builder refuses to open a kind whose canvas no entry names. |
 | [`editing`](#editor-editing){: #editor-editing } | `:shared \| :single` | `:shared` | `:shared` lets everyone who opens the record edit it; `:single` gives it to one holder and the rest watch. |
 | [`autosave`](#editor-autosave){: #editor-autosave } | `:each_change \| :staged` | `:each_change` | `:each_change` saves after every change; `:staged` keeps the page editor's draft and publish. |
 | [`views`](#editor-views){: #editor-views } | `list(:canvas \| :outline \| :code)` | `[:canvas]` | The views the editor offers, the first one opening. `:code` needs `code/2`. |

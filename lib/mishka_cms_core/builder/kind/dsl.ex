@@ -97,7 +97,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: :string,
         required: true,
         doc:
-          "The kind's key, unique across every kind: the editor's route action and the `section` its sessions and builder events carry."
+          "The kind's key, unique across every kind: the section in the builder's address (`/runtime/builder/<key>/<id>`), the action of a route an extension points at the builder, and the `section` its sessions and builder events carry."
       ],
       label: [type: :string, required: true, doc: "The editor's name, as an admin reads it."],
       document: [
@@ -106,9 +106,10 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         doc: "The module that implements `MishkaCmsCore.Builder.Kind.Document` for this kind."
       ],
       canvas: [
-        type: {:in, [:flow, :graph]},
+        type: :atom,
         default: :graph,
-        doc: "`:graph` draws containers, nodes and edges; `:flow` is the page editor's canvas."
+        doc:
+          "The canvas type that draws the document: the `key` of an entry on `builder:canvases`. The builder brings `:graph` (containers, nodes and edges) and `:flow` (the page editor's); a plugin may add others, and the builder refuses to open a kind whose canvas no entry names."
       ],
       editing: [
         type: {:in, [:shared, :single]},

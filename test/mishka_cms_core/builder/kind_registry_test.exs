@@ -15,6 +15,7 @@ defmodule MishkaCmsCore.Builder.KindRegistryTest do
   alias MishkaCmsCore.Builder.Kind
   alias MishkaCmsCore.Runtime.Authoring.Section
   alias MishkaCmsCore.Test.Builder.TestKind
+  alias MishkaCmsCore.Test.Plugins.BuilderCanvasPlugin
   alias MishkaCmsCore.Test.Plugins.BuilderHoldProbe
   alias MishkaCmsCore.Test.Plugins.BuilderKindPlugin
   alias MishkaCmsCore.Test.Plugins.BuilderRailProbe
@@ -54,6 +55,20 @@ defmodule MishkaCmsCore.Builder.KindRegistryTest do
       assert Kind.allowed?(TestKind, %{permissions: [%{name: "*"}]})
       refute Kind.allowed?(TestKind, %{permissions: [%{name: "admin:dashboard:blog"}]})
       refute Kind.allowed?(TestKind, nil)
+    end
+  end
+
+  describe "builder:canvases" do
+    test "a plugin adds a canvas type after the builder's own, and cannot take one's key" do
+      {:ok, graph} = Descriptor.builder(%{key: "graph", kind: :canvas, run: __MODULE__})
+      assert Events.collect(:canvases, [graph]) == [graph]
+
+      register!(BuilderCanvasPlugin, "builder:canvases")
+
+      assert Events.collect(:canvases, [graph]) == [graph, BuilderCanvasPlugin.descriptor()]
+
+      {:ok, taken} = Descriptor.builder(%{key: "sheet", kind: :canvas, run: __MODULE__})
+      assert Events.collect(:canvases, [taken]) == [taken]
     end
   end
 
