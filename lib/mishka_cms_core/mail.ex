@@ -49,6 +49,13 @@ defmodule MishkaCmsCore.Mail do
   joins that record's story on the Activity page (kind Emails), where an extension's record page can
   show it (`MishkaCmsCore.Activity.RecordEntry`).
 
+  ## Who sent it
+
+  `actor: user` names the user whose action sends the email: an admin who refunds an order, a
+  master who sends a test. The row keeps their id (`user_id`), and the email's line on the Activity
+  page names them, as every other line of theirs does. An email the system sends on its own (a
+  reminder, a sign-in link a visitor asked for) names no actor and reads as System.
+
   ## History
 
   A site's emails older than `mailer.history_days` are deleted when it next sends one — work done
@@ -81,7 +88,8 @@ defmodule MishkaCmsCore.Mail do
   what the email is for — `"password_reset"`, `"magic_link"`, `"confirmation"`, or anything an
   extension sends; `:idempotency_key` names this one email so a retry is never sent twice;
   `:about` (`{resource_module, id}`) names the record the email is about (see "The record it is
-  about").
+  about"); `:actor` is the user whose action sends it (an admin refunding an order), whom the
+  Activity page names on the email's line, and none for an email the system sends on its own.
 
   Returns `{:ok, delivery}` once it is queued (or sent, under `env_test?`), `{:ok, :suppressed}`
   when a plugin stopped it, `{:error, :not_configured}` when the scope has no ready provider, or
@@ -168,15 +176,18 @@ defmodule MishkaCmsCore.Mail do
 
   @doc """
   Sends a test email to `to` for `site_id` now, through its provider, and waits for the answer:
-  `{:ok, message_id}` or `{:error, why}` in words for the settings page. Recorded like any other.
+  `{:ok, message_id}` or `{:error, why}` in words for the settings page. Recorded like any other,
+  with `opts[:actor]`, the admin who sent it (see "Who sent it").
   """
-  @spec send_test(String.t() | nil, String.t()) :: {:ok, String.t() | nil} | {:error, String.t()}
-  def send_test(site_id, to) when is_binary(to) do
+  @spec send_test(String.t() | nil, String.t(), keyword()) ::
+          {:ok, String.t() | nil} | {:error, String.t()}
+  def send_test(site_id, to, opts \\ []) when is_binary(to) do
     with :ok <- address(to),
          {:ok, provider} <- provider(site_id),
          %Swoosh.Email{} = email <-
            before_deliver(test_email(site_id, String.trim(to)), site_id, "test"),
-         {:ok, delivery} <- record(email, site_id, "test", provider.id(), :queued, nil, nil) do
+         {:ok, delivery} <-
+           record(email, site_id, "test", provider.id(), :queued, nil, actor(opts[:actor])) do
       case run(delivery, email, provider, nil) do
         {:ok, message_id} -> {:ok, message_id}
         {:error, reason, _final?} -> {:error, describe(reason)}
@@ -372,18 +383,18 @@ defmodule MishkaCmsCore.Mail do
   defp short(text), do: String.slice(text, 0, @error_length)
 
   defp hand_over(email, site_id, purpose, opts) do
-    about = opts[:about]
+    origin = Map.merge(about(opts[:about]), actor(opts[:actor]))
 
     case provider(site_id) do
       {:ok, provider} ->
         with {:ok, delivery} <-
-               record(email, site_id, purpose, provider.id(), :queued, nil, about) do
+               record(email, site_id, purpose, provider.id(), :queued, nil, origin) do
           dispatch(delivery, email, provider, opts[:idempotency_key])
         end
 
       {:error, reason} ->
         with {:ok, delivery} <-
-               record(email, site_id, purpose, nil, :not_configured, describe(reason), about),
+               record(email, site_id, purpose, nil, :not_configured, describe(reason), origin),
              do: notice("mail:not_configured", delivery, %{reason: reason})
 
         Logger.warning("Email not sent: #{reason} (site #{inspect(site_id)}, purpose #{purpose})")
@@ -423,7 +434,7 @@ defmodule MishkaCmsCore.Mail do
     end
   end
 
-  defp record(email, site_id, purpose, provider, status, error, about) do
+  defp record(email, site_id, purpose, provider, status, error, origin) do
     Delivery
     |> Ash.Changeset.for_create(
       :record,
@@ -437,7 +448,7 @@ defmodule MishkaCmsCore.Mail do
           status: status,
           error: error
         },
-        about(about)
+        origin
       ),
       authorize?: false,
       tenant: site_id
@@ -450,6 +461,10 @@ defmodule MishkaCmsCore.Mail do
     do: %{about_resource: to_string(resource), about_id: id}
 
   defp about(_nothing), do: %{}
+
+  # Who sent the email, as the row keeps it; anything but a user with an id is the system.
+  defp actor(%{id: id}) when is_binary(id), do: %{user_id: id}
+  defp actor(_system), do: %{}
 
   defp mark(delivery, changes) do
     delivery

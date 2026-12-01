@@ -724,7 +724,7 @@ defmodule MishkaCmsCore.Activity.Query do
               COALESCE(about_id, id)::text AS source_id,
               id::text AS event_id,
               site_id::text AS site_id,
-              NULL::text AS user_id,
+              user_id::text AS user_id,
               inserted_at AS inserted_at,
               jsonb_build_object('purpose', purpose, 'recipient', recipient, 'subject', subject,
                 'status', status, 'provider', provider, 'message_id', message_id, 'error', error,

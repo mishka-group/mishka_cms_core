@@ -19,6 +19,10 @@ defmodule MishkaCmsCore.Mail.Delivery do
   story on the Activity page (`MishkaCmsCore.Activity.Query`, kind Emails), where whoever may see
   the record's area sees it; a row about nothing needs `admin:dashboard:setting` there too.
 
+  An email an admin's action sent keeps who that was (`user_id`; `MishkaCmsCore.Mail.deliver/2`
+  `actor:`), and the Activity page names them on its line; one the system sent on its own keeps
+  none and reads as System.
+
   Read by whoever may change the site's settings (`admin:dashboard:setting`): a site's admins see
   their own site's rows, a master (`site_id` nil) every site's and the installation's own. The
   settings page's Email tab lists them.
@@ -205,7 +209,8 @@ defmodule MishkaCmsCore.Mail.Delivery do
         :status,
         :error,
         :about_resource,
-        :about_id
+        :about_id,
+        :user_id
       ]
     end
 
@@ -322,6 +327,12 @@ defmodule MishkaCmsCore.Mail.Delivery do
     attribute :about_id, :uuid do
       public? true
       description "The id of the record the email is about, or nil."
+    end
+
+    attribute :user_id, :uuid do
+      public? true
+
+      description "The user whose action sent the email (`MishkaCmsCore.Mail.deliver/2` `actor:`), or nil when the system sent it."
     end
 
     create_timestamp :inserted_at, public?: true

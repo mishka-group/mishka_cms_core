@@ -240,7 +240,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   end
 
   def handle_event("send_test_email", %{"to" => to}, socket) do
-    case can_mail?(socket) && Mail.send_test(write_scope(socket), to) do
+    case can_mail?(socket) &&
+           Mail.send_test(write_scope(socket), to, actor: socket.assigns.current_user) do
       {:ok, _message_id} ->
         send_update(MishkaGervaz.Table.Web.Live, id: "mail-deliveries", gervaz_refresh: true)
         {:noreply, put_flash(socket, :success, gettext("Test email sent to %{to}.", to: to))}

@@ -87,6 +87,29 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
       assert id == "mail-#{failed.id}"
     end
 
+    test "an email an admin's action sent names them, one the system sent names nobody", %{
+      site: site,
+      user: user
+    } do
+      email = Mail.email(site.id, to: "ada@example.com", subject: "Refund", text: "Done")
+
+      {:ok, _refund} = Mail.deliver(email, site_id: site.id, purpose: "refund", actor: user)
+      {:ok, _reminder} = Mail.deliver(email, site_id: site.id, purpose: "reminder")
+
+      by_purpose = Map.new(mails(%{site_id: site.id}), &{&1.payload["purpose"], &1})
+
+      assert by_purpose["refund"].user_id == user.id
+      assert by_purpose["reminder"].user_id == nil
+
+      assert {:ok, [%ActivityEntry{user_id: user_id}]} =
+               by_purpose["refund"]
+               |> ActivityEntry.from_entry()
+               |> Map.fetch!(:id)
+               |> ActivityEntry.find(%{site_id: site.id, resources: :all})
+
+      assert user_id == user.id
+    end
+
     test "its facts are what the log keeps, never a body", %{site: site} do
       delivery!(site.id, %{status: :sent, subject: "Welcome", provider: "resend"})
 

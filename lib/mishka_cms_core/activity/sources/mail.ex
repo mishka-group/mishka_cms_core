@@ -10,7 +10,9 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
   The sentence says what the email was for and to whom ("Receipt sent to ada@example.com"); the
   purpose reads as an installed union source names it (`UnionSource.purpose_label/2`, the store's
   "Receipt"), else as the mail log does (`MishkaCmsCore.Mail.purpose_label/1`). Its severity is how
-  it went: sent or still sending is info, no provider a warning, failed an error. Its drawer's facts
+  it went: sent or still sending is info, no provider a warning, failed an error. Its user is the
+  one whose action sent it (`MishkaCmsCore.Mail.deliver/2` `actor:`), System when the system sent it
+  on its own. Its drawer's facts
   are all the mail log keeps of it (`facts/1`), never the body, which the CMS does not keep: a
   sign-in email carries a token.
   """
@@ -48,7 +50,7 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
       inserted_at: Helpers.to_datetime(row["inserted_at"]),
       source_id: row["source_id"],
       site_id: row["site_id"],
-      user_id: nil,
+      user_id: row["user_id"],
       message: message(status, purpose, recipient),
       facts: facts(payload)
     }

@@ -315,11 +315,17 @@ defmodule MishkaCmsCore.MailTest do
     test "a test email goes to any address and is recorded", %{site: site} do
       Req.Test.stub(ResendStub, fn conn -> Req.Test.json(conn, %{"id" => "msg_test"}) end)
 
-      assert {:ok, "msg_test"} = Mail.send_test(site.id, "delivered@resend.dev")
+      admin = create_user!(site_id: site.id)
+
+      assert {:ok, "msg_test"} = Mail.send_test(site.id, "delivered@resend.dev", actor: admin)
       assert {:error, "That is not an email address."} = Mail.send_test(site.id, "nobody")
 
-      assert [%{purpose: "test", status: :sent, recipient: "delivered@resend.dev"}] =
-               Ash.read!(Delivery, authorize?: false, tenant: site.id)
+      assert [%{purpose: "test", status: :sent, recipient: "delivered@resend.dev"} = sent] =
+               Delivery
+               |> Ash.Query.filter(purpose == "test")
+               |> Ash.read!(authorize?: false, tenant: site.id)
+
+      assert sent.user_id == admin.id
     end
 
     test "retry?/1 retries what may pass later and nothing else" do
