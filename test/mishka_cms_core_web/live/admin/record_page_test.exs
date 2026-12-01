@@ -1,0 +1,98 @@
+# SPDX-FileCopyrightText: 2026 Mishka Group contributors <https://github.com/mishka-group/mishka_cms_core/graphs/contributors>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+defmodule MishkaCmsCoreWeb.Live.Admin.RecordPageTest do
+  @moduledoc """
+  The frame of a record page reads its tab from the address, falls back to the first tab for an
+  unknown one, writes another tab's address keeping the page's own params, and draws the block of
+  a record that is not here with its way back.
+  """
+  use ExUnit.Case, async: true
+
+  import Phoenix.Component, only: [sigil_H: 2]
+  import Phoenix.LiveViewTest
+
+  alias MishkaCmsCoreWeb.Live.Admin.PageParts.Part
+  alias MishkaCmsCoreWeb.Live.Admin.RecordPage
+
+  defmodule Counts do
+    @moduledoc false
+    def runs(%{runs: runs}), do: runs
+  end
+
+  @parts [
+    %Part{key: "overview", label: "Overview", order: 10},
+    %Part{key: "runs", label: "Runs", order: 20, count: {Counts, :runs}},
+    %Part{key: "settings", label: "Settings", order: 30}
+  ]
+
+  test "the tab comes from ?tab=, and an unknown or missing one opens the first" do
+    assert %{key: "runs"} = RecordPage.tab(@parts, %{"tab" => "runs"})
+    assert %{key: "overview"} = RecordPage.tab(@parts, %{"tab" => "nope"})
+    assert %{key: "overview"} = RecordPage.tab(@parts, %{})
+    assert RecordPage.tab([], %{"tab" => "runs"}) == nil
+  end
+
+  test "another tab's address keeps the page's own params and drops the empty ones" do
+    path =
+      RecordPage.tab_path("/admin/w/1", %{"tab" => "runs", "q" => "late", "x" => ""}, "settings")
+
+    assert %URI{path: "/admin/w/1", query: query} = URI.parse(path)
+    assert URI.decode_query(query) == %{"tab" => "settings", "q" => "late"}
+  end
+
+  test "the frame draws the trail, the tabs with their counts and the chosen tab" do
+    tabs = RecordPage.tab_links(@parts, %{runs: 12}, "/admin/w/1", %{})
+    assigns = %{tabs: tabs}
+
+    html =
+      rendered_to_string(~H"""
+      <RecordPage.frame
+        title="Weekly report"
+        trail={[%{label: "Automation", navigate: "/admin/a"}, %{label: "Workflows"}]}
+        tabs={@tabs}
+        tab="runs"
+      >
+        <:menu><button>Duplicate</button></:menu>
+        <p id="body">The tab's body</p>
+      </RecordPage.frame>
+      """)
+
+    doc = LazyHTML.from_fragment(html)
+
+    assert text(doc, "h1") == "Weekly report"
+    assert text(doc, "[data-testid=page-trail] a") == "Automation"
+    assert text(doc, "[data-testid=record-tabs-runs-count]") == "12"
+    assert attribute(doc, "[data-testid=record-tabs-runs]", "aria-selected") == "true"
+    assert attribute(doc, "[data-testid=record-tabs-overview]", "aria-selected") == "false"
+    assert attribute(doc, "[data-testid=record-tabs-settings]", "href") =~ "tab=settings"
+    assert text(doc, "[data-testid=record-more-menu] button") == "Duplicate"
+    assert text(doc, "#body") == "The tab's body"
+  end
+
+  test "a record that is not here says so and links back to its list" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <RecordPage.not_here
+        title="This workflow is not here"
+        text="It may have been deleted."
+        back="Back to Workflows"
+        navigate="/admin/workflows"
+      />
+      """)
+
+    doc = LazyHTML.from_fragment(html)
+
+    assert text(doc, "[data-testid=not-here] h2") == "This workflow is not here"
+    assert attribute(doc, "[data-testid=not-here-back]", "href") == "/admin/workflows"
+  end
+
+  defp text(doc, selector),
+    do: doc |> LazyHTML.query(selector) |> LazyHTML.text() |> String.trim()
+
+  defp attribute(doc, selector, name),
+    do: doc |> LazyHTML.query(selector) |> LazyHTML.attribute(name) |> List.first()
+end

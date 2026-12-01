@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.7
 
+- An admin page about one record draws its frame with `MishkaCmsCoreWeb.Live.Admin.RecordPage`: the trail, the title and its pills, the header's buttons, a "More actions" menu opened in the browser, and underline tabs with their counts whose choice is `?tab=` in the address (`tab/2` opens the first tab for an unknown one, `tab_path/3` keeps the page's other params); `not_here/1` is the block of a record that is not there, with the way back to its list
 - An admin page asks the `"admin:page:parts"` event for the parts of one slot (`MishkaCmsCoreWeb.Live.Admin.PageParts.all/3`): its tabs, panels, facts, columns, filters and actions, its own and another extension's alike, each a `PageParts.Part` gated by its `permissions`, counted by its `count` and pressed through its `handle`; a malformed part is dropped and logged. `MishkaCmsCore.Test.PagePartsCase` proves a plugin with one `use` line, and `[:mishka_cms, :page_parts, :asked]` is emitted each time a page asks
 - An editor kind's palette entry may set something the document holds instead of adding a node: its `new_node/3` answers `{:ops, ops, label}`, made as one undo step, and the entry says `pick: false` so a press makes it at once
 - An editor kind gives the sentence a phone shows in place of its editor with `chrome`'s `narrow_notice`
