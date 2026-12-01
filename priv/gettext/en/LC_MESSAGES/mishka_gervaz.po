@@ -163,7 +163,7 @@ msgstr ""
 msgid "Accepted Types"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:644
+#: lib/mishka_cms_core/accounts/user.ex:645
 #, elixir-autogen, elixir-format
 msgid "Access Control"
 msgstr ""
@@ -294,7 +294,7 @@ msgstr ""
 msgid "Base"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:626
+#: lib/mishka_cms_core/accounts/user.ex:627
 #, elixir-autogen, elixir-format
 msgid "Basic Information"
 msgstr ""
@@ -331,7 +331,7 @@ msgstr ""
 msgid "Component"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:586
+#: lib/mishka_cms_core/accounts/user.ex:587
 #, elixir-autogen, elixir-format
 msgid "Confirm Password"
 msgstr ""
@@ -463,7 +463,7 @@ msgid "Each one becomes an allow_upload/3 the page calls when a visitor opens it
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/permission.ex:209
-#: lib/mishka_cms_core/accounts/user.ex:408
+#: lib/mishka_cms_core/accounts/user.ex:409
 #: lib/mishka_cms_core/runtime/resources/component.ex:584
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:544
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:233
@@ -478,7 +478,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:566
+#: lib/mishka_cms_core/accounts/user.ex:567
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr ""
@@ -821,7 +821,7 @@ msgstr ""
 msgid "Page"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:576
+#: lib/mishka_cms_core/accounts/user.ex:577
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr ""
@@ -858,7 +858,7 @@ msgstr ""
 msgid "Permission Name"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:356
+#: lib/mishka_cms_core/accounts/user.ex:357
 #: lib/mishka_cms_core/runtime/resources/component.ex:1002
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:593
 #: lib/mishka_cms_core/runtime/resources/layout.ex:785
@@ -963,7 +963,7 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:387
+#: lib/mishka_cms_core/accounts/user.ex:388
 #: lib/mishka_cms_core/runtime/resources/component.ex:485
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:495
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:219
@@ -983,7 +983,7 @@ msgstr ""
 msgid "Section"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:635
+#: lib/mishka_cms_core/accounts/user.ex:636
 #, elixir-autogen, elixir-format
 msgid "Security"
 msgstr ""
@@ -1234,7 +1234,7 @@ msgid "Videos"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/permission.ex:198
-#: lib/mishka_cms_core/accounts/user.ex:398
+#: lib/mishka_cms_core/accounts/user.ex:399
 #: lib/mishka_cms_core/runtime/resources/component.ex:568
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:528
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:341
@@ -1488,7 +1488,7 @@ msgstr ""
 msgid "Choose a status"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:587
+#: lib/mishka_cms_core/accounts/user.ex:588
 #, elixir-autogen, elixir-format
 msgid "Confirm password"
 msgstr ""
@@ -1709,7 +1709,7 @@ msgstr ""
 msgid "Leave empty for every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:557
+#: lib/mishka_cms_core/accounts/user.ex:558
 #, elixir-autogen, elixir-format
 msgid "Leave empty for global (master) user"
 msgstr ""
@@ -1750,7 +1750,7 @@ msgstr ""
 msgid "Message"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:577
+#: lib/mishka_cms_core/accounts/user.ex:578
 #, elixir-autogen, elixir-format
 msgid "Minimum 8 characters"
 msgstr ""
@@ -1817,7 +1817,7 @@ msgstr ""
 msgid "No translations yet — write t(\"…\") in a template and save it."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:526
+#: lib/mishka_cms_core/accounts/user.ex:527
 #, elixir-autogen, elixir-format
 msgid "No users found"
 msgstr ""
@@ -2143,7 +2143,7 @@ msgstr ""
 msgid "Select mode..."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:613
+#: lib/mishka_cms_core/accounts/user.ex:614
 #, elixir-autogen, elixir-format
 msgid "Select permissions to assign to this user"
 msgstr ""
@@ -2251,7 +2251,7 @@ msgstr ""
 msgid "e.g., admin:dashboard:runtime:page, *"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:567
+#: lib/mishka_cms_core/accounts/user.ex:568
 #, elixir-autogen, elixir-format
 msgid "user@example.com"
 msgstr ""
@@ -2358,7 +2358,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:424
+#: lib/mishka_cms_core/accounts/user.ex:425
 #, elixir-autogen, elixir-format
 msgid "Turn off two-step"
 msgstr ""
@@ -2368,9 +2368,9 @@ msgstr ""
 msgid "Two-step"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:442
-#: lib/mishka_cms_core/accounts/user.ex:445
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:209
+#: lib/mishka_cms_core/accounts/user.ex:443
+#: lib/mishka_cms_core/accounts/user.ex:446
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:214
 #, elixir-autogen, elixir-format
 msgid "Confirm account"
 msgstr ""
@@ -5495,13 +5495,13 @@ msgstr ""
 msgid "No restore point"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:474
-#: lib/mishka_cms_core/accounts/user.ex:477
+#: lib/mishka_cms_core/accounts/user.ex:475
+#: lib/mishka_cms_core/accounts/user.ex:478
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Confirm email"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:494
+#: lib/mishka_cms_core/accounts/user.ex:495
 #, elixir-autogen, elixir-format
 msgid "The email of %{count} user is confirmed."
 msgid_plural "The email of %{count} users is confirmed."
@@ -7519,50 +7519,50 @@ msgstr ""
 msgid "now"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:466
+#: lib/mishka_cms_core/accounts/user.ex:467
 #, elixir-autogen, elixir-format
 msgid "Confirm the selected users?"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:434
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:202
+#: lib/mishka_cms_core/accounts/user.ex:435
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:207
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Confirm this account?"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:485
+#: lib/mishka_cms_core/accounts/user.ex:486
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Delete the selected users?"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:453
+#: lib/mishka_cms_core/accounts/user.ex:454
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Delete this user?"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:457
+#: lib/mishka_cms_core/accounts/user.ex:458
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Delete user"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:487
+#: lib/mishka_cms_core/accounts/user.ex:488
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Delete users"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:436
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:204
+#: lib/mishka_cms_core/accounts/user.ex:437
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:209
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Its email address counts as confirmed without the confirmation email."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:468
+#: lib/mishka_cms_core/accounts/user.ex:469
 #, elixir-autogen, elixir-format
 msgid "Their email addresses count as confirmed without the confirmation email."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:455
-#: lib/mishka_cms_core/accounts/user.ex:486
+#: lib/mishka_cms_core/accounts/user.ex:456
+#: lib/mishka_cms_core/accounts/user.ex:487
 #, elixir-autogen, elixir-format
 msgid "This action cannot be undone."
 msgstr ""

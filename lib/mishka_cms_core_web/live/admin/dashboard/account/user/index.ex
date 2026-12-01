@@ -161,6 +161,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
   def handle_event("user_modal_toggle_edit", _params, socket),
     do: {:noreply, assign(socket, :user_modal, %{socket.assigns.user_modal | edit_mode?: true})}
 
+  def handle_event("close_user_modal", %{"ask" => _ask}, socket),
+    do:
+      {:noreply,
+       Ask.discard(socket, gettext("What you typed for this user is lost."), &close_user_modal/1)}
+
   def handle_event("close_user_modal", _params, socket),
     do: {:noreply, close_user_modal(socket)}
 

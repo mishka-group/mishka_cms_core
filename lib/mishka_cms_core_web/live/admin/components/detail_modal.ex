@@ -12,8 +12,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   - `shell/1` — the modal wrapper (`<id>` / `-bg` / `-container` family driven by
     `CoreComponents.show_modal/hide_modal`), header (gradient icon box + title + slots), and the
     segmented tab bar. Closing pushes `close_event` after hiding, and Escape / click-away do the same.
-    With `confirm_close`, such as "Discard your changes?" while a form in it holds changes, the close
-    button asks it first through `data-confirm`, and Escape and click-away leave the modal open.
+    With `confirm_close` true, such as while a form in it holds changes, the close button sends
+    `close_event` with `"ask" => "1"` instead of closing, so the page asks "Discard your changes?" in
+    the admin question window (`MishkaCmsCoreWeb.Live.Admin.Ask.discard/3`) and closes the modal on
+    Discard; Escape and click-away leave the modal open.
   - `detail/1`, `status_row/1`, `metric/1`, `datetime/1` — the card primitives shared by every tab.
   """
   use Phoenix.Component
@@ -36,7 +38,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
 
   attr :confirm_close, :any,
     default: nil,
-    doc: "the question the close button asks first; `nil` or `false` closes at once"
+    doc:
+      "truthy to have the close button send `close_event` with `\"ask\" => \"1\"` for the page to ask first; `nil` or `false` closes at once"
 
   slot :title_prefix
   slot :subtitle
@@ -46,7 +49,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   def shell(assigns) do
     assigns =
       assigns
-      |> assign(:confirm_close, assigns.confirm_close || nil)
+      |> assign(:confirm_close, assigns.confirm_close not in [nil, false])
       |> assign(:dismiss_js, !assigns.confirm_close && close(assigns.id, assigns.close_event))
 
     ~H"""
@@ -115,8 +118,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
               <button
                 id={"#{@id}-close"}
                 type="button"
-                data-confirm={@confirm_close}
-                phx-click={close(@id, @close_event)}
+                phx-click={if(@confirm_close, do: @close_event, else: close(@id, @close_event))}
+                phx-value-ask={@confirm_close && "1"}
                 aria-label={gettext("close")}
                 class="grid size-9 shrink-0 place-items-center rounded-[10px] border border-[#ecebe6] bg-white text-[#8a877f] transition-colors hover:bg-[#f7f6f3] hover:text-[#1b1a18]"
               >

@@ -60,7 +60,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.PermissionDetailsModal do
       tabs={[]}
       tab_event="noop"
       close_event="close_permission_modal"
-      confirm_close={@form_dirty? && gettext("Discard your changes?")}
+      confirm_close={@form_dirty?}
     >
       <:subtitle>
         <span class="text-xs text-zinc-500">{gettext("View and manage permission information")}</span>

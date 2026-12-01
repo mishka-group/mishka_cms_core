@@ -7,6 +7,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
   use MishkaCmsCore.ExtensionLiveView
   alias MishkaGervaz.Table.Web.UrlSync
   alias MishkaCmsCore.Accounts.Permission
+  alias MishkaCmsCoreWeb.Live.Admin.Ask
 
   @permission_modal_id "permission-details-modal"
 
@@ -52,6 +53,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
       |> assign(:page_title, gettext("Listing Permissions"))
       |> assign(:permission_modal, default_permission_modal())
       |> assign(:url_state, nil)
+      |> Ask.attach()
 
     {:ok, new_socket}
   end
@@ -146,6 +148,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
      |> assign(:permission_modal, %{default_permission_modal() | edit_mode?: true})
      |> show_permission_modal()}
   end
+
+  def handle_event("close_permission_modal", %{"ask" => _ask}, socket),
+    do:
+      {:noreply,
+       Ask.discard(
+         socket,
+         gettext("What you typed for this permission is lost."),
+         &close_permission_modal/1
+       )}
 
   def handle_event("close_permission_modal", _params, socket),
     do: {:noreply, close_permission_modal(socket)}
