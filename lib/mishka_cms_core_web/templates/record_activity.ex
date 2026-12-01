@@ -6,7 +6,7 @@ defmodule MishkaCmsCoreWeb.Templates.RecordActivity do
   @moduledoc """
   The story of one record on its page (`MishkaCmsCore.Activity.RecordEntry`): a short list, newest
   first, each line a button with its dot (the entry's severity, or its tone for a change), its
-  sentence, where it is filed and how long ago, that opens the table's drawer with all the entry
+  sentence, under it an email's subject or where the entry is filed, and how long ago, that opens the table's drawer with all the entry
   keeps (`MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer`). Show older brings the next page.
 
   A template of `mishka_gervaz` with no filter, header or pager of its own, so it sits in any card of
@@ -106,8 +106,12 @@ defmodule MishkaCmsCoreWeb.Templates.RecordActivity do
           >
             {@record.message}
           </span>
-          <span class="block text-[11.5px] font-medium text-[#8a877f]">
-            {@record.resource_label}
+          <span
+            dir="auto"
+            data-role="record-activity-note"
+            class="block truncate text-[11.5px] font-medium text-[#8a877f]"
+          >
+            {note(@record)}
           </span>
         </span>
         <span class="flex-none font-mono text-[12px] text-[#5c5a54]">
@@ -140,6 +144,14 @@ defmodule MishkaCmsCoreWeb.Templates.RecordActivity do
     </p>
     """
   end
+
+  @doc "The line under an entry's sentence: an email's subject, else where the entry is filed."
+  @spec note(map()) :: String.t() | nil
+  def note(%{kind: :email, payload: %{"subject" => subject}})
+      when is_binary(subject) and subject != "",
+      do: subject
+
+  def note(record), do: record.resource_label
 
   # A change colours by what it did, anything else by its severity (`ActivityTimeline.dot_class/1`).
   defp tone(%{tone: tone}) when is_atom(tone) and not is_nil(tone), do: tone
