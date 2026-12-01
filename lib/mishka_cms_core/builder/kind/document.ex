@@ -8,9 +8,14 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   record a kind edits. A kind names it in its `editor` section (`document MyExtensionWeb.Builder.Document`).
 
   The builder owns the editing machine (session, undo, autosave, presence); the document module owns
-  the record. `load/1` turns the record into the builder's document (for a `:graph` kind the plain
-  data of the builder's graph: containers, nodes, edges, meta), and `save/2` turns it back. Nothing
-  else touches storage.
+  the record. `load/1` turns the record into the builder's document, and `save/2` turns it back.
+  Nothing else touches storage.
+
+  The document is plain data both ways. `load/1` answers it as plain maps and lists (for a `:graph`
+  kind: `containers`, `nodes`, `edges` and `meta`, each item a map), and every callback that is
+  handed the document (`save/2`, `check/3`, `problems/2`, `code/2` and `new_node/3`) gets it in
+  that same shape, never the builder's own structs. A kind therefore reads its document with plain
+  map access and pattern matching, and needs no module of the builder's.
 
   Every callback takes `ctx`: the actor, the site, the record id from the address, the address
   params and the session token (`nil` before the session opens).
