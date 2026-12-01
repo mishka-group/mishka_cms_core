@@ -3218,9 +3218,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
             </span>
           </div>
 
-          <div class="mt-[9px] flex flex-wrap gap-x-[14px] gap-y-1.5">
+          <div class="mt-[9px] flex flex-wrap items-center gap-x-[14px] gap-y-1.5">
             <span
-              :for={rule <- password_rules(f)}
+              :for={rule <- Enum.filter(password_rules(f), & &1.required?)}
               data-rule={cond do
                 rule.met? -> "met"
                 password_typed(f) -> "unmet"
@@ -3241,6 +3241,22 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 stroke="3"
               /><span
                 :if={!password_typed(f)}
+                class="mx-[3px] size-[5px] shrink-0 rounded-full bg-[#d6d3cc]"
+              ></span>{rule.label}
+            </span>
+            <span id="auth-reg-hints" class="text-[10.5px] font-semibold text-[#a8a5a0]">
+              {t("Stronger with")}
+            </span>
+            <span
+              :for={rule <- Enum.reject(password_rules(f), & &1.required?)}
+              data-rule={if rule.met?, do: "met", else: "hint"}
+              class={[
+                "inline-flex items-center gap-[5px] text-[10.5px] font-bold",
+                if(rule.met?, do: "text-[#177a53]", else: "text-[#a8a5a0]")
+              ]}
+            >
+              <.tick_svg :if={rule.met?} size={11} stroke="3" /><span
+                :if={!rule.met?}
                 class="mx-[3px] size-[5px] shrink-0 rounded-full bg-[#d6d3cc]"
               ></span>{rule.label}
             </span>
@@ -4472,10 +4488,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
     password = to_string(form[:password].value || "")
 
     [
-      %{label: t("8+ characters"), met?: String.length(password) >= 8},
-      %{label: t("Uppercase"), met?: String.match?(password, ~r/[A-Z]/)},
-      %{label: t("Number"), met?: String.match?(password, ~r/[0-9]/)},
-      %{label: t("Symbol"), met?: String.match?(password, ~r/[^A-Za-z0-9]/)}
+      %{label: t("8+ characters"), met?: String.length(password) >= 8, required?: true},
+      %{label: t("Uppercase"), met?: String.match?(password, ~r/[A-Z]/), required?: false},
+      %{label: t("Number"), met?: String.match?(password, ~r/[0-9]/), required?: false},
+      %{label: t("Symbol"), met?: String.match?(password, ~r/[^A-Za-z0-9]/), required?: false}
     ]
     ''')
   end
@@ -4487,9 +4503,16 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  # THE SERVER ASKS ONLY FOR EIGHT CHARACTERS: a shorter password scores nothing whatever it holds,
+  # and each hint met on top of the length adds one.
   defp auth_helper("password_score") do
     helper("password_score", "form", ~S'''
-    form |> password_rules() |> Enum.count(& &1.met?)
+    {required, hints} = form |> password_rules() |> Enum.split_with(& &1.required?)
+
+    case Enum.all?(required, & &1.met?) do
+      true -> min(1 + Enum.count(hints, & &1.met?), 4)
+      false -> 0
+    end
     ''')
   end
 
@@ -4693,6 +4716,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Uppercase" => "حرف بزرگ",
       "Number" => "عدد",
       "Symbol" => "نماد",
+      "Stronger with" => "قوی‌تر با",
       "Confirm password" => "تکرار رمز عبور",
       "Re-enter your password" => "رمز عبورتان را دوباره وارد کنید",
       "Passwords don't match yet." => "رمزهای عبور هنوز یکی نیستند.",

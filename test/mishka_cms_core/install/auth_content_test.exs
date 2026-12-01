@@ -683,7 +683,7 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
 
       assert document |> LazyHTML.query("#auth-reg-strength") |> Enum.count() == 0
       refute html =~ "Too short"
-      assert rule_states(document) == ~w(neutral neutral neutral neutral)
+      assert rule_states(document) == ~w(neutral hint hint hint)
 
       {:noreply, socket} =
         module.handle_event(
@@ -696,7 +696,33 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       document = LazyHTML.from_fragment(html)
 
       assert document |> LazyHTML.query("#auth-reg-strength") |> LazyHTML.text() =~ "Too short"
-      assert rule_states(document) == ~w(unmet unmet unmet unmet)
+      assert rule_states(document) == ~w(unmet hint hint hint)
+    end
+
+    # THE SERVER ASKS ONLY FOR EIGHT CHARACTERS: the rest are hints that make it stronger, never a
+    # rule the password fails, and a short password is too short whatever else it holds.
+    test "the length is the one rule, and the other marks are hints", %{site: site} do
+      module = compiled!(page_at(site, "/:lang/auth/register"), site, "Page")
+
+      typing = fn password ->
+        typed = %{"email" => "hint@example.com", "password" => password}
+
+        {:noreply, socket} =
+          module.handle_event("validate_register", %{"user" => typed}, socket(site))
+
+        html = page_html(module, site, "en", %{}, %{register_form: socket.assigns.register_form})
+        {module.password_score(socket.assigns.register_form), LazyHTML.from_fragment(html)}
+      end
+
+      {score, document} = typing.("abcdefgh")
+      assert score == 1
+      assert rule_states(document) == ~w(met hint hint hint)
+      refute document |> LazyHTML.query("#auth-reg-strength") |> LazyHTML.text() =~ "Too short"
+      assert document |> LazyHTML.query("#auth-reg-hints") |> LazyHTML.text() =~ "Stronger with"
+
+      {score, document} = typing.("Ab1!")
+      assert score == 0
+      assert rule_states(document) == ~w(unmet met met met)
     end
 
     # NOTHING TO MATCH WITHOUT A PASSWORD: the confirmation alone is not called a mismatch, live or
