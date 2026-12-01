@@ -417,7 +417,8 @@ defmodule MishkaCmsCore.Activity.Query do
   @doc """
   The predicate that narrows a branch to one record's story (see "One record's story"): its rows
   about the read's `about_id`, to its `recipient` and not newer than its `until`. `exprs` names the
-  branch's SQL for each: `record:` a uuid column of the record the row is about, `record_text:` the
+  branch's SQL for each: `record:` a uuid column of the record the row is about (or a list of them,
+  any of which may name it: an event's own record or the record it belongs to), `record_text:` the
   same as text, `recipient:` a text column of an address and `at:` the row's timestamp. A read that
   sets a value the branch has no column for gets ` AND FALSE`; a read that sets none, `""`. A clause
   builder for a union source's branch; the values are the read's parameters, never text in the SQL.
@@ -436,6 +437,10 @@ defmodule MishkaCmsCore.Activity.Query do
 
   defp record_clause(nil, _uuid, _text), do: ""
   defp record_clause(at, uuid, _text) when is_binary(uuid), do: " AND #{uuid} = #{at}::text::uuid"
+
+  defp record_clause(at, [_ | _] = uuids, _text),
+    do: " AND (" <> Enum.map_join(uuids, " OR ", &"#{&1} = #{at}::text::uuid") <> ")"
+
   defp record_clause(at, nil, text) when is_binary(text), do: " AND #{text} = #{at}::text"
   defp record_clause(_at, _uuid, _text), do: " AND FALSE"
 

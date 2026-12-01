@@ -168,6 +168,15 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
                Query.page(%{site_id: site.id, recipient: "ada@example.com"})
     end
 
+    test "a branch may name the record by any of several columns" do
+      read = %{positions: %{about_id: "$7"}}
+
+      assert Query.scope_clause(read, record: ["e.record_id", "e.about_id"]) ==
+               " AND (e.record_id = $7::text::uuid OR e.about_id = $7::text::uuid)"
+
+      assert Query.scope_clause(%{positions: %{}}, record: ["e.record_id"]) == ""
+    end
+
     test "the values are bound as parameters, never written into the query", %{site: site} do
       {_entries, sqls} =
         sql_of(fn -> Query.page(%{site_id: site.id, recipient: "x'or'1'='1@example.com"}) end)
