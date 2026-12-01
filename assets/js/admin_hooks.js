@@ -5,7 +5,7 @@
 // THE HOOKS THE CORE'S OWN ADMIN TEMPLATES MOUNT, beside the code box (`pb_code_editor.js`) and the
 // rich-text editor (`pb_content_editor.js`): the dashboard's widget grid and its library tray, the
 // parts of a content component in its settings drawer, the media thumbnails, a widget's bounded
-// number fields, the sidebar's scroll position and the preview modal's frame. No public template names
+// number fields, the sidebar's scroll position, the preview modal's frame and a countdown. No public template names
 // one of them; `index.js` hands all nine to the host's admin bundle.
 //
 // `sortablejs` is a peer dependency (package.json): it comes from the host's own
@@ -396,7 +396,66 @@ const PreviewFrame = {
   },
 };
 
+// A COUNTDOWN TO AN END TIME THE SERVER SENT ONCE: a card's expiry, a run's time limit. A hook
+// because `Phoenix.LiveView.JS` cannot tick, and a server that sent a new number every second would
+// cost a message per second per open page. The element is `<time datetime="<ISO end>">`, drawn by
+// `MishkaCmsCoreWeb.Live.Admin.LivePage.countdown/1` with the first words already in it and
+// `phx-update="ignore"`, so the server never writes over the ticking text. `data-done` is what it
+// says once the end has passed. A new `datetime` (the server moved the end) is read on `updated`.
+export function countdownText(ms) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return `${minutes}m ${String(rest).padStart(2, "0")}s`;
+  return `${rest}s`;
+}
+
+const Countdown = {
+  mounted() {
+    this.tick();
+    this.timer = setInterval(() => this.tick(), 1000);
+  },
+  updated() {
+    this.tick();
+  },
+  destroyed() {
+    clearInterval(this.timer);
+  },
+  tick() {
+    const left = Date.parse(this.el.getAttribute("datetime")) - Date.now();
+
+    if (Number.isNaN(left)) return;
+
+    if (left <= 0) {
+      this.el.textContent = this.el.dataset.done || countdownText(0);
+      clearInterval(this.timer);
+      return;
+    }
+
+    this.el.textContent = countdownText(left);
+  },
+};
+
+// COPY TO THE CLIPBOARD: `JS.dispatch("mishka:copy", detail: %{text: ...})` from any admin page
+// (`MishkaCmsCoreWeb.Live.Admin.LivePage.copy/1`, which also asks the page for its toast). A
+// listener and not a hook, because the button that copies needs no state of its own; the text is
+// the event's `detail.text`, else the element's `data-copy`, else its own text.
+export function copyText(event) {
+  const el = event.target;
+  const text = event.detail?.text ?? el?.dataset?.copy ?? el?.textContent ?? "";
+
+  return navigator.clipboard?.writeText(text);
+}
+
+if (typeof window !== "undefined") window.addEventListener("mishka:copy", copyText);
+
 export default {
+  Countdown,
   PreviewFrame,
   NumberBounds,
   SidebarScroll,

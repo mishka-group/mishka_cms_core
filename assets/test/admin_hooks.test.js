@@ -531,3 +531,56 @@ describe("PreviewFrame", () => {
     expect(spinner().hidden).toBe(true);
   });
 });
+
+// The end time is sent once; the text ticks in the browser and stops at the end.
+describe("Countdown", () => {
+  beforeEach(() => vi.useFakeTimers({ now: Date.parse("2026-12-02T10:00:00Z") }));
+  afterEach(() => vi.useRealTimers());
+
+  function mount(datetime, done) {
+    document.body.innerHTML = `<time datetime="${datetime}" ${done ? `data-done="${done}"` : ""}>…</time>`;
+
+    const hook = Object.create(AdminHooks.Countdown);
+    hook.el = document.querySelector("time");
+    hook.mounted();
+
+    return hook;
+  }
+
+  test("says what is left, and ticks every second", () => {
+    const hook = mount("2026-12-02T10:01:05Z");
+    expect(hook.el.textContent).toBe("1m 05s");
+
+    vi.advanceTimersByTime(6000);
+    expect(hook.el.textContent).toBe("59s");
+    hook.destroyed();
+  });
+
+  test("days and hours for a far end", () => {
+    const hook = mount("2026-12-04T13:30:00Z");
+    expect(hook.el.textContent).toBe("2d 3h");
+    hook.destroyed();
+  });
+
+  test("says its done words once the end has passed", () => {
+    const hook = mount("2026-12-02T10:00:02Z", "Expired");
+    vi.advanceTimersByTime(3000);
+    expect(hook.el.textContent).toBe("Expired");
+    hook.destroyed();
+  });
+});
+
+describe("mishka:copy", () => {
+  test("copies the event's text, else the element's data-copy", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+
+    document.body.innerHTML = `<button data-copy="run-48214">Copy</button>`;
+    const button = document.querySelector("button");
+
+    button.dispatchEvent(new CustomEvent("mishka:copy", { bubbles: true, detail: { text: "#48,214" } }));
+    button.dispatchEvent(new CustomEvent("mishka:copy", { bubbles: true }));
+
+    expect(writeText.mock.calls).toEqual([["#48,214"], ["run-48214"]]);
+  });
+});

@@ -34,22 +34,49 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
       it is read joins it. A sale that is ten broadcasts arriving together is one read of the
       counts. `refresh` is the page's own named function (`&load_counts/1`), so it is held once.
 
+  ## Pause live
+
+  A person reading a list that moves under them can hold it: `hold/1` keeps every broadcast
+  `heard_row/4` is handed from then on, counts it, and changes nothing on the page; `release/1`
+  applies the held ones once, as if they had just arrived, and the page reads its counts once.
+  `follow/3` puts the hook that answers the page's own buttons, `live_hold` and `live_release`
+  (`live_toggle/1` and `live_band/1` draw them), so a page writes no handler. `held/1` is the
+  number of changes waiting, nil while live.
+
+      <LivePage.live_toggle held={@live_held} />
+      <LivePage.live_band held={@live_held} />
+
+  ## Countdown and copy
+
+  `countdown/1` draws an end time the server sends once; the core's `Countdown` hook ticks it in the
+  browser. `copy/2` is the `Phoenix.LiveView.JS` of a Copy button: the browser copies the text
+  (the `mishka:copy` listener of the core's admin script) and the page shows "Copied." through
+  gervaz's toast, when the page attached `MishkaGervaz.Toast`.
+
   ## Telemetry
 
     * `[:mishka_cms, :live_page, :row_handed]` when a row is handed to a table named in `tables`,
       with the measurement `:count` (`1`) and the metadata `:page` (the LiveView module), `:table`
       (its id) and `:resource`.
+    * `[:mishka_cms, :live_page, :released]` when a held page is released, with the measurement
+      `:changes` (the broadcasts it applied) and the metadata `:page`.
     * `[:mishka_cms, :live_page, :settled]` when the held reads ran, with the measurements
       `:changes` (how many changes they were held for) and `:reads` (how many functions ran), and
       the metadata `:page`.
   """
 
+  use Phoenix.Component
+  use Gettext, backend: MishkaCmsCore.Gettext
+
   import Phoenix.LiveView, only: [attach_hook: 4, connected?: 1, put_private: 3, send_update: 2]
 
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaGervaz.Table.Realtime
+  alias Phoenix.LiveView.JS
 
   @held :mishka_cms_live_page
+  @hold :mishka_cms_live_hold
+  @released [:mishka_cms, :live_page, :released]
   @handed [:mishka_cms, :live_page, :row_handed]
   @settled [:mishka_cms, :live_page, :settled]
 
@@ -59,6 +86,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
   @doc "The telemetry event of a row handed to a table, see the moduledoc."
   @spec row_handed_event() :: [atom()]
   def row_handed_event, do: @handed
+
+  @doc "The telemetry event of a held page released, see the moduledoc."
+  @spec released_event() :: [atom()]
+  def released_event, do: @released
 
   @doc "The telemetry event of the held reads having run, see the moduledoc."
   @spec settled_event() :: [atom()]
@@ -81,7 +112,56 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
     |> Enum.each(&Phoenix.PubSub.subscribe(pubsub, &1))
 
     socket
+    |> assign(:live_held, nil)
+    |> attach_hook(@hold, :handle_event, &hold_event/3)
   end
+
+  defp hold_event("live_hold", _params, socket), do: {:halt, hold(socket)}
+  defp hold_event("live_release", _params, socket), do: {:halt, release(socket)}
+
+  defp hold_event("mishka_copied", _params, socket) do
+    MishkaGervaz.Toast.send_toast(:ok, gettext("Copied."))
+    {:halt, socket}
+  end
+
+  defp hold_event(_event, _params, socket), do: {:cont, socket}
+
+  @doc "Holds the page: every broadcast `heard_row/4` is handed waits, counted, until `release/1`."
+  @spec hold(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
+  def hold(%{private: %{@hold => {_tables, _refresh, _messages}}} = socket), do: socket
+
+  def hold(socket) do
+    socket
+    |> put_private(@hold, {%{}, nil, []})
+    |> assign(:live_held, 0)
+  end
+
+  @doc """
+  Applies every broadcast held since `hold/1`, in the order heard, to the tables and the page's
+  refresh, once, and follows live again.
+  """
+  @spec release(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
+  def release(%{private: %{@hold => {tables, refresh, messages}}} = socket) do
+    live =
+      socket
+      |> put_private(@hold, nil)
+      |> assign(:live_held, nil)
+
+    applied =
+      messages
+      |> Enum.reverse()
+      |> Enum.reduce(live, &heard_row(&2, &1, tables, refresh))
+
+    :telemetry.execute(@released, %{changes: length(messages)}, %{page: socket.view})
+    applied
+  end
+
+  def release(socket), do: socket
+
+  @doc "How many changes wait while the page is held, or nil while it follows live."
+  @spec held(Phoenix.LiveView.Socket.t()) :: non_neg_integer() | nil
+  def held(%{private: %{@hold => {_tables, _refresh, messages}}}), do: length(messages)
+  def held(_socket), do: nil
 
   defp followed_sites(_socket, false), do: []
 
@@ -101,6 +181,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
   """
   @spec heard_row(Phoenix.LiveView.Socket.t(), term(), %{module() => String.t()}, refresh()) ::
           Phoenix.LiveView.Socket.t()
+  def heard_row(
+        %{private: %{@hold => {_tables, _refresh, messages}}} = socket,
+        message,
+        tables,
+        refresh
+      ) do
+    socket
+    |> put_private(@hold, {tables, refresh, [message | messages]})
+    |> assign(:live_held, length(messages) + 1)
+  end
+
   def heard_row(
         socket,
         %Phoenix.Socket.Broadcast{payload: %Ash.Notifier.Notification{} = notification} =
@@ -162,4 +253,113 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
 
   defp settled(@held, socket), do: {:halt, socket}
   defp settled(_message, socket), do: {:cont, socket}
+
+  @doc """
+  The Live button: "Live" with a moving dot while the page follows, "Paused" while it is held.
+  `held` is the page's `@live_held`.
+  """
+  attr(:held, :any, default: nil)
+  attr(:testid, :string, default: "live-toggle")
+
+  @spec live_toggle(map()) :: Phoenix.LiveView.Rendered.t()
+  def live_toggle(assigns) do
+    ~H"""
+    <button
+      type="button"
+      phx-click={if @held, do: "live_release", else: "live_hold"}
+      aria-pressed={to_string(is_nil(@held))}
+      data-testid={@testid}
+      class="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#ecebe6] bg-white px-3 text-[12px] font-bold text-[#3a382f] hover:bg-[#f7f6f3]"
+    >
+      <span class={[
+        "size-2 rounded-full",
+        is_nil(@held) && "animate-pulse bg-[#2f8a5b]",
+        @held && "bg-[#a5691a]"
+      ]} />
+      {if @held, do: gettext("Paused"), else: gettext("Live")}
+    </button>
+    """
+  end
+
+  @doc "The band a held page shows: how many changes wait, and Resume."
+  attr(:held, :any, default: nil)
+  attr(:testid, :string, default: "live-band")
+
+  @spec live_band(map()) :: Phoenix.LiveView.Rendered.t()
+  def live_band(assigns) do
+    ~H"""
+    <div
+      :if={@held}
+      role="status"
+      data-testid={@testid}
+      class="flex flex-wrap items-center justify-between gap-3 rounded-[13px] border border-[#f1e3c4] bg-[#fdf7ea] px-4 py-2.5 text-[12.5px] font-semibold text-[#7a5410]"
+    >
+      <span>
+        {gettext("Live is paused.")}
+        {ngettext("%{count} change waits.", "%{count} changes wait.", @held)}
+      </span>
+      <button
+        type="button"
+        phx-click="live_release"
+        data-testid={@testid <> "-resume"}
+        class="h-8 rounded-[9px] bg-[#17161a] px-3 text-[12px] font-bold text-white"
+      >
+        {gettext("Resume")}
+      </button>
+    </div>
+    """
+  end
+
+  @doc """
+  An end time ticking down in the browser (the core's `Countdown` hook): `at` is sent once, and
+  the server never writes over the text. `done` is what it says once the end has passed.
+  """
+  attr(:id, :string, required: true)
+  attr(:at, DateTime, required: true)
+  attr(:done, :string, default: nil)
+  attr(:class, :any, default: nil)
+
+  @spec countdown(map()) :: Phoenix.LiveView.Rendered.t()
+  def countdown(assigns) do
+    ~H"""
+    <time
+      id={@id}
+      datetime={DateTime.to_iso8601(@at)}
+      data-done={@done}
+      phx-hook="Countdown"
+      phx-update="ignore"
+      class={@class}
+    >{first_words(@at, @done)}</time>
+    """
+  end
+
+  defp first_words(at, done) do
+    case DateTime.diff(at, DateTime.utc_now()) do
+      left when left <= 0 ->
+        done || "0s"
+
+      left when left >= 86_400 ->
+        "#{div(left, 86_400)}d #{div(rem(left, 86_400), 3600)}h"
+
+      left when left >= 3600 ->
+        "#{div(left, 3600)}h #{div(rem(left, 3600), 60)}m"
+
+      left when left >= 60 ->
+        "#{div(left, 60)}m #{String.pad_leading("#{rem(left, 60)}", 2, "0")}s"
+
+      left ->
+        "#{left}s"
+    end
+  end
+
+  @doc """
+  The `Phoenix.LiveView.JS` of a Copy button: the browser copies `text` and the page says
+  "Copied." in a toast (see the moduledoc).
+  """
+  @spec copy(JS.t(), String.t()) :: JS.t()
+  def copy(js \\ %JS{}, text) when is_binary(text) do
+    js
+    |> JS.dispatch("mishka:copy", detail: %{text: text})
+    |> JS.push("mishka_copied")
+  end
 end

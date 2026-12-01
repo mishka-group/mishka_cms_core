@@ -30,7 +30,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageHostLive do
   defp read_again(socket), do: Phoenix.Component.update(socket, :reads, &(&1 + 1))
 
   @impl true
-  def render(assigns), do: ~H"<p id=\"reads\">{@reads}</p>"
+  def render(assigns) do
+    ~H"""
+    <p id="reads">{@reads}</p>
+    <LivePage.live_toggle held={@live_held} />
+    <LivePage.live_band held={@live_held} />
+    <LivePage.countdown id="ends" at={~U[2999-01-01 00:00:00Z]} done="Expired" />
+    <button id="copy" phx-click={LivePage.copy("#48,214")}>Copy</button>
+    """
+  end
 end
 
 defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
@@ -60,7 +68,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
 
     :telemetry.attach_many(
       handler,
-      [LivePage.settled_event(), LivePage.row_handed_event()],
+      [LivePage.settled_event(), LivePage.row_handed_event(), LivePage.released_event()],
       fn event, measurements, metadata, _config ->
         send(test_pid, {:telemetry, event, measurements, metadata})
       end,
@@ -149,5 +157,40 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
       assert %{changes: 1} = settled()
       assert render(view) =~ ">1<"
     end)
+  end
+
+  test "a held page counts what it hears and applies it once on Resume", %{conn: conn, site_a: a} do
+    admin = create_user!(site_id: a.id)
+
+    {:ok, view, _html} =
+      live_isolated(conn, LivePageHostLive, session: %{"current_user" => admin})
+
+    view |> element("[data-testid=live-toggle]") |> render_click()
+    assert has_element?(view, "[data-testid=live-toggle]", "Paused")
+
+    broadcast("rows:#{a.id}", :one)
+    broadcast("rows:#{a.id}", :two)
+
+    assert has_element?(view, "[data-testid=live-band]", "2 changes wait.")
+    assert view |> element("#reads") |> render() =~ ">0<"
+    refute_received {:telemetry, _event, _measurements, _metadata}
+
+    view |> element("[data-testid=live-band-resume]") |> render_click()
+
+    released = LivePage.released_event()
+    assert_receive {:telemetry, ^released, %{changes: 2}, %{page: LivePageHostLive}}
+    assert %{changes: 2, reads: 1} = settled()
+    assert view |> element("#reads") |> render() =~ ">1<"
+    refute has_element?(view, "[data-testid=live-band]")
+    assert has_element?(view, "[data-testid=live-toggle]", "Live")
+  end
+
+  test "a countdown is sent once with its end, and Copy dispatches the text", %{conn: conn} do
+    {:ok, view, _html} = live_isolated(conn, LivePageHostLive, session: %{})
+
+    countdown = view |> element("#ends") |> render()
+    assert countdown =~ ~s(datetime="2999-01-01T00:00:00Z")
+    assert countdown =~ ~s(phx-hook="Countdown")
+    assert view |> element("#copy") |> render() =~ "mishka:copy"
   end
 end
