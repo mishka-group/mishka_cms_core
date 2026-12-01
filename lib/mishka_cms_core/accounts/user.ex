@@ -236,7 +236,7 @@ defmodule MishkaCmsCore.Accounts.User do
         end
 
         preload do
-          always [:site, :permission_values, :totp_enabled?]
+          always [:site, :permission_tags, :totp_enabled?]
         end
       end
 
@@ -353,6 +353,7 @@ defmodule MishkaCmsCore.Accounts.User do
         end
 
         column :permission_values do
+          source :permission_tags
           label fn -> dgettext("mishka_gervaz", "Permissions") end
           sortable false
 
@@ -363,7 +364,7 @@ defmodule MishkaCmsCore.Accounts.User do
             extra %{
               max_items: 3,
               badge_class:
-                "inline-flex items-center rounded-[7px] bg-[#f4f3ef] px-2 py-[3px] " <>
+                "inline-block max-w-[220px] truncate rounded-[7px] bg-[#f4f3ef] px-2 py-[3px] " <>
                   "text-[10.5px] font-semibold text-[#6d6a63]",
               empty: "—"
             }
@@ -2465,6 +2466,20 @@ defmodule MishkaCmsCore.Accounts.User do
       end
 
       load permissions: [:name]
+    end
+
+    calculate :permission_tags, {:array, :map} do
+      description "The account's permissions as the Users table shows them: each one's readable label, its key as the tooltip"
+
+      calculation fn records, _context ->
+        Enum.map(records, fn record ->
+          record.permissions
+          |> List.wrap()
+          |> Enum.map(&%{label: MishkaCmsCore.Accounts.Permission.label(&1), title: &1.name})
+        end)
+      end
+
+      load permissions: [:name, :description]
     end
 
     calculate :totp_enabled?, :boolean, expr(not is_nil(totp_secret)) do

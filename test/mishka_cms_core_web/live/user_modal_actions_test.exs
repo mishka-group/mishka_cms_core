@@ -196,14 +196,35 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
 
       assert has_element?(
                view,
-               "span[title='admin:dashboard:runtime:redirect']",
+               "#user-details-modal span[title='admin:dashboard:runtime:redirect']",
                "Redirect rules."
              )
 
       send(view.pid, {:row_action, "edit_user_modal", %{"id" => writer.id}})
       render_async(view)
-      refute has_element?(view, "span[title='admin:dashboard:runtime:redirect']")
+
+      refute has_element?(
+               view,
+               "#user-details-modal span[title='admin:dashboard:runtime:redirect']"
+             )
+
       assert has_element?(view, "#user-details-modal form", "Redirect rules.")
+    end
+
+    test "names an account's permissions by their description, the key on hover", ctx do
+      master = admin!(nil, ["admin:dashboard:*"])
+      create_permission!(name: "admin:dashboard:runtime:redirect", description: "Redirect rules.")
+
+      writer =
+        create_user_with_permissions!(["admin:dashboard:runtime:redirect"], site_id: ctx.site.id)
+
+      view = open(ctx.conn, master)
+
+      assert has_element?(
+               view,
+               "#users-table_users-#{writer.id} span[title='admin:dashboard:runtime:redirect']",
+               "Redirect rules."
+             )
     end
 
     test "has no Turn off two-step on the admin's own row", ctx do
