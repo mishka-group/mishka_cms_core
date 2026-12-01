@@ -73,6 +73,7 @@ defmodule MishkaCmsCore.Accounts.User do
     :set_password,
     :reset_password_with_token,
     :claim_unconfirmed,
+    :clear_unconfirmed,
     :tenant_update,
     :master_form_update
   ]
@@ -1030,6 +1031,26 @@ defmodule MishkaCmsCore.Accounts.User do
 
       change set_attribute(:confirmed_at, &DateTime.utc_now/0)
       change set_attribute(:hashed_password, nil)
+      change atomic_update(:totp_secret, expr(nil))
+      change atomic_update(:last_totp_at, expr(nil))
+      change after_action(&MishkaCmsCore.Accounts.SecondFactor.cleared_recovery_codes/3)
+    end
+
+    # AN ACCOUNT NOBODY CONFIRMED, HANDED TO THE OWNER OF ITS ADDRESS BY SYSTEM CODE: an extension
+    # that ties something to the address runs it first, so whoever made the account without the
+    # mailbox keeps no way in. The account stays unconfirmed; the owner of the address confirms it
+    # later from a mail. Clearing the password signs every session of the account out
+    # (`LogOutEverywhereOnPasswordChange`) and cuts its live sockets (`DisconnectLiveSockets`).
+    update :clear_unconfirmed do
+      description "Removes the password, authenticator and sessions of an unconfirmed account, and leaves it unconfirmed."
+      accept []
+      require_atomic? false
+
+      validate absent(:confirmed_at),
+        message: dgettext_noop("errors", "is already confirmed")
+
+      # Written whatever the record in hand says, so an account with no password still signs out.
+      change atomic_update(:hashed_password, expr(nil))
       change atomic_update(:totp_secret, expr(nil))
       change atomic_update(:last_totp_at, expr(nil))
       change after_action(&MishkaCmsCore.Accounts.SecondFactor.cleared_recovery_codes/3)
@@ -2121,6 +2142,11 @@ defmodule MishkaCmsCore.Accounts.User do
              :claim_unconfirmed
            ]) do
       description "Run by the sign-in itself"
+      forbid_if always()
+    end
+
+    policy action(:clear_unconfirmed) do
+      description "Run by system code alone"
       forbid_if always()
     end
 
