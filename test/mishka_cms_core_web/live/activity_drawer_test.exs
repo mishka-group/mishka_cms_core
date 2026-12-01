@@ -72,7 +72,7 @@ defmodule MishkaCmsCoreWeb.Test.ActivityDrawerTest do
     assert render(view) =~ "Welcome aboard"
     assert has_element?(view, "[data-role=activity-drawer-error]", "The provider refused it")
     assert has_element?(view, "[data-role=activity-drawer-fact].font-mono", "ada@example.com")
-    assert has_element?(view, "[data-role=gervaz-panel-chip]", "0 tries")
+    assert has_element?(view, "[data-role=gervaz-panel-chip]", "1 try")
     assert has_element?(view, "[data-role=activity-drawer-section-title]", "Sent to")
     assert has_element?(view, "[data-role=activity-drawer-section-title]", "How it went")
     assert has_element?(view, "[data-role=activity-drawer-step][data-tone=danger]", "refused")

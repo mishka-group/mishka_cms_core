@@ -69,7 +69,7 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
   def drawer(%{payload: %{} = payload} = entry) do
     status = Map.get(@statuses, payload["status"], :queued)
     kind = purpose(payload["purpose"])
-    tries = payload["attempts"] || 0
+    tries = tries(status, payload["attempts"])
     about = about(payload, entry)
 
     %{
@@ -132,6 +132,11 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
 
   defp open_about(_about), do: []
 
+  # An email handed over was tried at least once, whatever an older row counted.
+  defp tries(:not_configured, attempts), do: attempts || 0
+  defp tries(_status, attempts) when is_integer(attempts), do: max(attempts, 1)
+  defp tries(_status, _none), do: 1
+
   defp failure(:failed, error) when is_binary(error) and error != "",
     do: %{note: error, tone: :danger}
 
@@ -153,7 +158,7 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
 
     handed = %{
       text: gettext("Handed to %{provider}", provider: provider),
-      sub: gettext("try %{count}", count: max(tries, 1)),
+      sub: gettext("try %{count}", count: tries),
       at: entry.inserted_at,
       tone: :info
     }

@@ -225,7 +225,7 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
 
       assert spec.title == "Hi"
       assert spec.tone == :danger
-      assert [{:danger, "Failed"}, {:mute, "resend"}, {:mute, "0 tries"}] = spec.chips
+      assert [{:danger, "Failed"}, {:mute, "resend"}, {:mute, "1 try"}] = spec.chips
       assert [%{kind: :note, tone: :danger, note: "refused"} | _rest] = spec.sections
 
       assert %{rows: [%{label: "Address", value: "ada@example.com", style: :mono} | _]} =
