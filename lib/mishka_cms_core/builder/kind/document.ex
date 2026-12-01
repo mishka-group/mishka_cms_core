@@ -73,9 +73,17 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   """
   @callback check(op :: struct() | map(), document :: map(), ctx()) :: :ok | {:error, String.t()}
 
-  @doc "The node a palette entry makes when it is pressed or dropped."
+  @doc """
+  The node a palette entry makes when it is pressed or dropped.
+
+  An entry that sets something the document holds rather than adding a node (how a workflow
+  starts, for one) answers `{:ops, ops, label}` instead: the builder makes those ops on the
+  document as one undo step named `label`, through `check/3` like any other change. Such an entry
+  says `pick: false` in its map, so a press makes it at once rather than picking it to be put in a
+  container.
+  """
   @callback new_node(palette_entry :: map(), document :: map(), ctx()) ::
-              {:ok, map()} | {:error, String.t()}
+              {:ok, map()} | {:ops, [map()], String.t()} | {:error, String.t()}
 
   @doc "What is wrong with `document` as it stands, for the editor and the publish check."
   @callback problems(document :: map(), ctx()) :: [problem()]
