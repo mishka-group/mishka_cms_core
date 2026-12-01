@@ -115,7 +115,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: {:in, [:shared, :single]},
         default: :shared,
         doc:
-          "`:shared` lets everyone who opens the record edit it; `:single` gives it to one holder and the rest watch."
+          "`:shared` lets everyone who opens the record edit it, each admin in a session of their own, so when two edit at once the last save wins and overwrites the other's. A kind whose record must have one editor at a time uses `:single`: the first to open it holds it and the rest watch, until it is let go or the holder is idle for `hold_idle`."
       ],
       autosave: [
         type: {:in, [:each_change, :staged]},
