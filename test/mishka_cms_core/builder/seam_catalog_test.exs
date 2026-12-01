@@ -34,9 +34,9 @@ defmodule MishkaCmsCore.Builder.SeamCatalogTest do
             before_code_apply before_token_set before_class_save before_element_css
             after_element_css before_ask containment preview_document examples preset_choices
             toolbar_invoked form_role form_customized form_created component_notes
-            attr_choices)a
+            attr_choices hold_changed)a
 
-  # Fired by the editor alone. The core collects `icon_libraries`, `interactions` and `js_hooks`,
+  # Fired by the editor alone. The core collects `icon_libraries`, `interactions`, `js_hooks` and `kinds`,
   # and fires `preview_document` and `form_role`.
   @editor_registries ~w(components blocks elements inspector_sections rails studio_tabs
                         canvas_toolbar commands audit_checks page_starters conditions
@@ -46,7 +46,7 @@ defmodule MishkaCmsCore.Builder.SeamCatalogTest do
                    before_code_apply before_token_set before_class_save before_element_css
                    after_element_css before_ask containment examples preset_choices
                    toolbar_invoked form_customized form_created component_notes
-                   attr_choices)a
+                   attr_choices hold_changed)a
 
   defp source do
     Path.wildcard("lib/**/*.ex")
@@ -93,7 +93,7 @@ defmodule MishkaCmsCore.Builder.SeamCatalogTest do
   end
 
   # The payload key each registry carries its list under.
-  @payload_keys ~w(entries blocks elements sections tabs actions commands checks structures libraries rules hooks sources)a
+  @payload_keys ~w(entries blocks elements sections tabs actions commands checks structures libraries rules hooks sources kinds)a
 
   describe "the names themselves" do
     test "every registry event is namespaced to the builder" do

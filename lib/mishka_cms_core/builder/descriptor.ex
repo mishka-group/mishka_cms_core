@@ -23,6 +23,14 @@ defmodule MishkaCmsCore.Builder.Descriptor do
   a dashboard widget's is. An empty list means everyone who can open the builder sees it. A section
   a viewer may not see is filtered out of the registry, so it never renders and its events never
   fire.
+
+  ## Editors
+
+  `editors` names the editors an entry shows in: the page editor's sections
+  (`MishkaCmsCore.Runtime.Authoring.Section.names/0`) unless it says otherwise, and the `editor`
+  key of an editor kind (`MishkaCmsCore.Builder.Kind`), such as `"automation.workflow"`. So a rail
+  tab written for pages stays out of a workflow editor, and one written for a kind names it.
+  `for_editor/2` filters a collected registry to one editor.
   """
 
   require Logger
@@ -30,6 +38,8 @@ defmodule MishkaCmsCore.Builder.Descriptor do
 
   alias MishkaCmsCore.Runtime.Authoring.Strict
   use GuardedStruct
+
+  @page_editors MishkaCmsCore.Runtime.Authoring.Section.names()
 
   @kinds [
     :palette_entry,
@@ -64,6 +74,7 @@ defmodule MishkaCmsCore.Builder.Descriptor do
     field(:run, any())
     field(:shortcut, String.t())
     field(:config, map(), default: %{})
+    field(:editors, list(), default: ["page", "layout", "error-page", "component"])
   end
 
   @doc "Every registry a descriptor can belong to."
@@ -112,6 +123,19 @@ defmodule MishkaCmsCore.Builder.Descriptor do
   @doc "Filters a collected registry down to what this viewer may see."
   @spec permitted(list(), map() | nil) :: list()
   def permitted(descriptors, user), do: Enum.filter(descriptors, &permitted?(&1, user))
+
+  @doc """
+  Whether a descriptor shows in the editor `editor` names: a page section or an editor kind's key.
+  A descriptor that names no `editors` shows in the page editor alone.
+  """
+  @spec for_editor?(map(), String.t()) :: boolean()
+  def for_editor?(%{editors: editors}, editor) when is_list(editors), do: editor in editors
+  def for_editor?(%{"editors" => editors}, editor) when is_list(editors), do: editor in editors
+  def for_editor?(_descriptor, editor), do: editor in @page_editors
+
+  @doc "Filters a collected registry down to the entries of one editor (`for_editor?/2`)."
+  @spec for_editor(list(), String.t()) :: list()
+  def for_editor(descriptors, editor), do: Enum.filter(descriptors, &for_editor?(&1, editor))
 
   @doc """
   Renders a descriptor's component with `assigns`. A descriptor whose render ref is missing or

@@ -47,8 +47,101 @@ defmodule MishkaCmsCore.Builder.Kind do
 
   The contract lives in the core so an extension describes its kind with no dependency on the
   builder. The extension adds its kind on the `builder:kinds` registry
-  (`MishkaCmsCore.Builder.Events`), and the builder reads it with `all/0` and `fetch/1`.
+  (`MishkaCmsCore.Builder.Events`):
+
+      defmodule MyExtension.Plugins.BuilderKind do
+        use MishkaInstaller.Event.Hook, event: "builder:kinds"
+
+        @impl true
+        def call(%{kinds: kinds} = payload),
+          do: {:reply, %{payload | kinds: kinds ++ [MyExtensionWeb.Builder.WorkflowKind]}}
+      end
+
+  and the builder reads it with `all/0` and `fetch/1`, and opens it for whom `allowed?/2` lets in.
   """
 
   use Spark.Dsl, default_extensions: [extensions: [MishkaCmsCore.Builder.Kind.Dsl]]
+
+  require Logger
+  require MishkaCmsCore.Runtime.Authoring.Strict
+
+  alias MishkaCmsCore.Accounts.Checks.AccessPermissions
+  alias MishkaCmsCore.Builder.Events
+  alias MishkaCmsCore.Builder.Kind.Info
+  alias MishkaCmsCore.Runtime.Authoring.Strict
+
+  @doc """
+  Every kind the `builder:kinds` plugins add, in their order. An entry that is not a
+  `use MishkaCmsCore.Builder.Kind` module is left out, and of two kinds with one key the first is
+  kept and the second is logged.
+  """
+  @spec all() :: [module()]
+  def all do
+    added = Events.collect_appended(:kinds, [])
+
+    added
+    |> Enum.filter(&kind?/1)
+    |> Enum.reduce([], &keep_first/2)
+    |> Enum.reverse()
+  end
+
+  @doc "The kind whose `editor` key is `key`."
+  @spec fetch(String.t()) :: {:ok, module()} | :error
+  def fetch(key) when is_binary(key) do
+    case Enum.find(all(), &(Info.editor_key!(&1) == key)) do
+      nil -> :error
+      kind -> {:ok, kind}
+    end
+  end
+
+  @doc """
+  Whether `actor` may open `kind`'s editor: holding any of its `permissions`, or any admin when it
+  lists none. Nobody signed out may.
+  """
+  @spec allowed?(module(), map() | nil) :: boolean()
+  def allowed?(_kind, nil), do: false
+
+  def allowed?(kind, actor) do
+    case Info.editor_permissions!(kind) do
+      [] ->
+        true
+
+      permissions ->
+        AccessPermissions.match?(AccessPermissions.with_permissions(actor), %{},
+          permissions: permissions
+        )
+    end
+  end
+
+  defp kind?(entry) do
+    case Spark.Dsl.is?(entry, __MODULE__) do
+      true ->
+        true
+
+      false ->
+        Strict.violation!(
+          "Builder.Kind.all/0",
+          "builder:kinds answered #{inspect(entry)}, which is not a `use MishkaCmsCore.Builder.Kind` module"
+        )
+
+        false
+    end
+  end
+
+  defp keep_first(kind, kept) do
+    key = Info.editor_key!(kind)
+
+    case Enum.find(kept, &(Info.editor_key!(&1) == key)) do
+      nil ->
+        [kind | kept]
+
+      first ->
+        Logger.warning(
+          "[Builder] builder:kinds added #{inspect(kind)} with the key #{inspect(key)}, " <>
+            "which #{inspect(first)} already has; #{inspect(first)} is the one used"
+        )
+
+        kept
+    end
+  end
 end
