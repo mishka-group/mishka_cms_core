@@ -43,5 +43,10 @@ defmodule MishkaCmsCore.Activity.EntryAttributes do
     attribute :source, :string, public?: true
     attribute :payload, :map, public?: true
     attribute :facts, {:array, :term}, public?: true, default: []
+
+    # What the drawer's read of one entry adds for its drawer (`ActivityEntry.find/4`): the label of
+    # the record an email is about, a source's own read (`UnionSource.drawer_details/1`). `nil` on
+    # every entry of a page, which reads nothing more.
+    attribute :details, :map, public?: true
   end
 end

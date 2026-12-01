@@ -5,9 +5,9 @@
 defmodule MishkaCmsCoreWeb.Test.ActivityDrawerTest do
   @moduledoc """
   The Activity page lists the emails the CMS sent (the Source filter's Emails), and a row's Details
-  opens the email's own drawer (`MishkaCmsCore.Activity.Sources.Mail.drawer/1`): the subject, the
-  provider's reason in its own block, the address in a fixed-width face, the tries and times, and
-  the line that its text is not kept.
+  opens the email's own drawer (`MishkaCmsCore.Activity.Sources.Mail.drawer/1`): the subject, its
+  chips, the provider's reason in a red note, the address in a fixed-width face under Sent to, how
+  it went as a dotted list, its provider and the note that its text is not kept.
   """
   use MishkaCmsCore.ConnCase, async: false
 
@@ -72,9 +72,12 @@ defmodule MishkaCmsCoreWeb.Test.ActivityDrawerTest do
     assert render(view) =~ "Welcome aboard"
     assert has_element?(view, "[data-role=activity-drawer-error]", "The provider refused it")
     assert has_element?(view, "[data-role=activity-drawer-fact].font-mono", "ada@example.com")
-    assert has_element?(view, "[data-role=activity-drawer-facts]", "Tries")
-    assert has_element?(view, "[data-role=activity-drawer-facts]", "Handed over")
-    assert has_element?(view, "[data-role=activity-drawer-no-body]")
+    assert has_element?(view, "[data-role=gervaz-panel-chip]", "0 tries")
+    assert has_element?(view, "[data-role=activity-drawer-section-title]", "Sent to")
+    assert has_element?(view, "[data-role=activity-drawer-section-title]", "How it went")
+    assert has_element?(view, "[data-role=activity-drawer-step][data-tone=danger]", "refused")
+    assert has_element?(view, "[data-role=activity-drawer-section-title]", "Provider")
+    assert has_element?(view, "[data-role=activity-drawer-note]", "is not kept")
   end
 
   defp open(conn, user, path) do

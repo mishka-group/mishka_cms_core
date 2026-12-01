@@ -54,6 +54,27 @@ defmodule MishkaCmsCore.Test.Plugins.ActivityUnionProbe do
   @impl MishkaCmsCore.Activity.Behaviours.UnionSource
   def resources, do: [{"Probe record", "Elixir.MishkaCmsCore.Test.ProbeRecord"}]
 
+  @doc "The page an email about a probe record opens."
+  @spec record_path() :: String.t()
+  def record_path, do: "/admin/dashboard/runtime/pages"
+
+  # One small read each, as a real source's would be, so a test counts them.
+  @impl MishkaCmsCore.Activity.Behaviours.UnionSource
+  def about_label("Elixir.MishkaCmsCore.Test.ProbeRecord", id) do
+    %{rows: [[short]]} = MishkaCmsCore.Repo.query!("SELECT left($1::text, 8)", [id])
+    {"Probe record " <> short, record_path()}
+  end
+
+  def about_label(_resource, _id), do: nil
+
+  @impl MishkaCmsCore.Activity.Behaviours.UnionSource
+  def drawer_details(%{source: "probe"}) do
+    %{rows: [[said]]} = MishkaCmsCore.Repo.query!("SELECT 'read once'::text", [])
+    %{said: said}
+  end
+
+  def drawer_details(_entry), do: nil
+
   @impl MishkaCmsCore.Activity.Behaviours.UnionSource
   def entry_from_row(row) do
     %{

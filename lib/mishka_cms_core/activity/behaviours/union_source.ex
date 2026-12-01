@@ -94,12 +94,26 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   ## The drawer of an entry
 
   An entry opens a drawer with all it keeps. A source may draw the drawer of its own entries with
-  `drawer/1` (its head, chips, an error block, its facts in its own labels, a caption, its links),
-  built from the entry alone, so opening it reads nothing more. A source may add buttons to the foot
-  of any entry's drawer with `entry_links/1` (`[{label, path}]`, local paths only), for its own entries and for the core's
-  emails it sent: the store's "Edit this message" beside an email of the store. `purpose_label/1`
-  names the purpose of an email it sends (`"file_seller_receipt"` → "Receipt"), which the core's
-  email entries read as.
+  `drawer/1`: a spec of its head, its chips, its sections (rows, a dotted list with times, a tinted
+  note, a block of code) and its buttons, which
+  `MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer` documents and draws in the admin's look.
+  The spec is built from the entry, so drawing it reads nothing.
+
+  The drawer's read of one entry (`MishkaCmsCore.Activity.ActivityEntry.find/4`, which runs once as
+  the drawer opens, never for a page of rows) may ask for a little more and puts it in the entry's
+  `details`, which `drawer/1` then reads:
+
+    * `drawer_details/1`: a source's own read for one of its entries (an order's other steps), one
+      small query at most;
+    * `about_label/2`: the label and the page of a record of its own an email is about
+      (`{"Order MS-1020", "/admin/dashboard/shop/orders/…"}`), which the email's drawer shows and
+      opens. Only the source that names the record's resource in `resources/0` is asked, so an
+      email's drawer reads one row at most.
+
+  A source may add buttons to the foot of any entry's drawer with `entry_links/1`
+  (`[{label, path}]`, local paths only), for its own entries and for the core's emails it sent: the
+  store's "Edit this message" beside an email of the store. `purpose_label/1` names the purpose of an
+  email it sends (`"file_seller_receipt"` → "Receipt"), which the core's email entries read as.
 
   ## An event log of its own
 
@@ -185,11 +199,23 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   @callback entry_links(map()) :: [{String.t(), String.t()}]
 
   @doc """
-  The drawer the source draws for one of its own entries, as a spec built from the entry alone
-  (`MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer`: `:title`, `:sub`, `:icon`, `:tone`,
-  `:chips`, `:error`, `:facts`, `:note`, `:links`); a key it leaves out keeps the default.
+  The drawer the source draws for one of its own entries, as a spec built from the entry and its
+  `details` (`MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer`: `:title`, `:sub`, `:icon`,
+  `:tone`, `:chips`, `:sections`, `:actions`); a key it leaves out keeps the default.
   """
   @callback drawer(map()) :: map()
+
+  @doc """
+  What the drawer of one of its entries needs beyond the entry, read once as the drawer opens (one
+  small query at most), or `nil`: the entry's `details`.
+  """
+  @callback drawer_details(map()) :: map() | nil
+
+  @doc """
+  The label and the admin page of the record `id` of `resource` (a module string the source names
+  in `resources/0`), as `{label, local_path}`, or `nil`: what an email about it shows and opens.
+  """
+  @callback about_label(String.t(), String.t()) :: {String.t(), String.t() | nil} | nil
 
   @doc """
   The `AshEvents.EventLog` resources the source reads itself (see "An event log of its own"), which
@@ -203,6 +229,8 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
                       purpose_label: 1,
                       entry_links: 1,
                       drawer: 1,
+                      drawer_details: 1,
+                      about_label: 2,
                       event_logs: 0
 
   @doc "The event a union source registers on."
@@ -311,6 +339,57 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
     case function_exported?(source, :drawer, 1) && source.drawer(entry) do
       %{} = spec -> spec
       _none -> %{}
+    end
+  end
+
+  @doc """
+  What the drawer of `entry` needs beyond the entry, read once as the drawer opens: for an email
+  about a record, `%{about: {label, path}}` from the source that names the record's resource
+  (`about_label/2`); for a source's own entry, its `drawer_details/1`. `nil` when there is nothing to
+  read, and then nothing is read.
+  """
+  @spec drawer_details(map(), [module()]) :: map() | nil
+  def drawer_details(entry, sources \\ all())
+
+  def drawer_details(
+        %{source: "mail", payload: %{"about_resource" => resource, "about_id" => id}},
+        sources
+      )
+      when is_binary(resource) and is_binary(id) do
+    case about_label(resource, id, sources) do
+      {label, path} when is_binary(label) -> %{about: {label, Helpers.local_path(path)}}
+      _none -> nil
+    end
+  end
+
+  def drawer_details(%{source: source} = entry, sources) when is_binary(source) do
+    with union when is_atom(union) and not is_nil(union) <-
+           Enum.find(sources, &(&1.id() == source)),
+         true <- function_exported?(union, :drawer_details, 1),
+         %{} = details <- union.drawer_details(entry) do
+      details
+    else
+      _none -> nil
+    end
+  end
+
+  def drawer_details(_entry, _sources), do: nil
+
+  @doc """
+  The label and page of the record `id` of `resource` from the one installed source that names
+  `resource` in `resources/0` and answers `about_label/2`; `nil` when none does.
+  """
+  @spec about_label(String.t(), String.t(), [module()]) :: {String.t(), String.t() | nil} | nil
+  def about_label(resource, id, sources \\ all()) do
+    owner =
+      Enum.find(sources, fn source ->
+        function_exported?(source, :about_label, 2) and
+          Enum.any?(resources([source]), &(elem(&1, 1) == resource))
+      end)
+
+    case owner && owner.about_label(resource, id) do
+      {label, path} when is_binary(label) -> {label, path}
+      _none -> nil
     end
   end
 

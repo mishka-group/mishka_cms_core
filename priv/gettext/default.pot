@@ -955,7 +955,7 @@ msgid "Active site"
 msgstr ""
 
 #: lib/mishka_cms_core/sidebar.ex:521
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:91
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:162
 #, elixir-autogen, elixir-format
 msgid "Activity"
 msgstr ""
@@ -2007,6 +2007,7 @@ msgstr ""
 msgid "Desktop"
 msgstr ""
 
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:214
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:605
 #, elixir-autogen, elixir-format
 msgid "Details"
@@ -2188,7 +2189,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/activity/query.ex:915
 #: lib/mishka_cms_core/activity/sources/mail.ex:42
-#: lib/mishka_cms_core/activity/sources/mail.ex:113
+#: lib/mishka_cms_core/activity/sources/mail.ex:199
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:157
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:93
 #, elixir-autogen, elixir-format
@@ -2215,8 +2216,8 @@ msgstr ""
 msgid "Entries to show"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:136
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:233
+#: lib/mishka_cms_core/activity/sources/mail.ex:222
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:533
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:225
 #, elixir-autogen, elixir-format
 msgid "Error"
@@ -2739,7 +2740,7 @@ msgstr ""
 msgid "Incorrect email or password"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:236
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:536
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:223
 #, elixir-autogen, elixir-format
 msgid "Info"
@@ -3360,6 +3361,7 @@ msgstr ""
 msgid "Medium"
 msgstr ""
 
+#: lib/mishka_cms_core/activity/sources/mail.ex:98
 #: lib/mishka_cms_core/builder/actions/say.ex:62
 #, elixir-autogen, elixir-format
 msgid "Message"
@@ -5135,8 +5137,7 @@ msgstr ""
 msgid "Started a new form with a Send button. To add it to another one instead, choose it under In form in the Inspector. The empty form was removed."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:79
-#: lib/mishka_cms_core/activity/sources/mail.ex:131
+#: lib/mishka_cms_core/activity/sources/mail.ex:217
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:529
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:618
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:176
@@ -6127,7 +6128,7 @@ msgstr ""
 msgid "Waiting on components"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:234
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:534
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:224
 #, elixir-autogen, elixir-format
 msgid "Warning"
@@ -7197,6 +7198,7 @@ msgstr ""
 msgid "Who wrote the page."
 msgstr ""
 
+#: lib/mishka_cms_core/activity/sources/mail.ex:96
 #: lib/mishka_cms_core/runtime/seo.ex:750
 #: lib/mishka_cms_core/runtime/seo.ex:759
 #: lib/mishka_cms_core/runtime/seo.ex:770
@@ -15199,7 +15201,7 @@ msgid "Opacity"
 msgstr ""
 
 #: lib/mishka_cms_core/layouts.ex:950
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:206
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:308
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr ""
@@ -20496,7 +20498,7 @@ msgstr ""
 msgid "Skip this job?"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:235
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:535
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:226
 #, elixir-autogen, elixir-format
 msgid "Skipped"
@@ -20831,22 +20833,22 @@ msgstr ""
 msgid "What you typed in this window is lost."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:151
+#: lib/mishka_cms_core/activity/sources/mail.ex:237
 #, elixir-autogen, elixir-format
 msgid "%{purpose} is being sent to %{to}"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:142
+#: lib/mishka_cms_core/activity/sources/mail.ex:228
 #, elixir-autogen, elixir-format
 msgid "%{purpose} sent to %{to}"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:145
+#: lib/mishka_cms_core/activity/sources/mail.ex:231
 #, elixir-autogen, elixir-format
 msgid "%{purpose} to %{to} failed"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:148
+#: lib/mishka_cms_core/activity/sources/mail.ex:234
 #, elixir-autogen, elixir-format
 msgid "%{purpose} to %{to} was not sent: no email provider"
 msgstr ""
@@ -20866,14 +20868,12 @@ msgstr ""
 msgid "Keep an email about an order or account for (days)"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:78
-#: lib/mishka_cms_core/activity/sources/mail.ex:129
+#: lib/mishka_cms_core/activity/sources/mail.ex:215
 #, elixir-autogen, elixir-format
 msgid "Kind"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:84
-#: lib/mishka_cms_core/activity/sources/mail.ex:135
+#: lib/mishka_cms_core/activity/sources/mail.ex:221
 #, elixir-autogen, elixir-format
 msgid "Last answer"
 msgstr ""
@@ -20883,41 +20883,39 @@ msgstr ""
 msgid "Please say why, in a few words."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:80
-#: lib/mishka_cms_core/activity/sources/mail.ex:132
+#: lib/mishka_cms_core/activity/sources/mail.ex:103
+#: lib/mishka_cms_core/activity/sources/mail.ex:218
 #, elixir-autogen, elixir-format
 msgid "Provider"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:81
-#: lib/mishka_cms_core/activity/sources/mail.ex:133
+#: lib/mishka_cms_core/activity/sources/mail.ex:104
+#: lib/mishka_cms_core/activity/sources/mail.ex:219
 #, elixir-autogen, elixir-format
 msgid "Provider's id"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:130
+#: lib/mishka_cms_core/activity/sources/mail.ex:216
 #, elixir-autogen, elixir-format
 msgid "Subject"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:96
+#: lib/mishka_cms_core/activity/sources/mail.ex:185
 #, elixir-autogen, elixir-format
 msgid "The text of an email is not kept: some emails carry a sign-in link that must not be stored."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:179
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:355
 #, elixir-autogen, elixir-format
 msgid "This entry keeps nothing more than its sentence."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:77
-#: lib/mishka_cms_core/activity/sources/mail.ex:128
+#: lib/mishka_cms_core/activity/sources/mail.ex:214
 #, elixir-autogen, elixir-format
 msgid "To"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:82
-#: lib/mishka_cms_core/activity/sources/mail.ex:134
+#: lib/mishka_cms_core/activity/sources/mail.ex:220
 #, elixir-autogen, elixir-format
 msgid "Tries"
 msgstr ""
@@ -20927,7 +20925,85 @@ msgstr ""
 msgid "Why"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/sources/mail.ex:83
+#: lib/mishka_cms_core/activity/sources/mail.ex:85
 #, elixir-autogen, elixir-format
-msgid "Handed over"
+msgid "%{count} try"
+msgid_plural "%{count} tries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:126
+#: lib/mishka_cms_core/activity/sources/mail.ex:127
+#, elixir-autogen, elixir-format
+msgid "About"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:155
+#, elixir-autogen, elixir-format
+msgid "Handed to %{provider}"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:101
+#, elixir-autogen, elixir-format
+msgid "How it went"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:144
+#, elixir-autogen, elixir-format
+msgid "Not handed over: no email provider is set up"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:131
+#, elixir-autogen, elixir-format
+msgid "Open %{record}"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:169
+#, elixir-autogen, elixir-format
+msgid "Provider answered: %{answer}"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:94
+#, elixir-autogen, elixir-format
+msgid "Sent to"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:219
+#, elixir-autogen, elixir-format
+msgid "When"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:218
+#, elixir-autogen, elixir-format
+msgid "Where"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:220
+#, elixir-autogen, elixir-format
+msgid "Who"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:216
+#, elixir-autogen, elixir-format
+msgid "Who and when"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:177
+#, elixir-autogen, elixir-format
+msgid "delivered to the provider"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:178
+#, elixir-autogen, elixir-format
+msgid "refused"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:152
+#, elixir-autogen, elixir-format
+msgid "the provider"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/sources/mail.ex:156
+#, elixir-autogen, elixir-format
+msgid "try %{count}"
 msgstr ""

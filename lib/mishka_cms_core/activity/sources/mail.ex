@@ -56,38 +56,127 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
 
   @doc """
   The drawer of an email's entry, as `MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer` draws
-  a source's own: the subject over what it was for and when it was handed over, how it went as the
-  tile's colour and a chip, the provider's reason in its own block when it failed, then all the mail
-  log keeps (the address and the provider's id in a fixed-width face) and that its text is not kept.
-  Built from the entry's payload alone, so opening it reads nothing.
+  a source's own: the subject over what it was for and when it was handed over; how it went as the
+  tile's colour and chips (its status, its provider, its tries); the provider's reason in a red note
+  when it failed; who it was sent to and the record it was about; how it went as a dotted list with
+  times; the provider's id for it; and that its text is not kept. Its foot opens the record.
+
+  Built from the entry: the record's label is the entry's `details` (`about`, read once by the
+  drawer's read through the source that owns the record, `UnionSource.drawer_details/2`), else its
+  resource in words.
   """
   @spec drawer(map()) :: map()
   def drawer(%{payload: %{} = payload} = entry) do
     status = Map.get(@statuses, payload["status"], :queued)
     kind = purpose(payload["purpose"])
+    tries = payload["attempts"] || 0
+    about = about(payload, entry)
 
     %{
       title: title(payload["subject"], kind),
       sub: kind <> " · " <> (stamp(entry.inserted_at) || "-"),
       icon: "hero-envelope",
       tone: tone(status),
-      chips: [{tone(status), MishkaCmsCore.Mail.status_label(status)}],
-      error: blank(payload["error"]),
-      facts: [
-        {gettext("To"), payload["recipient"] || "-", :mono},
-        {gettext("Kind"), kind},
-        {gettext("Status"), MishkaCmsCore.Mail.status_label(status)},
-        {gettext("Provider"), payload["provider"] || "-"},
-        {gettext("Provider's id"), payload["message_id"] || "-", :mono},
-        {gettext("Tries"), to_string(payload["attempts"] || 0)},
-        {gettext("Handed over"), stamp(entry.inserted_at) || "-"},
-        {gettext("Last answer"), stamp(payload["updated_at"]) || "-"}
-      ],
-      note: no_body()
+      chips:
+        Enum.reject(
+          [
+            {tone(status), MishkaCmsCore.Mail.status_label(status)},
+            payload["provider"] && {:mute, payload["provider"]},
+            {:mute, ngettext("%{count} try", "%{count} tries", tries)}
+          ],
+          &(&1 in [nil, false])
+        ),
+      sections:
+        Enum.reject(
+          [
+            failure(status, payload["error"]),
+            %{
+              title: gettext("Sent to"),
+              rows: [
+                {gettext("Address"), payload["recipient"] || "-", :mono},
+                about_row(about),
+                {gettext("Message"), kind}
+              ]
+            },
+            %{title: gettext("How it went"), list: steps(status, payload, entry, tries)},
+            %{
+              title: gettext("Provider"),
+              rows: [{gettext("Provider's id"), payload["message_id"] || "-", :mono}]
+            },
+            %{note: no_body(), tone: :mute}
+          ],
+          &is_nil/1
+        ),
+      actions: open_about(about)
     }
   end
 
   def drawer(_entry), do: %{}
+
+  # The record an email is about: its label and page from the drawer's read, else its resource in
+  # words with no page; `nil` for an email about nothing.
+  defp about(_payload, %{details: %{about: {label, path}}}), do: {label, path}
+
+  defp about(%{"about_resource" => resource, "about_id" => id}, _entry)
+       when is_binary(resource) and is_binary(id),
+       do: {MishkaCmsCore.Activity.Query.resource_label_of(resource), nil}
+
+  defp about(_payload, _entry), do: nil
+
+  defp about_row({label, path}) when is_binary(path), do: {gettext("About"), label, {:link, path}}
+  defp about_row({label, nil}), do: {gettext("About"), label}
+  defp about_row(nil), do: nil
+
+  defp open_about({label, path}) when is_binary(path),
+    do: [%{label: gettext("Open %{record}", record: label), path: path, primary?: true}]
+
+  defp open_about(_about), do: []
+
+  defp failure(:failed, error) when is_binary(error) and error != "",
+    do: %{note: error, tone: :danger}
+
+  defp failure(_status, _error), do: nil
+
+  # How it went, oldest first: handed to the provider, then the provider's answer.
+  defp steps(:not_configured, _payload, entry, _tries) do
+    [
+      %{
+        text: gettext("Not handed over: no email provider is set up"),
+        at: entry.inserted_at,
+        tone: :warn
+      }
+    ]
+  end
+
+  defp steps(status, payload, entry, tries) do
+    provider = payload["provider"] || gettext("the provider")
+
+    handed = %{
+      text: gettext("Handed to %{provider}", provider: provider),
+      sub: gettext("try %{count}", count: max(tries, 1)),
+      at: entry.inserted_at,
+      tone: :info
+    }
+
+    case answer(status) do
+      nil ->
+        [handed]
+
+      {tone, words} ->
+        [
+          handed,
+          %{
+            text: gettext("Provider answered: %{answer}", answer: words),
+            at: at(payload["updated_at"]) || entry.inserted_at,
+            tone: tone
+          }
+        ]
+    end
+  end
+
+  defp answer(:sent), do: {:ok, gettext("delivered to the provider")}
+  defp answer(:failed), do: {:danger, gettext("refused")}
+  defp answer(_queued), do: nil
 
   @doc "The caption an email's drawer ends with: its text is not kept."
   @spec no_body() :: String.t()
@@ -104,9 +193,6 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
   defp tone(:failed), do: :danger
   defp tone(:not_configured), do: :warn
   defp tone(_queued), do: :info
-
-  defp blank(text) when is_binary(text) and text != "", do: text
-  defp blank(_none), do: nil
 
   @doc "What an email was for, in words: an installed source's name for it, else the mail log's."
   @spec purpose(String.t() | nil) :: String.t()
@@ -154,6 +240,15 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
   defp look(:failed), do: {:rose, :error}
   defp look(:not_configured), do: {:amber, :warn}
   defp look(_queued), do: {:indigo, :info}
+
+  defp at(at) when is_binary(at) do
+    case NaiveDateTime.from_iso8601(at) do
+      {:ok, naive} -> Helpers.to_datetime(naive)
+      _unreadable -> nil
+    end
+  end
+
+  defp at(_none), do: nil
 
   defp stamp(at) when is_binary(at) do
     case NaiveDateTime.from_iso8601(at) do

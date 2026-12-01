@@ -35,8 +35,10 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   A row's Details opens the gervaz row drawer with all the entry keeps
   (`MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer`): the drawer reads the entry again by its
   id, which ends with the entry's moment (`@<microseconds>`) so the read is one `until` read
-  (`MishkaCmsCore.Activity.Query` "One record's story") rather than a walk through the log. The
-  emails the CMS sent are rows too, the Source filter's Emails.
+  (`MishkaCmsCore.Activity.Query` "One record's story") rather than a walk through the log. That
+  read alone may ask for a little more for the drawer (`details`,
+  `MishkaCmsCore.Activity.Behaviours.UnionSource.drawer_details/1`): one small read at most, never
+  one a row of a page pays. The emails the CMS sent are rows too, the Source filter's Emails.
 
   One record's story is the same read through `MishkaCmsCore.Activity.RecordEntry`, the table a
   record's page mounts.
@@ -49,6 +51,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
   alias MishkaCmsCore.Activity.{Helpers, Query}
+  alias MishkaCmsCore.Activity.Behaviours.UnionSource
   alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer
   alias MishkaCmsCoreWeb.Templates.ActivityTimeline
 
@@ -71,7 +74,8 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
     :link,
     :source,
     :payload,
-    :facts
+    :facts,
+    :details
   ]
 
   @default_limit 20
@@ -632,11 +636,16 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
         |> resolve_labels(actor)
         |> Enum.map(&from_entry(&1, module))
 
-      {:ok, entries |> found(id) |> List.wrap()}
+      {:ok, entries |> found(id) |> with_details() |> List.wrap()}
     else
       _no_moment -> {:ok, []}
     end
   end
+
+  # The drawer of the one entry found may ask for a little more than the entry keeps: the label of
+  # the record an email is about, a source's own read (`UnionSource.drawer_details/1`).
+  defp with_details(nil), do: nil
+  defp with_details(entry), do: %{entry | details: UnionSource.drawer_details(entry)}
 
   defp found(entries, id) do
     Enum.find(entries, &(&1.id == id)) ||

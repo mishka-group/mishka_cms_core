@@ -185,34 +185,153 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
     end
   end
 
-  describe "a source's own drawer" do
-    test "an email draws its status, its error and the facts the log keeps, from the entry alone",
+  describe "the drawer" do
+    alias MishkaCmsCore.Activity.Behaviours.UnionSource
+    alias MishkaCmsCore.Test.Plugins.ActivityUnionProbe
+    alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer
+    alias MishkaInstaller.Event.{Event, EventHandler}
+
+    defp register_probe! do
+      {:ok, _} =
+        Event.write(%{
+          name: ActivityUnionProbe,
+          event: "activity:sources",
+          extension: :mishka_installer,
+          status: :started
+        })
+
+      :ok = EventHandler.do_compile("activity:sources", :start, false)
+      on_exit(fn -> Event.unregister(:name, ActivityUnionProbe, false) end)
+    end
+
+    defp section(spec, title), do: Enum.find(spec.sections, &(&1[:title] == title))
+
+    test "an email's drawer: its chips, who it went to, how it went, its provider and no body, from the entry alone",
          %{site: site} do
-      delivery!(site.id, %{status: :failed, error: "refused", subject: "Hi", provider: "resend"})
+      delivery!(site.id, %{
+        status: :failed,
+        error: "refused",
+        subject: "Hi",
+        provider: "resend"
+      })
+
+      @repo.query!("UPDATE cms_mail_deliveries SET message_id = 're_123'")
+
       [row] = mails(%{site_id: site.id})
       entry = ActivityEntry.from_entry(row)
 
-      {_result, sqls} =
-        sql_of(fn -> MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer.spec(entry) end)
-
+      {spec, sqls} = sql_of(fn -> ActivityDrawer.spec(entry) end)
       assert sqls == []
 
-      spec = MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer.spec(entry)
       assert spec.title == "Hi"
       assert spec.tone == :danger
-      assert [{:danger, "Failed"}] = spec.chips
-      assert spec.error == "refused"
-      assert {"To", "ada@example.com", :mono} in spec.facts
+      assert [{:danger, "Failed"}, {:mute, "resend"}, {:mute, "0 tries"}] = spec.chips
+      assert [%{kind: :note, tone: :danger, note: "refused"} | _rest] = spec.sections
+
+      assert %{rows: [%{label: "Address", value: "ada@example.com", style: :mono} | _]} =
+               section(spec, "Sent to")
+
+      assert %{kind: :list, items: [handed, answered]} = section(spec, "How it went")
+      assert handed.text == "Handed to resend"
+      assert handed.sub == "try 1"
+      assert handed.at != ""
+      assert answered.text == "Provider answered: refused"
+      assert answered.tone == :danger
+
+      assert %{rows: [%{label: "Provider's id", value: "re_123", style: :mono}]} =
+               section(spec, "Provider")
+
+      assert %{kind: :note, tone: :mute} = List.last(spec.sections)
+      assert spec.actions == []
     end
 
-    test "an entry no source draws keeps the defaults", %{site: site} do
+    test "an email about a record names it and opens it, read once as the drawer opens", %{
+      site: site
+    } do
+      register_probe!()
+      record_id = Ecto.UUID.generate()
+
+      delivery!(site.id, %{
+        status: :sent,
+        about_resource: "Elixir.MishkaCmsCore.Test.ProbeRecord",
+        about_id: record_id
+      })
+
+      plain = delivery!(site.id, %{status: :sent, recipient: "bob@example.com"})
+      entries = Enum.map(mails(%{site_id: site.id}), &ActivityEntry.from_entry/1)
+      about = Enum.find(entries, &(&1.source_id == record_id))
+      alone = Enum.find(entries, &(&1.source_id == plain.id))
+      opts = %{site_id: site.id, resources: :all}
+
+      {{:ok, [_found]}, plain_sqls} = sql_of(fn -> ActivityEntry.find(alone.id, opts) end)
+      {{:ok, [found]}, about_sqls} = sql_of(fn -> ActivityEntry.find(about.id, opts) end)
+
+      assert length(about_sqls) == length(plain_sqls) + 1
+      label = "Probe record " <> String.slice(record_id, 0, 8)
+      assert found.details == %{about: {label, ActivityUnionProbe.record_path()}}
+
+      {spec, sqls} = sql_of(fn -> ActivityDrawer.spec(found) end)
+      assert sqls == []
+
+      assert %{label: "About", value: ^label, style: {:link, _path}} =
+               Enum.find(section(spec, "Sent to").rows, &(&1.label == "About"))
+
+      assert [%{label: "Open " <> ^label, primary?: true}] = spec.actions
+    end
+
+    test "a source's own read for its drawer is one query, and none for an entry of no source" do
+      register_probe!()
+
+      {details, sqls} = sql_of(fn -> UnionSource.drawer_details(%{source: "probe"}) end)
+      assert details == %{said: "read once"}
+      assert length(sqls) == 1
+
+      assert {nil, []} = sql_of(fn -> UnionSource.drawer_details(%{source: "version"}) end)
+    end
+
+    test "the first keys of a spec draw as sections and buttons" do
+      spec = %{
+        error: "It broke",
+        facts: [{"To", "ada@example.com", :mono}, {"Empty", nil}],
+        note: "A caption",
+        links: [{"Open it", "/admin/x"}, {"Elsewhere", "https://evil.example"}]
+      }
+
+      entry = %{
+        source: "probe",
+        message: "Line",
+        resource_label: "Probe",
+        inserted_at: DateTime.utc_now(),
+        actor_label: nil,
+        action: :update,
+        severity: :info,
+        badge_label: nil,
+        kind: :content,
+        link: nil,
+        facts: [],
+        payload: %{}
+      }
+
+      drawn = ActivityDrawer.draw(entry, spec)
+
+      assert [
+               %{kind: :note, tone: :danger, note: "It broke"},
+               %{kind: :rows, rows: [%{label: "To", style: :mono}]},
+               %{kind: :note, tone: :mute, note: "A caption"}
+             ] = drawn.sections
+
+      assert [%{label: "Open it", path: "/admin/x", primary?: true}] = drawn.actions
+    end
+
+    test "an entry no source draws shows its facts and who did it and when", %{site: site} do
       component = create_component!(site_id: site.id, active: true)
       [row | _rest] = Query.page(%{site_id: site.id, about_id: component.id})
+      entry = ActivityEntry.from_entry(row)
 
-      assert MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer.spec(
-               ActivityEntry.from_entry(row)
-             ) ==
-               %{}
+      assert ActivityDrawer.source_spec(entry) == %{}
+      {spec, sqls} = sql_of(fn -> ActivityDrawer.spec(entry) end)
+      assert sqls == []
+      assert %{kind: :rows} = section(spec, "Who and when")
     end
   end
 
