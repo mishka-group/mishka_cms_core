@@ -103,17 +103,23 @@ defmodule MishkaCmsCore.Mail do
   A new email from `site_id` (`nil` for the installation), with `fields` `:to`, `:subject`, `:html`
   and `:text`, and the scope's own sender. A missing `:text` is left out, and the provider writes
   one from the HTML.
+
+  The subject and the sender's name are header values, so each line break in them, `\r` or `\n`,
+  becomes a space: a name or a title an admin or a buyer typed can never add a header of its own.
   """
   @spec email(String.t() | nil, keyword()) :: Swoosh.Email.t()
   def email(site_id, fields) do
     Swoosh.Email.new()
     |> Swoosh.Email.to(Keyword.fetch!(fields, :to))
-    |> Swoosh.Email.from({from_name(site_id), from_address(site_id)})
-    |> Swoosh.Email.subject(Keyword.fetch!(fields, :subject))
+    |> Swoosh.Email.from({one_line(from_name(site_id)), from_address(site_id)})
+    |> Swoosh.Email.subject(fields |> Keyword.fetch!(:subject) |> one_line())
     |> Swoosh.Email.html_body(Keyword.get(fields, :html))
     |> put_if(&Swoosh.Email.text_body/2, Keyword.get(fields, :text))
     |> put_if(&Swoosh.Email.reply_to/2, reply_to(site_id))
   end
+
+  defp one_line(text) when is_binary(text), do: String.replace(text, ~r/[\r\n]+/, " ")
+  defp one_line(other), do: other
 
   @doc "The address `site_id` sends from: its own, or `noreply@` its domain — the master site's for Global."
   @spec from_address(String.t() | nil) :: String.t()

@@ -171,6 +171,21 @@ defmodule MishkaCmsCore.MailTest do
                delivery!(delivery.id, site.id)
     end
 
+    test "turns each line break in the subject and the sender's name into a space", %{site: site} do
+      {:ok, _} = Settings.put("mailer.from", "hello@acme.test", site_id: site.id)
+      {:ok, _} = Settings.put("mailer.from_name", "Acme\r\nBcc: x@evil.test", site_id: site.id)
+
+      written =
+        Mail.email(site.id,
+          to: "ada@example.com",
+          subject: "Hi\r\nBcc: x@evil.test\nok",
+          html: ""
+        )
+
+      assert written.subject == "Hi Bcc: x@evil.test ok"
+      assert written.from == {"Acme Bcc: x@evil.test", "hello@acme.test"}
+    end
+
     test "a site that set no address sends from its own domain, not the installation's", %{
       site: site
     } do
