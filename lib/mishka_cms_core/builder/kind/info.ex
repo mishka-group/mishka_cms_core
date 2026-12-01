@@ -10,5 +10,5 @@ defmodule MishkaCmsCore.Builder.Kind.Info do
   """
   use Spark.InfoGenerator,
     extension: MishkaCmsCore.Builder.Kind.Dsl,
-    sections: [:editor, :graph, :palette, :rail, :toolbar, :topbar]
+    sections: [:editor, :graph, :chrome, :palette, :rail, :toolbar, :topbar]
 end

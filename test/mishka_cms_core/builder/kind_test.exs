@@ -80,6 +80,44 @@ defmodule MishkaCmsCore.Builder.KindTest do
              ]
     end
 
+    test "draws the frame as it says, and the builder's way where it says nothing" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.OwnLook do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.own_look"
+            label "Own look"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+
+          graph do
+            edge_colours(loop: "#e0a23a")
+          end
+
+          chrome do
+            library_width(292)
+            window(width: 620, radius: 20)
+          end
+        end
+      end
+
+      kind = MishkaCmsCore.Builder.KindTest.OwnLook
+      assert Info.chrome_library_width!(kind) == 292
+
+      assert Info.chrome_window!(kind) |> Keyword.take([:width, :radius]) |> Enum.sort() == [
+               radius: 20,
+               width: 620
+             ]
+
+      assert Info.graph_edge_colours!(kind)[:loop] == "#e0a23a"
+      assert Info.graph_edge_colours!(kind)[:ok] == "#1f9d6b"
+
+      smallest = TestKind
+      assert Info.chrome_library_width!(smallest) == 248
+      assert Info.chrome_window!(smallest)[:radius] == 16
+    end
+
     test "names what is chosen in the address in its own words, the rest the builder's" do
       refute_dsl_errors do
         defmodule Elixir.MishkaCmsCore.Builder.KindTest.OwnWords do

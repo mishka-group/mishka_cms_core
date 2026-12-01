@@ -7,8 +7,9 @@ The sections of `MishkaCmsCore.Builder.Kind`: what an editor kind tells the buil
 document it edits and the editor around it.
 
 `editor` is the only section a kind must write; it names the kind's key and its document module.
-`graph` is read when the canvas is `:graph`. `palette`, `rail`, `toolbar` and `topbar` add the
-kind's own tabs and buttons to the builder's frame.
+`graph` is read when the canvas is `:graph`, and `chrome` says how the builder's frame is drawn
+around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs and buttons to the
+builder's frame.
 
 A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
 a kind is read at run time from an installer event, the `MishkaCmsCore.Builder.Descriptor` rule.
@@ -91,6 +92,36 @@ end
 | [`node_component`](#graph-node_component){: #graph-node_component } | `{atom, atom}` |  | The function component that draws a node, `{module, function}`. |
 | [`container_component`](#graph-container_component){: #graph-container_component } | `{atom, atom}` |  | The function component that draws a container's body, `{module, function}`. |
 | [`edge_label_component`](#graph-edge_label_component){: #graph-edge_label_component } | `{atom, atom}` |  | The function component that draws an edge's label, `{module, function}`. |
+| [`edge_colours`](#graph-edge_colours){: #graph-edge_colours } | `keyword` | `[plain: "#8a877f", ok: "#1f9d6b", no: "#c2410c", loop: "#6d5bd0"]` | The CSS colour of each edge tone, its line, arrow and label. A tone left out keeps the builder's. |
+
+
+
+
+
+
+## chrome
+How the builder's frame around the kind's canvas is drawn: the library and windows.
+
+
+
+### Examples
+```
+chrome do
+  library_width 292
+  window width: 620, radius: 20
+end
+
+```
+
+
+
+
+### Options
+
+| Name | Type | Default | Docs |
+|------|------|---------|------|
+| [`library_width`](#chrome-library_width){: #chrome-library_width } | `pos_integer` | `248` | The library's width in pixels, on a screen wide enough for it beside the canvas. |
+| [`window`](#chrome-window){: #chrome-window } | `keyword` | `[width: 640, radius: 16]` | The box a `{:window, module}` button opens: its width and its corners. It stands in the middle of the page and is never taller than the screen. |
 
 
 

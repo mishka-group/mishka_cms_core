@@ -55,8 +55,9 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   document it edits and the editor around it.
 
   `editor` is the only section a kind must write; it names the kind's key and its document module.
-  `graph` is read when the canvas is `:graph`. `palette`, `rail`, `toolbar` and `topbar` add the
-  kind's own tabs and buttons to the builder's frame.
+  `graph` is read when the canvas is `:graph`, and `chrome` says how the builder's frame is drawn
+  around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs and buttons to the
+  builder's frame.
 
   A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
   a kind is read at run time from an installer event, the `MishkaCmsCore.Builder.Descriptor` rule.
@@ -217,6 +218,49 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       edge_label_component: [
         type: @mf,
         doc: "The function component that draws an edge's label, `{module, function}`."
+      ],
+      edge_colours: [
+        type: :keyword_list,
+        keys: [
+          plain: [type: :string, default: "#8a877f", doc: "A plain edge."],
+          ok: [type: :string, default: "#1f9d6b", doc: "An edge taken when it went well."],
+          no: [type: :string, default: "#c2410c", doc: "An edge taken when it did not."],
+          loop: [type: :string, default: "#6d5bd0", doc: "An edge that goes back."]
+        ],
+        default: [plain: "#8a877f", ok: "#1f9d6b", no: "#c2410c", loop: "#6d5bd0"],
+        doc:
+          "The CSS colour of each edge tone, its line, arrow and label. A tone left out keeps the builder's."
+      ]
+    ]
+  }
+
+  @chrome %Spark.Dsl.Section{
+    name: :chrome,
+    describe:
+      "How the builder's frame around the kind's canvas is drawn: the library and windows.",
+    examples: [
+      """
+      chrome do
+        library_width 292
+        window width: 620, radius: 20
+      end
+      """
+    ],
+    schema: [
+      library_width: [
+        type: :pos_integer,
+        default: 248,
+        doc: "The library's width in pixels, on a screen wide enough for it beside the canvas."
+      ],
+      window: [
+        type: :keyword_list,
+        keys: [
+          width: [type: :pos_integer, default: 640, doc: "The window's largest width in pixels."],
+          radius: [type: :pos_integer, default: 16, doc: "The radius of its corners in pixels."]
+        ],
+        default: [width: 640, radius: 16],
+        doc:
+          "The box a `{:window, module}` button opens: its width and its corners. It stands in the middle of the page and is never taller than the screen."
       ]
     ]
   }
@@ -326,6 +370,6 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   }
 
   use Spark.Dsl.Extension,
-    sections: [@editor, @graph, @palette, @rail, @toolbar, @topbar],
+    sections: [@editor, @graph, @chrome, @palette, @rail, @toolbar, @topbar],
     verifiers: [Verifiers.Editor, Verifiers.Document, Verifiers.Graph]
 end

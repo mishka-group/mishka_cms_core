@@ -12,6 +12,7 @@ spark_locals_without_parens = [
   containers: 1,
   default_options: 1,
   document: 1,
+  edge_colours: 1,
   edge_label_component: 1,
   edges_join: 1,
   editing: 1,
@@ -21,6 +22,7 @@ spark_locals_without_parens = [
   icon: 1,
   key: 1,
   label: 1,
+  library_width: 1,
   minimap: 1,
   node_component: 1,
   permissions: 1,
@@ -34,6 +36,7 @@ spark_locals_without_parens = [
   tab: 1,
   tab: 2,
   views: 1,
+  window: 1,
   zoom: 1
 ]
 
