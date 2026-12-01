@@ -99,6 +99,13 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   names the purpose of an email it sends (`"file_seller_receipt"` → "Receipt"), which the core's
   email entries read as.
 
+  ## An event log of its own
+
+  The core reads every `AshEvents.EventLog` it discovers as one more branch, with one sentence for
+  any event ("Order updated"). An extension that wants its events told in its own words (its
+  record's number, the amount, the reason) reads its event log in its own branch and names it in
+  `event_logs/0`, so the core's branch leaves it out and no event is listed twice.
+
   ONE BROKEN BRANCH EMPTIES THE WHOLE LOG. The read is one query, so SQL that Postgres refuses fails
   every source with it, and the log answers "no matching events" (the failure is logged). A branch
   that raises or answers anything but `{sql, params}` is left out of the read on its own.
@@ -175,7 +182,18 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   @doc "The buttons the drawer of `entry` ends with, as `{label, local_path}`; `[]` for none."
   @callback entry_links(map()) :: [{String.t(), String.t()}]
 
-  @optional_callbacks resources: 0, sentences: 0, scoped?: 0, purpose_label: 1, entry_links: 1
+  @doc """
+  The `AshEvents.EventLog` resources the source reads itself (see "An event log of its own"), which
+  the core's event branch then leaves out.
+  """
+  @callback event_logs() :: [module()]
+
+  @optional_callbacks resources: 0,
+                      sentences: 0,
+                      scoped?: 0,
+                      purpose_label: 1,
+                      entry_links: 1,
+                      event_logs: 0
 
   @doc "The event a union source registers on."
   @spec event() :: String.t()
@@ -272,6 +290,17 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
         is_binary(label),
         path = Helpers.local_path(path),
         do: {label, path}
+  end
+
+  @doc "The event logs the installed sources read themselves (`event_logs/0`)."
+  @spec event_logs([module()]) :: [module()]
+  def event_logs(sources \\ all()) do
+    for source <- sources,
+        function_exported?(source, :event_logs, 0),
+        log <- List.wrap(source.event_logs()),
+        is_atom(log),
+        uniq: true,
+        do: log
   end
 
   @doc "Every union source installed, the first of each id."

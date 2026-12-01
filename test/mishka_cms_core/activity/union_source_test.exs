@@ -111,6 +111,10 @@ defmodule MishkaCmsCore.Activity.UnionSourceTest do
       refute Enum.any?(sqls, &(&1 =~ ActivityUnionProbe.said()))
     end
 
+    test "names no event log of its own, so the core's event branch reads every one" do
+      assert UnionSource.event_logs() == []
+    end
+
     test "a read of one record's story leaves out a source that does not narrow itself" do
       refute UnionSource.scoped?(ActivityUnionProbe)
 

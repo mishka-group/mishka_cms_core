@@ -580,7 +580,10 @@ defmodule MishkaCmsCore.Activity.Query do
   defp event_branches(scope, severity, shown) do
     site_id = scope.site_id
 
+    claimed = UnionSource.event_logs()
+
     for resource <- Discovery.event_logs(),
+        resource not in claimed,
         table = table_for(resource),
         valid_ident?(table) do
       {site_expr, site_clause} = event_site(resource, site_id)
@@ -894,7 +897,7 @@ defmodule MishkaCmsCore.Activity.Query do
     versions = Enum.map(Discovery.paper_trailed(), &to_string/1)
 
     events =
-      Discovery.event_logs()
+      (Discovery.event_logs() -- UnionSource.event_logs())
       |> Enum.map(&table_for/1)
       |> Enum.filter(&valid_ident?/1)
       |> Enum.flat_map(&distinct_event_resources/1)
