@@ -51,6 +51,7 @@ end
 | [`views`](#editor-views){: #editor-views } | `list(:canvas \| :outline \| :code)` | `[:canvas]` | The views the editor offers, the first one opening. `:code` needs `code/2`. |
 | [`permissions`](#editor-permissions){: #editor-permissions } | `list(String.t)` | `[]` | Permission names, holding any one is enough to open the editor. Empty means every admin. |
 | [`hold_idle`](#editor-hold_idle){: #editor-hold_idle } | `pos_integer` | `600000` | Milliseconds an idle holder keeps a `:single` document before it is released. |
+| [`selection_params`](#editor-selection_params){: #editor-selection_params } | `keyword` | `[node: "node", container: "container", edge: "edge"]` | The names the editor's address gives what is chosen, in the kind's own words: a workflow kind writes `selection_params node: "step", container: "group"` for `?step=fetch` and `?group=collect`. A name left out keeps the builder's. |
 
 
 

@@ -72,6 +72,32 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.editor_editing!(kind) == :shared
       assert Info.editor_views!(kind) == [:canvas]
       assert Info.palette(kind) == []
+
+      assert Info.editor_selection_params!(kind) == [
+               node: "node",
+               container: "container",
+               edge: "edge"
+             ]
+    end
+
+    test "names what is chosen in the address in its own words, the rest the builder's" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.OwnWords do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.own_words"
+            label "Own words"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+            selection_params(node: "step", container: "group")
+          end
+        end
+      end
+
+      params = Info.editor_selection_params!(MishkaCmsCore.Builder.KindTest.OwnWords)
+      assert params[:node] == "step"
+      assert params[:container] == "group"
+      assert params[:edge] == "edge"
     end
   end
 

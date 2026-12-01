@@ -144,6 +144,21 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: :pos_integer,
         default: :timer.minutes(10),
         doc: "Milliseconds an idle holder keeps a `:single` document before it is released."
+      ],
+      selection_params: [
+        type: :keyword_list,
+        keys: [
+          node: [type: :string, default: "node", doc: "The param that names a chosen node."],
+          container: [
+            type: :string,
+            default: "container",
+            doc: "The param that names a chosen container."
+          ],
+          edge: [type: :string, default: "edge", doc: "The param that names a chosen edge."]
+        ],
+        default: [node: "node", container: "container", edge: "edge"],
+        doc:
+          "The names the editor's address gives what is chosen, in the kind's own words: a workflow kind writes `selection_params node: \"step\", container: \"group\"` for `?step=fetch` and `?group=collect`. A name left out keeps the builder's."
       ]
     ]
   }
