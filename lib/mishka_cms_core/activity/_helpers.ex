@@ -322,6 +322,40 @@ defmodule MishkaCmsCore.Activity.Helpers do
   def actor_label(labels, user_id),
     do: Map.get_lazy(labels, user_id, fn -> AccountsHelper.label(:unknown) end)
 
+  # A payload key that may hold a secret is never shown, whatever its value.
+  @secret_key ~r/pass|token|secret|hash|salt|otp|recovery|api_key|private/i
+  @max_facts 12
+
+  @doc """
+  The facts an entry's drawer lists for a `payload` no source laid out itself: its plain values
+  (text, numbers, true or false) as `{label, value}`, the label the key in words, at most twelve,
+  sorted by label. A key that may hold a secret (a password, a token, a hash…) and a nested map or
+  list are left out. `[]` for anything that is not a map.
+  """
+  @spec facts(term()) :: [{String.t(), String.t()}]
+  def facts(payload) when is_map(payload) do
+    payload
+    |> Enum.filter(fn {key, value} ->
+      plain?(value) and not Regex.match?(@secret_key, to_string(key))
+    end)
+    |> Enum.map(fn {key, value} -> {fact_label(key), to_string(value)} end)
+    |> Enum.reject(fn {_label, value} -> value == "" end)
+    |> Enum.sort()
+    |> Enum.take(@max_facts)
+  end
+
+  def facts(_payload), do: []
+
+  defp plain?(value), do: is_binary(value) or is_number(value) or is_boolean(value)
+
+  defp fact_label(key) do
+    key
+    |> to_string()
+    |> String.replace("_", " ")
+    |> String.capitalize()
+    |> translate()
+  end
+
   @doc "Up to two uppercase initials for an actor display name (`\"?\"` when blank)."
   def initials(name) when is_binary(name) and name != "" do
     name

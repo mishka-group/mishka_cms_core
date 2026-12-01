@@ -111,6 +111,14 @@ defmodule MishkaCmsCore.Activity.UnionSourceTest do
       refute Enum.any?(sqls, &(&1 =~ ActivityUnionProbe.said()))
     end
 
+    test "a read of one record's story leaves out a source that does not narrow itself" do
+      refute UnionSource.scoped?(ActivityUnionProbe)
+
+      assert probe_rows(%{about_id: Ecto.UUID.generate()}) == []
+      assert probe_rows(%{recipient: "ada@example.com"}) == []
+      assert [_entry] = probe_rows()
+    end
+
     test "after the tenant's site, when a site is read" do
       site = create_site!()
 

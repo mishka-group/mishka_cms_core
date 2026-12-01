@@ -76,6 +76,29 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   draws its message as a link to it. Anything that is not a local path is dropped
   (`MishkaCmsCore.Activity.Helpers.local_path/1`), so a row can never send an admin to another host.
 
+  ## One record's story
+
+  A record's page shows the log of that record alone (`MishkaCmsCore.Activity.RecordEntry`): the
+  read carries `about_id` (the record's uuid), maybe `about_resource` (its module, a hint), maybe
+  `recipient` (an address) and, when one entry is read again for its drawer, `until` (no row newer
+  than it). A source that narrows its branch by them says so with `scoped?/0`, and narrows with
+  `MishkaCmsCore.Activity.Query.scope_clause/2`, which binds them as the read's parameters; a source
+  that does not is left out of such a read. A scoped read may also show what the plain log leaves
+  out, such as each download of an order: the branch knows it is scoped when `about_id` is set.
+
+      def scoped?, do: true
+
+      # in the branch
+      Query.scope_clause(read, record: "o.id", at: "o.inserted_at")
+
+  ## The drawer of an entry
+
+  An entry opens a drawer with all it keeps. A source may add buttons to its foot with
+  `entry_links/1` (`[{label, path}]`, local paths only), for its own entries and for the core's
+  emails it sent: the store's "Edit this message" beside an email of the store. `purpose_label/1`
+  names the purpose of an email it sends (`"file_seller_receipt"` → "Receipt"), which the core's
+  email entries read as.
+
   ONE BROKEN BRANCH EMPTIES THE WHOLE LOG. The read is one query, so SQL that Postgres refuses fails
   every source with it, and the log answers "no matching events" (the failure is logged). A branch
   that raises or answers anything but `{sql, params}` is left out of the read on its own.
@@ -107,14 +130,21 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   `severity` is `"info"`, `"warn"`, `"error"` or `nil`; `shown` is `:all` or the module strings
   the viewer may see; `first_param` is the position of the source's first own parameter;
   `search_actions` the actions whose sentence holds the words searched for (`search_actions/2`),
-  `[]` when nothing is searched for or the source names no sentences.
+  `[]` when nothing is searched for or the source names no sentences; `about_id`, `about_resource`,
+  `recipient` and `until` one record's story (see "One record's story"), `nil` when not set, and
+  `positions` where `MishkaCmsCore.Activity.Query.scope_clause/2` finds their parameters.
   """
   @type read :: %{
           site_id: String.t() | nil,
           severity: String.t() | nil,
           shown: :all | [String.t()],
           first_param: pos_integer(),
-          search_actions: [String.t()]
+          search_actions: [String.t()],
+          about_id: String.t() | nil,
+          about_resource: String.t() | nil,
+          recipient: String.t() | nil,
+          until: String.t() | nil,
+          positions: map()
         }
 
   @doc "The value the branch writes in the `source` column: unique, and none of the core's own."
@@ -136,7 +166,16 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   """
   @callback sentences() :: [{String.t(), String.t()}]
 
-  @optional_callbacks resources: 0, sentences: 0
+  @doc "Whether the branch narrows itself by a read's `about_id`, `recipient` and `until`."
+  @callback scoped?() :: boolean()
+
+  @doc "The words an email of its own (`MishkaCmsCore.Mail.deliver/2` `purpose`) reads as, or `nil`."
+  @callback purpose_label(String.t()) :: String.t() | nil
+
+  @doc "The buttons the drawer of `entry` ends with, as `{label, local_path}`; `[]` for none."
+  @callback entry_links(map()) :: [{String.t(), String.t()}]
+
+  @optional_callbacks resources: 0, sentences: 0, scoped?: 0, purpose_label: 1, entry_links: 1
 
   @doc "The event a union source registers on."
   @spec event() :: String.t()
@@ -197,6 +236,43 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   end
 
   def search_actions(_source, _search), do: []
+
+  @doc "Whether `source` narrows itself by a scoped read (`scoped?/0`)."
+  @spec scoped?(module()) :: boolean()
+  def scoped?(source), do: function_exported?(source, :scoped?, 0) and source.scoped?() == true
+
+  @doc """
+  The words the first installed source gives an email's `purpose` (`purpose_label/1`), or `nil`
+  when none names it.
+  """
+  @spec purpose_label(String.t() | nil, [module()]) :: String.t() | nil
+  def purpose_label(purpose, sources \\ all())
+
+  def purpose_label(purpose, sources) when is_binary(purpose),
+    do: Enum.find_value(sources, &source_purpose(&1, purpose))
+
+  def purpose_label(_purpose, _sources), do: nil
+
+  defp source_purpose(source, purpose) do
+    case function_exported?(source, :purpose_label, 1) && source.purpose_label(purpose) do
+      label when is_binary(label) -> label
+      _none -> nil
+    end
+  end
+
+  @doc """
+  The buttons of `entry`'s drawer every installed source gives (`entry_links/1`), as `{label, path}`,
+  each path a local one (`MishkaCmsCore.Activity.Helpers.local_path/1`).
+  """
+  @spec entry_links(map(), [module()]) :: [{String.t(), String.t()}]
+  def entry_links(entry, sources \\ all()) do
+    for source <- sources,
+        function_exported?(source, :entry_links, 1),
+        {label, path} <- List.wrap(source.entry_links(entry)),
+        is_binary(label),
+        path = Helpers.local_path(path),
+        do: {label, path}
+  end
 
   @doc "Every union source installed, the first of each id."
   @spec all() :: [module()]

@@ -43,6 +43,23 @@ defmodule MishkaCmsCore.Activity.Query do
   are asked once per read, so the branches a query runs and the rows it decodes agree. With none
   registered the log is the core's branches alone.
 
+  The emails the CMS sent (`MishkaCmsCore.Mail.Delivery`) are one more core branch, kind `"email"`:
+  a row about a record (`about_resource`, `about_id`) is filed under that record's resource, so the
+  viewers of its area see it, and a row about nothing under `MishkaCmsCore.Mail.Delivery`, whose
+  area is the settings'. The body of an email is never kept, so it is never read.
+
+  ## One record's story
+
+  `:about_id` (a record's uuid), `:recipient` (an address) and `:until` (a moment) narrow every
+  branch to its rows about that record, to that address, or not newer than that moment
+  (`scope_clause/2`); `:about_resource` is a hint that leaves out the version and draft tables of
+  any other resource. A branch that keeps no record id or no address reads nothing for such a read,
+  and a union source that does not narrow itself (`UnionSource` `scoped?/0`) is left out of it. Each
+  is bound only when it is set, after the tenant's site, so a read that sets none is the plain log.
+  An index on each record column keeps it cheap: the mail log's `(site_id, about_id)` and
+  `(site_id, recipient, inserted_at)`, the core's version tables' `(version_source_id,
+  version_inserted_at)`.
+
   See `MishkaCmsCore.Activity.ActivityEntry` (calls `page/1` from its manual read)
   and the source adapters `MishkaCmsCore.Activity.Sources.PaperTrail`,
   `MishkaCmsCore.Activity.Sources.EventLog`, `MishkaCmsCore.Activity.Sources.Oban`.
@@ -52,7 +69,7 @@ defmodule MishkaCmsCore.Activity.Query do
 
   alias MishkaCmsCore.Activity.Behaviours.UnionSource
   alias MishkaCmsCore.Activity.{Discovery, Helpers}
-  alias MishkaCmsCore.Activity.Sources.{EventLog, Oban, RuntimeDraft, PaperTrail}
+  alias MishkaCmsCore.Activity.Sources.{EventLog, Mail, Oban, RuntimeDraft, PaperTrail}
 
   require Logger
 
@@ -71,9 +88,11 @@ defmodule MishkaCmsCore.Activity.Query do
   ]
 
   @oban_table "oban_jobs"
+  @mail_table "cms_mail_deliveries"
+  @mail_resource "Elixir.MishkaCmsCore.Mail.Delivery"
   @skipped_job "COALESCE(meta, '{}'::jsonb) ? 'skipped'"
   # The `source` values the core's own branches write, which no union source may answer to.
-  @core_sources ~w(version event draft job)
+  @core_sources ~w(version event draft job mail)
   @warn_actions "'destroy','master_destroy','permanent_destroy','master_permanent_destroy'"
   @default_limit 20
   # Per-branch LIMIT ceiling so a crafted huge page can't make each branch scan unbounded.
@@ -86,17 +105,19 @@ defmodule MishkaCmsCore.Activity.Query do
   Opts:
     * `:site_id`  — the one site to read; `nil` reads every site, which only a master's reach
       asks for (`MishkaCmsCore.Activity.Helpers.reach/1`)
-    * `:kind`     — `"content"` | `"job"` | `nil`
+    * `:kind`     — `"content"` | `"job"` | `"email"` | `nil`
     * `:severity` — `"info"` | `"warn"` | `"error"` | `"skipped"` | `nil`; `"error"` is the failed jobs
       no admin skipped, `"skipped"` the skipped ones (`MishkaCmsCore.Skip`), which only the core's
       job branch answers
     * `:resources` — `:all` (the default) or the `"Elixir.Module"` strings whose entries are shown,
       as `MishkaCmsCore.Activity.Helpers.resources_for/1` answers for a viewer
+    * `:about_id`, `:about_resource`, `:recipient`, `:until` — one record's story (see "One record's
+      story")
     * `:limit`    — page size (Ash sets this to `page_size + 1` so `more?` works)
     * `:offset`   — page offset
   """
   def page(opts) do
-    site_id = Map.get(opts, :site_id)
+    scope = scope(opts)
     kind = Map.get(opts, :kind)
     severity = Map.get(opts, :severity)
     shown = shown(opts)
@@ -106,9 +127,9 @@ defmodule MishkaCmsCore.Activity.Query do
     offset = Map.get(opts, :offset, 0)
     cap = min(offset + limit, @max_cap)
 
-    site_id
+    scope
     |> branches(kind, severity, shown, UnionSource.all(), Map.get(opts, :search))
-    |> run(site_id, cap, limit, offset, resource, search)
+    |> run(scope, cap, limit, offset, resource, search)
   end
 
   @doc "The most rows any one branch is scanned for — a count that reaches it means \"or more\"."
@@ -132,7 +153,7 @@ defmodule MishkaCmsCore.Activity.Query do
           skipped: non_neg_integer()
         }
   def counts(opts \\ %{}) do
-    site_id = Map.get(opts, :site_id)
+    scope = scope(opts)
     kind = Map.get(opts, :kind)
     resource = blank(Map.get(opts, :resource))
     search = like(Map.get(opts, :search))
@@ -142,9 +163,9 @@ defmodule MishkaCmsCore.Activity.Query do
     %{total: nil, info: "info", warn: "warn", error: "error", skipped: "skipped"}
     |> Map.new(fn {key, severity} ->
       {key,
-       site_id
+       scope
        |> branches(kind, severity, shown, sources, Map.get(opts, :search))
-       |> count(site_id, resource, search)}
+       |> count(scope, resource, search)}
     end)
   end
 
@@ -157,9 +178,9 @@ defmodule MishkaCmsCore.Activity.Query do
   """
   @spec total(map()) :: non_neg_integer()
   def total(opts \\ %{}) do
-    site_id = Map.get(opts, :site_id)
+    scope = scope(opts)
 
-    site_id
+    scope
     |> branches(
       Map.get(opts, :kind),
       Map.get(opts, :severity),
@@ -167,7 +188,7 @@ defmodule MishkaCmsCore.Activity.Query do
       UnionSource.all(),
       Map.get(opts, :search)
     )
-    |> count(site_id, blank(Map.get(opts, :resource)), like(Map.get(opts, :search)))
+    |> count(scope, blank(Map.get(opts, :resource)), like(Map.get(opts, :search)))
   end
 
   @doc """
@@ -180,12 +201,12 @@ defmodule MishkaCmsCore.Activity.Query do
   """
   @spec day_counts(map()) :: %{Date.t() => non_neg_integer()}
   def day_counts(opts \\ %{}) do
-    site_id = Map.get(opts, :site_id)
+    scope = scope(opts)
     kind = Map.get(opts, :kind)
     resource = blank(Map.get(opts, :resource))
     search = like(Map.get(opts, :search))
 
-    site_id
+    scope
     |> branches(
       kind,
       Map.get(opts, :severity),
@@ -193,13 +214,13 @@ defmodule MishkaCmsCore.Activity.Query do
       UnionSource.all(),
       Map.get(opts, :search)
     )
-    |> per_day(site_id, resource, search)
+    |> per_day(scope, resource, search)
   end
 
-  defp per_day(%{sql: []}, _site_id, _resource, _search), do: %{}
+  defp per_day(%{sql: []}, _scope, _resource, _search), do: %{}
 
   # sobelow_skip ["SQL.Query"]
-  defp per_day(union, site_id, resource, search) do
+  defp per_day(union, scope, resource, search) do
     sql = """
     SELECT day, COUNT(*) FROM (
       SELECT inserted_at::date AS day FROM (
@@ -210,7 +231,7 @@ defmodule MishkaCmsCore.Activity.Query do
     GROUP BY day
     """
 
-    params = params([@max_cap, @max_cap, 0, resource, search], site_id, union)
+    params = params([@max_cap, @max_cap, 0, resource, search], scope, union)
 
     case Ecto.Adapters.SQL.query(@repo, sql, params) do
       {:ok, %{rows: rows}} -> Map.new(rows, fn [day, total] -> {day, total} end)
@@ -218,14 +239,14 @@ defmodule MishkaCmsCore.Activity.Query do
     end
   end
 
-  defp count(%{sql: []}, _site_id, _resource, _search), do: 0
+  defp count(%{sql: []}, _scope, _resource, _search), do: 0
 
   # Same param shape as `run/7` — the branches read $1/$4/$5/$6, and the LIMIT/OFFSET keeps $2/$3
   # referenced so Postgres can still infer their types (they are positional, so neither can be
   # skipped). The limit doubles as the cap: a log past `@max_cap` reports the cap.
   # Only a table name or this module's own SQL is interpolated; values are bound parameters.
   # sobelow_skip ["SQL.Query"]
-  defp count(union, site_id, resource, search) do
+  defp count(union, scope, resource, search) do
     sql = """
     SELECT COUNT(*) FROM (
       SELECT 1 FROM (
@@ -235,7 +256,7 @@ defmodule MishkaCmsCore.Activity.Query do
     ) capped
     """
 
-    params = params([@max_cap, @max_cap, 0, resource, search], site_id, union)
+    params = params([@max_cap, @max_cap, 0, resource, search], scope, union)
 
     case Ecto.Adapters.SQL.query(@repo, sql, params) do
       {:ok, %{rows: [[total]]}} -> total
@@ -303,42 +324,149 @@ defmodule MishkaCmsCore.Activity.Query do
   # value a row can come back with.
   #
   # A Skipped read is the core's jobs alone: no content row is skipped, and a union source is not
-  # asked, because its branch knows only the severities `UnionSource` names.
-  defp branches(site_id, kind, severity, shown, union_sources, search) do
+  # asked, because its branch knows only the severities `UnionSource` names. A read whose record id
+  # is not a uuid (`scope/1`) reaches no row at all.
+  defp branches(%{none?: true}, _kind, _severity, _shown, _union_sources, _search),
+    do: %{sql: [], params: [], sources: %{}}
+
+  defp branches(scope, kind, severity, shown, union_sources, search) do
     content? = kind in [nil, "content"] and severity != "skipped"
+    mail? = kind in [nil, "email"] and severity != "skipped"
+    job? = kind in [nil, "job"] and is_nil(scope.about_id) and is_nil(scope.recipient)
 
     union =
       if content?,
-        do: union_branches(union_sources, site_id, severity, shown, search),
+        do: union_branches(union_sources, scope, severity, shown, search),
         else: %{sql: [], params: [], sources: %{}}
 
     sql =
       []
-      |> maybe_concat(content?, fn -> version_branches(site_id, severity, shown) end)
-      |> maybe_concat(content?, fn -> event_branches(site_id, severity, shown) end)
-      |> maybe_concat(content?, fn -> draft_branches(site_id, severity, shown) end)
+      |> maybe_concat(content?, fn -> version_branches(scope, severity, shown) end)
+      |> maybe_concat(content?, fn -> event_branches(scope, severity, shown) end)
+      |> maybe_concat(content?, fn -> draft_branches(scope, severity, shown) end)
       |> Enum.concat(union.sql)
-      |> maybe_concat(kind in [nil, "job"], fn -> oban_branches(site_id, severity, shown) end)
+      |> maybe_concat(mail?, fn -> mail_branches(scope, severity, shown) end)
+      |> maybe_concat(job?, fn -> oban_branches(scope, severity, shown) end)
 
     %{union | sql: sql}
   end
 
-  # $1-$5 are every read's; $6 is the tenant's site, and only there when a site is read, because
-  # Postgres has to infer a type for every parameter it is sent. A union source's own come after.
-  defp params(shared, site_id, union),
-    do: shared ++ if(site_id, do: [site_id], else: []) ++ union.params
+  # $1-$5 are every read's; then the scope's own values, each only when it is set (`scope/1`),
+  # because Postgres has to infer a type for every parameter it is sent. A union source's own come
+  # after.
+  defp params(shared, scope, union), do: shared ++ scope.params ++ union.params
+
+  # WHAT ONE READ IS NARROWED TO, and where each value sits: the tenant's site at `$6` when a site is
+  # read (`version_site_clause/2` names it), then the record's id, the address and the moment, each
+  # bound only when it is set. A record id that is no uuid narrows the read to nothing.
+  defp scope(opts) do
+    about_id = Map.get(opts, :about_id)
+
+    values = [
+      site: Map.get(opts, :site_id),
+      about_id: uuid(about_id),
+      recipient: blank(Map.get(opts, :recipient)),
+      until: until(Map.get(opts, :until))
+    ]
+
+    {params, positions, _next} =
+      Enum.reduce(values, {[], %{}, 6}, fn
+        {_key, nil}, acc ->
+          acc
+
+        {key, value}, {params, positions, n} ->
+          {params ++ [value], Map.put(positions, key, "$#{n}"), n + 1}
+      end)
+
+    %{
+      site_id: values[:site],
+      about_id: values[:about_id],
+      about_resource: about_resource(Map.get(opts, :about_resource)),
+      recipient: values[:recipient],
+      until: values[:until],
+      params: params,
+      positions: positions,
+      next: 6 + length(params),
+      none?: about_id not in [nil, ""] and is_nil(values[:about_id])
+    }
+  end
+
+  defp uuid(value) when is_binary(value) do
+    case Ecto.UUID.cast(value) do
+      {:ok, id} -> id
+      :error -> nil
+    end
+  end
+
+  defp uuid(_value), do: nil
+
+  defp until(%DateTime{} = at),
+    do: at |> DateTime.shift_zone!("Etc/UTC") |> DateTime.to_naive() |> NaiveDateTime.to_iso8601()
+
+  defp until(%NaiveDateTime{} = at), do: NaiveDateTime.to_iso8601(at)
+  defp until(_none), do: nil
+
+  defp about_resource(module) when is_atom(module) and not is_nil(module),
+    do: about_resource(to_string(module))
+
+  defp about_resource(module) when is_binary(module),
+    do: if(valid_module?(module), do: module)
+
+  defp about_resource(_none), do: nil
+
+  @doc """
+  The predicate that narrows a branch to one record's story (see "One record's story"): its rows
+  about the read's `about_id`, to its `recipient` and not newer than its `until`. `exprs` names the
+  branch's SQL for each: `record:` a uuid column of the record the row is about, `record_text:` the
+  same as text, `recipient:` a text column of an address and `at:` the row's timestamp. A read that
+  sets a value the branch has no column for gets ` AND FALSE`; a read that sets none, `""`. A clause
+  builder for a union source's branch; the values are the read's parameters, never text in the SQL.
+  """
+  @spec scope_clause(map(), keyword()) :: String.t()
+  def scope_clause(read, exprs) do
+    positions = Map.get(read, :positions, %{})
+
+    [
+      record_clause(positions[:about_id], exprs[:record], exprs[:record_text]),
+      recipient_clause(positions[:recipient], exprs[:recipient]),
+      until_clause(positions[:until], exprs[:at])
+    ]
+    |> Enum.join()
+  end
+
+  defp record_clause(nil, _uuid, _text), do: ""
+  defp record_clause(at, uuid, _text) when is_binary(uuid), do: " AND #{uuid} = #{at}::text::uuid"
+  defp record_clause(at, nil, text) when is_binary(text), do: " AND #{text} = #{at}::text"
+  defp record_clause(_at, _uuid, _text), do: " AND FALSE"
+
+  defp recipient_clause(nil, _expr), do: ""
+  defp recipient_clause(at, expr) when is_binary(expr), do: " AND #{expr} = #{at}::text"
+  defp recipient_clause(_at, _expr), do: " AND FALSE"
+
+  defp until_clause(nil, _expr), do: ""
+  defp until_clause(at, expr) when is_binary(expr), do: " AND #{expr} <= #{at}::text::timestamp"
+  defp until_clause(_at, _expr), do: " AND FALSE"
+
+  # A scoped read asks only the sources that narrow themselves by it.
+  defp scoped?(%{about_id: nil, recipient: nil, until: nil}), do: false
+  defp scoped?(_scope), do: true
 
   # EACH SOURCE IS ASKED FOR ITS BRANCH ON ITS OWN, so one that raises or answers something else is
   # left out of this read alone, and the log keeps every other source.
-  defp union_branches(sources, site_id, severity, shown, search) do
-    first = if site_id, do: 7, else: 6
-
-    Enum.reduce(sources, %{sql: [], params: [], sources: %{}}, fn source, union ->
+  defp union_branches(sources, scope, severity, shown, search) do
+    sources
+    |> Enum.filter(&(not scoped?(scope) or UnionSource.scoped?(&1)))
+    |> Enum.reduce(%{sql: [], params: [], sources: %{}}, fn source, union ->
       read = %{
-        site_id: site_id,
+        site_id: scope.site_id,
         severity: severity,
         shown: shown,
-        first_param: first + length(union.params)
+        about_id: scope.about_id,
+        about_resource: scope.about_resource,
+        recipient: scope.recipient,
+        until: scope.until,
+        positions: scope.positions,
+        first_param: scope.next + length(union.params)
       }
 
       case union_branch(source, read, search) do
@@ -405,15 +533,21 @@ defmodule MishkaCmsCore.Activity.Query do
   defp maybe_concat(acc, true, fun), do: acc ++ fun.()
   defp maybe_concat(acc, false, _fun), do: acc
 
-  defp version_branches(_site_id, "error", _shown), do: []
+  defp version_branches(_scope, "error", _shown), do: []
 
-  defp version_branches(site_id, severity, shown) do
+  defp version_branches(%{recipient: recipient}, _severity, _shown) when is_binary(recipient),
+    do: []
+
+  defp version_branches(scope, severity, shown) do
+    site_id = scope.site_id
+
     for resource <- Discovery.paper_trailed(),
         version = version_resource(resource),
         table = table_for(version),
         valid_ident?(table),
         module = to_string(resource),
         valid_module?(module),
+        about?(scope, module),
         Helpers.shows?(shown, module) do
       user_col =
         if Ash.Resource.Info.attribute(version, :user_id), do: "user_id::text", else: "NULL::text"
@@ -428,16 +562,20 @@ defmodule MishkaCmsCore.Activity.Query do
               version_inserted_at AS inserted_at,
               (COALESCE(changes, '{}'::jsonb) || COALESCE(version_action_inputs, '{}'::jsonb)) AS payload
          FROM #{table}
-        WHERE TRUE#{version_site_clause(site_id, shares_globals?(resource))}#{content_severity_clause(severity, "version_action_name")}#{resource_clause("'#{module}'")}#{search_clause(["'#{module}'", "version_action_inputs::text", "COALESCE(changes->>'title', changes->>'name')"])}
+        WHERE TRUE#{version_site_clause(site_id, shares_globals?(resource))}#{content_severity_clause(severity, "version_action_name")}#{resource_clause("'#{module}'")}#{search_clause(["'#{module}'", "version_action_inputs::text", "COALESCE(changes->>'title', changes->>'name')"])}#{scope_clause(scope, record: "version_source_id", at: "version_inserted_at")}
         ORDER BY version_inserted_at DESC
         LIMIT $1)\
       """
     end
   end
 
-  defp event_branches(_site_id, "error", _shown), do: []
+  defp event_branches(_scope, "error", _shown), do: []
 
-  defp event_branches(site_id, severity, shown) do
+  defp event_branches(%{recipient: recipient}, _severity, _shown) when is_binary(recipient),
+    do: []
+
+  defp event_branches(scope, severity, shown) do
+    site_id = scope.site_id
     site_expr = "COALESCE(metadata->>'site_id', data->>'site_id')"
 
     for resource <- Discovery.event_logs(),
@@ -453,7 +591,7 @@ defmodule MishkaCmsCore.Activity.Query do
               occurred_at AS inserted_at,
               (COALESCE(metadata, '{}'::jsonb) || COALESCE(data, '{}'::jsonb)) AS payload
          FROM #{table}
-        WHERE TRUE#{site_text_clause(site_id, site_expr)}#{content_severity_clause(severity, "action")}#{resource_clause("resource::text")}#{shown_clause("resource::text", shown)}#{search_clause(["resource::text", "data::text", "COALESCE(metadata->>'title', metadata->>'name')"])}
+        WHERE TRUE#{site_text_clause(site_id, site_expr)}#{content_severity_clause(severity, "action")}#{resource_clause("resource::text")}#{shown_clause("resource::text", shown)}#{search_clause(["resource::text", "data::text", "COALESCE(metadata->>'title', metadata->>'name')"])}#{about_resource_clause(scope, "resource::text")}#{scope_clause(scope, record_text: "record_id::text", at: "occurred_at")}
         ORDER BY occurred_at DESC
         LIMIT $1)\
       """
@@ -476,13 +614,17 @@ defmodule MishkaCmsCore.Activity.Query do
   # and with the destroy arm gone this branch emits only 'publish' or 'update' — so a `warn` read
   # would scan all three draft tables to return nothing, every time. Same shape as
   # `version_branches/2`'s `"error"` skip.
-  defp draft_branches(_site_id, severity, _shown) when severity in ["warn", "error"], do: []
+  defp draft_branches(_scope, severity, _shown) when severity in ["warn", "error"], do: []
 
-  defp draft_branches(site_id, severity, shown) do
+  defp draft_branches(%{recipient: recipient}, _severity, _shown) when is_binary(recipient),
+    do: []
+
+  defp draft_branches(scope, severity, shown) do
+    site_id = scope.site_id
     action_expr = "(CASE WHEN status = 'published' THEN 'publish' ELSE 'update' END)"
 
     @draft_tables
-    |> Enum.filter(&Helpers.shows?(shown, &1.module))
+    |> Enum.filter(&(Helpers.shows?(shown, &1.module) and about?(scope, &1.module)))
     |> Enum.map(fn cfg ->
       """
       (SELECT 'draft' AS source, '#{cfg.module}' AS resource,
@@ -494,15 +636,17 @@ defmodule MishkaCmsCore.Activity.Query do
               updated_at AS inserted_at,
               jsonb_build_object('name', name, 'path', path) AS payload
          FROM #{cfg.table}
-        WHERE TRUE#{version_site_clause(site_id, cfg.shared?)}#{content_severity_clause(severity, action_expr)}#{resource_clause("'#{cfg.module}'")}#{search_clause(["name", "path"])}
+        WHERE TRUE#{version_site_clause(site_id, cfg.shared?)}#{content_severity_clause(severity, action_expr)}#{resource_clause("'#{cfg.module}'")}#{search_clause(["name", "path"])}#{scope_clause(scope, record: "id", at: "updated_at")}
         ORDER BY updated_at DESC
         LIMIT $1)\
       """
     end)
   end
 
-  defp oban_branches(site_id, severity, shown) do
+  defp oban_branches(scope, severity, shown) do
+    site_id = scope.site_id
     site_expr = "COALESCE(args->>'site_id', args#>>'{data,site_id}')"
+    at_expr = "COALESCE(completed_at, discarded_at, inserted_at)"
 
     # WHO CAUSED THE JOB. `SendToOban` stamps the acting user onto the args — the same actor the
     # PaperTrail version of that very save records — so a failed compile names the person whose edit
@@ -523,19 +667,62 @@ defmodule MishkaCmsCore.Activity.Query do
                     THEN args || jsonb_build_object('#{Oban.skip_key()}', meta->'skipped')
                     ELSE args END) AS payload
          FROM #{@oban_table}
-        WHERE #{oban_states(severity)}#{site_text_clause(site_id, site_expr)}#{resource_clause("('Elixir.' || (args->>'resource'))")}#{shown_clause("('Elixir.' || (args->>'resource'))", shown)}#{search_clause(["worker::text", "args::text"])}
-        ORDER BY COALESCE(completed_at, discarded_at, inserted_at) DESC
+        WHERE #{oban_states(severity)}#{site_text_clause(site_id, site_expr)}#{resource_clause("('Elixir.' || (args->>'resource'))")}#{shown_clause("('Elixir.' || (args->>'resource'))", shown)}#{search_clause(["worker::text", "args::text"])}#{scope_clause(scope, at: at_expr)}
+        ORDER BY #{at_expr} DESC
         LIMIT $1)\
       """
     ]
   end
 
-  defp run(%{sql: []}, _site_id, _cap, _limit, _offset, _resource, _search), do: []
+  # The emails the CMS sent: a row about a record is filed under the record's resource, one about
+  # nothing under the mail log's own, so the viewers of that area see it (`shown_clause/2`). Its
+  # severity is how it went: sent or sending is info, no provider a warning, failed an error.
+  defp mail_branches(scope, severity, shown) do
+    resource = "COALESCE(about_resource, '#{@mail_resource}')"
+
+    [
+      """
+      (SELECT 'mail' AS source, #{resource} AS resource,
+              status::text AS action,
+              COALESCE(about_id, id)::text AS source_id,
+              id::text AS event_id,
+              site_id::text AS site_id,
+              NULL::text AS user_id,
+              inserted_at AS inserted_at,
+              jsonb_build_object('purpose', purpose, 'recipient', recipient, 'subject', subject,
+                'status', status, 'provider', provider, 'message_id', message_id, 'error', error,
+                'attempts', attempts, 'updated_at', updated_at, 'about_resource', about_resource,
+                'about_id', about_id) AS payload
+         FROM #{@mail_table}
+        WHERE TRUE#{version_site_clause(scope.site_id, false)}#{mail_severity_clause(severity)}#{resource_clause(resource)}#{shown_clause(resource, shown)}#{search_clause(["recipient", "subject", "purpose"])}#{scope_clause(scope, record: "about_id", recipient: "recipient", at: "inserted_at")}
+        ORDER BY inserted_at DESC
+        LIMIT $1)\
+      """
+    ]
+  end
+
+  defp mail_severity_clause("info"), do: " AND status IN ('sent','queued')"
+  defp mail_severity_clause("warn"), do: " AND status = 'not_configured'"
+  defp mail_severity_clause("error"), do: " AND status = 'failed'"
+  defp mail_severity_clause(_severity), do: ""
+
+  # The `about_resource` hint: a version or draft table of another resource cannot hold the record.
+  defp about?(%{about_id: nil}, _module), do: true
+  defp about?(%{about_resource: nil}, _module), do: true
+  defp about?(%{about_resource: resource}, module), do: resource == module
+
+  defp about_resource_clause(%{about_id: id, about_resource: resource}, expr)
+       when is_binary(id) and is_binary(resource),
+       do: " AND #{expr} = '#{resource}'"
+
+  defp about_resource_clause(_scope, _expr), do: ""
+
+  defp run(%{sql: []}, _scope, _cap, _limit, _offset, _resource, _search), do: []
 
   # Params: $1 = cap, $2 = limit, $3 = offset, $4 = resource (or nil), $5 = search
-  # (or nil), $6 = tenant site_id (tenant only), then the union sources' own.
+  # (or nil), then the scope's own (`scope/1`: the tenant's site first), then the union sources'.
   # sobelow_skip ["SQL.Query"]
-  defp run(union, site_id, cap, limit, offset, resource, search) do
+  defp run(union, scope, cap, limit, offset, resource, search) do
     sql = """
     SELECT source, resource, action, source_id, event_id, site_id, user_id, inserted_at, payload
     FROM (
@@ -545,7 +732,7 @@ defmodule MishkaCmsCore.Activity.Query do
     LIMIT $2 OFFSET $3
     """
 
-    params = params([cap, limit, offset, resource, search], site_id, union)
+    params = params([cap, limit, offset, resource, search], scope, union)
 
     case Ecto.Adapters.SQL.query(@repo, sql, params) do
       {:ok, %{columns: columns, rows: rows}} -> decode(columns, rows, union.sources)
@@ -570,8 +757,16 @@ defmodule MishkaCmsCore.Activity.Query do
 
     # `complete_entry/1` is the seam: a source writes whatever map it likes, and what leaves here is
     # always whole, so the widgets and the timeline can dot-access an entry without a KeyError.
+    # Every entry also keeps the branch it came from and the row's payload, which the entry's
+    # drawer lays out (`MishkaCmsCore.Activity.Helpers.facts/1`).
     Enum.map(rows, fn row ->
-      row |> to_map(index) |> dispatch(sources) |> Helpers.complete_entry()
+      %{"source" => source, "payload" => payload} = map = to_map(row, index)
+
+      map
+      |> dispatch(sources)
+      |> Helpers.complete_entry()
+      |> Map.put_new(:source, source)
+      |> Map.put_new(:payload, payload)
     end)
   end
 
@@ -581,6 +776,7 @@ defmodule MishkaCmsCore.Activity.Query do
   defp dispatch(%{"source" => "event"} = row, _sources), do: EventLog.entry_from_row(row)
   defp dispatch(%{"source" => "draft"} = row, _sources), do: RuntimeDraft.entry_from_row(row)
   defp dispatch(%{"source" => "job"} = row, _sources), do: Oban.entry_from_row(row)
+  defp dispatch(%{"source" => "mail"} = row, _sources), do: Mail.entry_from_row(row)
 
   # A union source's row: the sources were asked once for this read, so every `source` value its
   # SQL can answer with is one of theirs.
@@ -684,6 +880,8 @@ defmodule MishkaCmsCore.Activity.Query do
       UnionSource.resources()
       |> Enum.filter(&valid_module?(elem(&1, 1)))
       |> Map.new(fn {label, module} -> {module, label} end)
+
+    union = Map.put_new(union, @mail_resource, gettext_noop("Email"))
 
     (versions ++ events ++ Enum.map(@draft_tables, & &1.module) ++ Map.keys(union))
     |> Enum.uniq()
