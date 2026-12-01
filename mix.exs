@@ -29,6 +29,7 @@ defmodule MishkaCmsCore.MixProject do
         extras: [
           "README.md",
           "guides/agent-receipts.md",
+          "documentation/dsls/DSL-MishkaCmsCore.Builder.Kind.md",
           "documentation/dsls/DSL-MishkaCmsCoreWeb.TableTemplate.md",
           LICENSE: [title: "License"]
         ],

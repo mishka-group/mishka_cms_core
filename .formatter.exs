@@ -2,7 +2,38 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-spark_locals_without_parens = [default_options: 1, features: 1]
+spark_locals_without_parens = [
+  action: 1,
+  action: 2,
+  autosave: 1,
+  canvas: 1,
+  container_component: 1,
+  container_width: 1,
+  containers: 1,
+  default_options: 1,
+  document: 1,
+  edge_label_component: 1,
+  edges_join: 1,
+  editing: 1,
+  entries: 1,
+  features: 1,
+  hold_idle: 1,
+  icon: 1,
+  key: 1,
+  label: 1,
+  minimap: 1,
+  node_component: 1,
+  permissions: 1,
+  primary: 1,
+  render: 1,
+  run: 1,
+  selection: 1,
+  shown: 1,
+  tab: 1,
+  tab: 2,
+  views: 1,
+  zoom: 1
+]
 
 [
   import_deps: [
