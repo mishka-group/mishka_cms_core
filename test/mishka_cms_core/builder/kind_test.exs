@@ -37,6 +37,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.editor_editing!(TestKind) == :single
       assert Info.editor_autosave!(TestKind) == :each_change
       assert Info.editor_hold_idle!(TestKind) == :timer.minutes(10)
+      assert Info.editor_persists!(TestKind)
       assert Info.graph_zoom!(TestKind) == [min: 50, max: 150, step: 25]
       assert Info.graph_container_width!(TestKind) == 262
 

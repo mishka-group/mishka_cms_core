@@ -123,6 +123,12 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         doc:
           "`:each_change` saves after every change; `:staged` keeps the page editor's draft and publish."
       ],
+      persists: [
+        type: :boolean,
+        default: true,
+        doc:
+          "Whether `save/2` writes the document to a record. `false` for a kind whose save writes nowhere, such as a demo: the editor then says its changes are kept in this editing session, which ends when it is idle for 24 hours or the server restarts, rather than saved."
+      ],
       views: [
         type: {:list, {:in, [:canvas, :outline, :code]}},
         default: [:canvas],
