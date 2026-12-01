@@ -109,6 +109,7 @@ How the builder's frame around the kind's canvas is drawn: the library and windo
 chrome do
   library_width 292
   window width: 620, radius: 20
+  narrow_notice "The builder needs a wide screen. On a phone you can read a workflow and run it."
 end
 
 ```
@@ -122,6 +123,7 @@ end
 |------|------|---------|------|
 | [`library_width`](#chrome-library_width){: #chrome-library_width } | `pos_integer` | `248` | The library's width in pixels, on a screen wide enough for it beside the canvas. |
 | [`window`](#chrome-window){: #chrome-window } | `keyword` | `[width: 640, radius: 16]` | The box a `{:window, module}` button opens: its width and its corners. It stands in the middle of the page and is never taller than the screen. |
+| [`narrow_notice`](#chrome-narrow_notice){: #chrome-narrow_notice } | `String.t` |  | What a phone shows in place of the editor, which needs a wider screen: the kind's own sentence, translated where it is drawn. Without one the builder says the editor needs a larger screen. |
 
 
 

@@ -98,6 +98,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
           chrome do
             library_width(292)
             window(width: 620, radius: 20)
+            narrow_notice "Open it on a wide screen."
           end
         end
       end
@@ -114,6 +115,8 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.graph_edge_colours!(kind)[:ok] == "#1f9d6b"
 
       smallest = TestKind
+      assert Info.chrome_narrow_notice(kind) == {:ok, "Open it on a wide screen."}
+      assert Info.chrome_narrow_notice(smallest) == :error
       assert Info.chrome_library_width!(smallest) == 248
       assert Info.chrome_window!(smallest)[:radius] == 16
     end

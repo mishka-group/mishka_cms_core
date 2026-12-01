@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.7
 
+- An editor kind gives the sentence a phone shows in place of its editor with `chrome`'s `narrow_notice`
 - An editor kind says how the builder draws its frame: `chrome` sets the library's width (`library_width`, 248 unless set) and the box its windows open in (`window width:, radius:`), and `graph`'s `edge_colours` the colour of each edge tone (`plain`, `ok`, `no`, `loop`), each tone it leaves out the builder's
 - An editor kind names what is chosen in its address in its own words with `selection_params` in its `editor` section (`node: "step", container: "group"` for `?step=fetch&group=collect`); a name it leaves out keeps the builder's `node`, `container` or `edge`
 - An email keeps who sent it: `MishkaCmsCore.Mail.deliver/2` and `send_test/3` take `actor:`, the user whose action sends it, which the delivery keeps as `user_id` (a new nullable column of `cms_mail_deliveries`), and the email's line on the Activity page names them; an email the system sends on its own reads as System

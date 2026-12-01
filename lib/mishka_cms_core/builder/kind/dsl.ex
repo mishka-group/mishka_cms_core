@@ -243,6 +243,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       chrome do
         library_width 292
         window width: 620, radius: 20
+        narrow_notice "The builder needs a wide screen. On a phone you can read a workflow and run it."
       end
       """
     ],
@@ -261,6 +262,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         default: [width: 640, radius: 16],
         doc:
           "The box a `{:window, module}` button opens: its width and its corners. It stands in the middle of the page and is never taller than the screen."
+      ],
+      narrow_notice: [
+        type: :string,
+        doc:
+          "What a phone shows in place of the editor, which needs a wider screen: the kind's own sentence, translated where it is drawn. Without one the builder says the editor needs a larger screen."
       ]
     ]
   }
