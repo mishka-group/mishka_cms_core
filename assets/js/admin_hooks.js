@@ -402,6 +402,9 @@ const PreviewFrame = {
 // `MishkaCmsCoreWeb.Live.Admin.LivePage.countdown/1` with the first words already in it and
 // `phx-update="ignore"`, so the server never writes over the ticking text. `data-done` is what it
 // says once the end has passed. A new `datetime` (the server moved the end) is read on `updated`.
+// `data-warn` is a number of seconds: while less time than that is left the element carries
+// `data-warning`, so its `data-warning:` classes (amber, say) turn on as it ticks. It is set again on
+// every tick and on `updated`, since a server patch drops a `data-*` attribute it did not render.
 export function countdownText(ms) {
   const seconds = Math.max(0, Math.floor(ms / 1000));
   const days = Math.floor(seconds / 86400);
@@ -430,6 +433,9 @@ const Countdown = {
     const left = Date.parse(this.el.getAttribute("datetime")) - Date.now();
 
     if (Number.isNaN(left)) return;
+
+    const warn = Number.parseFloat(this.el.dataset.warn);
+    this.el.toggleAttribute("data-warning", warn > 0 && left < warn * 1000);
 
     if (left <= 0) {
       this.el.textContent = this.el.dataset.done || countdownText(0);

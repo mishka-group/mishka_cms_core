@@ -537,8 +537,8 @@ describe("Countdown", () => {
   beforeEach(() => vi.useFakeTimers({ now: Date.parse("2026-12-02T10:00:00Z") }));
   afterEach(() => vi.useRealTimers());
 
-  function mount(datetime, done) {
-    document.body.innerHTML = `<time datetime="${datetime}" ${done ? `data-done="${done}"` : ""}>…</time>`;
+  function mount(datetime, done, warn) {
+    document.body.innerHTML = `<time datetime="${datetime}" ${done ? `data-done="${done}"` : ""} ${warn ? `data-warn="${warn}"` : ""}>…</time>`;
 
     const hook = Object.create(AdminHooks.Countdown);
     hook.el = document.querySelector("time");
@@ -559,6 +559,34 @@ describe("Countdown", () => {
   test("days and hours for a far end", () => {
     const hook = mount("2026-12-04T13:30:00Z");
     expect(hook.el.textContent).toBe("2d 3h");
+    hook.destroyed();
+  });
+
+  test("marks itself as a warning once the time left drops under data-warn", () => {
+    const hook = mount("2026-12-02T10:01:05Z", null, 60);
+    expect(hook.el.hasAttribute("data-warning")).toBe(false);
+
+    vi.advanceTimersByTime(5000);
+    expect(hook.el.hasAttribute("data-warning")).toBe(false);
+
+    vi.advanceTimersByTime(1000);
+    expect(hook.el.hasAttribute("data-warning")).toBe(true);
+    hook.destroyed();
+  });
+
+  test("puts the warning back after the server writes over its attributes", () => {
+    const hook = mount("2026-12-02T10:00:30Z", null, 3600);
+    expect(hook.el.hasAttribute("data-warning")).toBe(true);
+
+    hook.el.removeAttribute("data-warning");
+    hook.updated();
+    expect(hook.el.hasAttribute("data-warning")).toBe(true);
+    hook.destroyed();
+  });
+
+  test("never warns without data-warn", () => {
+    const hook = mount("2026-12-02T10:00:30Z");
+    expect(hook.el.hasAttribute("data-warning")).toBe(false);
     hook.destroyed();
   });
 

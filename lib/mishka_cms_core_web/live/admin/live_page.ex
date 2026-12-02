@@ -313,10 +313,18 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
   @doc """
   An end time ticking down in the browser (the core's `Countdown` hook): `at` is sent once, and
   the server never writes over the text. `done` is what it says once the end has passed.
+
+  `warn` is a number of seconds: while less than that is left the `<time>` carries
+  `data-warning`, so its `data-warning:` classes turn on live as it ticks, with no message from
+  the server.
+
+      <LivePage.countdown id="card-ends" at={card.until} warn={3600}
+        class="text-[#5c5a54] data-warning:text-[#cf8a24]" />
   """
   attr(:id, :string, required: true)
   attr(:at, DateTime, required: true)
   attr(:done, :string, default: nil)
+  attr(:warn, :integer, default: nil, doc: "seconds left under which it carries `data-warning`")
   attr(:class, :any, default: nil)
 
   @spec countdown(map()) :: Phoenix.LiveView.Rendered.t()
@@ -326,12 +334,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
       id={@id}
       datetime={DateTime.to_iso8601(@at)}
       data-done={@done}
+      data-warn={@warn}
+      data-warning={warning?(@at, @warn)}
       phx-hook="Countdown"
       phx-update="ignore"
       class={@class}
     >{first_words(@at, @done)}</time>
     """
   end
+
+  defp warning?(_at, nil), do: false
+  defp warning?(at, warn), do: DateTime.diff(at, DateTime.utc_now()) < warn
 
   defp first_words(at, done) do
     case DateTime.diff(at, DateTime.utc_now()) do

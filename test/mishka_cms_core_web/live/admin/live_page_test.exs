@@ -36,6 +36,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageHostLive do
     <LivePage.live_toggle held={@live_held} />
     <LivePage.live_band held={@live_held} />
     <LivePage.countdown id="ends" at={~U[2999-01-01 00:00:00Z]} done="Expired" />
+    <LivePage.countdown id="soon" at={DateTime.add(DateTime.utc_now(), 600)} warn={3600} />
+    <LivePage.countdown id="later" at={DateTime.add(DateTime.utc_now(), 7200)} warn={3600} />
     <button id="copy" phx-click={LivePage.copy("#48,214")}>Copy</button>
     """
   end
@@ -192,5 +194,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
     assert countdown =~ ~s(datetime="2999-01-01T00:00:00Z")
     assert countdown =~ ~s(phx-hook="Countdown")
     assert view |> element("#copy") |> render() =~ "mishka:copy"
+  end
+
+  test "a countdown with warn carries its threshold, and is drawn warning when under it", %{
+    conn: conn
+  } do
+    {:ok, view, _html} = live_isolated(conn, LivePageHostLive, session: %{})
+
+    assert has_element?(view, ~s(#soon[data-warn="3600"][data-warning]))
+    assert has_element?(view, ~s(#later[data-warn="3600"]))
+    refute has_element?(view, "#later[data-warning]")
+    refute has_element?(view, "#ends[data-warn]")
   end
 end
