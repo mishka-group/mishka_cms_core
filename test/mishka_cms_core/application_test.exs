@@ -64,6 +64,7 @@ defmodule MishkaCmsCore.ApplicationTest do
 
     test "is set at boot, so a date moves into any IANA zone" do
       assert Calendar.get_time_zone_database() == Tz.TimeZoneDatabase
+      assert :ok = MishkaCmsCore.Application.put_time_zone_database()
       assert {:ok, berlin} = DateTime.shift_zone(~U[2026-12-02 12:00:00Z], "Europe/Berlin")
       assert berlin.hour == 13
       assert {:ok, tehran} = DateTime.shift_zone(~U[2026-12-02 12:00:00Z], "Asia/Tehran")
