@@ -31,15 +31,39 @@ defmodule MishkaCmsCore.Builder.KindTest do
 
   defmodule Full do
     @moduledoc false
+    @behaviour MishkaCmsCore.Builder.Kind.Document
+
+    @impl true
     def load(_ctx), do: {:error, :not_found}
+    @impl true
     def save(_document, _ctx), do: {:error, "no"}
+    @impl true
     def check(_op, _document, _ctx), do: :ok
+    @impl true
     def problems(_document, _ctx), do: []
+    @impl true
     def new_node(_entry, _document, _ctx), do: {:error, "no"}
+    @impl true
     def code(_document, _ctx), do: "{}"
-    def from_code(_text, _document, _ctx), do: {:error, []}
-    def publish(_document, _params, _ctx), do: {:error, "no"}
-    def preview(_how, _params, _document, _ctx), do: {:error, "no"}
+    @impl true
+    def from_code(_text, _document, _ctx),
+      do: {:error, [%{message: "Line 1: a bracket is missing.", line: 1, target: nil}]}
+
+    @impl true
+    def part_code({:node, _id}, _document, _ctx), do: {:ok, "{}"}
+    def part_code(_target, _document, _ctx), do: :none
+    @impl true
+    def from_part_code(_target, _text, _document, _ctx), do: {:ok, []}
+    @impl true
+    def snapshot(:live, _ctx), do: {:ok, %{containers: [], nodes: [], edges: []}, "v1"}
+    def snapshot(_ref, _ctx), do: {:error, "That draft is gone."}
+    @impl true
+    def publish(_document, _params, _ctx), do: {:ok, %{said: "v1 is live."}}
+    @impl true
+    def preview(_how, _params, _document, _ctx), do: {:ok, %{topics: [], said: "Started."}}
+    @impl true
+    def splice(_entry, _edge, _document, _ctx), do: {:error, "Not on this edge."}
+
     def entries(_ctx), do: []
     def label(_ctx), do: "Publish v3"
     def pill(_ctx), do: "v3 draft · v2 live"

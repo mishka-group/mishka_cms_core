@@ -23,9 +23,22 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   A problem is a short sentence an admin can read, pinned to a node or an edge when it has one,
   with a level: `:error` stops a publish, `:warning` only shows.
 
-  `code/2`, `topics/1`, `overlay/3`, `new_node/3` and `new_edge/4` are optional. A kind with the `:code` view
-  answers `code/2`; a kind with a palette answers `new_node/3`. The kind's verifiers say so when
-  it compiles.
+  Every callback after `problems/2` is optional, and each one turns on a part of the editor:
+
+  | Callback | Turns on | Needed when |
+  |---|---|---|
+  | `code/2` | the Code view's text | the kind offers the `:code` view |
+  | `from_code/3` | Apply in the Code view | `editor code write: true` |
+  | `part_code/3`, `from_part_code/4` | the code drawer of one chosen part | — |
+  | `snapshot/2` | opening a named draft or a version, and "Start again from the live version" | — |
+  | `publish/3` | the publish button, its menu and the version pill | the kind writes a `stage` section |
+  | `preview/4` | the Preview button | its `preview` section names a form |
+  | `splice/4` | the kind's own rule for a step put on an edge | — (the builder's rule otherwise) |
+  | `new_node/3` | the palette | the kind has a palette |
+  | `new_edge/4`, `topics/1`, `overlay/3` | dragging an edge, the live overlay | — |
+
+  The kind's verifiers say what is missing when it compiles. An op handed back (`{:ops, ops,
+  label}`) is a plain map the builder validates into its own op, as `new_node/3`'s are.
   """
 
   @type ctx :: %{
@@ -43,6 +56,28 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(:node) => String.t() | nil,
           optional(:edge) => String.t() | nil
         }
+
+  @typedoc "A part of the document: a node, a container or an edge, by its id."
+  @type target :: {:node | :container | :edge, String.t()}
+
+  @typedoc """
+  One thing wrong with hand-written code: a sentence an admin can read, the line it is on (`nil`
+  when it has none) and the part it names (`nil` when it names none).
+  """
+  @type finding :: %{
+          required(:message) => String.t(),
+          required(:line) => pos_integer() | nil,
+          required(:target) => target() | nil
+        }
+
+  @typedoc "An op as plain data, the shape `new_node/3` already hands back in `{:ops, ops, label}`."
+  @type op :: map()
+
+  @typedoc """
+  What `snapshot/2` opens: a named draft or a version by the kind's own id, or the live version.
+  The tabs of the History sheet that a kind adds on `builder:sheet:tabs` choose the shape.
+  """
+  @type snapshot_ref :: {:draft, String.t()} | {:version, String.t()} | :live | term()
 
   @type loaded :: %{
           required(:document) => map(),
@@ -105,7 +140,10 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   @doc "What is wrong with `document` as it stands, for the editor and the publish check."
   @callback problems(document :: map(), ctx()) :: [problem()]
 
-  @doc "The read-only text of the Code view."
+  @doc """
+  The text of the Code view, in the kind's `editor code language`. With `write: true` it is the
+  text `from_code/3` reads back, so the same document comes out of it.
+  """
   @callback code(document :: map(), ctx()) :: String.t()
 
   @doc "PubSub topics the open editor follows besides its own session topic."
@@ -117,5 +155,69 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   """
   @callback overlay(message :: term(), overlay :: map(), ctx()) :: {:ok, map()} | :ignore
 
-  @optional_callbacks code: 2, topics: 1, overlay: 3, new_node: 3, new_edge: 4
+  @doc """
+  Turns the Code view's text back into a document, for Apply. `document` is the one the text was
+  made from. Every finding is listed and nothing is applied while one stands; the builder applies
+  the answer as one undo step, through `builder:code:before_apply`.
+  """
+  @callback from_code(text :: String.t(), document :: map(), ctx()) ::
+              {:ok, map()} | {:error, [finding()]}
+
+  @doc """
+  The code of one part, for the code drawer under the canvas. `:none` when the part has no code
+  of its own (the drawer then says so).
+  """
+  @callback part_code(target(), document :: map(), ctx()) :: {:ok, String.t()} | :none
+
+  @doc """
+  Turns one part's code back into the smallest ops that make it so (rename, set data, set an
+  edge), applied as one undo step.
+  """
+  @callback from_part_code(target(), text :: String.t(), document :: map(), ctx()) ::
+              {:ok, [op()]} | {:error, [finding()]}
+
+  @doc """
+  A document the record kept: a named draft, a version or the live version, with the words that
+  name it ("v2", "Before the loop"). It is drawn read-only to look at, or put in place of the
+  working document as one undo step.
+  """
+  @callback snapshot(snapshot_ref(), ctx()) ::
+              {:ok, map(), label :: String.t()} | {:error, String.t()}
+
+  @doc """
+  Publishes `document`, already saved and free of `:error` problems. `params` are what the
+  `stage publish` window sent (`%{}` without one). `said` is the sentence the editor shows.
+  """
+  @callback publish(document :: map(), params :: map(), ctx()) ::
+              {:ok, %{said: String.t()}} | {:error, String.t()}
+
+  @doc """
+  Starts (`:start`) or stops (`:stop`) a try-out of `document`, with what the `preview form`
+  window sent. The editor follows `topics` while the preview is open and hands what it hears to
+  `overlay/3`; `said` is the sentence it shows.
+  """
+  @callback preview(:start | :stop, params :: map(), document :: map(), ctx()) ::
+              {:ok, %{topics: [String.t()], said: String.t()}} | {:error, String.t()}
+
+  @doc """
+  Puts a palette entry (a map) or a node already on the canvas (its id) on `edge`, between the
+  two cards it joins. Answers the ops, made as one undo step named `label`. A kind that does not
+  answer it gets the builder's rule: a new container holding the node, the edge led into it and a
+  plain edge on to where it went.
+  """
+  @callback splice(entry_or_node :: map() | String.t(), edge :: map(), document :: map(), ctx()) ::
+              {:ops, [op()], label :: String.t()} | {:error, String.t()}
+
+  @optional_callbacks code: 2,
+                      topics: 1,
+                      overlay: 3,
+                      new_node: 3,
+                      new_edge: 4,
+                      from_code: 3,
+                      part_code: 3,
+                      from_part_code: 4,
+                      snapshot: 2,
+                      publish: 3,
+                      preview: 4,
+                      splice: 4
 end
