@@ -13,7 +13,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.AskTest do
   test "a question that asks why names its Cancel button when the page does not" do
     socket = %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}}}
 
-    asked =
+    %{assigns: %{question: question}} =
       Ask.ask(
         socket,
         [title: "Pause?", confirm_label: "Pause it", reason: [label: "Why"]],
@@ -21,7 +21,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.AskTest do
         "do_pause"
       )
 
-    html = render_component(&Ask.window/1, question: asked.assigns.question)
+    html = render_component(&Ask.window/1, question: question)
 
     [cancel] =
       html
