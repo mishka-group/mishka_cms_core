@@ -376,30 +376,9 @@ describe("a kind's code box", () => {
     expect(el.dataset.dirty).toBe("true");
   });
 
-  test("Show it chooses the finding's line and scrolls to it", async () => {
-    const el = box();
-    await mount(el);
+  test("a light box asks the editor for its light colours", async () => {
+    await mount(box({ "data-theme": "light" }));
 
-    el.dispatchEvent(new CustomEvent("pb:code-line", { detail: { line: 1 } }));
-
-    expect(created[0].view.dispatch).toHaveBeenCalledWith({
-      selection: { anchor: 0, head: 14 },
-      scrollIntoView: true,
-    });
-    expect(created[0].view.focus).toHaveBeenCalled();
-  });
-
-  test("and on the plain box selects the line's text", async () => {
-    const el = box();
-    el.querySelector("textarea").value = '{\n  "groups": []\n}';
-    const hook = await mount(el);
-    hook.view = undefined;
-
-    el.dispatchEvent(new CustomEvent("pb:code-line", { detail: { line: 2 } }));
-
-    const textarea = el.querySelector("textarea");
-    expect(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)).toBe(
-      '  "groups": []',
-    );
+    expect(created[0].options.theme).toBe("light");
   });
 });

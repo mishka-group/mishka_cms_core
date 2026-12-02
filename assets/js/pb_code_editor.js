@@ -109,10 +109,6 @@ export const PbCodeEditor = {
     };
     textarea.addEventListener("keydown", this.enter);
 
-    // "Show it" on a finding of the last apply: the line is chosen and scrolled to.
-    this.goTo = (event) => this.line(textarea, Number(event.detail && event.detail.line));
-    this.el.addEventListener("pb:code-line", this.goTo);
-
     loadEditor()
       .then((editor) => this.attach(editor, textarea))
       // A textarea nobody upgraded is still a textarea somebody can type in.
@@ -166,6 +162,10 @@ export const PbCodeEditor = {
     else holder.setAttribute("data-dirty", "true");
   },
 
+  // `data-theme="light"`: a box on a white card takes the editor's light colours; the drawer's dark
+  // ones are the default. "Show it" on a finding (`pb:code-line`) is the page's to answer, through
+  // the editor's `goToLine(host, line)`.
+  //
   // `data-readonly="true"`: a watcher's box, which shows the text and takes no typing.
   readOnly() {
     return this.el.dataset.readonly === "true";
@@ -184,26 +184,6 @@ export const PbCodeEditor = {
     } catch (_error) {
       return [];
     }
-  },
-
-  line(textarea, number) {
-    if (!(number >= 1)) return;
-
-    if (this.view) {
-      const doc = this.view.state.doc;
-      const line = doc.line(Math.min(number, doc.lines));
-
-      this.view.dispatch({ selection: { anchor: line.from, head: line.to }, scrollIntoView: true });
-      this.view.focus();
-      return;
-    }
-
-    const lines = textarea.value.split("\n");
-    const at = Math.min(number, lines.length) - 1;
-    const from = lines.slice(0, at).reduce((sum, text) => sum + text.length + 1, 0);
-
-    textarea.focus();
-    textarea.setSelectionRange(from, from + lines[at].length);
   },
 
   attach(editor, textarea) {
@@ -234,7 +214,12 @@ export const PbCodeEditor = {
         // `input` so a `phx-change` form still hears it; the textarea is the field either way.
         textarea.dispatchEvent(new Event("input", { bubbles: true }));
       },
-      { onSubmit: () => this.submit(), readOnly: this.readOnly(), marks: this.marks() },
+      {
+        onSubmit: () => this.submit(),
+        readOnly: this.readOnly(),
+        marks: this.marks(),
+        theme: this.el.dataset.theme,
+      },
     );
   },
 
@@ -288,7 +273,6 @@ export const PbCodeEditor = {
 
     if (textarea && this.watch) textarea.removeEventListener("input", this.watch);
     if (textarea && this.enter) textarea.removeEventListener("keydown", this.enter);
-    if (this.goTo) this.el.removeEventListener("pb:code-line", this.goTo);
     if (this.view) this.view.destroy();
   },
 };
