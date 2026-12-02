@@ -219,7 +219,7 @@ msgstr ""
 msgid "Add this code under Settings → Languages as well, or its URL answers 404."
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:202
+#: lib/mishka_cms_core/notify/notification.ex:208
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr ""
@@ -388,7 +388,7 @@ msgstr ""
 msgid "Date"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:242
+#: lib/mishka_cms_core/notify/notification.ex:248
 #: lib/mishka_cms_core/runtime/resources/component.ex:600
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:560
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:169
@@ -999,7 +999,7 @@ msgid "Select site..."
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:267
-#: lib/mishka_cms_core/notify/notification.ex:183
+#: lib/mishka_cms_core/notify/notification.ex:189
 #, elixir-autogen, elixir-format
 msgid "Severity"
 msgstr ""
@@ -1052,7 +1052,7 @@ msgid "Source"
 msgstr ""
 
 #: lib/mishka_cms_core/mail/delivery.ex:108
-#: lib/mishka_cms_core/notify/notification.ex:203
+#: lib/mishka_cms_core/notify/notification.ex:209
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:782
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:159
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:194
@@ -1383,7 +1383,7 @@ msgid "All resources"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:266
-#: lib/mishka_cms_core/notify/notification.ex:182
+#: lib/mishka_cms_core/notify/notification.ex:188
 #, elixir-autogen, elixir-format
 msgid "All severities"
 msgstr ""
@@ -1567,7 +1567,7 @@ msgstr ""
 msgid "Delete permanently"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:259
+#: lib/mishka_cms_core/notify/notification.ex:265
 #, elixir-autogen, elixir-format
 msgid "Delete selected notifications?"
 msgstr ""
@@ -1617,7 +1617,7 @@ msgid "Drafts"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:260
-#: lib/mishka_cms_core/notify/notification.ex:177
+#: lib/mishka_cms_core/notify/notification.ex:183
 #, elixir-autogen, elixir-format
 msgid "Error"
 msgstr ""
@@ -1693,7 +1693,7 @@ msgid "Inactive"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:258
-#: lib/mishka_cms_core/notify/notification.ex:174
+#: lib/mishka_cms_core/notify/notification.ex:180
 #, elixir-autogen, elixir-format
 msgid "Info"
 msgstr ""
@@ -1729,7 +1729,7 @@ msgstr ""
 msgid "Load more events"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:215
+#: lib/mishka_cms_core/notify/notification.ex:221
 #, elixir-autogen, elixir-format
 msgid "Mark read"
 msgstr ""
@@ -1745,7 +1745,7 @@ msgstr ""
 msgid "Media"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:155
+#: lib/mishka_cms_core/notify/notification.ex:161
 #, elixir-autogen, elixir-format
 msgid "Message"
 msgstr ""
@@ -1950,18 +1950,18 @@ msgstr ""
 msgid "Pricing"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:197
-#: lib/mishka_cms_core/notify/notification.ex:230
+#: lib/mishka_cms_core/notify/notification.ex:203
+#: lib/mishka_cms_core/notify/notification.ex:236
 #, elixir-autogen, elixir-format
 msgid "Read"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:160
+#: lib/mishka_cms_core/notify/notification.ex:166
 #, elixir-autogen, elixir-format
 msgid "Received"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:239
+#: lib/mishka_cms_core/notify/notification.ex:245
 #, elixir-autogen, elixir-format
 msgid "Remove this notification?"
 msgstr ""
@@ -2153,12 +2153,12 @@ msgstr ""
 msgid "Select type..."
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:270
+#: lib/mishka_cms_core/notify/notification.ex:276
 #, elixir-autogen, elixir-format
 msgid "Showing {count} notifications"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:175
+#: lib/mishka_cms_core/notify/notification.ex:181
 #, elixir-autogen, elixir-format
 msgid "Success"
 msgstr ""
@@ -2179,7 +2179,7 @@ msgstr ""
 msgid "The page builder's draft picker"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:196
+#: lib/mishka_cms_core/notify/notification.ex:202
 #, elixir-autogen, elixir-format
 msgid "Unread"
 msgstr ""
@@ -2190,7 +2190,7 @@ msgid "Video"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:259
-#: lib/mishka_cms_core/notify/notification.ex:176
+#: lib/mishka_cms_core/notify/notification.ex:182
 #, elixir-autogen, elixir-format
 msgid "Warning"
 msgstr ""
@@ -2211,7 +2211,7 @@ msgstr ""
 msgid "Wrapper template"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:280
+#: lib/mishka_cms_core/notify/notification.ex:286
 #, elixir-autogen, elixir-format
 msgid "You have no notifications."
 msgstr ""
@@ -2496,7 +2496,7 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:269
+#: lib/mishka_cms_core/notify/notification.ex:275
 #, elixir-autogen, elixir-format
 msgid "Load More"
 msgstr ""

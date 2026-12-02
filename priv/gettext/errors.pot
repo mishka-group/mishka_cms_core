@@ -152,7 +152,7 @@ msgstr ""
 msgid "account"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:334
+#: lib/mishka_cms_core/notify/notification.ex:340
 #, elixir-autogen
 msgid "actor"
 msgstr ""
@@ -212,7 +212,7 @@ msgstr ""
 msgid "page"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:327
+#: lib/mishka_cms_core/notify/notification.ex:333
 #, elixir-autogen
 msgid "recipient"
 msgstr ""
