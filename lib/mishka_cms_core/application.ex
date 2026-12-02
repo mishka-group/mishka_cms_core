@@ -158,6 +158,9 @@ defmodule MishkaCmsCore.Application do
   def start(_type, _args) do
     :ok = MishkaCmsCore.Runtime.Handlers.BootHandler.new_boot_id()
 
+    # A slug error a form shows reads from the site's catalog.
+    :ok = MishkaCmsCore.Gettext.route(:mishka_slug)
+
     # Runtime module compilation picks its supervisor partition off this counter, so it exists
     # before anything can compile a page, layout or component.
     :persistent_term.put(:module_compiler_partition_counter, :atomics.new(1, signed: false))

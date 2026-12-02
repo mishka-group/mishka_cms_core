@@ -76,6 +76,22 @@ defmodule MishkaCmsCore.Gettext do
   @spec site_backend() :: module()
   def site_backend, do: @site_backend
 
+  @doc """
+  Points the runtime `:gettext_backend` of `app`, a library that translates its words through a
+  backend it reads from its own application env (MishkaSlug, Mishka Pay), at this backend, so its
+  words read from the site's catalog. A backend the site named for `app` itself is kept. The
+  package that uses the library calls it when its application starts:
+
+      MishkaCmsCore.Gettext.route(:mishka_pay)
+  """
+  @spec route(atom()) :: :ok
+  def route(app) when is_atom(app) do
+    case Application.fetch_env(app, :gettext_backend) do
+      {:ok, _named} -> :ok
+      :error -> Application.put_env(app, :gettext_backend, __MODULE__)
+    end
+  end
+
   # The site's backend is compiled after the core, as part of the site.
   @compile {:no_warn_undefined, @site_backend}
 

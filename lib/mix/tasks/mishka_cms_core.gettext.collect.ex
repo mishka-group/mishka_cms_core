@@ -15,10 +15,12 @@ defmodule Mix.Tasks.MishkaCmsCore.Gettext.Collect do
       mix mishka_cms_core.gettext.collect
       mix mishka_cms_core.gettext.collect --locale de
 
-  The packages read are the ones the site installed: `:mishka_cms_core`, `:mishka_gervaz` and every
-  dependency that depends on `:mishka_cms_core`, an extension of another author included. Each is
-  compiled again with Gettext's extractor on, so the words come from the code the site runs, and a
-  package the site leaves out adds none. A package keeps no translations of its own: the site
+  The packages read are the ones the site installed: every Mishka package (`mishka_*`) and every
+  other dependency that depends on `:mishka_cms_core`, an extension of another author included.
+  Each is compiled again with Gettext's extractor on, so the words come from the code the site
+  runs, and a package the site leaves out adds none. A package's words are collected whichever
+  backend marks them: `MishkaCmsCore.Gettext`, or a library's own default backend, such as
+  MishkaSlug's or Mishka Pay's, whose lookups `MishkaCmsCore.Gettext.route/1` points at the core. A package keeps no translations of its own: the site
   translates them in its `priv/gettext`, and `MishkaCmsCore.Gettext` reads them there.
 
   Each message names where it is marked as `deps/<package>/<file>:<line>`, wherever the package
@@ -87,8 +89,10 @@ defmodule Mix.Tasks.MishkaCmsCore.Gettext.Collect do
     Enum.filter(Mix.Dep.cached(), &mishka_package?(&1.app, tree))
   end
 
-  defp mishka_package?(app, _tree) when app in [:mishka_cms_core, :mishka_gervaz], do: true
-  defp mishka_package?(app, tree), do: :mishka_cms_core in Map.get(tree, app, [])
+  defp mishka_package?(app, tree),
+    do:
+      String.starts_with?(Atom.to_string(app), "mishka_") or
+        :mishka_cms_core in Map.get(tree, app, [])
 
   # Compiles one package's Elixir files again, inside the package's own project, with the
   # extractor on, and returns its messages with each reference under `deps/<package>`. Mix runs a
@@ -103,15 +107,25 @@ defmodule Mix.Tasks.MishkaCmsCore.Gettext.Collect do
         Mix.Task.run("compile.elixir", ["--force"])
       end)
 
-      [MishkaCmsCore.Gettext]
+      [MishkaCmsCore.Gettext | own_backends(app)]
       |> Gettext.ExtractorAgent.pop_message()
-      |> Map.get(MishkaCmsCore.Gettext, %{})
+      |> Enum.flat_map(fn {_backend, domains} -> Enum.to_list(domains) end)
       |> Enum.flat_map(fn {domain, messages} ->
         Enum.map(Map.values(messages), &{domain, under_deps(&1, app)})
       end)
     after
       Gettext.Extractor.disable()
     end
+  end
+
+  # The Gettext backends the package defines itself, its default one for its own words.
+  defp own_backends(app) do
+    _loaded = Application.load(app)
+
+    app
+    |> Application.spec(:modules)
+    |> List.wrap()
+    |> Enum.filter(&(Code.ensure_loaded?(&1) and function_exported?(&1, :__gettext__, 1)))
   end
 
   defp under_deps(message, app) do
