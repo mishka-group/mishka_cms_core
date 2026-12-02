@@ -13,7 +13,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
 
   The document is plain data both ways. `load/1` answers it as plain maps and lists (for a `:graph`
   kind: `containers`, `nodes`, `edges` and `meta`, each item a map), and every callback that is
-  handed the document (`save/2`, `check/3`, `problems/2`, `code/2` and `new_node/3`) gets it in
+  handed the document (`save/2`, `check/3`, `problems/2`, `code/2`, `new_node/3` and `new_edge/4`) gets it in
   that same shape, never the builder's own structs. A kind therefore reads its document with plain
   map access and pattern matching, and needs no module of the builder's.
 
@@ -23,7 +23,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   A problem is a short sentence an admin can read, pinned to a node or an edge when it has one,
   with a level: `:error` stops a publish, `:warning` only shows.
 
-  `code/2`, `topics/1`, `overlay/3` and `new_node/3` are optional. A kind with the `:code` view
+  `code/2`, `topics/1`, `overlay/3`, `new_node/3` and `new_edge/4` are optional. A kind with the `:code` view
   answers `code/2`; a kind with a palette answers `new_node/3`. The kind's verifiers say so when
   it compiles.
   """
@@ -85,6 +85,23 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   @callback new_node(palette_entry :: map(), document :: map(), ctx()) ::
               {:ok, map()} | {:ops, [map()], String.t()} | {:error, String.t()}
 
+  @doc """
+  The edge an admin makes by dragging a line from the card `from` to the card `to` on the canvas
+  (the kind's `graph` section says `connect true`, the default). `from` and `to` are the ids of
+  two containers, or of two nodes when the kind's edges join nodes.
+
+  `{:ok, edge}` is the edge to add, a map with at least `from` and `to`; the builder gives it an id
+  when it has none and adds it through `check/3` like any other change. `{:ops, ops, label}` makes
+  several changes as one undo step. `{:window, module}` opens one of the kind's windows instead
+  (a form the admin fills first), and `{:error, sentence}` refuses the line with a sentence the
+  editor shows. A kind that does not answer it makes a plain `%{from: from, to: to}` edge.
+  """
+  @callback new_edge(from :: String.t(), to :: String.t(), document :: map(), ctx()) ::
+              {:ok, map()}
+              | {:ops, [map()], String.t()}
+              | {:window, module()}
+              | {:error, String.t()}
+
   @doc "What is wrong with `document` as it stands, for the editor and the publish check."
   @callback problems(document :: map(), ctx()) :: [problem()]
 
@@ -100,5 +117,5 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   """
   @callback overlay(message :: term(), overlay :: map(), ctx()) :: {:ok, map()} | :ignore
 
-  @optional_callbacks code: 2, topics: 1, overlay: 3, new_node: 3
+  @optional_callbacks code: 2, topics: 1, overlay: 3, new_node: 3, new_edge: 4
 end
