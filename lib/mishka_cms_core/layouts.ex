@@ -1042,12 +1042,11 @@ defmodule MishkaCmsCore.Layouts do
                 id={"bell-notif-#{n.id}"}
                 class="group flex items-start gap-[11px] border-b border-[#f4f3ef] px-4 py-[13px] hover:bg-[#faf9f6]"
               >
-                <%!-- Click the body: mark read AND go to its link. --%>
-                <button
-                  type="button"
-                  phx-click="notify_open"
+                <%!-- Click the body: mark read AND go to its link; a file downloads in place. --%>
+                <.dynamic_tag
+                  tag_name={notif_open_tag(n)}
+                  {notif_open_attrs(n)}
                   phx-value-id={n.id}
-                  phx-value-link={n.link || ""}
                   class="flex min-w-0 flex-1 items-start gap-[11px] text-start"
                 >
                   <%!-- Inline SVG (not a hero-* mask): the browser-JIT admin only bundles the heroicon
@@ -1084,7 +1083,7 @@ defmodule MishkaCmsCore.Layouts do
                       {n.body}
                     </span>
                   </span>
-                </button>
+                </.dynamic_tag>
 
                 <%!-- React shows the relative time top-right; our extra "mark read" button reveals
                      over it on hover (so the resting layout matches React). --%>
@@ -1491,6 +1490,22 @@ defmodule MishkaCmsCore.Layouts do
 
   defp notif_time(%NaiveDateTime{} = dt), do: notif_time(DateTime.from_naive!(dt, "Etc/UTC"))
   defp notif_time(_), do: ""
+
+  # A file is a plain `<a download>`: the browser saves it and the page keeps its live socket, and
+  # the click only marks it read. Any other link is opened by the server (`notify_open`).
+  defp notif_open_tag(notification) do
+    if MishkaCmsCore.Notify.download?(notification), do: "a", else: "button"
+  end
+
+  defp notif_open_attrs(notification) do
+    if MishkaCmsCore.Notify.download?(notification),
+      do: [href: notification.link, download: true, "phx-click": "notify_read"],
+      else: [
+        type: "button",
+        "phx-click": "notify_open",
+        "phx-value-link": notification.link || ""
+      ]
+  end
 
   # Tinted icon-chip per notification severity, in the redesign palette (matches the KPI/widget tones).
   defp notif_chip_class(:success), do: "bg-[#e6f6ee] text-[#1f9d6b]"

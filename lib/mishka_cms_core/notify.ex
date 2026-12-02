@@ -100,6 +100,21 @@ defmodule MishkaCmsCore.Notify do
   defdelegate deliver(audience, attrs, opts), to: MishkaCmsCore.Notify.Delivery
 
   @doc """
+  Whether a notification's `link` is a file to download rather than a page to open: its
+  `metadata` holds `"download" => true` (or `download: true` before it is stored).
+
+  The bell and the inbox draw such a link as `<a href={link} download>`, so the browser saves the
+  file and the page that was clicked keeps its live socket; the bell's click only marks it read.
+
+      Notify.deliver(%{type: "x:export_ready", title: "Your export is ready",
+                       link: "/admin/…/exports/1", metadata: %{"download" => true}}, user: id)
+  """
+  @spec download?(map()) :: boolean()
+  def download?(%{link: "/" <> _path, metadata: %{"download" => true}}), do: true
+  def download?(%{link: "/" <> _path, metadata: %{download: true}}), do: true
+  def download?(_notification), do: false
+
+  @doc """
   The Settings key that toggles a notification `type` on/off for a site (site-level, admin-managed).
 
   Extensions register a boolean Setting under this key via `settings:register` — it then appears as a
