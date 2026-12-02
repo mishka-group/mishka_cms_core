@@ -203,3 +203,75 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsTest do
     end
   end
 end
+
+defmodule MishkaCmsCoreWeb.Live.Admin.InlineTabTest do
+  @moduledoc """
+  A page whose inline form on a tab holds changes asks "Discard your changes?" before it changes
+  tab (`MishkaCmsCoreWeb.Live.Admin.Windows`'s `inline:` and `RecordPage.tabs/1`'s `guard`); with
+  nothing held its tabs are plain links that change at once.
+  """
+  use MishkaCmsCore.ConnCase, async: false
+
+  import Phoenix.LiveViewTest
+  import MishkaCmsCore.Test.Admin
+
+  @path "/admin/dashboard/_probe/inline"
+
+  setup :serve_localhost!
+
+  setup %{conn: conn} do
+    {:ok, view, _html} = live(conn, @path <> "?tab=settings")
+    {:ok, view: view}
+  end
+
+  defp state(view), do: view |> element("#state") |> render()
+
+  test "while it holds nothing, the tabs are plain links", %{view: view} do
+    assert has_element?(
+             view,
+             ~s(a[data-testid=record-tabs-overview][href="#{@path}?tab=overview"])
+           )
+
+    refute has_element?(view, "button[data-testid=record-tabs-overview]")
+  end
+
+  test "with changes, a tab asks first; Keep editing stays, Discard changes the tab", %{
+    view: view
+  } do
+    send(view.pid, {:form_dirty, "settings-form-0", true})
+    assert state(view) =~ "heard=1 dirty=true tab=settings"
+
+    tab = element(view, "button[data-testid=record-tabs-overview]")
+    assert render(tab) =~ "change_tab"
+
+    render_click(tab)
+    assert has_element?(view, "[data-role=gervaz-question]", "Discard your changes?")
+
+    render_click(view, "question_cancel", %{})
+    refute has_element?(view, "[data-role=gervaz-question]")
+    assert state(view) =~ "dirty=true tab=settings"
+
+    render_click(tab)
+    render_submit(view, "question_confirm", %{})
+    assert_patch(view, @path <> "?tab=overview")
+    assert state(view) =~ "dirty=false tab=overview"
+  end
+
+  test "with nothing held, a tab change goes at once", %{view: view} do
+    render_click(view, "change_tab", %{"to" => @path <> "?tab=overview"})
+    assert_patch(view, @path <> "?tab=overview")
+    refute has_element?(view, "[data-role=gervaz-question]")
+  end
+
+  test "an address outside the app changes nothing", %{view: view} do
+    send(view.pid, {:form_dirty, "settings-form-0", false})
+    render_click(view, "change_tab", %{"to" => "//elsewhere.test/x"})
+    assert state(view) =~ "tab=settings"
+  end
+
+  test "a saved form holds nothing any more", %{view: view} do
+    send(view.pid, {:form_dirty, "settings-form-0", true})
+    send(view.pid, {:form_dirty, "settings-form-0", false})
+    assert state(view) =~ "heard=2 dirty=false"
+  end
+end

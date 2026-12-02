@@ -87,6 +87,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
   attr(:tabs, :list, default: [])
   attr(:tab, :string, default: nil)
   attr(:title_class, :any, default: nil)
+  attr(:guard, :boolean, default: false, doc: "see `tabs/1`")
   attr(:testid, :string, default: "record-page")
   slot(:pill)
   slot(:sub)
@@ -106,7 +107,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
           <.more :if={@menu != []} id={@testid <> "-more"}>{render_slot(@menu)}</.more>
         </:actions>
       </.head>
-      <.tabs :if={@tabs != []} tabs={@tabs} tab={@tab} />
+      <.tabs :if={@tabs != []} tabs={@tabs} tab={@tab} guard={@guard} />
       {render_slot(@inner_block)}
     </div>
     """
@@ -167,9 +168,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
     """
   end
 
-  @doc "The underline tabs: each a link that patches the address, with its count when it has one."
+  @doc """
+  The underline tabs: each a link that patches the address, with its count when it has one.
+
+  With `guard` (a form of the tab holds changes, `MishkaCmsCoreWeb.Live.Admin.Windows.inline_dirty?/1`)
+  each tab is a button that pushes `change_tab` with its address instead, which `Windows` answers
+  with "Discard your changes?" before it changes the tab.
+  """
   attr(:tabs, :list, required: true)
   attr(:tab, :string, default: nil)
+  attr(:guard, :boolean, default: false)
   attr(:testid, :string, default: "record-tabs")
 
   @spec tabs(map()) :: Phoenix.LiveView.Rendered.t()
@@ -180,9 +188,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
       class="flex flex-wrap gap-0.5 overflow-x-auto border-b border-[#ecebe6]"
       data-testid={@testid}
     >
-      <.link
+      <.dynamic_tag
         :for={tab <- @tabs}
-        patch={tab.patch}
+        tag_name={if @guard, do: "button", else: "a"}
+        {tab_attrs(tab, @guard)}
         role="tab"
         aria-selected={to_string(tab.key == @tab)}
         data-testid={"#{@testid}-#{tab.key}"}
@@ -204,10 +213,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
         >
           {tab.count}
         </span>
-      </.link>
+      </.dynamic_tag>
     </nav>
     """
   end
+
+  defp tab_attrs(tab, false),
+    do: [href: tab.patch, "data-phx-link": "patch", "data-phx-link-state": "push"]
+
+  defp tab_attrs(tab, true),
+    do: [type: "button", "phx-click": JS.push("change_tab", value: %{to: tab.patch})]
 
   @doc """
   The "More actions" button and its menu, opened and closed in the browser

@@ -51,10 +51,24 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
       <Windows.drawer id="trigger-drawer" title={gettext("Change the trigger")}>
         ...
       </Windows.drawer>
+
+  ## An inline form on a tab
+
+  A form drawn in a page's tab, not in a window (a record's Settings tab), is guarded the same way
+  when the page changes tab. Name its form ids' prefixes in `attach/2`'s `inline:`; its
+  `{:form_dirty, ...}` is counted here (`inline_dirty?/1`) and still reaches the page. Pass
+  `guard={Windows.inline_dirty?(assigns)}` to `MishkaCmsCoreWeb.Live.Admin.RecordPage.frame/1` or
+  `tabs/1`: while the form holds changes its tabs push `change_tab` instead of patching, and this
+  module answers it with "Discard your changes?" (Discard changes the tab, Keep editing stays);
+  while it holds none, the tabs are plain links and change at once.
+
+      socket |> Windows.attach(inline: ["workflow-settings"])
+
+      <RecordPage.tabs tabs={@tab_links} tab={@tab.key} guard={Windows.inline_dirty?(assigns)} />
   """
 
   use Phoenix.Component
-  import Phoenix.LiveView, only: [attach_hook: 4, push_event: 3]
+  import Phoenix.LiveView, only: [attach_hook: 4, push_event: 3, push_patch: 2]
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCoreWeb.Live.Admin.Ask
@@ -71,20 +85,24 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     * `:start_over` - the assign (a number in the window forms' component ids) `discard/2` adds
       one to (`nil`)
 
+    * `:inline` - prefixes of form ids drawn inline in a tab: their changes are counted for a tab
+      change (`inline_dirty?/1`) and their `{:form_dirty, ...}` still reaches the page (`[]`)
+
   Every other `{:form_dirty, ...}` is kept here (`dirty?/1`) and does not reach the page.
   """
   @spec attach(Phoenix.LiveView.Socket.t(), keyword()) :: Phoenix.LiveView.Socket.t()
   def attach(socket, opts \\ []) do
-    outside = Keyword.get(opts, :outside, [])
+    prefixes = %{outside: Keyword.get(opts, :outside, []), inline: Keyword.get(opts, :inline, [])}
 
     socket
     |> with_ask()
     |> assign(:window_start_over, Keyword.get(opts, :start_over))
     |> assign(:dirty_forms, MapSet.new())
+    |> assign(:dirty_inline, MapSet.new())
     |> assign(:open_windows, MapSet.new())
     |> assign(:drawers, MapSet.new())
     |> attach_hook(:mishka_cms_windows, :handle_event, &window_event/3)
-    |> attach_hook(:mishka_cms_windows, :handle_info, &window_info(&1, &2, outside))
+    |> attach_hook(:mishka_cms_windows, :handle_info, &window_info(&1, &2, prefixes))
   end
 
   defp with_ask(%{assigns: %{question: _question}} = socket), do: socket
@@ -124,6 +142,32 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   @spec dirty?(map()) :: boolean()
   def dirty?(%{dirty_forms: dirty}), do: MapSet.size(dirty) > 0
   def dirty?(_assigns), do: false
+
+  @doc "Whether an inline form of the page (`attach/2`'s `inline:`) holds changes."
+  @spec inline_dirty?(map()) :: boolean()
+  def inline_dirty?(%{dirty_inline: dirty}), do: MapSet.size(dirty) > 0
+  def inline_dirty?(_assigns), do: false
+
+  @doc """
+  The page changes to the tab at `to` (a path of the page): at once while no inline form holds
+  changes, else after "Discard your changes?" is answered with Discard.
+  """
+  @spec change_tab(Phoenix.LiveView.Socket.t(), String.t()) :: Phoenix.LiveView.Socket.t()
+  def change_tab(socket, "/" <> _path = to) do
+    case inline_dirty?(socket.assigns) do
+      false ->
+        push_patch(socket, to: to)
+
+      true ->
+        body = gettext("What you typed on this tab is lost.")
+
+        Ask.discard(
+          socket,
+          body,
+          &(&1 |> assign(:dirty_inline, MapSet.new()) |> push_patch(to: to))
+        )
+    end
+  end
 
   @doc "Shows the window `id`, or the drawer `id` when `kind` is `:drawer`."
   @spec open(Phoenix.LiveView.Socket.t(), String.t(), :window | :drawer) ::
@@ -236,23 +280,38 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   defp window_event("window_opened", %{"id" => id}, socket) when is_binary(id),
     do: {:halt, track(socket, &MapSet.put(&1, id))}
 
-  defp window_event(_event, _params, socket), do: {:cont, socket}
-
-  defp window_info({:form_dirty, form_id, dirty?}, socket, outside) do
-    case Enum.any?(outside, &String.starts_with?(to_string(form_id), &1)) do
-      true -> {:cont, socket}
-      false -> {:halt, update(socket, :dirty_forms, &mark(&1, form_id, dirty?))}
+  defp window_event("change_tab", %{"to" => "/" <> rest = to}, socket) do
+    case String.starts_with?(rest, ["/", "\\"]) do
+      true -> {:halt, socket}
+      false -> {:halt, change_tab(socket, to)}
     end
   end
 
-  defp window_info({@close, id}, socket, _outside) do
+  defp window_event(_event, _params, socket), do: {:cont, socket}
+
+  defp window_info({:form_dirty, form_id, dirty?}, socket, prefixes) do
+    id = to_string(form_id)
+
+    cond do
+      String.starts_with?(id, prefixes.inline) ->
+        {:cont, update(socket, :dirty_inline, &mark(&1, id, dirty?))}
+
+      String.starts_with?(id, prefixes.outside) ->
+        {:cont, socket}
+
+      true ->
+        {:halt, update(socket, :dirty_forms, &mark(&1, form_id, dirty?))}
+    end
+  end
+
+  defp window_info({@close, id}, socket, _prefixes) do
     case open?(socket.assigns, id) do
       true -> {:halt, request_close(socket, id)}
       false -> {:halt, socket}
     end
   end
 
-  defp window_info(_message, socket, _outside), do: {:cont, socket}
+  defp window_info(_message, socket, _prefixes), do: {:cont, socket}
 
   defp mark(dirty, form_id, true), do: MapSet.put(dirty, form_id)
   defp mark(dirty, form_id, _clean), do: MapSet.delete(dirty, form_id)
