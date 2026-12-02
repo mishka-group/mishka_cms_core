@@ -6,7 +6,9 @@ defmodule MishkaCmsCore.Builder.Kind.Verifiers.Document do
   @moduledoc """
   A kind names a `document` module that implements `MishkaCmsCore.Builder.Kind.Document`: it
   exports `load/1`, `save/2`, `check/3` and `problems/2`, `code/2` when the kind offers the `:code`
-  view, and `new_node/3` when the kind has a palette.
+  view, `from_code/3` when its code can be written (`code write: true`), `new_node/3` when the kind
+  has a palette, `publish/3` when it writes a `stage` section and `preview/4` when its `preview`
+  section names a form.
   """
   use Spark.Dsl.Verifier
 
@@ -31,10 +33,23 @@ defmodule MishkaCmsCore.Builder.Kind.Verifiers.Document do
   end
 
   defp needed(dsl) do
-    code = if :code in Verifier.get_option(dsl, [:editor], :views, []), do: [code: 2], else: []
-    new_node = if Verifier.get_entities(dsl, [:palette]) == [], do: [], else: [new_node: 3]
-    @required ++ code ++ new_node
+    views = Verifier.get_option(dsl, [:editor], :views, [])
+    write = Keyword.get(Verifier.get_option(dsl, [:editor], :code, []), :write, false)
+    stage = Enum.map([:publish, :label, :pill], &Verifier.get_option(dsl, [:stage], &1))
+
+    [
+      @required,
+      when?(:code in views, code: 2),
+      when?(write, from_code: 3),
+      when?(Verifier.get_entities(dsl, [:palette]) != [], new_node: 3),
+      when?(Enum.any?(stage), publish: 3),
+      when?(Verifier.get_option(dsl, [:preview], :form) != nil, preview: 4)
+    ]
+    |> Enum.concat()
   end
+
+  defp when?(true, callbacks), do: callbacks
+  defp when?(false, _callbacks), do: []
 
   defp missing(document, needed) do
     case Code.ensure_compiled(document) do

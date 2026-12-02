@@ -9,7 +9,8 @@ document it edits and the editor around it.
 `editor` is the only section a kind must write; it names the kind's key and its document module.
 `graph` is read when the canvas is `:graph`, and `chrome` says how the builder's frame is drawn
 around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs and buttons to the
-builder's frame.
+builder's frame. `stage` turns on the publish button, its menu and the version pill, and
+`preview` the Preview button; each needs its document callback (`publish/3`, `preview/4`).
 
 A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
 a kind is read at run time from an installer event, the `MishkaCmsCore.Builder.Descriptor` rule.
@@ -49,7 +50,8 @@ end
 | [`editing`](#editor-editing){: #editor-editing } | `:shared \| :single` | `:shared` | `:shared` lets everyone who opens the record edit it, each admin in a session of their own, so when two edit at once the last save wins and overwrites the other's. A kind whose record must have one editor at a time uses `:single`: the first to open it holds it and the rest watch, until it is let go or the holder is idle for `hold_idle`. |
 | [`autosave`](#editor-autosave){: #editor-autosave } | `:each_change \| :staged` | `:each_change` | `:each_change` saves after every change; `:staged` keeps the page editor's draft and publish. |
 | [`persists`](#editor-persists){: #editor-persists } | `boolean` | `true` | Whether `save/2` writes the document to a record. `false` for a kind whose save writes nowhere, such as a demo: the editor then says its changes are kept in this editing session, which ends when it is idle for 24 hours or the server restarts, rather than saved. |
-| [`views`](#editor-views){: #editor-views } | `list(:canvas \| :outline \| :code)` | `[:canvas]` | The views the editor offers, the first one opening. `:code` needs `code/2`. |
+| [`views`](#editor-views){: #editor-views } | `list(:canvas \| :outline \| :code)` | `[:canvas]` | The views the editor offers, the first one opening. `:code` needs `code/2`. A plugin adds a view of its own on `builder:views`. |
+| [`code`](#editor-code){: #editor-code } | `keyword` | `[language: "text", write: false]` | How the `:code` view shows the document's text, and whether it can be edited. |
 | [`permissions`](#editor-permissions){: #editor-permissions } | `list(String.t)` | `[]` | Permission names, holding any one is enough to open the editor. Empty means every admin. |
 | [`hold_idle`](#editor-hold_idle){: #editor-hold_idle } | `pos_integer` | `600000` | Milliseconds an idle holder keeps a `:single` document before it is released. |
 | [`selection_params`](#editor-selection_params){: #editor-selection_params } | `keyword` | `[node: "node", container: "container", edge: "edge"]` | The names the editor's address gives what is chosen, in the kind's own words: a workflow kind writes `selection_params node: "step", container: "group"` for `?step=fetch` and `?group=collect`. A name left out keeps the builder's. |
@@ -149,6 +151,14 @@ The tabs of the left panel an admin adds nodes from.
 
 
 
+### Options
+
+| Name | Type | Default | Docs |
+|------|------|---------|------|
+| [`tree`](#palette-tree){: #palette-tree } | `boolean` |  | Whether the left panel offers a Layers tab beside the palette: the document as a tree to choose, rename and move its parts in. Left out, a `:graph` canvas offers it and any other does not; `MishkaCmsCore.Builder.Kind.Info.tree?/1` answers which. |
+
+
+
 ### palette.tab
 ```elixir
 tab name
@@ -232,6 +242,7 @@ tab :assistant, label: "Assistant", render: :assistant
 |------|------|---------|------|
 | [`label`](#rail-tab-label){: #rail-tab-label .spark-required} | `String.t` |  | The tab's label. |
 | [`render`](#rail-tab-render){: #rail-tab-render .spark-required} | `atom \| {atom, atom}` |  | A LiveComponent module, a `{module, function}` component, or `:assistant`, the builder's own. |
+| [`icon`](#rail-tab-icon){: #rail-tab-icon } | `String.t` |  | The tab's icon name. A tab without one is drawn with its label alone, and a strip too narrow for every label shows the icons with the labels as their titles. |
 | [`selection`](#rail-tab-selection){: #rail-tab-selection } | `:node \| :container \| :edge` |  | Choosing one of these on the canvas opens the tab. |
 
 
@@ -353,6 +364,66 @@ action :add_group, label: "Group", run: {:op, :add_container}
 ### Introspection
 
 Target: `MishkaCmsCore.Builder.Kind.Dsl.Action`
+
+
+
+
+## stage
+The top bar's main button that publishes the document, its menu and the version pill beside it. A kind that writes this section answers `publish/3`; the tabs of the History sheet beside it come from `builder:sheet:tabs`.
+
+
+
+### Examples
+```
+stage do
+  publish {:window, MyExtensionWeb.Builder.PublishForm}
+  label {MyExtensionWeb.Builder.Publishing, :label}
+  pill {MyExtensionWeb.Builder.Publishing, :pill}
+end
+
+```
+
+
+
+
+### Options
+
+| Name | Type | Default | Docs |
+|------|------|---------|------|
+| [`publish`](#stage-publish){: #stage-publish } | `{:window, atom}` |  | `{:window, module}`: the form a press on the button opens before `publish/3` runs, such as one that asks what changed. Left out, a press publishes at once. |
+| [`label`](#stage-label){: #stage-label } | `String.t \| {atom, atom}` |  | The button's words, or a `{module, function}` called with the editor's ctx that answers them, such as "Publish v3". The builder's "Publish" when left out. |
+| [`pill`](#stage-pill){: #stage-pill } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers the version pill's words, such as "v3 draft · v2 live". No pill when left out. |
+
+
+
+
+
+
+## preview
+The top bar's Preview button: the document tried out on the canvas, which stays read-only until the admin goes back to editing. A kind that writes this section answers `preview/4`.
+
+
+
+### Examples
+```
+preview do
+  form {:window, MyExtensionWeb.Builder.PreviewForm}
+  label "Try it"
+end
+
+```
+
+
+
+
+### Options
+
+| Name | Type | Default | Docs |
+|------|------|---------|------|
+| [`form`](#preview-form){: #preview-form } | `{:window, atom}` |  | `{:window, module}`: the form a press opens first, such as one that takes the sample input. Left out, a press starts the preview at once. |
+| [`label`](#preview-label){: #preview-label } | `String.t` | `"Preview"` | The button's words. |
+
+
 
 
 

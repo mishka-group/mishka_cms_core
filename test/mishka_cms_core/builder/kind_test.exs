@@ -29,6 +29,26 @@ defmodule MishkaCmsCore.Builder.KindTest do
     def problems(_document, _ctx), do: []
   end
 
+  defmodule Full do
+    @moduledoc false
+    def load(_ctx), do: {:error, :not_found}
+    def save(_document, _ctx), do: {:error, "no"}
+    def check(_op, _document, _ctx), do: :ok
+    def problems(_document, _ctx), do: []
+    def new_node(_entry, _document, _ctx), do: {:error, "no"}
+    def code(_document, _ctx), do: "{}"
+    def from_code(_text, _document, _ctx), do: {:error, []}
+    def publish(_document, _params, _ctx), do: {:error, "no"}
+    def preview(_how, _params, _document, _ctx), do: {:error, "no"}
+    def entries(_ctx), do: []
+    def label(_ctx), do: "Publish v3"
+    def pill(_ctx), do: "v3 draft · v2 live"
+  end
+
+  defmodule Window do
+    @moduledoc false
+  end
+
   defmodule OwnRouter do
     @moduledoc false
     def routes(_input, _opts), do: %{}
@@ -91,6 +111,83 @@ defmodule MishkaCmsCore.Builder.KindTest do
                container: "container",
                edge: "edge"
              ]
+
+      assert Info.editor_code!(kind) |> Enum.sort() == [language: "text", write: false]
+      assert Info.tree?(kind)
+      refute Info.stage?(kind)
+      refute Info.preview?(kind)
+      assert Info.stage_label(kind) == :error
+      assert Info.preview_label!(kind) == "Preview"
+      assert Enum.all?(Info.rail(TestKind), &is_nil(&1.icon))
+    end
+
+    test "with every option of the workflow editor's second pass compiles and reads back" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.Everything do
+          use MishkaCmsCore.Builder.Kind
+
+          alias MishkaCmsCore.Builder.KindTest.Full
+          alias MishkaCmsCore.Builder.KindTest.Window
+
+          editor do
+            key "test.everything"
+            label "Everything"
+            views([:canvas, :outline, :code])
+            code(language: "json", write: true)
+            document(Full)
+          end
+
+          palette do
+            tree false
+            tab(:all, label: "All", entries: {Full, :entries})
+          end
+
+          rail do
+            tab(:step, label: "Step", icon: "hero-bolt", selection: :node, render: Window)
+            tab(:checks, label: "Checks", render: Window)
+          end
+
+          stage do
+            publish({:window, Window})
+            label({Full, :label})
+            pill({Full, :pill})
+          end
+
+          preview do
+            form({:window, Window})
+            label "Try it"
+          end
+        end
+      end
+
+      kind = MishkaCmsCore.Builder.KindTest.Everything
+      assert Info.editor_code!(kind) |> Enum.sort() == [language: "json", write: true]
+      refute Info.tree?(kind)
+      assert [%RailTab{icon: "hero-bolt"}, %RailTab{icon: nil}] = Info.rail(kind)
+      assert Info.stage?(kind)
+      assert Info.stage_publish!(kind) == {:window, MishkaCmsCore.Builder.KindTest.Window}
+      assert Info.stage_label!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :label}
+      assert Info.stage_pill!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :pill}
+      assert Info.preview?(kind)
+      assert Info.preview_form!(kind) == {:window, MishkaCmsCore.Builder.KindTest.Window}
+      assert Info.preview_label!(kind) == "Try it"
+    end
+
+    test "offers the Layers tab only on a graph canvas unless it says" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.Sheet do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.sheet"
+            label "Sheet"
+            canvas(:spreadsheet)
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+        end
+      end
+
+      refute Info.tree?(MishkaCmsCore.Builder.KindTest.Sheet)
     end
 
     test "draws the frame as it says, and the builder's way where it says nothing" do
@@ -294,6 +391,126 @@ defmodule MishkaCmsCore.Builder.KindTest do
         end
 
       assert error.message =~ "new_node/3"
+    end
+
+    test "when its stage opens a window that does not exist" do
+      error =
+        assert_dsl_error %DslError{path: [:stage, :publish]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoWindow do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_window"
+              label "No window"
+              document(MishkaCmsCore.Builder.KindTest.Full)
+            end
+
+            stage do
+              publish({:window, MishkaCmsCore.Builder.KindTest.Nowhere})
+            end
+          end
+        end
+
+      assert error.message =~ "MishkaCmsCore.Builder.KindTest.Nowhere it opens does not exist"
+    end
+
+    test "when its stage publish is not a window" do
+      assert_raise DslError, fn ->
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.NotWindow do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.not_window"
+            label "Not a window"
+            document(MishkaCmsCore.Builder.KindTest.Full)
+          end
+
+          stage do
+            publish({:drawer, MishkaCmsCore.Builder.KindTest.Window})
+          end
+        end
+      end
+    end
+
+    test "when its stage label names a function that does not exist" do
+      error =
+        assert_dsl_error %DslError{path: [:stage, :label]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoLabel do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_label"
+              label "No label"
+              document(MishkaCmsCore.Builder.KindTest.Full)
+            end
+
+            stage do
+              label({MishkaCmsCore.Builder.KindTest.Full, :nowhere})
+            end
+          end
+        end
+
+      assert error.message =~ "Full.nowhere/1 does not exist"
+    end
+
+    test "when it writes a stage and its document has no publish/3" do
+      error =
+        assert_dsl_error %DslError{path: [:editor, :document]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoPublish do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_publish"
+              label "No publish"
+              document(MishkaCmsCore.Builder.KindTest.NoCode)
+            end
+
+            stage do
+              label "Publish"
+            end
+          end
+        end
+
+      assert error.message =~ "publish/3"
+    end
+
+    test "when its preview opens a form and its document has no preview/4" do
+      error =
+        assert_dsl_error %DslError{path: [:editor, :document]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoPreview do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_preview"
+              label "No preview"
+              document(MishkaCmsCore.Builder.KindTest.NoCode)
+            end
+
+            preview do
+              form({:window, MishkaCmsCore.Builder.KindTest.Window})
+            end
+          end
+        end
+
+      assert error.message =~ "preview/4"
+    end
+
+    test "when its code can be written and its document has no from_code/3" do
+      error =
+        assert_dsl_error %DslError{path: [:editor, :document]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoFromCode do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_from_code"
+              label "No from code"
+              document(MishkaCmsCore.Builder.KindTest.NoCode)
+              code(write: true)
+            end
+          end
+        end
+
+      assert error.message =~ "from_code/3"
     end
 
     test "when its key is a page editor section" do

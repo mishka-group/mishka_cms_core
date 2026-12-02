@@ -16,11 +16,12 @@ end
 
 defmodule MishkaCmsCore.Builder.Kind.Dsl.RailTab do
   @moduledoc "A tab of an editor kind's right rail: a `tab` of its `rail` section."
-  defstruct [:name, :label, :selection, :render, :__identifier__, :__spark_metadata__]
+  defstruct [:name, :label, :icon, :selection, :render, :__identifier__, :__spark_metadata__]
 
   @type t :: %__MODULE__{
           name: atom(),
           label: String.t(),
+          icon: String.t() | nil,
           selection: :node | :container | :edge | nil,
           render: :assistant | module() | {module(), atom()}
         }
@@ -57,7 +58,8 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   `editor` is the only section a kind must write; it names the kind's key and its document module.
   `graph` is read when the canvas is `:graph`, and `chrome` says how the builder's frame is drawn
   around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs and buttons to the
-  builder's frame.
+  builder's frame. `stage` turns on the publish button, its menu and the version pill, and
+  `preview` the Preview button; each needs its document callback (`publish/3`, `preview/4`).
 
   A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
   a kind is read at run time from an installer event, the `MishkaCmsCore.Builder.Descriptor` rule.
@@ -133,7 +135,27 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       views: [
         type: {:list, {:in, [:canvas, :outline, :code]}},
         default: [:canvas],
-        doc: "The views the editor offers, the first one opening. `:code` needs `code/2`."
+        doc:
+          "The views the editor offers, the first one opening. `:code` needs `code/2`. A plugin adds a view of its own on `builder:views`."
+      ],
+      code: [
+        type: :keyword_list,
+        keys: [
+          language: [
+            type: :string,
+            default: "text",
+            doc:
+              "The language the Code view's editor colours and checks the text as, such as `\"json\"`."
+          ],
+          write: [
+            type: :boolean,
+            default: false,
+            doc:
+              "Whether the holder of the document may edit the text and apply it. `true` needs `from_code/3`; a watcher always reads only."
+          ]
+        ],
+        default: [language: "text", write: false],
+        doc: "How the `:code` view shows the document's text, and whether it can be edited."
       ],
       permissions: [
         type: {:list, :string},
@@ -381,6 +403,13 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   @palette %Spark.Dsl.Section{
     name: :palette,
     describe: "The tabs of the left panel an admin adds nodes from.",
+    schema: [
+      tree: [
+        type: :boolean,
+        doc:
+          "Whether the left panel offers a Layers tab beside the palette: the document as a tree to choose, rename and move its parts in. Left out, a `:graph` canvas offers it and any other does not; `MishkaCmsCore.Builder.Kind.Info.tree?/1` answers which."
+      ]
+    ],
     entities: [@palette_tab]
   }
 
@@ -397,6 +426,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
     schema: [
       name: [type: :atom, required: true, doc: "The tab's name, unique in the rail."],
       label: [type: :string, required: true, doc: "The tab's label."],
+      icon: [
+        type: :string,
+        doc:
+          "The tab's icon name. A tab without one is drawn with its label alone, and a strip too narrow for every label shows the icons with the labels as their titles."
+      ],
       selection: [
         type: {:in, [:node, :container, :edge]},
         doc: "Choosing one of these on the canvas opens the tab."
@@ -457,7 +491,63 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
     entities: [@action]
   }
 
+  @window {:tuple, [{:in, [:window]}, :atom]}
+
+  @stage %Spark.Dsl.Section{
+    name: :stage,
+    describe:
+      "The top bar's main button that publishes the document, its menu and the version pill beside it. A kind that writes this section answers `publish/3`; the tabs of the History sheet beside it come from `builder:sheet:tabs`.",
+    examples: [
+      """
+      stage do
+        publish {:window, MyExtensionWeb.Builder.PublishForm}
+        label {MyExtensionWeb.Builder.Publishing, :label}
+        pill {MyExtensionWeb.Builder.Publishing, :pill}
+      end
+      """
+    ],
+    schema: [
+      publish: [
+        type: @window,
+        doc:
+          "`{:window, module}`: the form a press on the button opens before `publish/3` runs, such as one that asks what changed. Left out, a press publishes at once."
+      ],
+      label: [
+        type: {:or, [:string, @mf]},
+        doc:
+          "The button's words, or a `{module, function}` called with the editor's ctx that answers them, such as \"Publish v3\". The builder's \"Publish\" when left out."
+      ],
+      pill: [
+        type: @mf,
+        doc:
+          "`{module, function}` called with the editor's ctx that answers the version pill's words, such as \"v3 draft · v2 live\". No pill when left out."
+      ]
+    ]
+  }
+
+  @preview %Spark.Dsl.Section{
+    name: :preview,
+    describe:
+      "The top bar's Preview button: the document tried out on the canvas, which stays read-only until the admin goes back to editing. A kind that writes this section answers `preview/4`.",
+    examples: [
+      """
+      preview do
+        form {:window, MyExtensionWeb.Builder.PreviewForm}
+        label "Try it"
+      end
+      """
+    ],
+    schema: [
+      form: [
+        type: @window,
+        doc:
+          "`{:window, module}`: the form a press opens first, such as one that takes the sample input. Left out, a press starts the preview at once."
+      ],
+      label: [type: :string, default: "Preview", doc: "The button's words."]
+    ]
+  }
+
   use Spark.Dsl.Extension,
-    sections: [@editor, @graph, @chrome, @palette, @rail, @toolbar, @topbar],
-    verifiers: [Verifiers.Editor, Verifiers.Document, Verifiers.Graph]
+    sections: [@editor, @graph, @chrome, @palette, @rail, @toolbar, @topbar, @stage, @preview],
+    verifiers: [Verifiers.Editor, Verifiers.Document, Verifiers.Graph, Verifiers.Stage]
 end
