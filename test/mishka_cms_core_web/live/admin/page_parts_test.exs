@@ -67,7 +67,7 @@ end
 
 defmodule MishkaCmsCoreWeb.Live.Admin.PagePartsTest do
   @moduledoc """
-  A page asks `"admin:page:parts"` for the parts of one slot: its own first, then another
+  A page asks `"dashboard:page_parts"` for the parts of one slot: its own first, then another
   extension's, each gated by its permissions, and a malformed one dropped.
   """
   # `register!/2` rebuilds a global event.

@@ -68,7 +68,7 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
 
   @doc "The topic every open admin page of the master `user_id` hears their pick on."
   @spec topic(String.t()) :: String.t()
-  def topic(user_id), do: "admin:site:#{user_id}"
+  def topic(user_id), do: "admin_site:#{user_id}"
 
   @doc """
   Whether `user` is a master: a user with no site, or a master a page was handed as one site's

@@ -6,7 +6,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.PageParts do
   @moduledoc """
   The parts of an admin page another extension may add to: its tabs, the cards of a column, the
   rows of a facts card, a table's cells, its actions. A page asks for the parts of one slot on the
-  `"admin:page:parts"` mishka_installer event, and every plugin adds its own to the list it is
+  `"dashboard:page_parts"` mishka_installer event, and every plugin adds its own to the list it is
   handed. A page registers its own parts through the same event, so a tab of its own and a tab of
   another extension are the same thing, drawn, gated and counted the same way.
 
@@ -22,7 +22,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.PageParts do
   `MishkaCmsCoreWeb.Live.Admin.PageParts.Part` or the map `Part.builder/1` takes:
 
       defmodule MyExtension.WorkflowParts do
-        use MishkaInstaller.Event.Hook, event: "admin:page:parts", initial: %{priority: 60}
+        use MishkaInstaller.Event.Hook, event: "dashboard:page_parts", initial: %{priority: 60}
 
         @impl true
         def call(%{page: "automation.workflow", kind: :tab, parts: parts} = data) do
@@ -81,7 +81,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.PageParts do
 
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
 
-  @event "admin:page:parts"
+  @event "dashboard:page_parts"
   @asked [:mishka_cms, :page_parts, :asked]
 
   @kinds ~w(tab panel fact column filter row_action bulk_action header_action menu_item section banner card_action setup_step)a

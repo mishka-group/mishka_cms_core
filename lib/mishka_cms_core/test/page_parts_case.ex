@@ -4,7 +4,7 @@
 
 defmodule MishkaCmsCore.Test.PagePartsCase do
   @moduledoc """
-  The contract of a plugin on `"admin:page:parts"` (`MishkaCmsCoreWeb.Live.Admin.PageParts`) as
+  The contract of a plugin on `"dashboard:page_parts"` (`MishkaCmsCoreWeb.Live.Admin.PageParts`) as
   one `use` line in its extension's suite:
 
       defmodule MyExtension.WorkflowPartsTest do

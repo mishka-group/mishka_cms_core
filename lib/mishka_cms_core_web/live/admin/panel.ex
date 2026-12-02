@@ -5,8 +5,9 @@
 defmodule MishkaCmsCoreWeb.Live.Admin.Panel do
   @moduledoc """
   A block of an admin page that reads its own data after the page connects, so one slow or
-  failing read never holds the page or the other blocks: LiveView's `assign_async/4` and
-  `<.async_result>`, with the admin's skeleton and error block.
+  failing read never holds the page or the other blocks: `MishkaGervaz.Messages.assign_async/4`
+  (LiveView's, run in the page's locale) and `<.async_result>`, with the admin's skeleton and
+  error block.
 
       def mount(_params, _session, socket) do
         {:ok, Panel.read(socket, :runs, fn -> MyExtension.recent_runs(user) end)}
@@ -31,7 +32,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Panel do
   use Phoenix.Component
   use Gettext, backend: MishkaCmsCore.Gettext
 
-  import Phoenix.LiveView, only: [assign_async: 4, attach_hook: 4, put_private: 3]
+  import Phoenix.LiveView, only: [attach_hook: 4, put_private: 3]
 
   require Logger
 
@@ -60,7 +61,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Panel do
   defp retry_hook(socket, _reads), do: socket
 
   defp start(socket, key, read, reset?) do
-    assign_async(socket, key, fn -> answer(key, read.()) end, reset: reset?)
+    MishkaGervaz.Messages.assign_async(socket, key, fn -> answer(key, read.()) end, reset: reset?)
   end
 
   defp answer(key, {:ok, value}), do: {:ok, %{key => value}}
