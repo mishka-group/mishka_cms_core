@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.7
 
+- An admin page draws the steps of something that goes in order with `MishkaCmsCoreWeb.Live.Admin.Stepper`: `lane/1` is one round stop per step in one of eight states (done, kept from before, running, waiting, failed, stopped here, skipped, not reached) with its pill and meta line, the open step ringed and a press sending the page's event, in a row, a column, or a column that turns into a row from a small screen up; `pill/1` is a state's pill alone
 - `MishkaCmsCore.Settings.seal/2` and `open/2` seal and open a secret with the endpoint's key, as a `:secret` setting is stored, under a purpose of the caller's own, so an extension that keeps a secret on its own rows calls the core instead of repeating `Phoenix.Token.encrypt/4`
 - `LivePage.countdown/1` takes `warn` (seconds): the `Countdown` hook marks the `<time>` with `data-warning` live once less time than that is left, so its `data-warning:` classes (an amber end time) turn on with no message from the server
 - A notification can be a file to download: with `metadata: %{"download" => true}` the bell and the inbox draw its link as `<a download>`, so the browser saves the file and the page that was clicked keeps its live socket, and the bell's click only marks it read (`MishkaCmsCore.Notify.download?/1`)
