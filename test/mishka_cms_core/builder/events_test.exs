@@ -57,6 +57,8 @@ defmodule MishkaCmsCore.Builder.EventsTest do
 
   alias MishkaCmsCore.Builder.Descriptor
   alias MishkaCmsCore.Builder.Events
+  alias MishkaCmsCore.Builder.EventsTest.KindFramePlugin
+  alias MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin
   alias MishkaCmsCore.Runtime.Authoring.Icons.Bundled
   alias MishkaCmsCore.Runtime.Authoring.Strict
   alias MishkaCmsCore.Test.Plugins.BuilderAttrChoicesPlugin
@@ -137,8 +139,6 @@ defmodule MishkaCmsCore.Builder.EventsTest do
   end
 
   describe "an editor kind's views, sheet tabs and context actions" do
-    alias MishkaCmsCore.Builder.EventsTest.KindFramePlugin
-
     for {registry, event} <- [
           views: "builder:views",
           sheet_tabs: "builder:sheet:tabs",
@@ -159,8 +159,6 @@ defmodule MishkaCmsCore.Builder.EventsTest do
   end
 
   describe "before_preview/1, an editor kind's preview gate" do
-    alias MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin
-
     @preview %{section: "x.kind", resource_id: "r1", document: %{}, site_id: nil, actor_id: nil}
 
     test "with no plugin, the sample input goes through as it is" do
