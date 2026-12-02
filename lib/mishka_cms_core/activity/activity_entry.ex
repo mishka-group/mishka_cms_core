@@ -679,7 +679,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   defp read_page(query, actor, scope, module) do
     filters = normalize_filters(Ash.Query.get_argument(query, :gervaz_filters))
     limit = query.limit || @default_limit
-    offset = query.offset || 0
+    offset = query.offset
     days? = module == __MODULE__
 
     opts =

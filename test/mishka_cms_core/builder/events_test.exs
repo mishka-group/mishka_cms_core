@@ -2,33 +2,6 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-defmodule MishkaCmsCore.Builder.EventsTest.KindFramePlugin do
-  @moduledoc false
-  use MishkaInstaller.Event.Hook, event: "builder:views", initial: %{priority: 90}
-
-  @impl MishkaInstaller.Event.Hook
-  def call(payload) do
-    [{key, entries}] = Enum.filter(payload, fn {_key, value} -> is_list(value) end)
-    {:reply, Map.put(payload, key, entries ++ [entry(key)])}
-  end
-
-  @doc "The entry this plugin adds under the payload's list `key`."
-  def entry(key) do
-    kind = %{views: :view, tabs: :sheet_tab, actions: :context_action} |> Map.fetch!(key)
-
-    {:ok, descriptor} =
-      MishkaCmsCore.Builder.Descriptor.builder(%{
-        key: "plugin-#{kind}",
-        kind: kind,
-        label: "Plugin",
-        priority: 20,
-        editors: ["x.kind"]
-      })
-
-    descriptor
-  end
-end
-
 defmodule MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin do
   @moduledoc false
   use MishkaInstaller.Event.Hook, event: "builder:preview:document"
@@ -57,12 +30,14 @@ defmodule MishkaCmsCore.Builder.EventsTest do
 
   alias MishkaCmsCore.Builder.Descriptor
   alias MishkaCmsCore.Builder.Events
-  alias MishkaCmsCore.Builder.EventsTest.KindFramePlugin
   alias MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin
   alias MishkaCmsCore.Runtime.Authoring.Icons.Bundled
   alias MishkaCmsCore.Runtime.Authoring.Strict
   alias MishkaCmsCore.Test.Plugins.BuilderAttrChoicesPlugin
   alias MishkaCmsCore.Test.Plugins.BuilderComponentNotesPlugin
+  alias MishkaCmsCore.Test.Plugins.BuilderKindContextActionProbe
+  alias MishkaCmsCore.Test.Plugins.BuilderKindSheetTabProbe
+  alias MishkaCmsCore.Test.Plugins.BuilderKindViewProbe
   alias MishkaCmsCore.Test.Plugins.BuilderSaveGatePlugin
   alias MishkaCmsCore.Test.Plugins.BuilderToolbarInvokedProbe
   alias MishkaCmsCore.Test.Plugins.BuilderToolbarProbe
@@ -139,22 +114,45 @@ defmodule MishkaCmsCore.Builder.EventsTest do
   end
 
   describe "an editor kind's views, sheet tabs and context actions" do
-    for {registry, event} <- [
-          views: "builder:views",
-          sheet_tabs: "builder:sheet:tabs",
-          context_actions: "builder:context:actions"
+    for {registry, event, probe} <- [
+          {:views, "builder:views", BuilderKindViewProbe},
+          {:sheet_tabs, "builder:sheet:tabs", BuilderKindSheetTabProbe},
+          {:context_actions, "builder:context:actions", BuilderKindContextActionProbe}
         ] do
-      test "#{event} collects the seed and a plugin's entry in priority order" do
-        register!(KindFramePlugin, unquote(event))
-        {_event, key} = Map.fetch!(Events.registries(), unquote(registry))
-        own = KindFramePlugin.entry(key)
-        seed = [%{own | key: "first", priority: 10}, %{own | key: "last", priority: 30}]
+      test "#{event} collects the seed and a third extension's entry in priority order" do
+        register!(unquote(probe), unquote(event))
+        own = unquote(probe).descriptor()
+        seed = [%{own | key: "first", priority: 10}, %{own | key: "last", priority: 95}]
 
         collected = Events.collect(unquote(registry), seed)
 
-        assert Enum.map(collected, & &1.key) == ["first", "plugin-#{own.kind}", "last"]
-        assert Descriptor.for_editor(collected, "page") == []
+        assert Enum.map(collected, & &1.key) == ["first", unquote(probe).key(), "last"]
       end
+
+      test "#{event}: a third extension's entry shows in the kind it names, not in the page editor" do
+        register!(unquote(probe), unquote(event))
+
+        collected = Events.collect(unquote(registry), [])
+
+        assert [%{key: key}] = Descriptor.for_editor(collected, "test.graph")
+        assert key == unquote(probe).key()
+        assert Descriptor.for_editor(collected, "page") == []
+        assert Descriptor.for_editor(collected, "other.kind") == []
+      end
+    end
+
+    test "a third extension's context action runs on what it was pressed on" do
+      register!(BuilderKindContextActionProbe, "builder:context:actions")
+      Process.register(self(), BuilderKindContextActionProbe.waiter())
+
+      [%{run: {module, function}, config: %{on: on}}] =
+        :context_actions |> Events.collect([]) |> Descriptor.for_editor("test.graph")
+
+      call = %{target: {:node, "n1"}, document: %{}, ctx: %{}}
+
+      assert on == [:node, :container]
+      assert apply(module, function, [call]) == {:ops, [], ~s(Explained {:node, "n1"})}
+      assert_received {BuilderKindContextActionProbe, ^call}
     end
   end
 

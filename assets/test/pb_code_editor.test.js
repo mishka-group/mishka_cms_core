@@ -228,3 +228,178 @@ describe("a box mounted in a pane", () => {
     expect(pane.hasAttribute("data-dirty")).toBe(false);
   });
 });
+
+// AN EDITOR KIND'S CODE VIEW: a JSON box the holder writes in and applies with ⌘↵, a watcher's
+// box that only reads, and the findings of a refused apply drawn as marks on their lines.
+describe("a kind's code box", () => {
+  let created;
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  function box(attrs = {}) {
+    const pane = document.createElement("div");
+    pane.dataset.pane = "kind-code";
+    pane.innerHTML = `<form><div><textarea name="text">{"groups": []}</textarea></div></form>`;
+    document.body.appendChild(pane);
+
+    const el = pane.querySelector("div");
+    el.dataset.language = "json";
+    for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+
+    return el;
+  }
+
+  async function mount(el) {
+    const { PbCodeEditor } = await loader();
+    const hook = Object.assign(Object.create(PbCodeEditor), { el });
+
+    created = [];
+    window.PbCodeMirror = {
+      create: (parent, doc, language, onChange, options) => {
+        const view = fakeView(doc, onChange);
+        created.push({ language, options, view });
+        return view;
+      },
+      setMarks: vi.fn(),
+    };
+
+    hook.mounted();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    return hook;
+  }
+
+  function fakeView(doc, onChange) {
+    const lines = () => doc.split("\n");
+
+    return {
+      state: {
+        get doc() {
+          return {
+            toString: () => doc,
+            get lines() {
+              return lines().length;
+            },
+            line: (n) => {
+              const from = lines().slice(0, n - 1).reduce((sum, text) => sum + text.length + 1, 0);
+              return { from, to: from + lines()[n - 1].length };
+            },
+          };
+        },
+      },
+      type(text) {
+        doc = text;
+        onChange(text);
+      },
+      dispatch: vi.fn(),
+      focus: vi.fn(),
+      destroy: () => {},
+    };
+  }
+
+  test("the JSON language and the marks reach the editor", async () => {
+    await mount(box({ "data-marks": '[{"line": 1, "message": "A bracket is missing."}]' }));
+
+    expect(created[0].language).toBe("json");
+    expect(created[0].options.marks).toEqual([{ line: 1, message: "A bracket is missing." }]);
+    expect(created[0].options.readOnly).toBe(false);
+  });
+
+  test("a box with no marks attribute has none, and a broken one draws none", async () => {
+    await mount(box());
+    expect(created[0].options.marks).toBeUndefined();
+
+    await mount(box({ "data-marks": "not json" }));
+    expect(created[0].options.marks).toEqual([]);
+  });
+
+  test("new findings for the same text are drawn and the text stays unapplied", async () => {
+    const el = box({ "data-marks": "[]" });
+    const hook = await mount(el);
+    const pane = el.closest("[data-pane]");
+
+    created[0].view.type('{"groups": [}');
+    expect(pane.dataset.dirty).toBe("true");
+
+    el.dataset.marks = '[{"line": 1, "message": "A closing bracket is missing."}]';
+    hook.updated();
+
+    expect(window.PbCodeMirror.setMarks).toHaveBeenCalledWith(created[0].view, [
+      { line: 1, message: "A closing bracket is missing." },
+    ]);
+    expect(pane.dataset.dirty).toBe("true");
+  });
+
+  test("⌘↵ applies once, and again only after the server answered", async () => {
+    const el = box({ "data-marks": "[]" });
+    const hook = await mount(el);
+    const form = el.closest("form");
+    form.requestSubmit = vi.fn();
+
+    created[0].view.type('{"groups": [1]}');
+    created[0].options.onSubmit();
+    created[0].options.onSubmit();
+
+    expect(form.requestSubmit).toHaveBeenCalledTimes(1);
+
+    hook.updated();
+    created[0].options.onSubmit();
+
+    expect(form.requestSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  test("a read-only box tells the editor so, and never submits", async () => {
+    const el = box({ "data-readonly": "true" });
+    await mount(el);
+    const form = el.closest("form");
+    form.requestSubmit = vi.fn();
+
+    expect(created[0].options.readOnly).toBe(true);
+
+    el.closest("[data-pane]").setAttribute("data-dirty", "true");
+    created[0].options.onSubmit();
+
+    expect(form.requestSubmit).not.toHaveBeenCalled();
+  });
+
+  test("a box in no pane marks itself dirty, for the leave guard", async () => {
+    const form = document.createElement("form");
+    form.innerHTML = '<div data-language="json"><textarea>{}</textarea></div>';
+    document.body.appendChild(form);
+    const el = form.querySelector("div");
+
+    await mount(el);
+    created[0].view.type('{"a": 1}');
+
+    expect(el.dataset.dirty).toBe("true");
+  });
+
+  test("Show it chooses the finding's line and scrolls to it", async () => {
+    const el = box();
+    await mount(el);
+
+    el.dispatchEvent(new CustomEvent("pb:code-line", { detail: { line: 1 } }));
+
+    expect(created[0].view.dispatch).toHaveBeenCalledWith({
+      selection: { anchor: 0, head: 14 },
+      scrollIntoView: true,
+    });
+    expect(created[0].view.focus).toHaveBeenCalled();
+  });
+
+  test("and on the plain box selects the line's text", async () => {
+    const el = box();
+    el.querySelector("textarea").value = '{\n  "groups": []\n}';
+    const hook = await mount(el);
+    hook.view = undefined;
+
+    el.dispatchEvent(new CustomEvent("pb:code-line", { detail: { line: 2 } }));
+
+    const textarea = el.querySelector("textarea");
+    expect(textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)).toBe(
+      '  "groups": []',
+    );
+  });
+});
