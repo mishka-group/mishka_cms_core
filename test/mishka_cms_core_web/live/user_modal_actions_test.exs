@@ -19,8 +19,6 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
   alias MishkaCmsCore.Accounts.{SecondFactor, User}
   alias MishkaCmsCore.Runtime.States.SiteState
 
-  doctest MishkaCmsCore.Accounts.Permission, only: [label: 1]
-
   @users "/admin/dashboard/account/users"
   @password "Password123!"
   @confirm "#user-modal-confirm"

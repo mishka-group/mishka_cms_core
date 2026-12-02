@@ -376,6 +376,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
       <form
         id={"#{@id}-form"}
         phx-submit="extension_install"
+        phx-auto-recover="ignore"
         class="mt-[18px] flex flex-wrap items-center gap-2.5"
       >
         <%!-- THE SUBMIT SAYS WHICH SITE IT IS ABOUT, picked or not. In the doctor modal the
@@ -660,6 +661,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
         <form
           id={"#{@id}-form"}
           phx-submit="kit_check"
+          phx-auto-recover="ignore"
           class="mt-[18px] flex flex-wrap gap-2.5"
         >
           <%!-- A TENANT ADMIN HAS ONE SITE AND IS SHOWN IT, not a dropdown they cannot move. The

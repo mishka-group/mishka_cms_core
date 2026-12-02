@@ -16,8 +16,12 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
   @repo Application.compile_env!(:mishka_cms_core, :repo)
 
   alias MishkaCmsCore.Activity.{ActivityEntry, Query, RecordEntry}
+  alias MishkaCmsCore.Activity.Behaviours.UnionSource
   alias MishkaCmsCore.Mail
   alias MishkaCmsCore.Mail.Delivery
+  alias MishkaCmsCore.Test.Plugins.ActivityUnionProbe
+  alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer
+  alias MishkaInstaller.Event.{Event, EventHandler}
 
   defp delivery!(site_id, attrs) do
     Delivery
@@ -209,11 +213,6 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
   end
 
   describe "the drawer" do
-    alias MishkaCmsCore.Activity.Behaviours.UnionSource
-    alias MishkaCmsCore.Test.Plugins.ActivityUnionProbe
-    alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer
-    alias MishkaInstaller.Event.{Event, EventHandler}
-
     defp register_probe! do
       {:ok, _} =
         Event.write(%{
@@ -307,7 +306,7 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
 
       {details, sqls} = sql_of(fn -> UnionSource.drawer_details(%{source: "probe"}) end)
       assert details == %{said: "read once"}
-      assert length(sqls) == 1
+      assert [_one] = sqls
 
       assert {nil, []} = sql_of(fn -> UnionSource.drawer_details(%{source: "version"}) end)
     end
