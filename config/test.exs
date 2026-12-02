@@ -151,6 +151,10 @@ config :mishka_cms_core, :official_ui_kits, [
 # test sees a word go through `MishkaCmsCore.Gettext` in the reader's locale without a `.po` for it.
 config :mishka_cms_core, :gettext_marks_untranslated, true
 
+# The site's own catalog (`MishkaCmsCore.Test.SiteGettext`): a message the core has no translation
+# for is looked up there before it is marked.
+config :mishka_cms_core, :gettext_backend, MishkaCmsCore.Test.SiteGettext
+
 # CLDR data for a language other than English (`MishkaCmsCore.Localized`) is downloaded into
 # priv/localize/locales the first time a test reads it; CI downloads it before the suite.
 config :localize, otp_app: :mishka_cms_core, allow_runtime_locale_download: true

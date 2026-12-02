@@ -35,9 +35,6 @@ defmodule MishkaCmsCore.MixProject do
         ],
         source_url: @source_url
       ],
-      # A reference outside the core is written by `mix mishka_cms_core.gettext.gervaz` or
-      # `mix mishka_cms_core.gettext.extensions`; `mix gettext.extract` keeps its message.
-      gettext: [excluded_refs_from_purging: ~r{^\.\./}],
       # `lib/mix/` calls `Mix`, and `test/support` (compiled in :test, where `mix ci` runs dialyzer)
       # calls ExUnit and, from `mix mishka_cms_core.credence`, Credence; none is in the default PLT. `.dialyzer_ignore.exs` lists what dialyzer
       # reports that is not a defect, each with the reason.
@@ -59,7 +56,7 @@ defmodule MishkaCmsCore.MixProject do
   # the same build), the guide and example for a custom UI kit, the pictures
   # `MishkaCmsCore.Dev.SeedMedia` puts in a seeded media library, the `.pot` templates and English
   # `.po` translations `MishkaCmsCore.Gettext` compiles its messages from (and the
-  # `mix mishka_cms_core.gettext.*` tasks and a host's `mix gettext.merge` read), the logo
+  # site's `mix mishka_cms_core.gettext.collect` reads), the logo
   # `MishkaCmsCore.Install.StarterContent` puts in the master site's, and the fonts
   # `MishkaCmsCore.Runtime.ShareCard` draws with — and `lib` carries the code that reads them, so
   # leaving any out ships half of a working thing (0.0.1 left out `priv/gettext`, and the backend

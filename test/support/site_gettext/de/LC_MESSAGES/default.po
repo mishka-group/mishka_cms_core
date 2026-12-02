@@ -1,0 +1,12 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Finishing up"
+msgstr "Abschließen"
+
+msgid "%{count} site"
+msgid_plural "%{count} sites"
+msgstr[0] "%{count} Website"
+msgstr[1] "%{count} Websites"
