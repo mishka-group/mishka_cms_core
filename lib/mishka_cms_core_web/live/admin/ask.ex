@@ -183,7 +183,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
               phx-click="question_cancel"
               class="h-10 rounded-[11px] border border-[#ecebe6] bg-white px-[15px] text-[12.5px] font-semibold text-[#3a382f] transition-colors hover:bg-[#f7f6f3] max-[640px]:min-h-[48px]"
             >
-              {@question.cancel_label}
+              {@question.cancel_label || gettext("Cancel")}
             </button>
             <button
               type="submit"
