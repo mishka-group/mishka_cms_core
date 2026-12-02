@@ -50,6 +50,13 @@ defmodule MishkaCmsCore.Builder.Events do
   | `builder:mention:sources` | `%{sources: [Source]}` | @-mentions in review notes |
   | `builder:kinds` | `%{kinds: [module]}` | the editors the builder opens besides the page editor — each a `use MishkaCmsCore.Builder.Kind` module, read with `MishkaCmsCore.Builder.Kind.all/0` |
   | `builder:canvases` | `%{canvases: [Descriptor]}` | the canvas types an editor kind's `canvas` names — each a `kind: :canvas` descriptor whose `key` is the name and whose `run` is the module that draws and edits that canvas; the builder seeds its own |
+  | `builder:views` | `%{views: [Descriptor]}` | an editor kind's view switch — each a `kind: :view` descriptor drawn beside the kind's own views (Canvas, Outline, Code), its `render` drawing it in place of the canvas |
+  | `builder:sheet:tabs` | `%{tabs: [Descriptor]}` | the tabs of an editor kind's History sheet — each a `kind: :sheet_tab` descriptor beside the builder's History tab, its `render` the tab's body (a kind's named drafts and versions arrive here) |
+  | `builder:context:actions` | `%{actions: [Descriptor]}` | the menu a right press opens on a card, an edge, the bare canvas or a row of the Layers tree of an editor kind — each a `kind: :context_action` descriptor whose `run` is called with the target; the builder seeds its own items |
+
+  The three last ones are an editor kind's alone: an entry names the kinds it shows in under
+  `editors` (`MishkaCmsCore.Builder.Descriptor` says what each kind's `render`, `run` and `config`
+  hold).
 
   ### Transforms — the value itself, and the return is honoured
 
@@ -59,7 +66,7 @@ defmodule MishkaCmsCore.Builder.Events do
   | `builder:serialize` | `%{heex, meta}`, `heex` the serialized HEEx string and `meta` `%{section, stage}` |
   | `builder:history:query` | `%{query, source_type, source_id, branch_id}` |
   | `builder:containment` | `%{allowed?, reason, parent, child, tree, components}` |
-  | `builder:preview:document` | `%{html, resource, record_id, site_id, note}` |
+  | `builder:preview:document` | a page: `%{html, resource, record_id, site_id, note}`; an editor kind: see `before_preview/1` |
   | `builder:examples` | `%{examples, entry, site_id}` |
   | `builder:preset:choices` | `%{choices, site_id}` |
   | `builder:token:before_set` | `%{key, value, site_id, site_name, actor_id, error}` |
@@ -96,12 +103,17 @@ defmodule MishkaCmsCore.Builder.Events do
 
   ### Gates — `{:error, message}` refuses, and the editor says so
 
+  The save, publish, draft and code gates, and their announcements, fire for an editor kind too,
+  with `section` the kind's key (`"automation.workflow"`) and `resource_id` its record's id. A
+  kind's payload carries its `document` (plain maps, `MishkaCmsCore.Builder.Kind.Document`) in
+  place of a page's `tree` and `serialized`, so a plugin tells the two apart by matching.
+
   | Event | Payload |
   |---|---|
-  | `builder:save:before` / `builder:publish:before` | `%{tree, serialized, resource_id, section, error}` |
-  | `builder:draft:before_save` | `%{section, resource_id, draft_id, label, serialized, site_id, actor_id, error}` |
+  | `builder:save:before` / `builder:publish:before` | a page: `%{tree, serialized, resource_id, section, error}`; a kind: `%{document, resource_id, section, site_id, actor_id, error}` |
+  | `builder:draft:before_save` | a page: `%{section, resource_id, draft_id, label, serialized, site_id, actor_id, error}`; a kind: the same with `document` in place of `serialized` |
   | `builder:review:before_comment` | `%{body, type, section, node_id, parent_comment_id, error}` |
-  | `builder:code:before_apply` | `%{source, tab, node_id, section, resource_id, site_id, actor_id, error}` |
+  | `builder:code:before_apply` | `%{source, tab, node_id, section, resource_id, site_id, actor_id, error}`; for a kind `tab` is `:document` (the Code view) or `:part` (the code drawer, `node_id` the part's id) |
   | `builder:class:before_save` | `%{name, utilities, site_id, actor_id, error}` |
   | `builder:element_css:before_save` | `%{node_id, css, owner, site_id, actor_id, error}` |
 
@@ -112,7 +124,7 @@ defmodule MishkaCmsCore.Builder.Events do
   | `builder:session:after_open` / `after_close` | `%{token, section, resource_id, site_id, actor_id}` |
   | `builder:node:after_<op>` | `%{token, section, resource_id, site_id, actor_id, kind, node_id}` |
   | `builder:save:after` / `builder:publish:after` | `%{record_id, section, stage}` |
-  | `builder:draft:after_save` | `%{section, resource_id, draft_id, label, serialized, site_id, actor_id}` |
+  | `builder:draft:after_save` | `%{section, resource_id, draft_id, label, serialized, site_id, actor_id}`; a kind: `document` in place of `serialized` |
   | `builder:review:after_comment` | `%{id, body, type, node_id, reply?, section, source_id, site_id, actor_id}` |
   | `builder:element_css:after_save` | `%{node_id, css, owner, site_id, actor_id, stage}` |
   | `builder:canvas:toolbar:invoked` | `%{action, node_id, token}` |
@@ -174,7 +186,10 @@ defmodule MishkaCmsCore.Builder.Events do
     js_hooks: {"builder:js_hooks", :hooks},
     mention_sources: {"builder:mention:sources", :sources},
     kinds: {"builder:kinds", :kinds},
-    canvases: {"builder:canvases", :canvases}
+    canvases: {"builder:canvases", :canvases},
+    views: {"builder:views", :views},
+    sheet_tabs: {"builder:sheet:tabs", :tabs},
+    context_actions: {"builder:context:actions", :actions}
   }
 
   @doc "Every registry event name the builder exposes, for documentation and tests."
@@ -581,6 +596,29 @@ defmodule MishkaCmsCore.Builder.Events do
     |> case do
       document when is_binary(document) -> document
       _other -> html
+    end
+  end
+
+  @doc """
+  Before an editor kind's preview starts: the kind's key under `section`, its record under
+  `resource_id`, the `document` to try and the `params` its `preview form` window sent (the
+  sample input). A plugin may change `params` or refuse by setting `:error`. It fires the
+  `builder:preview:document` event a page's preview fires; a page's payload carries `html`
+  instead, so a plugin matches the one it is for.
+
+      use MishkaInstaller.Event.Hook, event: "builder:preview:document"
+
+      def call(%{section: "automation.workflow", params: params} = payload),
+        do: {:reply, %{payload | params: Map.put(params, "source", "preview")}}
+
+      def call(payload), do: {:reply, payload}
+  """
+  @spec before_preview(map()) :: {:ok, map()} | {:error, String.t()}
+  def before_preview(%{params: params} = payload) do
+    case transform("builder:preview:document", Map.put_new(payload, :error, nil)) do
+      %{error: message} when is_binary(message) -> {:error, message}
+      %{params: changed} when is_map(changed) -> {:ok, changed}
+      _other -> {:ok, params}
     end
   end
 

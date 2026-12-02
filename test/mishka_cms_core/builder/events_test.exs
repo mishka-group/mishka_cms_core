@@ -2,6 +2,47 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+defmodule MishkaCmsCore.Builder.EventsTest.KindFramePlugin do
+  @moduledoc false
+  use MishkaInstaller.Event.Hook, event: "builder:views", initial: %{priority: 90}
+
+  @impl MishkaInstaller.Event.Hook
+  def call(payload) do
+    [{key, entries}] = Enum.filter(payload, fn {_key, value} -> is_list(value) end)
+    {:reply, Map.put(payload, key, entries ++ [entry(key)])}
+  end
+
+  @doc "The entry this plugin adds under the payload's list `key`."
+  def entry(key) do
+    kind = %{views: :view, tabs: :sheet_tab, actions: :context_action} |> Map.fetch!(key)
+
+    {:ok, descriptor} =
+      MishkaCmsCore.Builder.Descriptor.builder(%{
+        key: "plugin-#{kind}",
+        kind: kind,
+        label: "Plugin",
+        priority: 20,
+        editors: ["x.kind"]
+      })
+
+    descriptor
+  end
+end
+
+defmodule MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin do
+  @moduledoc false
+  use MishkaInstaller.Event.Hook, event: "builder:preview:document"
+
+  @impl MishkaInstaller.Event.Hook
+  def call(%{params: %{"refuse" => true}} = payload),
+    do: {:reply, %{payload | error: "Not with this sample."}}
+
+  def call(%{params: params} = payload),
+    do: {:reply, %{payload | params: Map.put(params, "stamped", true)}}
+
+  def call(payload), do: {:reply, payload}
+end
+
 defmodule MishkaCmsCore.Builder.EventsTest do
   @moduledoc """
   The builder's plugin surface: ten registries, the lifecycle announcements, the node transform
@@ -92,6 +133,50 @@ defmodule MishkaCmsCore.Builder.EventsTest do
 
     test "an unknown registry raises rather than silently returning nothing" do
       assert_raise FunctionClauseError, fn -> Events.collect(:not_a_registry, []) end
+    end
+  end
+
+  describe "an editor kind's views, sheet tabs and context actions" do
+    alias MishkaCmsCore.Builder.EventsTest.KindFramePlugin
+
+    for {registry, event} <- [
+          views: "builder:views",
+          sheet_tabs: "builder:sheet:tabs",
+          context_actions: "builder:context:actions"
+        ] do
+      test "#{event} collects the seed and a plugin's entry in priority order" do
+        register!(KindFramePlugin, unquote(event))
+        {_event, key} = Map.fetch!(Events.registries(), unquote(registry))
+        own = KindFramePlugin.entry(key)
+        seed = [%{own | key: "first", priority: 10}, %{own | key: "last", priority: 30}]
+
+        collected = Events.collect(unquote(registry), seed)
+
+        assert Enum.map(collected, & &1.key) == ["first", "plugin-#{own.kind}", "last"]
+        assert Descriptor.for_editor(collected, "page") == []
+      end
+    end
+  end
+
+  describe "before_preview/1, an editor kind's preview gate" do
+    alias MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin
+
+    @preview %{section: "x.kind", resource_id: "r1", document: %{}, site_id: nil, actor_id: nil}
+
+    test "with no plugin, the sample input goes through as it is" do
+      assert Events.before_preview(Map.put(@preview, :params, %{"a" => 1})) == {:ok, %{"a" => 1}}
+    end
+
+    test "a plugin may change the sample input or refuse it with its sentence" do
+      register!(PreviewGatePlugin, "builder:preview:document")
+
+      assert Events.before_preview(Map.put(@preview, :params, %{"a" => 1})) ==
+               {:ok, %{"a" => 1, "stamped" => true}}
+
+      assert Events.before_preview(Map.put(@preview, :params, %{"refuse" => true})) ==
+               {:error, "Not with this sample."}
+
+      assert Events.preview_document("<p>page</p>", %{note: nil}) == "<p>page</p>"
     end
   end
 
