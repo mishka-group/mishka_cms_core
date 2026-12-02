@@ -171,7 +171,6 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
     examples: [
       """
       graph do
-        containers true
         edges_join :containers
         zoom min: 60, max: 130, step: 10
         container_width 262
@@ -181,11 +180,6 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       """
     ],
     schema: [
-      containers: [
-        type: :boolean,
-        default: true,
-        doc: "Whether nodes live in containers (groups) the admin places on the canvas."
-      ],
       edges_join: [
         type: {:in, [:containers, :nodes]},
         default: :containers,

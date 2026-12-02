@@ -67,7 +67,6 @@ How the `:graph` canvas draws the kind's document. Read only when `canvas` is `:
 ### Examples
 ```
 graph do
-  containers true
   edges_join :containers
   zoom min: 60, max: 130, step: 10
   container_width 262
@@ -84,7 +83,6 @@ end
 
 | Name | Type | Default | Docs |
 |------|------|---------|------|
-| [`containers`](#graph-containers){: #graph-containers } | `boolean` | `true` | Whether nodes live in containers (groups) the admin places on the canvas. |
 | [`edges_join`](#graph-edges_join){: #graph-edges_join } | `:containers \| :nodes` | `:containers` | What an edge joins: one container to another, or one node to another. |
 | [`zoom`](#graph-zoom){: #graph-zoom } | `keyword` | `[min: 60, max: 130, step: 10]` | The zoom range of the canvas, in percent. |
 | [`container_width`](#graph-container_width){: #graph-container_width } | `pos_integer` | `262` | A container's width in pixels. |
