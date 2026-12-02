@@ -20,7 +20,7 @@ defmodule Mix.Tasks.MishkaCmsCore.Gettext.Collect do
   Each is compiled again with Gettext's extractor on, so the words come from the code the site
   runs, and a package the site leaves out adds none. A package's words are collected whichever
   backend marks them: `MishkaCmsCore.Gettext`, or a library's own default backend, such as
-  MishkaSlug's or Mishka Pay's, whose lookups `MishkaCmsCore.Gettext.route/1` points at the core. A package keeps no translations of its own: the site
+  MishkaSlug's or Mishka Pay's, which follow `MishkaCmsCore.Gettext` inside Mishka CMS. A package keeps no translations of its own: the site
   translates them in its `priv/gettext`, and `MishkaCmsCore.Gettext` reads them there.
 
   Each message names where it is marked as `deps/<package>/<file>:<line>`, wherever the package

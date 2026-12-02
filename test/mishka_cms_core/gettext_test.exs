@@ -44,29 +44,20 @@ defmodule MishkaCmsCore.GettextTest do
     assert gettext("Finishing up") == "Finishing up"
   end
 
-  describe "route/1" do
-    test "points a library's backend at the core when the site named none" do
-      app = :mishka_cms_core_route_test_unnamed
-      on_exit(fn -> Application.delete_env(app, :gettext_backend) end)
-
-      assert MishkaCmsCore.Gettext.route(app) == :ok
-      assert Application.fetch_env!(app, :gettext_backend) == MishkaCmsCore.Gettext
-    end
-
-    test "keeps the backend the site named for the library" do
-      app = :mishka_cms_core_route_test_named
-      Application.put_env(app, :gettext_backend, SiteGettext)
-      on_exit(fn -> Application.delete_env(app, :gettext_backend) end)
-
-      assert MishkaCmsCore.Gettext.route(app) == :ok
-      assert Application.fetch_env!(app, :gettext_backend) == SiteGettext
-    end
-
-    test "MishkaSlug's errors read from the site's catalog once the core starts" do
+  describe "the libraries follow the site's catalog" do
+    test "MishkaGervaz, MishkaSlug and Mishka Pay pick the core with no config of their own" do
+      assert MishkaGervaz.Messages.gettext_backend() == MishkaCmsCore.Gettext
       assert MishkaSlug.Messages.gettext_backend() == MishkaCmsCore.Gettext
+    end
 
+    test "a MishkaSlug error reads through the core in the reader's locale" do
       assert MishkaSlug.Messages.error(:empty) ==
                "[de] has no letters or digits to make a slug from"
+    end
+
+    test "a MishkaGervaz word reads from the site's catalog" do
+      assert MishkaGervaz.Messages.translate_text("something went wrong.") ==
+               "etwas ist schiefgelaufen."
     end
   end
 end

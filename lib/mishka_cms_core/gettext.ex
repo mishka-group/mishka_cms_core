@@ -41,6 +41,10 @@ defmodule MishkaCmsCore.Gettext do
   installed only. With no `:gettext_backend`, or with this module, a missing message reads as its
   own text, interpolated.
 
+  That one line is all a site configures: MishkaGervaz, MishkaSlug and Mishka Pay take no
+  `:gettext_backend` of their own inside Mishka CMS, and follow this module once the site names its
+  catalog.
+
   ## Marking the untranslated
 
   With `config :mishka_cms_core, :gettext_marks_untranslated, true` at compile time, which only the
@@ -75,22 +79,6 @@ defmodule MishkaCmsCore.Gettext do
   """
   @spec site_backend() :: module()
   def site_backend, do: @site_backend
-
-  @doc """
-  Points the runtime `:gettext_backend` of `app`, a library that translates its words through a
-  backend it reads from its own application env (MishkaSlug, Mishka Pay), at this backend, so its
-  words read from the site's catalog. A backend the site named for `app` itself is kept. The
-  package that uses the library calls it when its application starts:
-
-      MishkaCmsCore.Gettext.route(:mishka_pay)
-  """
-  @spec route(atom()) :: :ok
-  def route(app) when is_atom(app) do
-    case Application.fetch_env(app, :gettext_backend) do
-      {:ok, _named} -> :ok
-      :error -> Application.put_env(app, :gettext_backend, __MODULE__)
-    end
-  end
 
   # The site's backend is compiled after the core, as part of the site.
   @compile {:no_warn_undefined, @site_backend}
