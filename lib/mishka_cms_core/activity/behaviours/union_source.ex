@@ -76,6 +76,62 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   draws its message as a link to it. Anything that is not a local path is dropped
   (`MishkaCmsCore.Activity.Helpers.local_path/1`), so a row can never send an admin to another host.
 
+  ## One record's story
+
+  A record's page shows the log of that record alone (`MishkaCmsCore.Activity.RecordEntry`): the
+  read carries `about_id` (the record's uuid), maybe `about_resource` (its module, a hint), maybe
+  `recipient` (an address) and, when one entry is read again for its drawer, `until` (no row newer
+  than it). A source that narrows its branch by them says so with `scoped?/0`, and narrows with
+  `MishkaCmsCore.Activity.Query.scope_clause/2`, which binds them as the read's parameters; a source
+  that does not is left out of such a read. A scoped read may also show what the plain log leaves
+  out, such as each download of an order: the branch knows it is scoped when `about_id` is set.
+
+      def scoped?, do: true
+
+      # in the branch
+      Query.scope_clause(read, record: "o.id", at: "o.inserted_at")
+
+  ## The drawer of an entry
+
+  An entry opens a drawer with all it keeps. A source may draw the drawer of its own entries with
+  `drawer/1`: a spec of its head, its chips, its sections (rows, a dotted list with times, a tinted
+  note, a block of code) and its buttons, which
+  `MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer` documents and draws in the admin's look.
+  The spec is built from the entry, so drawing it reads nothing.
+
+  The drawer's read of one entry (`MishkaCmsCore.Activity.ActivityEntry.find/4`, which runs once as
+  the drawer opens, never for a page of rows) may ask for a little more and puts it in the entry's
+  `details`, which `drawer/1` then reads:
+
+    * `drawer_details/1`: a source's own read for one of its entries (an order's other steps), one
+      small query at most;
+    * `about_label/2`: the label and the page of a record of its own an email is about
+      (`{"Order MS-1020", "/admin/dashboard/shop/orders/…"}`), which the email's drawer shows and
+      opens. Only the source that names the record's resource in `resources/0` is asked, so an
+      email's drawer reads one row at most.
+
+  A source may add buttons to the foot of any entry's drawer with `entry_links/1`
+  (`[{label, path}]`, local paths only), for its own entries and for the core's emails it sent: the
+  store's "Edit this message" beside an email of the store. `purpose_label/1` names the purpose of an
+  email it sends (`"file_seller_receipt"` → "Receipt"), which the core's email entries read as.
+
+  ## Its jobs in words
+
+  The core's job entries read as the worker's name in words ("Customer: provider name" for
+  `MyShop.Customer.ProviderNameWorker`). A source whose extension runs jobs of its own may say what
+  each does in plain words with `job_label/1`, which the log asks first:
+
+      def job_label("MyShop.Customer.ProviderNameWorker"),
+        do: gettext("Customer names sent to the provider")
+      def job_label(_worker), do: nil
+
+  ## An event log of its own
+
+  The core reads every `AshEvents.EventLog` it discovers as one more branch, with one sentence for
+  any event ("Order updated"). An extension that wants its events told in its own words (its
+  record's number, the amount, the reason) reads its event log in its own branch and names it in
+  `event_logs/0`, so the core's branch leaves it out and no event is listed twice.
+
   ONE BROKEN BRANCH EMPTIES THE WHOLE LOG. The read is one query, so SQL that Postgres refuses fails
   every source with it, and the log answers "no matching events" (the failure is logged). A branch
   that raises or answers anything but `{sql, params}` is left out of the read on its own.
@@ -107,14 +163,21 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   `severity` is `"info"`, `"warn"`, `"error"` or `nil`; `shown` is `:all` or the module strings
   the viewer may see; `first_param` is the position of the source's first own parameter;
   `search_actions` the actions whose sentence holds the words searched for (`search_actions/2`),
-  `[]` when nothing is searched for or the source names no sentences.
+  `[]` when nothing is searched for or the source names no sentences; `about_id`, `about_resource`,
+  `recipient` and `until` one record's story (see "One record's story"), `nil` when not set, and
+  `positions` where `MishkaCmsCore.Activity.Query.scope_clause/2` finds their parameters.
   """
   @type read :: %{
           site_id: String.t() | nil,
           severity: String.t() | nil,
           shown: :all | [String.t()],
           first_param: pos_integer(),
-          search_actions: [String.t()]
+          search_actions: [String.t()],
+          about_id: String.t() | nil,
+          about_resource: String.t() | nil,
+          recipient: String.t() | nil,
+          until: String.t() | nil,
+          positions: map()
         }
 
   @doc "The value the branch writes in the `source` column: unique, and none of the core's own."
@@ -136,7 +199,57 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   """
   @callback sentences() :: [{String.t(), String.t()}]
 
-  @optional_callbacks resources: 0, sentences: 0
+  @doc "Whether the branch narrows itself by a read's `about_id`, `recipient` and `until`."
+  @callback scoped?() :: boolean()
+
+  @doc "The words an email of its own (`MishkaCmsCore.Mail.deliver/2` `purpose`) reads as, or `nil`."
+  @callback purpose_label(String.t()) :: String.t() | nil
+
+  @doc """
+  How a job of its own reads in the log, for its `worker` as Oban stores it
+  (`"MyShop.Order.ReminderWorker"`), in the viewer's language (a `gettext` call); `nil` for a worker
+  it does not name (see "Its jobs in words").
+  """
+  @callback job_label(String.t()) :: String.t() | nil
+
+  @doc "The buttons the drawer of `entry` ends with, as `{label, local_path}`; `[]` for none."
+  @callback entry_links(map()) :: [{String.t(), String.t()}]
+
+  @doc """
+  The drawer the source draws for one of its own entries, as a spec built from the entry and its
+  `details` (`MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer`: `:title`, `:sub`, `:icon`,
+  `:tone`, `:chips`, `:sections`, `:actions`); a key it leaves out keeps the default.
+  """
+  @callback drawer(map()) :: map()
+
+  @doc """
+  What the drawer of one of its entries needs beyond the entry, read once as the drawer opens (one
+  small query at most), or `nil`: the entry's `details`.
+  """
+  @callback drawer_details(map()) :: map() | nil
+
+  @doc """
+  The label and the admin page of the record `id` of `resource` (a module string the source names
+  in `resources/0`), as `{label, local_path}`, or `nil`: what an email about it shows and opens.
+  """
+  @callback about_label(String.t(), String.t()) :: {String.t(), String.t() | nil} | nil
+
+  @doc """
+  The `AshEvents.EventLog` resources the source reads itself (see "An event log of its own"), which
+  the core's event branch then leaves out.
+  """
+  @callback event_logs() :: [module()]
+
+  @optional_callbacks resources: 0,
+                      sentences: 0,
+                      scoped?: 0,
+                      purpose_label: 1,
+                      job_label: 1,
+                      entry_links: 1,
+                      drawer: 1,
+                      drawer_details: 1,
+                      about_label: 2,
+                      event_logs: 0
 
   @doc "The event a union source registers on."
   @spec event() :: String.t()
@@ -197,6 +310,136 @@ defmodule MishkaCmsCore.Activity.Behaviours.UnionSource do
   end
 
   def search_actions(_source, _search), do: []
+
+  @doc "Whether `source` narrows itself by a scoped read (`scoped?/0`)."
+  @spec scoped?(module()) :: boolean()
+  def scoped?(source), do: function_exported?(source, :scoped?, 0) and source.scoped?() == true
+
+  @doc """
+  The words the first installed source gives an email's `purpose` (`purpose_label/1`), or `nil`
+  when none names it.
+  """
+  @spec purpose_label(String.t() | nil, [module()]) :: String.t() | nil
+  def purpose_label(purpose, sources \\ all())
+
+  def purpose_label(purpose, sources) when is_binary(purpose),
+    do: Enum.find_value(sources, &source_purpose(&1, purpose))
+
+  def purpose_label(_purpose, _sources), do: nil
+
+  defp source_purpose(source, purpose) do
+    case function_exported?(source, :purpose_label, 1) && source.purpose_label(purpose) do
+      label when is_binary(label) -> label
+      _none -> nil
+    end
+  end
+
+  @doc """
+  The words the first installed source gives a job's `worker` (`job_label/1`), or `nil` when none
+  names it.
+  """
+  @spec job_label(String.t() | nil, [module()]) :: String.t() | nil
+  def job_label(worker, sources \\ all())
+
+  def job_label(worker, sources) when is_binary(worker),
+    do: Enum.find_value(sources, &source_job_label(&1, worker))
+
+  def job_label(_worker, _sources), do: nil
+
+  defp source_job_label(source, worker) do
+    case function_exported?(source, :job_label, 1) && source.job_label(worker) do
+      label when is_binary(label) and label != "" -> label
+      _none -> nil
+    end
+  end
+
+  @doc """
+  The buttons of `entry`'s drawer every installed source gives (`entry_links/1`), as `{label, path}`,
+  each path a local one (`MishkaCmsCore.Activity.Helpers.local_path/1`).
+  """
+  @spec entry_links(map(), [module()]) :: [{String.t(), String.t()}]
+  def entry_links(entry, sources \\ all()) do
+    for source <- sources,
+        function_exported?(source, :entry_links, 1),
+        {label, path} <- List.wrap(source.entry_links(entry)),
+        is_binary(label),
+        path = Helpers.local_path(path),
+        do: {label, path}
+  end
+
+  @doc """
+  The drawer `source` draws for `entry` (`drawer/1`), or `%{}` when it draws none or answers
+  anything but a map.
+  """
+  @spec drawer(module(), map()) :: map()
+  def drawer(source, entry) do
+    case function_exported?(source, :drawer, 1) && source.drawer(entry) do
+      %{} = spec -> spec
+      _none -> %{}
+    end
+  end
+
+  @doc """
+  What the drawer of `entry` needs beyond the entry, read once as the drawer opens: for an email
+  about a record, `%{about: {label, path}}` from the source that names the record's resource
+  (`about_label/2`); for a source's own entry, its `drawer_details/1`. `nil` when there is nothing to
+  read, and then nothing is read.
+  """
+  @spec drawer_details(map(), [module()]) :: map() | nil
+  def drawer_details(entry, sources \\ all())
+
+  def drawer_details(
+        %{source: "mail", payload: %{"about_resource" => resource, "about_id" => id}},
+        sources
+      )
+      when is_binary(resource) and is_binary(id) do
+    case about_label(resource, id, sources) do
+      {label, path} when is_binary(label) -> %{about: {label, Helpers.local_path(path)}}
+      _none -> nil
+    end
+  end
+
+  def drawer_details(%{source: source} = entry, sources) when is_binary(source) do
+    with union when is_atom(union) and not is_nil(union) <-
+           Enum.find(sources, &(&1.id() == source)),
+         true <- function_exported?(union, :drawer_details, 1),
+         %{} = details <- union.drawer_details(entry) do
+      details
+    else
+      _none -> nil
+    end
+  end
+
+  def drawer_details(_entry, _sources), do: nil
+
+  @doc """
+  The label and page of the record `id` of `resource` from the one installed source that names
+  `resource` in `resources/0` and answers `about_label/2`; `nil` when none does.
+  """
+  @spec about_label(String.t(), String.t(), [module()]) :: {String.t(), String.t() | nil} | nil
+  def about_label(resource, id, sources \\ all()) do
+    owner =
+      Enum.find(sources, fn source ->
+        function_exported?(source, :about_label, 2) and
+          Enum.any?(resources([source]), &(elem(&1, 1) == resource))
+      end)
+
+    case owner && owner.about_label(resource, id) do
+      {label, path} when is_binary(label) -> {label, path}
+      _none -> nil
+    end
+  end
+
+  @doc "The event logs the installed sources read themselves (`event_logs/0`)."
+  @spec event_logs([module()]) :: [module()]
+  def event_logs(sources \\ all()) do
+    for source <- sources,
+        function_exported?(source, :event_logs, 0),
+        log <- List.wrap(source.event_logs()),
+        is_atom(log),
+        uniq: true,
+        do: log
+  end
 
   @doc "Every union source installed, the first of each id."
   @spec all() :: [module()]

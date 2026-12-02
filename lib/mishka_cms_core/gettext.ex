@@ -26,9 +26,24 @@ defmodule MishkaCmsCore.Gettext do
   See the [Gettext Docs](https://hexdocs.pm/gettext) for detailed usage.
 
   The messages are read from `priv/gettext`, which holds the English catalogue only: the `.pot`
-  templates and `en/LC_MESSAGES/*.po`. A message with no translation in the reader's locale reads as
-  its own text, interpolated. To add a language, run
-  `mix gettext.merge priv/gettext --locale xx` and translate the `.po` files it creates.
+  templates and `en/LC_MESSAGES/*.po`.
+
+  ## The site's own catalog
+
+  A site translates in its own Gettext backend, never in a package. Name it once:
+
+      config :mishka_cms_core, :gettext_backend, MyAppWeb.Gettext
+
+  A message this catalog has no translation for in the reader's locale is then looked up in that
+  backend, so every word the core, MishkaGervaz and the extensions mark with this backend is
+  translated from the site's `priv/gettext`. `mix mishka_cms_core.gettext.collect`, run in the site,
+  writes those words into the site's `.pot` files and its `.po` files, for the packages the site
+  installed only. With no `:gettext_backend`, or with this module, a missing message reads as its
+  own text, interpolated.
+
+  That one line is all a site configures: MishkaGervaz, MishkaSlug and Mishka Pay take no
+  `:gettext_backend` of their own inside Mishka CMS, and follow this module once the site names its
+  catalog.
 
   ## Marking the untranslated
 
@@ -46,16 +61,39 @@ defmodule MishkaCmsCore.Gettext do
   order: a list sorted by it comes out in the reverse of the English order, which tells an order that
   follows the reader's alphabet from one that follows the code or the English text.
 
-  Without the flag, the default Gettext behaviour is kept.
+  Without the flag, a missing message reads as the site's backend answers it.
   """
   use Gettext.Backend,
     otp_app: :mishka_cms_core,
     priv: "priv/gettext"
 
-  if Application.compile_env(:mishka_cms_core, :gettext_marks_untranslated, false) do
+  @site_backend Application.compile_env(:mishka_cms_core, :gettext_backend, __MODULE__)
+  @marks_untranslated Application.compile_env(
+                        :mishka_cms_core,
+                        :gettext_marks_untranslated,
+                        false
+                      )
+
+  @doc """
+  The backend a site translates in: `:gettext_backend`, or this module when none is set.
+  """
+  @spec site_backend() :: module()
+  def site_backend, do: @site_backend
+
+  # The site's backend is compiled after the core, as part of the site.
+  @compile {:no_warn_undefined, @site_backend}
+
+  if @site_backend != __MODULE__ or @marks_untranslated do
     @impl Gettext.Backend
-    def handle_missing_translation(locale, domain, msgctxt, msgid, bindings),
-      do: mark(locale, msgctxt, super(locale, domain, msgctxt, msgid, bindings))
+    def handle_missing_translation(locale, domain, msgctxt, msgid, bindings) do
+      answer =
+        case @site_backend do
+          __MODULE__ -> super(locale, domain, msgctxt, msgid, bindings)
+          site -> site.lgettext(locale, domain, msgctxt, msgid, bindings)
+        end
+
+      mark(locale, msgctxt, answer)
+    end
 
     @impl Gettext.Backend
     def handle_missing_plural_translation(
@@ -66,23 +104,34 @@ defmodule MishkaCmsCore.Gettext do
           msgid_plural,
           n,
           bindings
-        ),
-        do:
-          mark(
-            locale,
-            msgctxt,
+        ) do
+      answer =
+        case @site_backend do
+          __MODULE__ ->
             super(locale, domain, msgctxt, msgid, msgid_plural, n, bindings)
-          )
 
-    defp mark("en", _msgctxt, result), do: result
+          site ->
+            site.lngettext(locale, domain, msgctxt, msgid, msgid_plural, n, bindings)
+        end
 
-    defp mark(_locale, "alphabet", {:default, text}), do: {:default, String.reverse(text)}
+      mark(locale, msgctxt, answer)
+    end
 
-    defp mark(locale, _msgctxt, {:default, text}), do: {:default, marked(locale, text)}
+    if @marks_untranslated do
+      defp mark("en", _msgctxt, answer), do: answer
 
-    defp mark(locale, _msgctxt, {:missing_bindings, incomplete, missing}),
-      do: {:missing_bindings, marked(locale, incomplete), missing}
+      defp mark(_locale, "alphabet", {:default, text}), do: {:default, String.reverse(text)}
 
-    defp marked(locale, text), do: "[#{locale}] " <> text
+      defp mark(locale, _msgctxt, {:default, text}), do: {:default, marked(locale, text)}
+
+      defp mark(locale, _msgctxt, {:missing_bindings, incomplete, missing}),
+        do: {:missing_bindings, marked(locale, incomplete), missing}
+
+      defp mark(_locale, _msgctxt, answer), do: answer
+
+      defp marked(locale, text), do: "[#{locale}] " <> text
+    else
+      defp mark(_locale, _msgctxt, answer), do: answer
+    end
   end
 end

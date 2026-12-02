@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-defmodule MishkaCmsCoreWeb.Live.Admin.Components.MediaFieldPreviewTest do
+defmodule MishkaCmsCoreWeb.Live.Admin.Components.MediaFieldTest do
   @moduledoc """
   The media field's preview loads only an address a record would keep (`MediaField.previewable?/1`):
   a path of the site or an `https://` address with a host. What is typed and refused is never asked

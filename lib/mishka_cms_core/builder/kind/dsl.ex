@@ -1,0 +1,463 @@
+# SPDX-FileCopyrightText: 2026 Mishka Group contributors <https://github.com/mishka-group/mishka_cms_core/graphs/contributors>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+defmodule MishkaCmsCore.Builder.Kind.Dsl.PaletteTab do
+  @moduledoc "A tab of an editor kind's palette: a `tab` of its `palette` section."
+  defstruct [:name, :label, :entries, :shown, :__identifier__, :__spark_metadata__]
+
+  @type t :: %__MODULE__{
+          name: atom(),
+          label: String.t(),
+          entries: {module(), atom()},
+          shown: {module(), atom()} | nil
+        }
+end
+
+defmodule MishkaCmsCore.Builder.Kind.Dsl.RailTab do
+  @moduledoc "A tab of an editor kind's right rail: a `tab` of its `rail` section."
+  defstruct [:name, :label, :selection, :render, :__identifier__, :__spark_metadata__]
+
+  @type t :: %__MODULE__{
+          name: atom(),
+          label: String.t(),
+          selection: :node | :container | :edge | nil,
+          render: :assistant | module() | {module(), atom()}
+        }
+end
+
+defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
+  @moduledoc "A button of an editor kind's toolbar or top bar: an `action` of either section."
+  defstruct [:name, :label, :run, :icon, :__identifier__, primary: false, __spark_metadata__: nil]
+
+  @type run ::
+          :tidy
+          | :fit
+          | :zoom_in
+          | :zoom_out
+          | :toggle_overlay
+          | {:op, atom()}
+          | {:window, module()}
+          | {:drawer, module()}
+
+  @type t :: %__MODULE__{
+          name: atom(),
+          label: String.t() | {module(), atom()} | nil,
+          run: run(),
+          icon: String.t() | nil,
+          primary: boolean()
+        }
+end
+
+defmodule MishkaCmsCore.Builder.Kind.Dsl do
+  @moduledoc """
+  The sections of `MishkaCmsCore.Builder.Kind`: what an editor kind tells the builder about the
+  document it edits and the editor around it.
+
+  `editor` is the only section a kind must write; it names the kind's key and its document module.
+  `graph` is read when the canvas is `:graph`, and `chrome` says how the builder's frame is drawn
+  around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs and buttons to the
+  builder's frame.
+
+  A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
+  a kind is read at run time from an installer event, the `MishkaCmsCore.Builder.Descriptor` rule.
+  """
+
+  alias MishkaCmsCore.Builder.Kind.Dsl
+  alias MishkaCmsCore.Builder.Kind.Verifiers
+
+  @mf {:tuple, [:atom, :atom]}
+
+  @built_in_runs [:tidy, :fit, :zoom_in, :zoom_out, :toggle_overlay]
+
+  @run_type {:or,
+             [
+               {:in, @built_in_runs},
+               {:tuple, [{:in, [:op, :window, :drawer]}, :atom]}
+             ]}
+
+  @editor %Spark.Dsl.Section{
+    name: :editor,
+    describe: "Which document the kind edits, how the editor draws it and who may open it.",
+    examples: [
+      """
+      editor do
+        key "automation.workflow"
+        label "Workflow builder"
+        canvas :graph
+        editing :single
+        autosave :each_change
+        views [:canvas, :outline, :code]
+        permissions ["admin:dashboard:automation:workflow"]
+        document MyExtensionWeb.Builder.Document
+      end
+      """
+    ],
+    schema: [
+      key: [
+        type: :string,
+        required: true,
+        doc:
+          "The kind's key, unique across every kind: the section in the builder's address (`/runtime/builder/<key>/<id>`), the action of a route an extension points at the builder, and the `section` its sessions and builder events carry."
+      ],
+      label: [type: :string, required: true, doc: "The editor's name, as an admin reads it."],
+      document: [
+        type: :atom,
+        required: true,
+        doc: "The module that implements `MishkaCmsCore.Builder.Kind.Document` for this kind."
+      ],
+      canvas: [
+        type: :atom,
+        default: :graph,
+        doc:
+          "The canvas type that draws the document: the `key` of an entry on `builder:canvases`. The builder brings `:graph` (containers, nodes and edges) and `:flow` (the page editor's); a plugin may add others, and the builder refuses to open a kind whose canvas no entry names."
+      ],
+      editing: [
+        type: {:in, [:shared, :single]},
+        default: :shared,
+        doc:
+          "`:shared` lets everyone who opens the record edit it, each admin in a session of their own, so when two edit at once the last save wins and overwrites the other's. A kind whose record must have one editor at a time uses `:single`: the first to open it holds it and the rest watch, until it is let go or the holder is idle for `hold_idle`."
+      ],
+      autosave: [
+        type: {:in, [:each_change, :staged]},
+        default: :each_change,
+        doc:
+          "`:each_change` saves after every change; `:staged` keeps the page editor's draft and publish."
+      ],
+      persists: [
+        type: :boolean,
+        default: true,
+        doc:
+          "Whether `save/2` writes the document to a record. `false` for a kind whose save writes nowhere, such as a demo: the editor then says its changes are kept in this editing session, which ends when it is idle for 24 hours or the server restarts, rather than saved."
+      ],
+      views: [
+        type: {:list, {:in, [:canvas, :outline, :code]}},
+        default: [:canvas],
+        doc: "The views the editor offers, the first one opening. `:code` needs `code/2`."
+      ],
+      permissions: [
+        type: {:list, :string},
+        default: [],
+        doc:
+          "Permission names, holding any one is enough to open the editor. Empty means every admin."
+      ],
+      hold_idle: [
+        type: :pos_integer,
+        default: :timer.minutes(10),
+        doc: "Milliseconds an idle holder keeps a `:single` document before it is released."
+      ],
+      selection_params: [
+        type: :keyword_list,
+        keys: [
+          node: [type: :string, default: "node", doc: "The param that names a chosen node."],
+          container: [
+            type: :string,
+            default: "container",
+            doc: "The param that names a chosen container."
+          ],
+          edge: [type: :string, default: "edge", doc: "The param that names a chosen edge."]
+        ],
+        default: [node: "node", container: "container", edge: "edge"],
+        doc:
+          "The names the editor's address gives what is chosen, in the kind's own words: a workflow kind writes `selection_params node: \"step\", container: \"group\"` for `?step=fetch` and `?group=collect`. A name left out keeps the builder's."
+      ]
+    ]
+  }
+
+  @graph %Spark.Dsl.Section{
+    name: :graph,
+    describe:
+      "How the `:graph` canvas draws the kind's document. Read only when `canvas` is `:graph`.",
+    examples: [
+      """
+      graph do
+        edges_join :containers
+        zoom min: 60, max: 130, step: 10
+        container_width 262
+        node_component {MyExtensionWeb.Builder.Nodes, :step}
+        container_component {MyExtensionWeb.Builder.Nodes, :group}
+        ports sides: [:left, :right, :top, :bottom], anchor: :header
+        edge corner: 6, stub: 16
+        snap guides: 6, grid: 0
+        direction :right
+      end
+      """
+    ],
+    schema: [
+      edges_join: [
+        type: {:in, [:containers, :nodes]},
+        default: :containers,
+        doc: "What an edge joins: one container to another, or one node to another."
+      ],
+      zoom: [
+        type: :keyword_list,
+        keys: [
+          min: [type: :pos_integer, default: 60, doc: "The smallest zoom, in percent."],
+          max: [type: :pos_integer, default: 130, doc: "The largest zoom, in percent."],
+          step: [type: :pos_integer, default: 10, doc: "One press of zoom in or out, in percent."]
+        ],
+        default: [min: 60, max: 130, step: 10],
+        doc: "The zoom range of the canvas, in percent."
+      ],
+      container_width: [
+        type: :pos_integer,
+        default: 262,
+        doc: "A container's width in pixels."
+      ],
+      minimap: [type: :boolean, default: true, doc: "Whether the canvas draws a minimap."],
+      node_component: [
+        type: @mf,
+        doc: "The function component that draws a node, `{module, function}`."
+      ],
+      container_component: [
+        type: @mf,
+        doc: "The function component that draws a container's body, `{module, function}`."
+      ],
+      edge_label_component: [
+        type: @mf,
+        doc: "The function component that draws an edge's label, `{module, function}`."
+      ],
+      router: [
+        type: :atom,
+        doc:
+          "The module that draws the edges' lines: it answers `routes/2` and `route/3` of the builder's router behaviour (`MishkaCmsBuilder.Graph.Route`). The builder's own router when left out."
+      ],
+      layout: [
+        type: :atom,
+        doc:
+          "The module that places the containers: it answers `tidy/2`, `land/3` and `settle/3` of the builder's layout behaviour (`MishkaCmsBuilder.Graph.Layout`). The builder's own layout when left out."
+      ],
+      ports: [
+        type: :keyword_list,
+        keys: [
+          sides: [
+            type: {:list, {:in, [:left, :right, :top, :bottom]}},
+            default: [:left, :right, :top, :bottom],
+            doc: "The sides of a card an edge may leave or enter by."
+          ],
+          anchor: [
+            type: {:in, [:header, :middle]},
+            default: :header,
+            doc:
+              "Where a port on the left or right side sits: on the header line, so adding a node moves no edge, or at the middle of the card's height."
+          ]
+        ],
+        default: [sides: [:left, :right, :top, :bottom], anchor: :header],
+        doc: "Where the edges join a card."
+      ],
+      edge: [
+        type: :keyword_list,
+        keys: [
+          corner: [
+            type: :non_neg_integer,
+            default: 6,
+            doc: "The radius of a line's corners, in pixels."
+          ],
+          stub: [
+            type: :non_neg_integer,
+            default: 16,
+            doc: "How far a line runs straight out of its port before it turns, in pixels."
+          ],
+          air: [
+            type: :non_neg_integer,
+            default: 12,
+            doc: "How far a line keeps from a card it passes, in pixels."
+          ],
+          lane: [
+            type: :non_neg_integer,
+            default: 8,
+            doc: "The gap between two lines that run side by side, in pixels."
+          ]
+        ],
+        default: [corner: 6, stub: 16, air: 12, lane: 8],
+        doc: "The numbers the builder's router draws a line with."
+      ],
+      connect: [
+        type: :boolean,
+        default: true,
+        doc:
+          "Whether an admin may drag a new edge from a card's port to another card. The edge it makes comes from the document's `new_edge/4`."
+      ],
+      snap: [
+        type: :keyword_list,
+        keys: [
+          guides: [
+            type: :non_neg_integer,
+            default: 6,
+            doc:
+              "How close, in pixels, a dragged card's edge or centre must come to another card's to snap to it. `0` turns the guides off."
+          ],
+          grid: [
+            type: :non_neg_integer,
+            default: 0,
+            doc: "The grid a dragged card snaps to, in pixels. `0` turns the grid off."
+          ]
+        ],
+        default: [guides: 6, grid: 0],
+        doc: "How a dragged card snaps into place."
+      ],
+      direction: [
+        type: {:in, [:right, :down]},
+        default: :right,
+        doc: "Which way Tidy up lays the graph out: columns left to right, or rows top to bottom."
+      ],
+      edge_colours: [
+        type: :keyword_list,
+        keys: [
+          plain: [type: :string, default: "#8a877f", doc: "A plain edge."],
+          ok: [type: :string, default: "#1f9d6b", doc: "An edge taken when it went well."],
+          no: [type: :string, default: "#c2410c", doc: "An edge taken when it did not."],
+          loop: [type: :string, default: "#6d5bd0", doc: "An edge that goes back."]
+        ],
+        default: [plain: "#8a877f", ok: "#1f9d6b", no: "#c2410c", loop: "#6d5bd0"],
+        doc:
+          "The CSS colour of each edge tone, its line, arrow and label. A tone left out keeps the builder's."
+      ]
+    ]
+  }
+
+  @chrome %Spark.Dsl.Section{
+    name: :chrome,
+    describe:
+      "How the builder's frame around the kind's canvas is drawn: the library and windows.",
+    examples: [
+      """
+      chrome do
+        library_width 292
+        window width: 620, radius: 20
+        narrow_notice "The builder needs a wide screen. On a phone you can read a workflow and run it."
+      end
+      """
+    ],
+    schema: [
+      library_width: [
+        type: :pos_integer,
+        default: 248,
+        doc: "The library's width in pixels, on a screen wide enough for it beside the canvas."
+      ],
+      window: [
+        type: :keyword_list,
+        keys: [
+          width: [type: :pos_integer, default: 640, doc: "The window's largest width in pixels."],
+          radius: [type: :pos_integer, default: 16, doc: "The radius of its corners in pixels."]
+        ],
+        default: [width: 640, radius: 16],
+        doc:
+          "The box a `{:window, module}` button opens: its width and its corners. It stands in the middle of the page and is never taller than the screen."
+      ],
+      narrow_notice: [
+        type: :string,
+        doc:
+          "What a phone shows in place of the editor, which needs a wider screen: the kind's own sentence, translated where it is drawn. Without one the builder says the editor needs a larger screen."
+      ]
+    ]
+  }
+
+  @palette_tab %Spark.Dsl.Entity{
+    name: :tab,
+    describe: "One tab of the palette.",
+    examples: [
+      "tab :steps, label: \"Steps\", entries: {MyExtensionWeb.Builder.Library, :steps}"
+    ],
+    target: Dsl.PaletteTab,
+    args: [:name],
+    identifier: :name,
+    schema: [
+      name: [type: :atom, required: true, doc: "The tab's name, unique in the palette."],
+      label: [type: :string, required: true, doc: "The tab's label."],
+      entries: [
+        type: @mf,
+        required: true,
+        doc: "`{module, function}` called with the editor's ctx; answers the tab's entries."
+      ],
+      shown: [
+        type: @mf,
+        doc:
+          "`{module, function}` called with the editor's ctx; the tab shows when it answers `true`."
+      ]
+    ]
+  }
+
+  @palette %Spark.Dsl.Section{
+    name: :palette,
+    describe: "The tabs of the left panel an admin adds nodes from.",
+    entities: [@palette_tab]
+  }
+
+  @rail_tab %Spark.Dsl.Entity{
+    name: :tab,
+    describe: "One tab of the right rail.",
+    examples: [
+      "tab :step, label: \"Step\", selection: :node, render: MyExtensionWeb.Builder.StepRail",
+      "tab :assistant, label: \"Assistant\", render: :assistant"
+    ],
+    target: Dsl.RailTab,
+    args: [:name],
+    identifier: :name,
+    schema: [
+      name: [type: :atom, required: true, doc: "The tab's name, unique in the rail."],
+      label: [type: :string, required: true, doc: "The tab's label."],
+      selection: [
+        type: {:in, [:node, :container, :edge]},
+        doc: "Choosing one of these on the canvas opens the tab."
+      ],
+      render: [
+        type: {:or, [:atom, @mf]},
+        required: true,
+        doc:
+          "A LiveComponent module, a `{module, function}` component, or `:assistant`, the builder's own."
+      ]
+    ]
+  }
+
+  @rail %Spark.Dsl.Section{
+    name: :rail,
+    describe: "The tabs of the right rail.",
+    entities: [@rail_tab]
+  }
+
+  @action_schema [
+    name: [type: :atom, required: true, doc: "The button's name, unique in its bar."],
+    label: [
+      type: {:or, [:string, @mf]},
+      doc: "The button's label, or a `{module, function}` called with the editor's state."
+    ],
+    icon: [type: :string, doc: "The button's icon name."],
+    primary: [type: :boolean, default: false, doc: "Whether the button is drawn as the main one."],
+    run: [
+      type: @run_type,
+      required: true,
+      doc:
+        "What pressing does: a built-in (`:tidy`, `:fit`, `:zoom_in`, `:zoom_out`, `:toggle_overlay`), `{:op, kind}`, `{:window, module}` or `{:drawer, module}`."
+    ]
+  ]
+
+  @action %Spark.Dsl.Entity{
+    name: :action,
+    describe: "One button.",
+    examples: [
+      "action :tidy, run: :tidy",
+      "action :add_group, label: \"Group\", run: {:op, :add_container}"
+    ],
+    target: Dsl.Action,
+    args: [:name],
+    identifier: :name,
+    schema: @action_schema
+  }
+
+  @toolbar %Spark.Dsl.Section{
+    name: :toolbar,
+    describe: "The buttons over the canvas.",
+    entities: [@action]
+  }
+
+  @topbar %Spark.Dsl.Section{
+    name: :topbar,
+    describe: "The buttons on the right of the editor's top bar.",
+    entities: [@action]
+  }
+
+  use Spark.Dsl.Extension,
+    sections: [@editor, @graph, @chrome, @palette, @rail, @toolbar, @topbar],
+    verifiers: [Verifiers.Editor, Verifiers.Document, Verifiers.Graph]
+end

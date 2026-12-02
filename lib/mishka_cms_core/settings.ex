@@ -65,7 +65,8 @@ defmodule MishkaCmsCore.Settings do
   `secret_key_base` (`Phoenix.Token.encrypt/4`), so the row, the cache, the `"setting:updated"`
   broadcast and the `cms_core:setting:after_*` plugin hooks carry only the sealed text. `get/3` hands
   back that sealed text; `secret/2` opens it, and `secret_hint/2` gives the last four characters for
-  the settings page, which never draws a stored secret into a field. Rotating `secret_key_base`
+  the settings page, which never draws a stored secret into a field. `seal/2` and `open/2` are the
+  same sealing for an extension's own rows, each use under a purpose of its own. Rotating `secret_key_base`
   makes stored secrets unreadable, and they are entered again.
 
   See `MishkaCmsCore.Runtime.Setting` and `MishkaCmsCore.Runtime.States.SettingsState`.
@@ -222,7 +223,7 @@ defmodule MishkaCmsCore.Settings do
   @spec secret(String.t(), String.t() | nil) :: String.t() | nil
   def secret(key, site_id) do
     case resolved(key, nil, site_id) do
-      sealed when is_binary(sealed) and sealed != "" -> unseal(sealed)
+      sealed when is_binary(sealed) and sealed != "" -> open(sealed)
       _none -> nil
     end
   end
@@ -236,7 +237,7 @@ defmodule MishkaCmsCore.Settings do
   def secret_hint(key, site_id) do
     case resolved(key, nil, site_id) do
       sealed when is_binary(sealed) and sealed != "" ->
-        case unseal(sealed) do
+        case open(sealed) do
           nil -> :unreadable
           value -> String.slice(value, -4, 4)
         end
@@ -248,17 +249,40 @@ defmodule MishkaCmsCore.Settings do
 
   @secret_salt "mishka settings secret"
 
-  defp seal(value) when is_binary(value) and value != "",
-    do: Phoenix.Token.encrypt(endpoint(), @secret_salt, value)
+  @doc """
+  `value` sealed with the endpoint's `secret_key_base` (`Phoenix.Token.encrypt/4`), the way a
+  `:secret` setting is stored; `nil` for a blank value. `purpose` keeps one use's sealed text from
+  being opened as another's: an extension that keeps a secret on its own rows (a connection's
+  token, a webhook's key) seals it under a purpose of its own and opens it with the same one.
 
-  defp seal(_blank), do: nil
+      sealed = Settings.seal(token, "my_extension connection")
+      Settings.open(sealed, "my_extension connection") #=> token
 
-  defp unseal(sealed) do
-    case Phoenix.Token.decrypt(endpoint(), @secret_salt, sealed, max_age: :infinity) do
+  Rotating `secret_key_base` makes every sealed text unreadable; it is typed again.
+  """
+  @spec seal(String.t() | nil, String.t()) :: String.t() | nil
+  def seal(value, purpose \\ @secret_salt)
+
+  def seal(value, purpose) when is_binary(value) and value != "",
+    do: Phoenix.Token.encrypt(endpoint(), purpose, value)
+
+  def seal(_blank, _purpose), do: nil
+
+  @doc """
+  A text sealed by `seal/2` under `purpose`, opened; `nil` when there is none, it was sealed under
+  another purpose, or the server's `secret_key_base` changed since.
+  """
+  @spec open(String.t() | nil, String.t()) :: String.t() | nil
+  def open(sealed, purpose \\ @secret_salt)
+
+  def open(sealed, purpose) when is_binary(sealed) and sealed != "" do
+    case Phoenix.Token.decrypt(endpoint(), purpose, sealed, max_age: :infinity) do
       {:ok, value} when is_binary(value) -> value
       _unreadable -> nil
     end
   end
+
+  def open(_none, _purpose), do: nil
 
   defp endpoint, do: Application.fetch_env!(:mishka_cms_core, :endpoint)
 
@@ -1245,6 +1269,19 @@ defmodule MishkaCmsCore.Settings do
           label: gettext_noop("Keep the email history for (days)"),
           description:
             gettext_noop("A site's older entries are deleted when it next sends an email.")
+        ),
+        define("mailer.linked_history_days", :integer,
+          default: 365,
+          min: 1,
+          max: 3650,
+          category: "email",
+          group: gettext_noop("History"),
+          scope: :master,
+          label: gettext_noop("Keep an email about an order or account for (days)"),
+          description:
+            gettext_noop(
+              "An email about a record, such as an order's receipt, is part of its history, so it is kept longer."
+            )
         )
       ]
   end

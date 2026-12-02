@@ -29,8 +29,9 @@ defmodule MishkaCmsCore.SupervisionTest do
   end
 
   describe "children/1" do
-    test ":caches lists the request caches, in start order" do
+    test ":caches lists the Activity log's source scan and the request caches, in start order" do
       assert Supervision.children(:caches) == [
+               MishkaCmsCore.Activity.Discovery,
                States.SiteState,
                States.SettingsState,
                States.TranslationsState,
@@ -70,7 +71,11 @@ defmodule MishkaCmsCore.SupervisionTest do
     test "the harness runs :caches and :engine, as a host does" do
       running = ids_of(MishkaCmsCore.TestSupervisor)
 
-      for child <- Supervision.children(:caches) ++ Supervision.children(:engine) do
+      # The source scan runs once and answers `:ignore`, so it is never a running child.
+      once = [MishkaCmsCore.Activity.Discovery]
+
+      for child <- Supervision.children(:caches) ++ Supervision.children(:engine),
+          child not in once do
         assert id(child) in running, "#{inspect(id(child))} is not supervised"
       end
     end

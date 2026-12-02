@@ -32,21 +32,27 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   Severity filter's Skipped choice lists the skipped jobs, which the Error choice and the error
   count leave out.
 
+  A row's Details opens the gervaz row drawer with all the entry keeps
+  (`MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer`): the drawer reads the entry again by its
+  id, which ends with the entry's moment (`@<microseconds>`) so the read is one `until` read
+  (`MishkaCmsCore.Activity.Query` "One record's story") rather than a walk through the log. That
+  read alone may ask for a little more for the drawer (`details`,
+  `MishkaCmsCore.Activity.Behaviours.UnionSource.drawer_details/1`): one small read at most, never
+  one a row of a page pays. The emails the CMS sent are rows too, the Source filter's Emails.
+
+  One record's story is the same read through `MishkaCmsCore.Activity.RecordEntry`, the table a
+  record's page mounts.
+
   The search is read as typed, tags and all (`MishkaCmsCore.Activity.Events.SearchAsTyped`): it is a
   bound parameter, never HTML, so `<b>bold</b>` looks for that text rather than quietly for `bold`.
   """
-  use Ash.Resource,
-    domain: MishkaCmsCore.Activity.Domain,
-    data_layer: Ash.DataLayer.Simple,
-    extensions: [MishkaGervaz.Resource],
-    authorizers: [Ash.Policy.Authorizer],
-    primary_read_warning?: false
-
-  use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
+  use MishkaCmsCore.Activity.EntryResource
   import Phoenix.Component, only: [sigil_H: 2, link: 1]
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
   alias MishkaCmsCore.Activity.{Helpers, Query}
+  alias MishkaCmsCore.Activity.Behaviours.UnionSource
+  alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer
   alias MishkaCmsCoreWeb.Templates.ActivityTimeline
 
   @entry_keys [
@@ -65,10 +71,17 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
     :actor_label,
     :site_label,
     :skip_reason,
-    :link
+    :link,
+    :source,
+    :payload,
+    :facts,
+    :details
   ]
 
   @default_limit 20
+  # How many rows before an entry's moment the drawer's read looks through for it: entries of one
+  # moment are few, so its own is always among them.
+  @find_window 20
 
   mishka_gervaz do
     table do
@@ -81,6 +94,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
       source do
         actions do
           read :read
+          get :read
         end
       end
 
@@ -260,13 +274,26 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
           options fn ->
             [
               {dgettext("mishka_gervaz", "Content"), "content"},
-              {dgettext("mishka_gervaz", "Background"), "job"}
+              {dgettext("mishka_gervaz", "Background"), "job"},
+              {dgettext("mishka_gervaz", "Emails"), "email"}
             ]
           end
 
           ui do
             prompt dgettext_noop("mishka_gervaz", "All sources")
             label fn -> dgettext("mishka_gervaz", "Source") end
+          end
+        end
+
+        # The jobs that finished well are most of the log and rarely what an admin looks for, so
+        # they stay out of it until "Show" is picked (`normalize_filters/1` reads no value as hide).
+        filter :finished, :select do
+          source :action
+          options fn -> [{dgettext("mishka_gervaz", "Show"), "show"}] end
+
+          ui do
+            prompt dgettext_noop("mishka_gervaz", "Hide")
+            label fn -> dgettext("mishka_gervaz", "Finished jobs") end
           end
         end
 
@@ -291,6 +318,21 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
       end
 
       row_actions do
+        action :open do
+          type :drawer
+          open &ActivityDrawer.body/1
+          visible &ActivityDrawer.opens?/2
+
+          drawer ActivityDrawer.head()
+
+          ui do
+            label fn -> dgettext("mishka_gervaz", "Details") end
+            icon "hero-information-circle"
+
+            class "inline-flex cursor-pointer items-center gap-1 text-[11.5px] font-semibold text-[#8a877f] hover:text-[#5b57d6]"
+          end
+        end
+
         action :skip_job do
           type :event
           event "skip_job"
@@ -431,56 +473,48 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
     end
   end
 
-  attributes do
-    attribute :id, :string, primary_key?: true, allow_nil?: false, public?: true
-    attribute :resource_label, :string, public?: true
-    attribute :action, :atom, public?: true
-    attribute :severity, :atom, public?: true
-
-    # The content-change tone (`:created`/`:updated`/`:destroyed`) the timeline tints a create/update/
-    # destroy row by; `nil` on every other source, which the timeline then colours by `:severity`.
-    attribute :tone, :atom, public?: true
-    attribute :kind, :atom, public?: true
-    attribute :inserted_at, :utc_datetime_usec, public?: true
-    attribute :source_id, :string, public?: true
-    attribute :site_id, :string, public?: true
-    attribute :user_id, :string, public?: true
-    attribute :message, :string, public?: true
-    attribute :badge_label, :string, public?: true
-    attribute :badge_tone, :atom, public?: true
-    # Resolved in bulk by the manual read (see resolve_labels/2) so the actor/site
-    # columns never hit the DB per row.
-    attribute :actor_label, :string, public?: true
-    attribute :site_label, :string, public?: true
-    attribute :skip_reason, :string, public?: true
-
-    # A path of the same site the message links to (an order's page); a source sets it when its
-    # record has a page, and `from_entry/1` keeps only a local path (`Helpers.local_path/1`).
-    attribute :link, :string, public?: true
-  end
-
   @doc """
-  Builds an `%ActivityEntry{}` struct from a unified source entry map, deriving
-  `:kind` (content vs background job). Used by the manual read and the live path.
+  Builds an `%ActivityEntry{}` struct (or a `module`'s, `MishkaCmsCore.Activity.RecordEntry`) from
+  a unified source entry map, deriving `:kind` (content, background job or email), its drawer's
+  `:facts` and its id: the source's own, then `@` and the entry's moment in microseconds, which the
+  drawer's read finds it by (`find/3`). Used by the manual read and the live path.
 
   The day heading the timeline draws is the read's, not the entry's, so `mark_days/2`'s marks ride
   along as metadata (see `MishkaCmsCoreWeb.Templates.ActivityTimeline`); a live entry carries none
   and simply gets no heading.
   """
-  def from_entry(entry) do
+  def from_entry(entry, module \\ __MODULE__) do
     fields =
       entry
       |> Map.take(@entry_keys)
+      |> Map.put(:id, entry_id(entry))
       |> Map.put(:kind, kind_of(entry))
       |> Map.put(:link, Helpers.local_path(Map.get(entry, :link)))
+      |> Map.put(:facts, Map.get(entry, :facts) || Helpers.facts(Map.get(entry, :payload)))
+      |> Map.put(:source, Map.get(entry, :source) || core_source(entry))
 
-    __MODULE__
+    module
     |> struct(fields)
     |> Ash.Resource.put_metadata(:first_of_day?, Map.get(entry, :first_of_day?, false))
     |> Ash.Resource.put_metadata(:day_count, Map.get(entry, :day_count, 0))
   end
 
+  defp entry_id(%{id: id, inserted_at: %DateTime{} = at}),
+    do: "#{id}@#{DateTime.to_unix(at, :microsecond)}"
+
+  defp entry_id(%{id: id}), do: to_string(id)
+
+  # A live entry comes from a broadcast, not a row of the query, so its branch is read off its id:
+  # the drawer reads it again from that branch.
+  defp core_source(%{id: "pt-" <> _}), do: "version"
+  defp core_source(%{id: "event-" <> _}), do: "event"
+  defp core_source(%{id: "draft-" <> _}), do: "draft"
+  defp core_source(%{id: "oban-" <> _}), do: "job"
+  defp core_source(%{id: "mail-" <> _}), do: "mail"
+  defp core_source(_entry), do: nil
+
   defp kind_of(%{id: "oban-" <> _}), do: :job
+  defp kind_of(%{id: "mail-" <> _}), do: :email
   defp kind_of(_), do: :content
 
   @doc """
@@ -509,14 +543,16 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   defp matches_view_filters?(record, filter_values) do
     filters = normalize_filters(filter_values)
 
-    severity_match?(record.severity, Map.get(filters, :severity)) and
+    severity_match?(record, Map.get(filters, :severity), Map.get(filters, :finished)) and
       kind_match?(record.kind, Map.get(filters, :kind)) and
       resource_match?(record, Map.get(filters, :resource)) and
       search_match?(record, Map.get(filters, :search))
   end
 
-  defp severity_match?(_severity, nil), do: true
-  defp severity_match?(severity, value), do: to_string(severity) == value
+  # A job that finished well is left out while finished jobs are hidden, whatever the severity.
+  defp severity_match?(%{kind: :job, action: :completed}, _value, "hide"), do: false
+  defp severity_match?(_record, nil, _finished), do: true
+  defp severity_match?(record, value, _finished), do: to_string(record.severity) == value
 
   defp kind_match?(_kind, nil), do: true
   defp kind_match?(kind, value), do: to_string(kind) == value
@@ -539,52 +575,142 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   # A read with no actor and `authorize?: false` is the system's own, and reads every site, as
   # system calls do everywhere; any other viewer reaches what `Helpers.reach/1` says.
   @doc false
-  def manual_read(query, context) do
+  def manual_read(query, context), do: read(query, context, %{}, __MODULE__)
+
+  @doc """
+  The read both tables over the log share: `query`'s page of the log as `context`'s actor may see
+  it, narrowed to `scope` (`:about_id`, `:about_resource`, `:recipient`, `:kind`, `:site_id`; `%{}`
+  for the whole log) and built as `module`'s structs. A query whose filter names one `id` reads that
+  entry alone (the row drawer's read, `find/3`). The whole log also marks the days its timeline
+  heads (one more query); one record's story does not.
+  """
+  @spec read(Ash.Query.t(), map(), map(), module()) :: {:ok, [struct()]}
+  def read(query, context, scope, module) do
     actor = Map.get(context, :actor) || get_in(Map.get(context, :private, %{}), [:actor])
 
-    case {actor, Map.get(context, :authorize?)} do
-      {nil, false} -> read_page(query, nil, nil)
-      _viewer -> read_as(query, actor)
+    viewer =
+      case {actor, Map.get(context, :authorize?)} do
+        {nil, false} -> {:system, nil, :all}
+        _viewer -> viewer(actor, scope)
+      end
+
+    case {viewer, Ash.Filter.fetch_simple_equality_predicate(query.filter, :id)} do
+      {:nothing, _id} ->
+        {:ok, []}
+
+      {{_who, site_id, resources}, {:ok, id}} ->
+        find(id, %{site_id: site_id, resources: resources}, actor, module)
+
+      {{_who, site_id, resources}, _page} ->
+        read_page(
+          query,
+          actor,
+          Map.merge(scope, %{site_id: site_id, resources: resources}),
+          module
+        )
     end
   end
 
-  defp read_as(query, actor) do
-    case Helpers.reach(actor) do
-      :nothing -> {:ok, []}
-      reach -> read_page(query, actor, scope_site_id(reach), Helpers.resources_for(actor))
+  # The site and the resources `actor` reads, narrowed to the one site `scope` names: any site for a
+  # master, and only its own for a site's admin.
+  defp viewer(actor, scope) do
+    case {Helpers.reach(actor), Map.get(scope, :site_id)} do
+      {:nothing, _site} ->
+        :nothing
+
+      {:everything, site} ->
+        {:viewer, site, Helpers.resources_for(actor)}
+
+      {{:site, site}, wanted} when wanted in [nil, site] ->
+        {:viewer, site, Helpers.resources_for(actor)}
+
+      {{:site, _own}, _other} ->
+        :nothing
     end
   end
 
-  defp read_page(query, actor, site_id, resources \\ :all) do
+  @doc """
+  The entry `id` names (`from_entry/2`), as `opts` (`:site_id`, `:resources`) let it be seen: one
+  read of the log up to the moment the id ends with, a few rows long, never a walk through it.
+  `{:ok, []}` for an id with no moment or no entry.
+
+  An entry the open page drew from a broadcast carries the moment it was heard, a little after its
+  row was written, and an id its row may not share (a change's id names the second it was heard), so
+  when no row has the id the newest row of the same branch and record up to that moment is the one.
+  """
+  @spec find(String.t(), map(), map() | nil, module()) :: {:ok, [struct()]}
+  def find(id, opts, actor \\ nil, module \\ __MODULE__) do
+    with [_source_id, micro] <- String.split(id, "@", parts: 2),
+         {micro, ""} <- Integer.parse(micro),
+         {:ok, until} <- DateTime.from_unix(micro, :microsecond) do
+      entries =
+        opts
+        |> Map.merge(%{until: until, limit: @find_window, offset: 0})
+        |> Query.page()
+        |> resolve_labels(actor)
+        |> Enum.map(&from_entry(&1, module))
+
+      {:ok, entries |> found(id) |> with_details() |> List.wrap()}
+    else
+      _no_moment -> {:ok, []}
+    end
+  end
+
+  # The drawer of the one entry found may ask for a little more than the entry keeps: the label of
+  # the record an email is about, a source's own read (`UnionSource.drawer_details/1`).
+  defp with_details(nil), do: nil
+  defp with_details(entry), do: %{entry | details: UnionSource.drawer_details(entry)}
+
+  defp found(entries, id) do
+    Enum.find(entries, &(&1.id == id)) ||
+      Enum.find(entries, &same_record?(&1, id))
+  end
+
+  # Same branch prefix (`pt-`, `oban-`…) and the same record named right after it.
+  defp same_record?(%{id: other, source_id: source_id}, id) when is_binary(source_id) do
+    [prefix | _rest] = String.split(id, "-", parts: 2)
+
+    String.starts_with?(other, prefix <> "-") and
+      String.starts_with?(id, prefix <> "-" <> source_id)
+  end
+
+  defp same_record?(_entry, _id), do: false
+
+  defp read_page(query, actor, scope, module) do
     filters = normalize_filters(Ash.Query.get_argument(query, :gervaz_filters))
     limit = query.limit || @default_limit
-    offset = query.offset
+    offset = query.offset || 0
+    days? = module == __MODULE__
 
-    opts = %{
-      site_id: site_id,
-      kind: Map.get(filters, :kind),
-      severity: Map.get(filters, :severity),
-      resource: Map.get(filters, :resource),
-      search: Map.get(filters, :search),
-      resources: resources
-    }
+    opts =
+      Map.merge(
+        %{
+          kind: Map.get(filters, :kind),
+          severity: Map.get(filters, :severity),
+          finished: Map.get(filters, :finished),
+          resource: Map.get(filters, :resource),
+          search: Map.get(filters, :search)
+        },
+        scope
+      )
 
     # Read one row BEFORE the window too: it is what tells the first row of page 2 whether it really
     # opens a new day, or is just more of the day page 1 ended on. Without it every `load_more` would
     # repeat the heading mid-list. It is dropped again before the page is returned.
-    lead = min(offset, 1)
+    lead = if days?, do: min(offset, 1), else: 0
 
     entries =
       opts
       |> Map.merge(%{limit: limit + lead, offset: offset - lead})
       |> Query.page()
+      |> resolve_labels(actor)
+
+    entries = if days?, do: mark_days(entries, Query.day_counts(opts)), else: entries
 
     {:ok,
      entries
-     |> resolve_labels(actor)
-     |> mark_days(Query.day_counts(opts))
      |> Enum.drop(lead)
-     |> Enum.map(&from_entry/1)}
+     |> Enum.map(&from_entry(&1, module))}
   end
 
   # The log reads as one day-grouped stream, but the rows render through a LiveView stream — which
@@ -626,6 +752,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
       site_id: site_id,
       kind: Map.get(filters, :kind),
       severity: Map.get(filters, :severity),
+      finished: Map.get(filters, :finished),
       resource: Map.get(filters, :resource),
       search: Map.get(filters, :search),
       resources: resources
@@ -674,12 +801,13 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   defp distinct_ids(entries, key),
     do: entries |> Enum.map(&Map.get(&1, key)) |> Enum.reject(&is_nil/1) |> Enum.uniq()
 
-  defp normalize_filters(nil), do: %{}
+  defp normalize_filters(nil), do: normalize_filters(%{})
 
   defp normalize_filters(map) when is_map(map),
     do: %{
       severity: allowed(filter_value(map, :severity), ~w(info warn error skipped)),
-      kind: allowed(filter_value(map, :kind), ~w(content job)),
+      finished: allowed(filter_value(map, :finished), ~w(show)) || "hide",
+      kind: allowed(filter_value(map, :kind), ~w(content job email)),
       resource: filter_value(map, :resource),
       search: filter_value(map, :search)
     }

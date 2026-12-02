@@ -74,7 +74,8 @@ defmodule MishkaCmsCoreWeb.Test.AccountFormCancelTest do
   end
 
   # TYPED CHANGES ARE NOT LOST TO A STRAY KEY. While the form holds what was typed, the close button
-  # asks "Discard your changes?" and Escape and a click outside leave the window open; the form
+  # asks "Discard your changes?" in the admin question window (Keep editing leaves the window as it
+  # was, Discard closes it) and Escape and a click outside leave the window open; the form
   # telling the page it holds changes is a message the page handles before the next render.
   for {path, add, modal, resource} <- [
         {"/admin/dashboard/account/users", "#add-user", "user-details-modal", User},
@@ -98,12 +99,22 @@ defmodule MishkaCmsCoreWeb.Test.AccountFormCancelTest do
 
       refute closes_at_once?(view, @modal)
 
-      assert has_element?(
-               view,
-               ~s(##{@modal}-close[data-confirm="Discard your changes?"])
-             )
+      view |> element("##{@modal}-close") |> render_click()
+      assert has_element?(view, "[data-role=gervaz-question]", "Discard your changes?")
+      refute has_element?(view, "##{@modal} [data-confirm]")
+
+      render_click(view, "question_cancel", %{})
+      refute has_element?(view, "[data-role=gervaz-question]")
+      refute closes_at_once?(view, @modal)
 
       view |> element("##{@modal}-close") |> render_click()
+      flush_pushes(view)
+      view |> element("[data-role=gervaz-question] form") |> render_submit()
+
+      assert_push_event(view, "gervaz:exec-js", %{target: @modal, js: js})
+      assert js =~ "remove_class"
+      assert closes_at_once?(view, @modal)
+
       view |> element(@add) |> render_click()
 
       assert closes_at_once?(view, @modal)
@@ -113,10 +124,19 @@ defmodule MishkaCmsCoreWeb.Test.AccountFormCancelTest do
   defp typed(User), do: %{"email" => "typed-#{System.unique_integer([:positive])}@example.com"}
   defp typed(Permission), do: %{"name" => "admin:dashboard:typed"}
 
+  # The pushes the window's opening sent, out of the way of the one its closing sends.
+  defp flush_pushes(%{proxy: {ref, _topic, _pid}} = view) do
+    receive do
+      {^ref, {:push_event, _event, _payload}} -> flush_pushes(view)
+    after
+      0 -> :ok
+    end
+  end
+
   defp closes_at_once?(view, modal) do
     has_element?(view, "##{modal} [role=dialog][phx-window-keydown]") and
       has_element?(view, "##{modal}-container[phx-click-away]") and
-      not has_element?(view, "##{modal}-close[data-confirm]")
+      not has_element?(view, "##{modal}-close[phx-value-ask]")
   end
 
   defp cancel(view, resource) do

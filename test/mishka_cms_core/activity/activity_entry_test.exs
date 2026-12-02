@@ -37,10 +37,10 @@ defmodule MishkaCmsCore.Activity.ActivityEntryTest do
     |> Ash.destroy!()
   end
 
-  defp insert_oban_job!(resource, site_id) do
+  defp insert_oban_job!(resource, site_id, state \\ "completed") do
     sql =
-      "INSERT INTO oban_jobs (state, queue, worker, args, completed_at, inserted_at, scheduled_at) " <>
-        "VALUES ('completed', 'modules', $1, $2, now(), now(), now())"
+      "INSERT INTO oban_jobs (state, queue, worker, args, completed_at, discarded_at, inserted_at, scheduled_at) " <>
+        "VALUES ($3::oban_job_state, 'modules', $1, $2, now(), now(), now(), now())"
 
     {:ok, _} =
       Ecto.Adapters.SQL.query(
@@ -48,7 +48,8 @@ defmodule MishkaCmsCore.Activity.ActivityEntryTest do
         sql,
         [
           "Elixir.MishkaCmsCore.Runtime.Workers.RuntimeCompilerWorker",
-          %{"resource" => resource, "site_id" => site_id}
+          %{"resource" => resource, "site_id" => site_id},
+          state
         ]
       )
   end
@@ -116,15 +117,39 @@ defmodule MishkaCmsCore.Activity.ActivityEntryTest do
 
       insert_oban_job!("MishkaCmsCore.Runtime.Component", site.id)
 
-      jobs = read(%{kind: "job", resource: comp}, actor: master())
+      jobs = read(%{kind: "job", resource: comp, finished: "show"}, actor: master())
       assert Enum.any?(jobs.results, &(&1.kind == :job))
 
       other =
-        read(%{kind: "job", resource: "Elixir.MishkaCmsCore.Runtime.Layout"},
+        read(%{kind: "job", resource: "Elixir.MishkaCmsCore.Runtime.Layout", finished: "show"},
           actor: master()
         )
 
       refute Enum.any?(other.results, &(&1.kind == :job))
+    end
+
+    test "jobs that finished well stay out until Finished jobs is Show, failed ones never do" do
+      site = create_site!()
+      insert_oban_job!("MishkaCmsCore.Runtime.Component", site.id, "completed")
+      insert_oban_job!("MishkaCmsCore.Runtime.Component", site.id, "discarded")
+      viewer = master()
+
+      actions = fn filters ->
+        filters
+        |> Map.put(:kind, "job")
+        |> read(actor: viewer)
+        |> Map.fetch!(:results)
+        |> Enum.map(& &1.action)
+        |> Enum.sort()
+      end
+
+      assert actions.(%{}) == [:discarded]
+      assert actions.(%{finished: "evil"}) == [:discarded]
+      assert actions.(%{finished: "show"}) == [:completed, :discarded]
+
+      state = State.init("activity", ActivityEntry, viewer)
+      assert ActivityEntry.total(%{state | filter_values: %{kind: "job"}}) == 1
+      assert ActivityEntry.total(%{state | filter_values: %{kind: "job", finished: "show"}}) == 2
     end
 
     test "out-of-enum filter values are coerced to nil (no crash) — DoS hardening" do
@@ -218,7 +243,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntryTest do
 
       assert state.template == MishkaCmsCoreWeb.Templates.ActivityTimeline
       assert length(state.static.columns) == 4
-      assert length(state.static.filters) == 4
+      assert length(state.static.filters) == 5
       assert state.master_user?
     end
 
@@ -391,6 +416,23 @@ defmodule MishkaCmsCore.Activity.ActivityEntryTest do
                hook.(notification(rt_entry(%{site_id: nil})), mock_socket(state))
 
       assert inserts(socket, state) == []
+    end
+
+    test "on_realtime drops a job that finished well until Finished jobs is Show" do
+      base = State.init("rt", ActivityEntry, %{id: "u", site_id: nil, role: :admin})
+      hook = base.static.hooks[:on_realtime]
+      done = rt_entry(%{id: "oban-1-completed", action: :completed, severity: :info})
+      failed = rt_entry(%{id: "oban-2-discarded", action: :discarded, severity: :error})
+
+      assert {:halt, hidden} = hook.(notification(done), mock_socket(base))
+      assert inserts(hidden, base) == []
+
+      assert {:halt, kept} = hook.(notification(failed), mock_socket(base))
+      assert inserts(kept, base) != []
+
+      shown = %{base | filter_values: %{finished: "show"}}
+      assert {:halt, inserted} = hook.(notification(done), mock_socket(shown))
+      assert inserts(inserted, shown) != []
     end
 
     test "on_realtime respects the active filter (a non-matching entry is dropped)" do

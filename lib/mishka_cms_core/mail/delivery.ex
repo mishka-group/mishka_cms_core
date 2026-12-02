@@ -13,6 +13,16 @@ defmodule MishkaCmsCore.Mail.Delivery do
   records `:not_configured` when the site has no provider. A site's rows older than
   `mailer.history_days` go when it next sends (`MishkaCmsCore.Mail.prune/1`).
 
+  An email may name the record it is about (`about_resource`, `about_id`; `MishkaCmsCore.Mail.deliver/2`
+  `about:`): a sign-in email its user, an extension's email its order. Such a row is kept for
+  `mailer.linked_history_days` rather than `mailer.history_days`, and it is part of that record's
+  story on the Activity page (`MishkaCmsCore.Activity.Query`, kind Emails), where whoever may see
+  the record's area sees it; a row about nothing needs `admin:dashboard:setting` there too.
+
+  An email an admin's action sent keeps who that was (`user_id`; `MishkaCmsCore.Mail.deliver/2`
+  `actor:`), and the Activity page names them on its line; one the system sent on its own keeps
+  none and reads as System.
+
   Read by whoever may change the site's settings (`admin:dashboard:setting`): a site's admins see
   their own site's rows, a master (`site_id` nil) every site's and the installation's own. The
   settings page's Email tab lists them.
@@ -42,6 +52,9 @@ defmodule MishkaCmsCore.Mail.Delivery do
     custom_indexes do
       index [:site_id, :inserted_at], name: "cms_mail_deliveries_site_feed_index"
       index [:inserted_at], name: "cms_mail_deliveries_inserted_at_index"
+      index [:site_id, :about_id], name: "cms_mail_deliveries_about_index"
+
+      index [:site_id, :recipient, :inserted_at], name: "cms_mail_deliveries_recipient_index"
     end
   end
 
@@ -186,7 +199,19 @@ defmodule MishkaCmsCore.Mail.Delivery do
 
     create :record do
       description "System-internal: an email handed to `MishkaCmsCore.Mail.deliver/2`."
-      accept [:site_id, :purpose, :recipient, :subject, :provider, :status, :error]
+
+      accept [
+        :site_id,
+        :purpose,
+        :recipient,
+        :subject,
+        :provider,
+        :status,
+        :error,
+        :about_resource,
+        :about_id,
+        :user_id
+      ]
     end
 
     update :mark do
@@ -208,9 +233,15 @@ defmodule MishkaCmsCore.Mail.Delivery do
     end
 
     read :prunable do
-      description "Rows older than the retention window."
+      description "Rows older than the retention window: `before` for a row about nothing, `linked_before` for one about a record."
+
       argument :before, :utc_datetime_usec, allow_nil?: false
-      filter expr(inserted_at < ^arg(:before))
+      argument :linked_before, :utc_datetime_usec, allow_nil?: false
+
+      filter expr(
+               (is_nil(about_id) and inserted_at < ^arg(:before)) or
+                 (not is_nil(about_id) and inserted_at < ^arg(:linked_before))
+             )
     end
 
     destroy :prune do
@@ -285,6 +316,23 @@ defmodule MishkaCmsCore.Mail.Delivery do
     attribute :attempts, :integer do
       default 0
       public? true
+    end
+
+    attribute :about_resource, :string do
+      public? true
+
+      description "The module of the record the email is about (`\"Elixir.MishkaCmsCore.Accounts.User\"`), or nil."
+    end
+
+    attribute :about_id, :uuid do
+      public? true
+      description "The id of the record the email is about, or nil."
+    end
+
+    attribute :user_id, :uuid do
+      public? true
+
+      description "The user whose action sent the email (`MishkaCmsCore.Mail.deliver/2` `actor:`), or nil when the system sent it."
     end
 
     create_timestamp :inserted_at, public?: true

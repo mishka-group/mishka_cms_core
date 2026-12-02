@@ -145,6 +145,21 @@ defmodule MishkaCmsCoreWeb.Live.ActivityUnionLiveTest do
     end
   end
 
+  describe "Enter in the search box" do
+    test "filters as typing does, and keeps the search", %{conn: conn, master: master} do
+      ActivityUnionLive.write("bold order")
+      view = open(conn, master, @path)
+
+      view |> element("form[phx-change=filter]") |> render_submit(%{"search" => "nothing"})
+      path = assert_patch(view)
+      settle(view)
+
+      assert URI.decode_query(URI.parse(path).query)["activity_filter_search"] == "nothing"
+      assert search_box(view) == "nothing"
+      refute render(view) =~ "bold order"
+    end
+  end
+
   defp save_site!(site) do
     SiteState.save(%{
       id: site.id,

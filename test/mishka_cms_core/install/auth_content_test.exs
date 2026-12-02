@@ -389,6 +389,26 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       assert subject == "user?id=#{user.id}"
     end
 
+    test "a registration goes to the route that signs it in, return_to and all", %{site: site} do
+      module = compiled!(page_at(site, "/:lang/auth/register"), site, "Page")
+      token = ReturnTo.sign(MishkaCmsCore.TestEndpoint, "/en/members")
+
+      typed = %{
+        "email" => "returning@example.com",
+        "password" => "Abcdefg1!",
+        "password_confirmation" => "Abcdefg1!"
+      }
+
+      {:noreply, socket} =
+        module.handle_event("register", %{"user" => typed}, socket(site, %{"return_to" => token}))
+
+      assert {:redirect, %{to: to}} = socket.redirected
+      %URI{path: path, query: query} = URI.parse(to)
+
+      assert path == "/api/auth/user/password/sign_in_with_token"
+      assert %{"return_to" => ^token} = URI.decode_query(query)
+    end
+
     test "a sign-in refused for its rate says how long to wait while auth:live:rate_limited cannot run",
          %{site: site} do
       previous = Application.fetch_env(:mishka_cms_core, AuthRateLimit)
@@ -683,7 +703,7 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
 
       assert document |> LazyHTML.query("#auth-reg-strength") |> Enum.count() == 0
       refute html =~ "Too short"
-      assert rule_states(document) == ~w(neutral neutral neutral neutral)
+      assert rule_states(document) == ~w(neutral hint hint hint)
 
       {:noreply, socket} =
         module.handle_event(
@@ -696,7 +716,33 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
       document = LazyHTML.from_fragment(html)
 
       assert document |> LazyHTML.query("#auth-reg-strength") |> LazyHTML.text() =~ "Too short"
-      assert rule_states(document) == ~w(unmet unmet unmet unmet)
+      assert rule_states(document) == ~w(unmet hint hint hint)
+    end
+
+    # THE SERVER ASKS ONLY FOR EIGHT CHARACTERS: the rest are hints that make it stronger, never a
+    # rule the password fails, and a short password is too short whatever else it holds.
+    test "the length is the one rule, and the other marks are hints", %{site: site} do
+      module = compiled!(page_at(site, "/:lang/auth/register"), site, "Page")
+
+      typing = fn password ->
+        typed = %{"email" => "hint@example.com", "password" => password}
+
+        {:noreply, socket} =
+          module.handle_event("validate_register", %{"user" => typed}, socket(site))
+
+        html = page_html(module, site, "en", %{}, %{register_form: socket.assigns.register_form})
+        {module.password_score(socket.assigns.register_form), LazyHTML.from_fragment(html)}
+      end
+
+      {score, document} = typing.("abcdefgh")
+      assert score == 1
+      assert rule_states(document) == ~w(met hint hint hint)
+      refute document |> LazyHTML.query("#auth-reg-strength") |> LazyHTML.text() =~ "Too short"
+      assert document |> LazyHTML.query("#auth-reg-hints") |> LazyHTML.text() =~ "Stronger with"
+
+      {score, document} = typing.("Ab1!")
+      assert score == 0
+      assert rule_states(document) == ~w(unmet met met met)
     end
 
     # NOTHING TO MATCH WITHOUT A PASSWORD: the confirmation alone is not called a mismatch, live or

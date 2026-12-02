@@ -14,7 +14,9 @@ defmodule MishkaCmsCore.Runtime.SiteHealth do
       `MishkaCmsCore.Settings.offline_by/1`, so the site's own switch and the Global one are told apart
     * compile jobs since this node booted, grouped per target into in-progress, unrecovered (the
       target's latest job failed) and recovered (failed earlier, but a later job succeeded) — one
-      `oban_jobs` query matched on the site's immutable `site_id` (all jobs carry it). A job from
+      `oban_jobs` query over `MishkaCmsCore.Runtime.Workers.RuntimeCompilerWorker`'s jobs, matched on
+      the site's immutable `site_id` (all jobs carry it), so another worker's job, a share card's
+      say, is no compile in progress. A job from
       before the boot is left out: the boot cancelled it and compiled from the database itself
       (`MishkaCmsCore.Runtime.Handlers.BootHandler.booted_at/0`)
     * whether the app's Oban rescues jobs a restart interrupts (`BootHandler.lifeline?/0`)
@@ -49,6 +51,8 @@ defmodule MishkaCmsCore.Runtime.SiteHealth do
     {gettext_noop("Stylesheet"), "stylesheets"},
     {gettext_noop("JS Hook"), "js_hooks"}
   ]
+
+  @compile_worker inspect(MishkaCmsCore.Runtime.Workers.RuntimeCompilerWorker)
 
   @in_progress ~w(executing available scheduled)
   @failed ~w(retryable discarded cancelled)
@@ -192,14 +196,15 @@ defmodule MishkaCmsCore.Runtime.SiteHealth do
         "args#>>'{data,id}', errors[1]->>'error', " <>
         "COALESCE(completed_at, cancelled_at, discarded_at, attempted_at, inserted_at) " <>
         "FROM oban_jobs " <>
-        "WHERE COALESCE(args->>'site_id', args#>>'{data,site_id}') = $1 " <>
+        "WHERE worker = $3 " <>
+        "AND COALESCE(args->>'site_id', args#>>'{data,site_id}') = $1 " <>
         "AND state IN ('executing','available','scheduled','retryable','discarded','cancelled','completed') " <>
         "AND inserted_at >= $2 " <>
         "ORDER BY id DESC LIMIT 100"
 
     booted_at = DateTime.to_naive(BootHandler.booted_at())
 
-    case Ecto.Adapters.SQL.query(@repo, sql, [site_id, booted_at]) do
+    case Ecto.Adapters.SQL.query(@repo, sql, [site_id, booted_at, @compile_worker]) do
       {:ok, %{rows: rows}} -> Enum.map(rows, &job_row/1)
       _ -> []
     end

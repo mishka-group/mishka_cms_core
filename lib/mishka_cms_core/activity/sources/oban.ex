@@ -14,6 +14,9 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
       get exactly the slice they asked for (see "Topics").
     * Initial fetch reads recent rows from the `oban_jobs` table, filtered to
       the same scope.
+    * A job reads as its worker in words: the words an installed union source gives it
+      (`MishkaCmsCore.Activity.Behaviours.UnionSource` `job_label/1`), else the worker's own name
+      (`worker_label/2`).
     * A job given up on (`state: :discard`) tells the sidebar's status row
       (`MishkaCmsCore.Layouts.SidebarStatus.changed/1`), so its failed-jobs
       line follows without a reload.
@@ -67,6 +70,7 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
 
   import Ecto.Query
 
+  alias MishkaCmsCore.Activity.Behaviours.UnionSource
   alias MishkaCmsCore.Activity.Helpers
   alias MishkaCmsCore.Skip
 
@@ -75,6 +79,8 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
   @skip_permission "admin:dashboard:runtime:activity"
   @skip_key "__skipped__"
   @handler_id "mishka-cms-core-activity-oban"
+  @job_parts ~w(AshOban Worker Workers Scheduler Schedulers)
+  @job_words ~w(worker workers scheduler schedulers)
 
   @doc "Attach Oban telemetry → PubSub bridge. Idempotent."
   def attach do
@@ -155,7 +161,7 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
       source_id: to_string(job.id),
       site_id: job_site_id(job),
       user_id: actor_id(job.args),
-      message: message_for(job, event)
+      message: message_for(job, event, UnionSource.all())
     }
   end
 
@@ -342,9 +348,10 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
   @doc """
   Build an entry map from a unified `MishkaCmsCore.Activity.Query` SQL row (the
   DB-side merge path). The row carries `worker`, the job `state`, and `args`, so
-  it reuses the same event/severity/message derivation as the in-memory path.
+  it reuses the same event/severity/message derivation as the in-memory path. `sources` are the
+  union sources asked for the worker's words (`worker_label/2`), read once for a page of rows.
   """
-  def entry_from_row(row) do
+  def entry_from_row(row, sources \\ UnionSource.all()) do
     event = state_event(row["action"])
     {mark, args} = Map.pop(row["payload"] || %{}, @skip_key)
     job = %{worker: row["resource"], args: args}
@@ -364,7 +371,7 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
       source_id: row["source_id"],
       site_id: row["site_id"],
       user_id: row["user_id"],
-      message: message_for(job, event),
+      message: message_for(job, event, sources),
       skip_reason: skip_reason(mark)
     }
   end
@@ -403,7 +410,7 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
       source_id: to_string(job.id),
       site_id: job_site_id(job),
       user_id: actor_id(job.args),
-      message: message_for(job, event),
+      message: message_for(job, event, UnionSource.all()),
       skip_reason: skip_reason(job.meta["skipped"])
     }
   end
@@ -424,8 +431,8 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
   defp severity_for(:skipped), do: :skipped
   defp severity_for(_), do: :info
 
-  defp message_for(%{worker: worker} = job, event) when is_binary(worker) do
-    short = worker |> String.split(".") |> List.last()
+  defp message_for(%{worker: worker} = job, event, sources) when is_binary(worker) do
+    short = worker_label(worker, sources)
 
     case job_detail(job, event) do
       nil -> job_message(short, event)
@@ -433,7 +440,55 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
     end
   end
 
-  defp message_for(_, event), do: gettext("Job %{event}", event: event)
+  defp message_for(_job, event, _sources), do: gettext("Job %{event}", event: event)
+
+  @doc """
+  How a job's `worker` (the module name as Oban stores it) reads in the log: the words the first of
+  `sources` that names it gives (`MishkaCmsCore.Activity.Behaviours.UnionSource` `job_label/1`),
+  else the worker's own name in words. The name is its last two parts with `Worker`, `Scheduler`
+  and `AshOban` left out (its one part before a bare `Worker`), the first part naming what the job
+  is about and the second what it does: `"MyShop.Customer.ProviderNameWorker"` reads as
+  "Customer: provider name", `"MyShop.OutgoingDelivery.Worker"` as "Outgoing delivery", and a
+  second part that starts with
+  the first says it alone (`"MishkaCmsCore.Runtime.Workers.RuntimeCompilerWorker"` reads as
+  "Runtime compiler").
+  """
+  @spec worker_label(String.t(), [module()]) :: String.t()
+  def worker_label(worker, sources \\ UnionSource.all()) when is_binary(worker),
+    do: UnionSource.job_label(worker, sources) || worker_words(worker)
+
+  defp worker_words(worker) do
+    parts = worker |> String.trim_leading("Elixir.") |> String.split(".")
+
+    parts
+    |> Enum.reject(&(&1 in @job_parts))
+    |> Enum.map(&part_words/1)
+    |> Enum.reject(&(&1 == []))
+    |> Enum.take(-named_parts(List.last(parts)))
+    |> worker_sentence(worker)
+  end
+
+  defp named_parts(last) when last in @job_parts, do: 1
+  defp named_parts(_last), do: 2
+
+  defp part_words(part) do
+    part
+    |> Macro.underscore()
+    |> String.split("_", trim: true)
+    |> Enum.reject(&(&1 in @job_words))
+  end
+
+  defp worker_sentence([], worker), do: worker
+  defp worker_sentence([name], _worker), do: sentence(name)
+
+  defp worker_sentence([about, name], _worker) do
+    case List.starts_with?(name, about) do
+      true -> sentence(name)
+      false -> sentence(about) <> ": " <> Enum.join(name, " ")
+    end
+  end
+
+  defp sentence(words), do: words |> Enum.join(" ") |> String.capitalize()
 
   defp job_message(worker, :start), do: gettext("%{worker} start", worker: worker)
   defp job_message(worker, :stop), do: gettext("%{worker} stop", worker: worker)

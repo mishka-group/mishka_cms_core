@@ -73,6 +73,7 @@ defmodule MishkaCmsCore.Accounts.User do
     :set_password,
     :reset_password_with_token,
     :claim_unconfirmed,
+    :clear_unconfirmed,
     :tenant_update,
     :master_form_update
   ]
@@ -235,7 +236,7 @@ defmodule MishkaCmsCore.Accounts.User do
         end
 
         preload do
-          always [:site, :permission_values, :totp_enabled?]
+          always [:site, :permission_tags, :totp_enabled?]
         end
       end
 
@@ -352,6 +353,7 @@ defmodule MishkaCmsCore.Accounts.User do
         end
 
         column :permission_values do
+          source :permission_tags
           label fn -> dgettext("mishka_gervaz", "Permissions") end
           sortable false
 
@@ -362,7 +364,7 @@ defmodule MishkaCmsCore.Accounts.User do
             extra %{
               max_items: 3,
               badge_class:
-                "inline-flex items-center rounded-[7px] bg-[#f4f3ef] px-2 py-[3px] " <>
+                "inline-block max-w-[220px] truncate rounded-[7px] bg-[#f4f3ef] px-2 py-[3px] " <>
                   "text-[10.5px] font-semibold text-[#6d6a63]",
               empty: "—"
             }
@@ -430,12 +432,15 @@ defmodule MishkaCmsCore.Accounts.User do
           action :confirm_by_admin
           visible fn record, _state -> is_nil(record.confirmed_at) end
 
-          confirm fn _record ->
-            dgettext(
-              "mishka_gervaz",
-              "Confirm this account's email address without the confirmation email?"
-            )
-          end
+          confirm title: fn _record -> dgettext("mishka_gervaz", "Confirm this account?") end,
+                  body: fn _record ->
+                    dgettext(
+                      "mishka_gervaz",
+                      "Its email address counts as confirmed without the confirmation email."
+                    )
+                  end,
+                  tone: :info,
+                  confirm_label: fn _record -> dgettext("mishka_gervaz", "Confirm account") end
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Confirm account") end
@@ -446,12 +451,11 @@ defmodule MishkaCmsCore.Accounts.User do
         action :delete do
           type :destroy
 
-          confirm fn _record ->
-            dgettext(
-              "mishka_gervaz",
-              "Are you sure you want to delete this user? This action cannot be undone."
-            )
-          end
+          confirm title: fn _record -> dgettext("mishka_gervaz", "Delete this user?") end,
+                  body: fn _record ->
+                    dgettext("mishka_gervaz", "This action cannot be undone.")
+                  end,
+                  confirm_label: fn _record -> dgettext("mishka_gervaz", "Delete user") end
         end
       end
 
@@ -460,10 +464,15 @@ defmodule MishkaCmsCore.Accounts.User do
           type :update
           action :confirm_pending
 
-          confirm dgettext_noop(
-                    "mishka_gervaz",
-                    "Confirm the email address of the selected users without the confirmation email?"
-                  )
+          confirm title: fn _count -> dgettext("mishka_gervaz", "Confirm the selected users?") end,
+                  body: fn _count ->
+                    dgettext(
+                      "mishka_gervaz",
+                      "Their email addresses count as confirmed without the confirmation email."
+                    )
+                  end,
+                  tone: :info,
+                  confirm_label: fn _count -> dgettext("mishka_gervaz", "Confirm email") end
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Confirm email") end
@@ -473,11 +482,11 @@ defmodule MishkaCmsCore.Accounts.User do
 
         action :delete,
           type: :destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Delete the selected users? This action cannot be undone."
-            )
+          confirm: [
+            title: fn _count -> dgettext("mishka_gervaz", "Delete the selected users?") end,
+            body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete users") end
+          ]
       end
 
       hooks do
@@ -584,7 +593,7 @@ defmodule MishkaCmsCore.Accounts.User do
         field :permission_ids, :relation do
           virtual true
           resource MishkaCmsCore.Accounts.Permission
-          display_field :name
+          display_field &MishkaCmsCore.Accounts.Permission.label/1
           search_field :name
           mode :search_multi
 
@@ -1030,6 +1039,26 @@ defmodule MishkaCmsCore.Accounts.User do
 
       change set_attribute(:confirmed_at, &DateTime.utc_now/0)
       change set_attribute(:hashed_password, nil)
+      change atomic_update(:totp_secret, expr(nil))
+      change atomic_update(:last_totp_at, expr(nil))
+      change after_action(&MishkaCmsCore.Accounts.SecondFactor.cleared_recovery_codes/3)
+    end
+
+    # AN ACCOUNT NOBODY CONFIRMED, HANDED TO THE OWNER OF ITS ADDRESS BY SYSTEM CODE: an extension
+    # that ties something to the address runs it first, so whoever made the account without the
+    # mailbox keeps no way in. The account stays unconfirmed; the owner of the address confirms it
+    # later from a mail. Clearing the password signs every session of the account out
+    # (`LogOutEverywhereOnPasswordChange`) and cuts its live sockets (`DisconnectLiveSockets`).
+    update :clear_unconfirmed do
+      description "Removes the password, authenticator and sessions of an unconfirmed account, and leaves it unconfirmed."
+      accept []
+      require_atomic? false
+
+      validate absent(:confirmed_at),
+        message: dgettext_noop("errors", "is already confirmed")
+
+      # Written whatever the record in hand says, so an account with no password still signs out.
+      change atomic_update(:hashed_password, expr(nil))
       change atomic_update(:totp_secret, expr(nil))
       change atomic_update(:last_totp_at, expr(nil))
       change after_action(&MishkaCmsCore.Accounts.SecondFactor.cleared_recovery_codes/3)
@@ -2124,6 +2153,11 @@ defmodule MishkaCmsCore.Accounts.User do
       forbid_if always()
     end
 
+    policy action(:clear_unconfirmed) do
+      description "Run by system code alone"
+      forbid_if always()
+    end
+
     bypass AshAuthentication.Checks.AshAuthenticationInteraction do
       authorize_if always()
     end
@@ -2432,6 +2466,20 @@ defmodule MishkaCmsCore.Accounts.User do
       end
 
       load permissions: [:name]
+    end
+
+    calculate :permission_tags, {:array, :map} do
+      description "The account's permissions as the Users table shows them: each one's readable label, its key as the tooltip"
+
+      calculation fn records, _context ->
+        Enum.map(records, fn record ->
+          record.permissions
+          |> List.wrap()
+          |> Enum.map(&%{label: MishkaCmsCore.Accounts.Permission.label(&1), title: &1.name})
+        end)
+      end
+
+      load permissions: [:name, :description]
     end
 
     calculate :totp_enabled?, :boolean, expr(not is_nil(totp_secret)) do

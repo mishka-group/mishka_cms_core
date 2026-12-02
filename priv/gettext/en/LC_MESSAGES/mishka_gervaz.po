@@ -163,7 +163,7 @@ msgstr ""
 msgid "Accepted Types"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:636
+#: lib/mishka_cms_core/accounts/user.ex:645
 #, elixir-autogen, elixir-format
 msgid "Access Control"
 msgstr ""
@@ -176,12 +176,12 @@ msgstr ""
 msgid "Active & Compile"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:103
+#: lib/mishka_cms_core/activity/activity_entry.ex:117
 #, elixir-autogen, elixir-format
 msgid "Activity"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:172
+#: lib/mishka_cms_core/activity/activity_entry.ex:186
 #, elixir-autogen, elixir-format
 msgid "Actor"
 msgstr ""
@@ -219,7 +219,7 @@ msgstr ""
 msgid "Add this code under Settings → Languages as well, or its URL answers 404."
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:202
+#: lib/mishka_cms_core/notify/notification.ex:208
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr ""
@@ -294,7 +294,7 @@ msgstr ""
 msgid "Base"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:618
+#: lib/mishka_cms_core/accounts/user.ex:627
 #, elixir-autogen, elixir-format
 msgid "Basic Information"
 msgstr ""
@@ -331,18 +331,18 @@ msgstr ""
 msgid "Component"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:578
+#: lib/mishka_cms_core/accounts/user.ex:587
 #, elixir-autogen, elixir-format
 msgid "Confirm Password"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:277
-#: lib/mishka_cms_core/accounts/user.ex:291
+#: lib/mishka_cms_core/accounts/user.ex:278
+#: lib/mishka_cms_core/accounts/user.ex:292
 #, elixir-autogen, elixir-format
 msgid "Confirmed"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:262
+#: lib/mishka_cms_core/activity/activity_entry.ex:276
 #: lib/mishka_cms_core/runtime/resources/layout.ex:743
 #: lib/mishka_cms_core/runtime/resources/page.ex:998
 #, elixir-autogen, elixir-format
@@ -383,12 +383,12 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:203
+#: lib/mishka_cms_core/activity/activity_entry.ex:217
 #, elixir-autogen, elixir-format
 msgid "Date"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:242
+#: lib/mishka_cms_core/notify/notification.ex:248
 #: lib/mishka_cms_core/runtime/resources/component.ex:600
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:560
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:169
@@ -463,7 +463,7 @@ msgid "Each one becomes an allow_upload/3 the page calls when a visitor opens it
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/permission.ex:209
-#: lib/mishka_cms_core/accounts/user.ex:407
+#: lib/mishka_cms_core/accounts/user.ex:409
 #: lib/mishka_cms_core/runtime/resources/component.ex:584
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:544
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:233
@@ -478,7 +478,7 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:558
+#: lib/mishka_cms_core/accounts/user.ex:567
 #, elixir-autogen, elixir-format
 msgid "Email"
 msgstr ""
@@ -668,7 +668,7 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:81
+#: lib/mishka_cms_core/mail/delivery.ex:94
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:175
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:223
 #, elixir-autogen, elixir-format
@@ -710,7 +710,7 @@ msgstr ""
 msgid "Live component"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:174
+#: lib/mishka_cms_core/mail/delivery.ex:187
 #, elixir-autogen, elixir-format
 msgid "Load more"
 msgstr ""
@@ -821,7 +821,7 @@ msgstr ""
 msgid "Page"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:568
+#: lib/mishka_cms_core/accounts/user.ex:577
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr ""
@@ -858,7 +858,7 @@ msgstr ""
 msgid "Permission Name"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:355
+#: lib/mishka_cms_core/accounts/user.ex:357
 #: lib/mishka_cms_core/runtime/resources/component.ex:1002
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:593
 #: lib/mishka_cms_core/runtime/resources/layout.ex:785
@@ -896,7 +896,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:279
+#: lib/mishka_cms_core/activity/activity_entry.ex:306
 #, elixir-autogen, elixir-format
 msgid "Resource"
 msgstr ""
@@ -948,7 +948,7 @@ msgstr ""
 msgid "Schema (JSON)"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:288
+#: lib/mishka_cms_core/activity/activity_entry.ex:315
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:205
 #: lib/mishka_cms_core/runtime/resources/layout.ex:372
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:126
@@ -963,7 +963,7 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:386
+#: lib/mishka_cms_core/accounts/user.ex:388
 #: lib/mishka_cms_core/runtime/resources/component.ex:485
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:495
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:219
@@ -983,7 +983,7 @@ msgstr ""
 msgid "Section"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:627
+#: lib/mishka_cms_core/accounts/user.ex:636
 #, elixir-autogen, elixir-format
 msgid "Security"
 msgstr ""
@@ -998,15 +998,15 @@ msgstr ""
 msgid "Select site..."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:253
-#: lib/mishka_cms_core/notify/notification.ex:183
+#: lib/mishka_cms_core/activity/activity_entry.ex:267
+#: lib/mishka_cms_core/notify/notification.ex:189
 #, elixir-autogen, elixir-format
 msgid "Severity"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:328
-#: lib/mishka_cms_core/activity/activity_entry.ex:224
-#: lib/mishka_cms_core/mail/delivery.ex:124
+#: lib/mishka_cms_core/accounts/user.ex:329
+#: lib/mishka_cms_core/activity/activity_entry.ex:238
+#: lib/mishka_cms_core/mail/delivery.ex:137
 #: lib/mishka_cms_core/runtime/resources/component.ex:455
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:494
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:257
@@ -1046,13 +1046,13 @@ msgstr ""
 msgid "Slots"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:269
+#: lib/mishka_cms_core/activity/activity_entry.ex:284
 #, elixir-autogen, elixir-format
 msgid "Source"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:95
-#: lib/mishka_cms_core/notify/notification.ex:203
+#: lib/mishka_cms_core/mail/delivery.ex:108
+#: lib/mishka_cms_core/notify/notification.ex:209
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:782
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:159
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:194
@@ -1173,7 +1173,7 @@ msgid "TypeScript"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/_helper.ex:93
-#: lib/mishka_cms_core/accounts/user.ex:344
+#: lib/mishka_cms_core/accounts/user.ex:345
 #, elixir-autogen, elixir-format
 msgid "Unknown"
 msgstr ""
@@ -1208,7 +1208,7 @@ msgstr ""
 msgid "Used"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:246
+#: lib/mishka_cms_core/accounts/user.ex:247
 #, elixir-autogen, elixir-format
 msgid "User"
 msgstr ""
@@ -1218,12 +1218,12 @@ msgstr ""
 msgid "User Details"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:103
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:105
 #, elixir-autogen, elixir-format
 msgid "User created successfully"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:111
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:113
 #, elixir-autogen, elixir-format
 msgid "User updated successfully"
 msgstr ""
@@ -1234,7 +1234,7 @@ msgid "Videos"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/permission.ex:198
-#: lib/mishka_cms_core/accounts/user.ex:397
+#: lib/mishka_cms_core/accounts/user.ex:399
 #: lib/mishka_cms_core/runtime/resources/component.ex:568
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:528
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:341
@@ -1377,18 +1377,18 @@ msgstr ""
 msgid "Add translation"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:278
+#: lib/mishka_cms_core/activity/activity_entry.ex:305
 #, elixir-autogen, elixir-format
 msgid "All resources"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:252
-#: lib/mishka_cms_core/notify/notification.ex:182
+#: lib/mishka_cms_core/activity/activity_entry.ex:266
+#: lib/mishka_cms_core/notify/notification.ex:188
 #, elixir-autogen, elixir-format
 msgid "All severities"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:268
+#: lib/mishka_cms_core/activity/activity_entry.ex:283
 #, elixir-autogen, elixir-format
 msgid "All sources"
 msgstr ""
@@ -1478,12 +1478,7 @@ msgstr ""
 msgid "Archived %{succeeded} component(s); %{failed} failed."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:450
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to delete this user? This action cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/activity/activity_entry.ex:263
+#: lib/mishka_cms_core/activity/activity_entry.ex:277
 #, elixir-autogen, elixir-format
 msgid "Background"
 msgstr ""
@@ -1493,7 +1488,7 @@ msgstr ""
 msgid "Choose a status"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:579
+#: lib/mishka_cms_core/accounts/user.ex:588
 #, elixir-autogen, elixir-format
 msgid "Confirm password"
 msgstr ""
@@ -1535,7 +1530,7 @@ msgstr ""
 msgid "Copy site ID"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:267
+#: lib/mishka_cms_core/accounts/user.ex:268
 #, elixir-autogen, elixir-format
 msgid "Copy user ID"
 msgstr ""
@@ -1572,7 +1567,7 @@ msgstr ""
 msgid "Delete permanently"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:259
+#: lib/mishka_cms_core/notify/notification.ex:265
 #, elixir-autogen, elixir-format
 msgid "Delete selected notifications?"
 msgstr ""
@@ -1594,11 +1589,6 @@ msgstr ""
 #: lib/mishka_cms_core/accounts/permission.ex:225
 #, elixir-autogen, elixir-format
 msgid "Delete the selected permissions? This action cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/accounts/user.ex:477
-#, elixir-autogen, elixir-format
-msgid "Delete the selected users? This action cannot be undone."
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/permission.ex:216
@@ -1626,8 +1616,8 @@ msgstr ""
 msgid "Drafts"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:246
-#: lib/mishka_cms_core/notify/notification.ex:177
+#: lib/mishka_cms_core/activity/activity_entry.ex:260
+#: lib/mishka_cms_core/notify/notification.ex:183
 #, elixir-autogen, elixir-format
 msgid "Error"
 msgstr ""
@@ -1660,9 +1650,9 @@ msgstr ""
 msgid "General"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:343
-#: lib/mishka_cms_core/activity/activity_entry.ex:705
-#: lib/mishka_cms_core/activity/activity_entry.ex:708
+#: lib/mishka_cms_core/accounts/user.ex:344
+#: lib/mishka_cms_core/activity/activity_entry.ex:833
+#: lib/mishka_cms_core/activity/activity_entry.ex:836
 #, elixir-autogen, elixir-format
 msgid "Global"
 msgstr ""
@@ -1685,7 +1675,7 @@ msgstr ""
 msgid "Heex"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:262
+#: lib/mishka_cms_core/accounts/user.ex:263
 #, elixir-autogen, elixir-format
 msgid "ID: %{id}"
 msgstr ""
@@ -1702,8 +1692,8 @@ msgstr ""
 msgid "Inactive"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:244
-#: lib/mishka_cms_core/notify/notification.ex:174
+#: lib/mishka_cms_core/activity/activity_entry.ex:258
+#: lib/mishka_cms_core/notify/notification.ex:180
 #, elixir-autogen, elixir-format
 msgid "Info"
 msgstr ""
@@ -1719,7 +1709,7 @@ msgstr ""
 msgid "Leave empty for every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:549
+#: lib/mishka_cms_core/accounts/user.ex:558
 #, elixir-autogen, elixir-format
 msgid "Leave empty for global (master) user"
 msgstr ""
@@ -1734,12 +1724,12 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:342
+#: lib/mishka_cms_core/activity/activity_entry.ex:384
 #, elixir-autogen, elixir-format
 msgid "Load more events"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:215
+#: lib/mishka_cms_core/notify/notification.ex:221
 #, elixir-autogen, elixir-format
 msgid "Mark read"
 msgstr ""
@@ -1755,12 +1745,12 @@ msgstr ""
 msgid "Media"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:155
+#: lib/mishka_cms_core/notify/notification.ex:161
 #, elixir-autogen, elixir-format
 msgid "Message"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:569
+#: lib/mishka_cms_core/accounts/user.ex:578
 #, elixir-autogen, elixir-format
 msgid "Minimum 8 characters"
 msgstr ""
@@ -1797,7 +1787,7 @@ msgstr ""
 msgid "No layouts found"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:359
+#: lib/mishka_cms_core/activity/activity_entry.ex:401
 #, elixir-autogen, elixir-format
 msgid "No matching events"
 msgstr ""
@@ -1827,7 +1817,7 @@ msgstr ""
 msgid "No translations yet — write t(\"…\") in a template and save it."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:518
+#: lib/mishka_cms_core/accounts/user.ex:527
 #, elixir-autogen, elixir-format
 msgid "No users found"
 msgstr ""
@@ -1866,7 +1856,7 @@ msgstr ""
 msgid "Overlays"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:292
+#: lib/mishka_cms_core/accounts/user.ex:293
 #, elixir-autogen, elixir-format
 msgid "Pending"
 msgstr ""
@@ -1960,18 +1950,18 @@ msgstr ""
 msgid "Pricing"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:197
-#: lib/mishka_cms_core/notify/notification.ex:230
+#: lib/mishka_cms_core/notify/notification.ex:203
+#: lib/mishka_cms_core/notify/notification.ex:236
 #, elixir-autogen, elixir-format
 msgid "Read"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:160
+#: lib/mishka_cms_core/notify/notification.ex:166
 #, elixir-autogen, elixir-format
 msgid "Received"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:239
+#: lib/mishka_cms_core/notify/notification.ex:245
 #, elixir-autogen, elixir-format
 msgid "Remove this notification?"
 msgstr ""
@@ -2123,7 +2113,7 @@ msgstr ""
 msgid "Restored as inactive — activate it to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:287
+#: lib/mishka_cms_core/activity/activity_entry.ex:314
 #, elixir-autogen, elixir-format
 msgid "Search events…"
 msgstr ""
@@ -2153,7 +2143,7 @@ msgstr ""
 msgid "Select mode..."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:605
+#: lib/mishka_cms_core/accounts/user.ex:614
 #, elixir-autogen, elixir-format
 msgid "Select permissions to assign to this user"
 msgstr ""
@@ -2163,12 +2153,12 @@ msgstr ""
 msgid "Select type..."
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:270
+#: lib/mishka_cms_core/notify/notification.ex:276
 #, elixir-autogen, elixir-format
 msgid "Showing {count} notifications"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:175
+#: lib/mishka_cms_core/notify/notification.ex:181
 #, elixir-autogen, elixir-format
 msgid "Success"
 msgstr ""
@@ -2189,7 +2179,7 @@ msgstr ""
 msgid "The page builder's draft picker"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:196
+#: lib/mishka_cms_core/notify/notification.ex:202
 #, elixir-autogen, elixir-format
 msgid "Unread"
 msgstr ""
@@ -2199,8 +2189,8 @@ msgstr ""
 msgid "Video"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:245
-#: lib/mishka_cms_core/notify/notification.ex:176
+#: lib/mishka_cms_core/activity/activity_entry.ex:259
+#: lib/mishka_cms_core/notify/notification.ex:182
 #, elixir-autogen, elixir-format
 msgid "Warning"
 msgstr ""
@@ -2221,7 +2211,7 @@ msgstr ""
 msgid "Wrapper template"
 msgstr ""
 
-#: lib/mishka_cms_core/notify/notification.ex:280
+#: lib/mishka_cms_core/notify/notification.ex:286
 #, elixir-autogen, elixir-format
 msgid "You have no notifications."
 msgstr ""
@@ -2261,7 +2251,7 @@ msgstr ""
 msgid "e.g., admin:dashboard:runtime:page, *"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:559
+#: lib/mishka_cms_core/accounts/user.ex:568
 #, elixir-autogen, elixir-format
 msgid "user@example.com"
 msgstr ""
@@ -2286,7 +2276,7 @@ msgstr ""
 msgid "Shown by search engines and link previews."
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:71
+#: lib/mishka_cms_core/mail/delivery.ex:84
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:501
 #, elixir-autogen, elixir-format
 msgid "To"
@@ -2297,32 +2287,32 @@ msgstr ""
 msgid "A title replaces the page's title; meta and link tags each replace the default with the same name. A value may name a variable such as {{page.title}}."
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:161
+#: lib/mishka_cms_core/mail/delivery.ex:174
 #, elixir-autogen, elixir-format
 msgid "All statuses"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:132
+#: lib/mishka_cms_core/mail/delivery.ex:145
 #, elixir-autogen, elixir-format
 msgid "Installation"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:179
+#: lib/mishka_cms_core/mail/delivery.ex:192
 #, elixir-autogen, elixir-format
 msgid "No email has been sent yet."
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:144
+#: lib/mishka_cms_core/mail/delivery.ex:157
 #, elixir-autogen, elixir-format
 msgid "Sent"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:175
+#: lib/mishka_cms_core/mail/delivery.ex:188
 #, elixir-autogen, elixir-format
 msgid "Showing {count} emails"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:75
+#: lib/mishka_cms_core/mail/delivery.ex:88
 #, elixir-autogen, elixir-format
 msgid "Subject"
 msgstr ""
@@ -2358,35 +2348,31 @@ msgstr ""
 msgid "From"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:317
+#: lib/mishka_cms_core/accounts/user.ex:318
 #, elixir-autogen, elixir-format
 msgid "Off"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:316
+#: lib/mishka_cms_core/accounts/user.ex:317
 #, elixir-autogen, elixir-format
 msgid "On"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:423
+#: lib/mishka_cms_core/accounts/user.ex:425
 #, elixir-autogen, elixir-format
 msgid "Turn off two-step"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:302
+#: lib/mishka_cms_core/accounts/user.ex:303
 #, elixir-autogen, elixir-format
 msgid "Two-step"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:441
+#: lib/mishka_cms_core/accounts/user.ex:443
+#: lib/mishka_cms_core/accounts/user.ex:446
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:214
 #, elixir-autogen, elixir-format
 msgid "Confirm account"
-msgstr ""
-
-#: lib/mishka_cms_core/accounts/user.ex:434
-#: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:88
-#, elixir-autogen, elixir-format
-msgid "Confirm this account's email address without the confirmation email?"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/redirects.ex:83
@@ -2500,776 +2486,19 @@ msgstr ""
 msgid "Top level"
 msgstr ""
 
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:868
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:564
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:567
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/media_gallery.ex:707
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/media_gallery.ex:774
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1599
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:2398
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:915
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:950
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:992
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:2608
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:2656
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4292
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4334
-#, elixir-autogen
-msgid "Loading..."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:776
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:516
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:901
-#, elixir-autogen
-msgid "Search..."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:1674
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:744
-#, elixir-autogen
-msgid "Select %{field} first"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:747
-#, elixir-autogen
-msgid "Select parent filter first"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/types/field/select.ex:57
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:813
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:786
-#, elixir-autogen
-msgid "Select..."
-msgstr ""
-
-## States
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:177
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:2296
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:600
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:835
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:993
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:1482
-#, elixir-autogen
-msgid "No records found"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:2353
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:1523
-#, elixir-autogen
-msgid "Error loading data"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:2359
+#: lib/mishka_cms_core/activity/record_entry.ex:97
 #, elixir-autogen
 msgid "Retry"
 msgstr ""
 
-#: ../mishka_gervaz/lib/mishka_gervaz/table/types/action/destroy.ex:45
-#, elixir-autogen
-msgid "Are you sure?"
-msgstr ""
-
-## Bulk Actions
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1090
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1110
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:2276
-#, elixir-autogen
-msgid "%{count} selected"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1051
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:2278
-#, elixir-autogen
-msgid "Clear selection"
-msgstr ""
-
-## Table
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:829
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:636
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:625
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:586
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:479
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:563
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:410
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:632
-#, elixir-autogen
-msgid "Actions"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:925
-#, elixir-autogen
-msgid "No data"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/media_gallery.ex:194
-#, elixir-autogen
-msgid "%{count} file"
-msgid_plural "%{count} files"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:88
-#, elixir-autogen, elixir-format
-msgid "%{action} failed: %{reason}"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:349
-#, elixir-autogen, elixir-format
-msgid "%{count} error occurred"
-msgid_plural "%{count} errors occurred"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/web/events/bulk_action_handler.ex:116
-#, elixir-autogen, elixir-format
-msgid "%{count} failed"
-msgid_plural "%{count} failed"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/web/events/bulk_action_handler.ex:139
-#, elixir-autogen, elixir-format
-msgid "%{count} skipped"
-msgid_plural "%{count} skipped"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/web/events/bulk_action_handler.ex:115
-#, elixir-autogen, elixir-format
-msgid "%{count} succeeded"
-msgid_plural "%{count} succeeded"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/web/events/bulk_action_handler.ex:132
-#, elixir-autogen, elixir-format
-msgid "%{count} unarchived"
-msgid_plural "%{count} unarchived"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:299
-#, elixir-autogen, elixir-format
-msgid "%{field} %{message}"
-msgstr ""
-
-#. Joins the counts of a bulk action that failed on some records.
-#: ../mishka_gervaz/lib/mishka_gervaz/table/web/events/bulk_action_handler.ex:113
-#, elixir-autogen, elixir-format
-msgid "%{succeeded}, %{failed}."
-msgstr ""
-
-#. Joins the counts of a bulk restore that skipped records.
-#: ../mishka_gervaz/lib/mishka_gervaz/table/web/events/bulk_action_handler.ex:128
-#, elixir-autogen, elixir-format
-msgid "%{unarchived}, %{skipped} — a record with the same name already exists."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:1033
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:2023
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:2157
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:2206
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3462
-#, elixir-autogen, elixir-format
-msgid "+ Add"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:342
-#, elixir-autogen, elixir-format
-msgid "Action"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1107
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:2273
-#, elixir-autogen, elixir-format
-msgid "All except %{count} selected"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1100
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:2271
-#, elixir-autogen, elixir-format
-msgid "All selected"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:115
-#, elixir-autogen, elixir-format
-msgid "An error occurred: %{error}"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:1001
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:337
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:469
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:511
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:548
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:588
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:2208
-#, elixir-autogen, elixir-format
-msgid "Clear filters"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1648
-#, elixir-autogen, elixir-format
-msgid "End of results"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/types/action/accordion.ex:54
-#, elixir-autogen, elixir-format
-msgid "Expand"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:919
-#, elixir-autogen, elixir-format
-msgid "Failed to load data"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:95
-#, elixir-autogen, elixir-format
-msgid "Failed to load data: %{reason}"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:536
-#, elixir-autogen, elixir-format
-msgid "Filters"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:1657
-#, elixir-autogen, elixir-format
-msgid "Loading options..."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/types/action/permanent_destroy.ex:50
-#, elixir-autogen, elixir-format
-msgid "Permanently delete this record? This cannot be undone."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:888
-#, elixir-autogen, elixir-format
-msgid "Record Details"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/types/action/unarchive.ex:47
-#, elixir-autogen, elixir-format
-msgid "Restore this record?"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:1183
-#, elixir-autogen, elixir-format
-msgid "Saving…"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:290
-#, elixir-autogen, elixir-format
-msgid "Scroll for more"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:1013
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:360
-#, elixir-autogen, elixir-format
-msgid "Search…"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1917
+#: lib/mishka_cms_core/activity/activity_entry.ex:292
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""
 
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:1054
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:403
-#, elixir-autogen, elixir-format
-msgid "Showing %{count}"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/web/events/bulk_action_handler.ex:148
-#, elixir-autogen, elixir-format
-msgid "Some operations failed; check logs."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/web/events.ex:897
-#: ../mishka_gervaz/lib/mishka_gervaz/form/web/events/submit_handler.ex:102
-#, elixir-autogen, elixir-format
-msgid "The changes were not saved."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:1180
-#, elixir-autogen, elixir-format
-msgid "Uploading…"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:101
-#, elixir-autogen, elixir-format
-msgid "Validation failed: %{errors}"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1944
-#, elixir-autogen, elixir-format
-msgid "per page"
-msgstr ""
-
-#. Joins the messages of several errors in one line.
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:378
-#, elixir-autogen, elixir-format
-msgctxt "list separator"
-msgid ", "
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:193
-#, elixir-autogen, elixir-format
-msgid "This record is no longer here."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/errors.ex:173
-#, elixir-autogen, elixir-format
-msgid "You are not allowed to do this."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:278
-#, elixir-autogen, elixir-format
-msgid "Loading…"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:1951
-#, elixir-autogen, elixir-format
-msgid "- less"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4074
-#, elixir-autogen, elixir-format
-msgid "Accepted: %{types}"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3398
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3430
-#, elixir-autogen, elixir-format
-msgid "Add item"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:524
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:328
-#: ../mishka_blog/lib/mishka_blog_web/templates/collection_card.ex:55
-#: ../mishka_blog/lib/mishka_blog_web/templates/post_card.ex:62
-#: ../mishka_document/lib/mishka_document/resources/note.ex:254
-#: ../mishka_document/lib/mishka_document/resources/section.ex:624
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1199
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:301
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:230
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:306
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1258
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:775
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:509
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:2234
-#, elixir-autogen, elixir-format
-msgid "Archived"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3072
-#, elixir-autogen, elixir-format
-msgid "Back"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:2800
-#, elixir-autogen, elixir-format
-msgid "Cancel upload"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3161
-#, elixir-autogen, elixir-format
-msgid "Click to upload"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4896
-#, elixir-autogen, elixir-format
-msgid "Dismiss"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:2837
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4093
-#, elixir-autogen, elixir-format
-msgid "File"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1617
-#, elixir-autogen, elixir-format
-msgid "First"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/media_gallery.ex:72
-#, elixir-autogen, elixir-format
-msgid "Gallery"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/media_gallery.ex:83
-#, elixir-autogen, elixir-format
-msgid "Image and media gallery with thumbnails"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1621
-#, elixir-autogen, elixir-format
-msgid "Last"
-msgstr ""
-
-#: lib/mishka_cms_core/notify/notification.ex:269
+#: lib/mishka_cms_core/notify/notification.ex:275
 #, elixir-autogen, elixir-format
 msgid "Load More"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:646
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:861
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:1022
-#, elixir-autogen, elixir-format
-msgid "Load more..."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:1103
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1613
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3073
-#, elixir-autogen, elixir-format
-msgid "Next"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:1353
-#, elixir-autogen, elixir-format
-msgid "Other ways to create this"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1626
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:2478
-#, elixir-autogen, elixir-format
-msgid "Page {page} of {total}"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:1070
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1609
-#, elixir-autogen, elixir-format
-msgid "Previous"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3005
-#, elixir-autogen, elixir-format
-msgid "Progress"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:971
-#, elixir-autogen, elixir-format
-msgid "Remove %{label}"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4127
-#, elixir-autogen, elixir-format
-msgid "Remove file"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:49
-#, elixir-autogen, elixir-format
-msgid "Search %{label}..."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:154
-#, elixir-autogen, elixir-format
-msgid "Standard Form"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:1225
-#, elixir-autogen, elixir-format
-msgid "Submit"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:60
-#, elixir-autogen, elixir-format
-msgid "Table"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:67
-#, elixir-autogen, elixir-format
-msgid "Traditional table layout with rows and columns"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:362
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/media_gallery.ex:609
-#, elixir-autogen, elixir-format
-msgid "Untitled"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3168
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4077
-#, elixir-autogen, elixir-format
-msgid "Up to %{count} file"
-msgid_plural "Up to %{count} files"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3162
-#, elixir-autogen, elixir-format
-msgid "or drag and drop"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3999
-#, elixir-autogen, elixir-format
-msgid "Apr"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3986
-#, elixir-autogen, elixir-format
-msgid "April"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4003
-#, elixir-autogen, elixir-format
-msgid "Aug"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3990
-#, elixir-autogen, elixir-format
-msgid "August"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3936
-#, elixir-autogen, elixir-format
-msgid "Clear"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4007
-#, elixir-autogen, elixir-format
-msgid "Dec"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3994
-#, elixir-autogen, elixir-format
-msgid "December"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:322
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3943
-#, elixir-autogen, elixir-format
-msgid "Done"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3997
-#, elixir-autogen, elixir-format
-msgid "Feb"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3984
-#, elixir-autogen, elixir-format
-msgid "February"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4015
-#, elixir-autogen, elixir-format
-msgid "Fr"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3909
-#, elixir-autogen, elixir-format
-msgid "Hour"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3996
-#, elixir-autogen, elixir-format
-msgid "Jan"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3983
-#, elixir-autogen, elixir-format
-msgid "January"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4002
-#, elixir-autogen, elixir-format
-msgid "Jul"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3989
-#, elixir-autogen, elixir-format
-msgid "July"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4001
-#, elixir-autogen, elixir-format
-msgid "Jun"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3988
-#, elixir-autogen, elixir-format
-msgid "June"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3998
-#, elixir-autogen, elixir-format
-msgid "Mar"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3985
-#, elixir-autogen, elixir-format
-msgid "March"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3987
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4000
-#, elixir-autogen, elixir-format
-msgid "May"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3910
-#, elixir-autogen, elixir-format
-msgid "Minute"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4011
-#, elixir-autogen, elixir-format
-msgid "Mo"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3855
-#, elixir-autogen, elixir-format
-msgid "Next month"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3856
-#, elixir-autogen, elixir-format
-msgid "Next year"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4006
-#, elixir-autogen, elixir-format
-msgid "Nov"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3993
-#, elixir-autogen, elixir-format
-msgid "November"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4005
-#, elixir-autogen, elixir-format
-msgid "Oct"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3992
-#, elixir-autogen, elixir-format
-msgid "October"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3976
-#, elixir-autogen, elixir-format
-msgid "Pick a date"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3977
-#, elixir-autogen, elixir-format
-msgid "Pick a date and time"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3832
-#, elixir-autogen, elixir-format
-msgid "Previous month"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3831
-#, elixir-autogen, elixir-format
-msgid "Previous year"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4016
-#, elixir-autogen, elixir-format
-msgid "Sa"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4004
-#, elixir-autogen, elixir-format
-msgid "Sep"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3991
-#, elixir-autogen, elixir-format
-msgid "September"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4017
-#, elixir-autogen, elixir-format
-msgid "Su"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4014
-#, elixir-autogen, elixir-format
-msgid "Th"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:3905
-#, elixir-autogen, elixir-format
-msgid "Time"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4012
-#, elixir-autogen, elixir-format
-msgid "Tu"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4013
-#, elixir-autogen, elixir-format
-msgid "We"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/blogger_card.ex:280
-#: ../mishka_blog/lib/mishka_blog_web/templates/team_card.ex:276
-#, elixir-autogen, elixir-format
-msgid "%{count} followers"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/team_card.ex:215
-#: ../mishka_blog/lib/mishka_blog_web/templates/team_card.ex:266
-#, elixir-autogen, elixir-format
-msgid "%{count} members"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/blogger_card.ex:270
-#, elixir-autogen, elixir-format
-msgid "%{count} posts"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:747
-#, elixir-autogen, elixir-format
-msgid "%{email} (master)"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/collection_card.ex:246
-#, elixir-autogen, elixir-format
-msgid "%{posts} posts · %{versions} versions"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:905
-#, elixir-autogen, elixir-format
-msgid "+ Add Link"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/blogger_card.ex:100
-#, elixir-autogen, elixir-format
-msgid "0 bloggers"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/collection_card.ex:100
-#, elixir-autogen, elixir-format
-msgid "0 collections"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/comment_card.ex:116
-#, elixir-autogen, elixir-format
-msgid "0 comments"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/post_card.ex:125
-#, elixir-autogen, elixir-format
-msgid "0 posts"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/tag_card.ex:92
-#, elixir-autogen, elixir-format
-msgid "0 tags"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/team_card.ex:99
-#, elixir-autogen, elixir-format
-msgid "0 teams"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/site.ex:571
@@ -3277,321 +2506,14 @@ msgstr ""
 msgid "Activate"
 msgstr ""
 
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:1063
-#, elixir-autogen, elixir-format
-msgid "Advanced"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:611
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:542
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:412
-#: ../mishka_document/lib/mishka_document/resources/section.ex:666
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:535
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:303
-#, elixir-autogen, elixir-format
-msgid "All Languages"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:588
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:525
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:462
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:485
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:246
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:475
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:311
-#, elixir-autogen, elixir-format
-msgid "All Statuses"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:542
-#, elixir-autogen, elixir-format
-msgid "Approve"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:380
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:455
-#: ../mishka_blog/lib/mishka_blog_web/templates/comment_card.ex:45
-#: ../mishka_document/lib/mishka_document/resources/note.ex:251
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:463
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:803
-#: ../mishka_document/lib/mishka_document/resources/section.ex:621
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1196
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:475
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:875
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:505
-#, elixir-autogen, elixir-format
-msgid "Approved"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:774
-#, elixir-autogen, elixir-format
-msgid "Archive selected collections?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:862
-#, elixir-autogen, elixir-format
-msgid "Archive selected comments?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:923
-#, elixir-autogen, elixir-format
-msgid "Archive selected posts?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:589
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:368
-#, elixir-autogen, elixir-format
-msgid "Archive selected tags?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:728
-#, elixir-autogen, elixir-format
-msgid "Archive selected teams?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:566
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:660
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to PERMANENTLY delete this blogger? This action cannot be undone!"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:649
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:738
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to PERMANENTLY delete this collection? This action cannot be undone!"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:674
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:838
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to PERMANENTLY delete this comment? This action cannot be undone!"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:811
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:898
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to PERMANENTLY delete this post? This action cannot be undone!"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:566
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to PERMANENTLY delete this tag? This action cannot be undone!"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:602
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:704
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to PERMANENTLY delete this team? This action cannot be undone!"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:531
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to archive this blogger?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:591
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to archive this collection?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:552
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to archive this comment?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:662
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to archive this post?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:445
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to archive this tag?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:529
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to archive this team?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:549
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to restore this blogger?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:609
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to restore this collection?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:570
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to restore this comment?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:680
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to restore this post?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:463
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to restore this tag?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:547
-#, elixir-autogen, elixir-format
-msgid "Are you sure you want to restore this team?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:269
-#, elixir-autogen, elixir-format
-msgid "Author"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:255
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:256
-#, elixir-autogen, elixir-format
-msgid "Avatar"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:843
-#, elixir-autogen, elixir-format
-msgid "Bio"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:772
-#, elixir-autogen, elixir-format
-msgid "Blogger display name"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1207
-#, elixir-autogen, elixir-format
-msgid "Bloggers / Authors"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:472
-#, elixir-autogen, elixir-format
-msgid "Can Publish Directly"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/blogger_card.ex:75
-#, elixir-autogen, elixir-format
-msgid "Card grid for bloggers"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/collection_card.ex:75
-#, elixir-autogen, elixir-format
-msgid "Card grid for collections"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/team_card.ex:74
-#, elixir-autogen, elixir-format
-msgid "Card grid for teams"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/blogger_card.ex:68
-#: ../mishka_blog/lib/mishka_blog_web/templates/collection_card.ex:64
-#: ../mishka_blog/lib/mishka_blog_web/templates/comment_card.ex:84
-#: ../mishka_blog/lib/mishka_blog_web/templates/post_card.ex:85
-#: ../mishka_blog/lib/mishka_blog_web/templates/tag_card.ex:60
-#: ../mishka_blog/lib/mishka_blog_web/templates/team_card.ex:67
-#, elixir-autogen, elixir-format
-msgid "Cards"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/tag_card.ex:67
-#, elixir-autogen, elixir-format
-msgid "Chip grid for tags"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:573
-#, elixir-autogen, elixir-format
-msgid "Collection"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:862
-#, elixir-autogen, elixir-format
-msgid "Collection name"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:468
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1162
-#, elixir-autogen, elixir-format
-msgid "Collections"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:462
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:393
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2319
-#, elixir-autogen, elixir-format
-msgid "Comments"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:787
-#, elixir-autogen, elixir-format
-msgid "Contact Email"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:445
-#: ../mishka_blog/lib/mishka_blog_web/templates/blogger_card.ex:221
-#: ../mishka_document/lib/mishka_document/resources/issue_comment.ex:166
-#: ../mishka_document/lib/mishka_document/resources/section.ex:774
-#, elixir-autogen, elixir-format
-msgid "Contributor"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:311
-#: ../mishka_document/lib/mishka_document/resources/section.ex:345
-#, elixir-autogen, elixir-format
-msgid "Copy slug"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:858
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:825
-#, elixir-autogen, elixir-format
-msgid "Cover Image"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:511
-#, elixir-autogen, elixir-format
-msgid "Danger Zone"
-msgstr ""
-
 #: lib/mishka_cms_core/runtime/resources/site.ex:582
 #, elixir-autogen, elixir-format
 msgid "Deactivate"
 msgstr ""
 
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:821
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:576
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:659
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:684
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:574
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:612
-#, elixir-autogen, elixir-format
-msgid "Delete forever"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:879
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:882
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:198
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:271
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:990
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:543
+#: lib/mishka_cms_core/activity/activity_entry.ex:329
 #, elixir-autogen, elixir-format
 msgid "Details"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:771
-#, elixir-autogen, elixir-format
-msgid "Display Name"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:978
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:887
-#, elixir-autogen, elixir-format
-msgid "Display Order"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:170
@@ -3599,1549 +2521,9 @@ msgstr ""
 msgid "Draft"
 msgstr ""
 
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1270
-#, elixir-autogen, elixir-format
-msgid "Excerpt"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:372
-#, elixir-autogen, elixir-format
-msgid "Expertise"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:878
-#, elixir-autogen, elixir-format
-msgid "Expertise Areas"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1279
-#, elixir-autogen, elixir-format
-msgid "Featured Image"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:549
-#, elixir-autogen, elixir-format
-msgid "Featured only"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:648
-#, elixir-autogen, elixir-format
-msgid "Flag"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:382
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:456
-#: ../mishka_blog/lib/mishka_blog_web/templates/comment_card.ex:57
-#, elixir-autogen, elixir-format
-msgid "Flagged"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:416
-#, elixir-autogen, elixir-format
-msgid "Followers"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:369
-#, elixir-autogen, elixir-format
-msgid "Members"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:637
-#, elixir-autogen, elixir-format
-msgid "Moderation"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:946
-#, elixir-autogen, elixir-format
-msgid "No Parent (Top Level)"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:985
-#, elixir-autogen, elixir-format
-msgid "No blog posts found"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:697
-#, elixir-autogen, elixir-format
-msgid "No bloggers found"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:837
-#, elixir-autogen, elixir-format
-msgid "No collections found"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:894
-#, elixir-autogen, elixir-format
-msgid "No comments found"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:651
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:396
-#, elixir-autogen, elixir-format
-msgid "No tags found"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:760
-#, elixir-autogen, elixir-format
-msgid "No teams found"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/comment_card.ex:246
-#, elixir-autogen, elixir-format
-msgid "On:"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1263
-#, elixir-autogen, elixir-format
-msgid "One line under the title"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:870
-#, elixir-autogen, elixir-format
-msgid "Organization"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:466
-#, elixir-autogen, elixir-format
-msgid "Parent"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:960
-#, elixir-autogen, elixir-format
-msgid "Parent Collection"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:1035
-#, elixir-autogen, elixir-format
-msgid "Parent Comment"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:770
-#, elixir-autogen, elixir-format
-msgid "Parent Tag"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:893
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:655
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:644
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:669
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:561
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:597
-#, elixir-autogen, elixir-format
-msgid "Permanent"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:784
-#, elixir-autogen, elixir-format
-msgid "Permanently delete selected collections? This cannot be undone."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:872
-#, elixir-autogen, elixir-format
-msgid "Permanently delete selected comments? This cannot be undone."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:933
-#, elixir-autogen, elixir-format
-msgid "Permanently delete selected posts? This cannot be undone."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:599
-#, elixir-autogen, elixir-format
-msgid "Permanently delete selected tags? This cannot be undone."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:738
-#, elixir-autogen, elixir-format
-msgid "Permanently delete selected teams? This cannot be undone."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:615
-#, elixir-autogen, elixir-format
-msgid "Pin"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:489
-#: ../mishka_blog/lib/mishka_blog_web/templates/comment_card.ex:236
-#, elixir-autogen, elixir-format
-msgid "Pinned"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:892
-#, elixir-autogen, elixir-format
-msgid "Platform"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:343
-#, elixir-autogen, elixir-format
-msgid "Post"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1017
-#, elixir-autogen, elixir-format
-msgid "Post title"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:412
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:375
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2318
-#, elixir-autogen, elixir-format
-msgid "Posts"
-msgstr ""
-
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:405
 #, elixir-autogen, elixir-format
 msgid "Published"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:444
-#: ../mishka_blog/lib/mishka_blog_web/templates/blogger_card.ex:220
-#, elixir-autogen, elixir-format
-msgid "Publisher"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:599
-#, elixir-autogen, elixir-format
-msgid "Reply"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:778
-#, elixir-autogen, elixir-format
-msgid "Restore selected collections?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:866
-#, elixir-autogen, elixir-format
-msgid "Restore selected comments?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:927
-#, elixir-autogen, elixir-format
-msgid "Restore selected posts?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:593
-#, elixir-autogen, elixir-format
-msgid "Restore selected tags?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:732
-#, elixir-autogen, elixir-format
-msgid "Restore selected teams?"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/post_card.ex:270
-#, elixir-autogen, elixir-format
-msgid "Review this post's comments"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:432
-#, elixir-autogen, elixir-format
-msgid "Role"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/post_card.ex:100
-#, elixir-autogen, elixir-format
-msgid "Row list for blog posts"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/comment_card.ex:91
-#, elixir-autogen, elixir-format
-msgid "Row list for comments"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:523
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:583
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1035
-#: ../mishka_blog/lib/mishka_blog_web/templates/post_card.ex:58
-#, elixir-autogen, elixir-format
-msgid "Scheduled"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:574
-#, elixir-autogen, elixir-format
-msgid "Search collections..."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:500
-#, elixir-autogen, elixir-format
-msgid "Search collections…"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:483
-#, elixir-autogen, elixir-format
-msgid "Search posts..."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1292
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:871
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:1002
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:788
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:837
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1329
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:880
-#, elixir-autogen, elixir-format
-msgid "Share image"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/edition_chips.ex:96
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:358
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:599
-#, elixir-autogen, elixir-format
-msgid "Show every language"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog_web/templates/edition_chips.ex:107
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:369
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:610
-#, elixir-autogen, elixir-format
-msgid "Show fewer languages"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:367
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:322
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:341
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:262
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:318
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:391
-#: ../mishka_document/lib/mishka_document/resources/section.ex:520
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:403
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:217
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:407
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:308
-#, elixir-autogen, elixir-format
-msgid "Site / Date"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1025
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:780
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:870
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:695
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:805
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1035
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:722
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:429
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:783
-#, elixir-autogen, elixir-format
-msgid "Slug"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:904
-#, elixir-autogen, elixir-format
-msgid "Social Links"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:383
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:457
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:663
-#: ../mishka_blog/lib/mishka_blog_web/templates/comment_card.ex:63
-#, elixir-autogen, elixir-format
-msgid "Spam"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:440
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:391
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:407
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:395
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:326
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:386
-#: ../mishka_document/lib/mishka_document/resources/section.ex:445
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:249
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:315
-#, elixir-autogen, elixir-format
-msgid "Stats"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1262
-#, elixir-autogen, elixir-format
-msgid "Subtitle"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:473
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1243
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2313
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1256
-#, elixir-autogen, elixir-format
-msgid "Tags"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:837
-#, elixir-autogen, elixir-format
-msgid "Teams"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:898
-#, elixir-autogen, elixir-format
-msgid "URL"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/comment.ex:631
-#, elixir-autogen, elixir-format
-msgid "Unpin"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:787
-#, elixir-autogen, elixir-format
-msgid "Unpublish"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:477
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:755
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:420
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:521
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:638
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:505
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:576
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:600
-#: ../mishka_document/lib/mishka_document/resources/section.ex:490
-#: ../mishka_document/lib/mishka_document/resources/section.ex:833
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:606
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:333
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:567
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:292
-#, elixir-autogen, elixir-format
-msgid "Versions"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:408
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:430
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:346
-#: ../mishka_blog/lib/mishka_blog/resources/team.ex:403
-#: ../mishka_blog/lib/mishka_blog_web/templates/blogger_card.ex:252
-#: ../mishka_blog/lib/mishka_blog_web/templates/collection_card.ex:235
-#: ../mishka_blog/lib/mishka_blog_web/templates/post_card.ex:251
-#: ../mishka_blog/lib/mishka_blog_web/templates/tag_card.ex:202
-#: ../mishka_blog/lib/mishka_blog_web/templates/team_card.ex:248
-#, elixir-autogen, elixir-format
-msgid "Views"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:1068
-#, elixir-autogen, elixir-format
-msgid "Who may open this category: anyone holding one of these. None: everyone."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1364
-#, elixir-autogen, elixir-format
-msgid "Who may open this post: anyone holding one of these. None: everyone."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:847
-#, elixir-autogen, elixir-format
-msgid "Who may open this tag: anyone holding one of these. None: everyone."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:781
-#, elixir-autogen, elixir-format
-msgid "blogger-slug"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:788
-#, elixir-autogen, elixir-format
-msgid "blogger@example.com"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:871
-#, elixir-autogen, elixir-format
-msgid "collection-slug"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:879
-#, elixir-autogen, elixir-format
-msgid "e.g. Elixir, Phoenix, LiveView"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:893
-#, elixir-autogen, elixir-format
-msgid "e.g. github"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1080
-#: ../mishka_blog/lib/mishka_blog/resources/collection.ex:901
-#: ../mishka_blog/lib/mishka_blog/resources/tag.ex:714
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:801
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:448
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:831
-#, elixir-autogen, elixir-format
-msgid "en, fa, ar, ..."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:851
-#, elixir-autogen, elixir-format
-msgid "https://example.com/avatar.jpg"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:859
-#, elixir-autogen, elixir-format
-msgid "https://example.com/cover.jpg"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1280
-#, elixir-autogen, elixir-format
-msgid "https://example.com/image.jpg"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:899
-#, elixir-autogen, elixir-format
-msgid "https://github.com/user"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1026
-#, elixir-autogen, elixir-format
-msgid "post-slug"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:367
-#, elixir-autogen, elixir-format
-msgid "%{count} pending"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:296
-#, elixir-autogen, elixir-format
-msgid "%{count} versions"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:356
-#, elixir-autogen, elixir-format
-msgid "%{count} words"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:161
-#, elixir-autogen, elixir-format
-msgid "0 issues"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:146
-#, elixir-autogen, elixir-format
-msgid "0 sections"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:257
-#, elixir-autogen, elixir-format
-msgid "Action Type"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.html.heex:284
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:117
-#, elixir-autogen, elixir-format
-msgid "Add Section"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/source.ex:140
-#: ../mishka_cms_migration/lib/mishka_cms_migration/sources/wordpress.ex:307
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:789
-#, elixir-autogen, elixir-format
-msgid "Address"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:409
-#, elixir-autogen, elixir-format
-msgid "Advanced Details"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:443
-#: ../mishka_document/lib/mishka_document/resources/section.ex:592
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:455
-#, elixir-autogen, elixir-format
-msgid "Advanced Search"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:256
-#, elixir-autogen, elixir-format
-msgid "All Actions"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:470
-#: ../mishka_document/lib/mishka_document/resources/section.ex:629
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:482
-#, elixir-autogen, elixir-format
-msgid "All Content Statuses"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:503
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:515
-#, elixir-autogen, elixir-format
-msgid "All Increment Types"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:280
-#, elixir-autogen, elixir-format
-msgid "All Resources"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:486
-#: ../mishka_document/lib/mishka_document/resources/section.ex:646
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:498
-#, elixir-autogen, elixir-format
-msgid "All Technical Statuses"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:264
-#, elixir-autogen, elixir-format
-msgid "All Types"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:613
-#, elixir-autogen, elixir-format
-msgid "All Versions"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:226
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:302
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1254
-#, elixir-autogen, elixir-format
-msgid "Alpha"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:316
-#, elixir-autogen, elixir-format
-msgid "Applied"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:505
-#, elixir-autogen, elixir-format
-msgid "Approved drafts"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:353
-#, elixir-autogen, elixir-format
-msgid "Archive selected issues?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:635
-#, elixir-autogen, elixir-format
-msgid "Archive selected note drafts?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:649
-#, elixir-autogen, elixir-format
-msgid "Archive selected section drafts?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:890
-#, elixir-autogen, elixir-format
-msgid "Archive selected sections?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:668
-#, elixir-autogen, elixir-format
-msgid "Archive selected workspaces?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:307
-#, elixir-autogen, elixir-format
-msgid "Archive this issue?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:607
-#, elixir-autogen, elixir-format
-msgid "Archive this note draft?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:615
-#, elixir-autogen, elixir-format
-msgid "Archive this section draft?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:841
-#, elixir-autogen, elixir-format
-msgid "Archive this section?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:332
-#, elixir-autogen, elixir-format
-msgid "Archive this tag?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:597
-#, elixir-autogen, elixir-format
-msgid "Archive this workspace?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:227
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:303
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1255
-#, elixir-autogen, elixir-format
-msgid "Beta"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:255
-#, elixir-autogen, elixir-format
-msgid "Broken Link"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:430
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:66
-#, elixir-autogen, elixir-format
-msgid "Broken link"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:767
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:839
-#, elixir-autogen, elixir-format
-msgid "Change Version"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:271
-#, elixir-autogen, elixir-format
-msgid "Change version"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:240
-#, elixir-autogen, elixir-format
-msgid "Cloned From"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:241
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:451
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:98
-#, elixir-autogen, elixir-format
-msgid "Closed"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:305
-#, elixir-autogen, elixir-format
-msgid "Comment"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:388
-#, elixir-autogen, elixir-format
-msgid "Comments & Actions"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:343
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:511
-#, elixir-autogen, elixir-format
-msgid "Completion"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:282
-#: ../mishka_document/lib/mishka_document/resources/section.ex:368
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:322
-#, elixir-autogen, elixir-format
-msgid "Content / Technical Review"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note.ex:259
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:471
-#: ../mishka_document/lib/mishka_document/resources/section.ex:630
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:483
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:374
-#, elixir-autogen, elixir-format
-msgid "Content Review"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:298
-#: ../mishka_document/lib/mishka_document/resources/section.ex:386
-#, elixir-autogen, elixir-format
-msgid "Content review"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:485
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:296
-#, elixir-autogen, elixir-format
-msgid "Contributors"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:431
-#, elixir-autogen, elixir-format
-msgid "Could not load details"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:921
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:1036
-#, elixir-autogen, elixir-format
-msgid "Created By"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:357
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:367
-#, elixir-autogen, elixir-format
-msgid "Creator"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:289
-#, elixir-autogen, elixir-format
-msgid "Date Range"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:251
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1247
-#, elixir-autogen, elixir-format
-msgid "Destroy"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:49
-#, elixir-autogen, elixir-format
-msgid "Document Cards"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:66
-#, elixir-autogen, elixir-format
-msgid "Document Sections"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:270
-#, elixir-autogen, elixir-format
-msgid "Documentation"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:497
-#, elixir-autogen, elixir-format
-msgid "Drafts pending review"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:349
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:335
-#, elixir-autogen, elixir-format
-msgid "Drawn at the document's own address"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1063
-#, elixir-autogen, elixir-format
-msgid "Drawn at the document's own address instead of under it. One page per version, and only a page with no parent."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:144
-#, elixir-autogen, elixir-format
-msgid "Event"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:266
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:445
-#, elixir-autogen, elixir-format
-msgid "FEATURED"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:450
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:963
-#, elixir-autogen, elixir-format
-msgid "Filter"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:352
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1060
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:338
-#, elixir-autogen, elixir-format
-msgid "Front page"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:114
-#, elixir-autogen, elixir-format
-msgid "Full-width list with an expandable comments panel"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:72
-#, elixir-autogen, elixir-format
-msgid "Full-width list with expandable details"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:321
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1073
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:317
-#, elixir-autogen, elixir-format
-msgid "Group"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:408
-#, elixir-autogen, elixir-format
-msgid "Hide Details"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:239
-#, elixir-autogen, elixir-format
-msgid "In Progress"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:449
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:90
-#, elixir-autogen, elixir-format
-msgid "In progress"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:256
-#, elixir-autogen, elixir-format
-msgid "Incorrect Content"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:431
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:71
-#, elixir-autogen, elixir-format
-msgid "Incorrect content"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:504
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:516
-#, elixir-autogen, elixir-format
-msgid "Increment Type"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:273
-#, elixir-autogen, elixir-format
-msgid "Increment type"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:280
-#, elixir-autogen, elixir-format
-msgid "Inserted at"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:274
-#: ../mishka_document/lib/mishka_document/resources/issue_comment.ex:137
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1234
-#, elixir-autogen, elixir-format
-msgid "Issue"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:107
-#, elixir-autogen, elixir-format
-msgid "Issue Cards"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:275
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1235
-#, elixir-autogen, elixir-format
-msgid "Issue Comment"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:265
-#, elixir-autogen, elixir-format
-msgid "Issue Type"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:331
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:568
-#, elixir-autogen, elixir-format
-msgid "Language editions"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:791
-#, elixir-autogen, elixir-format
-msgid "Last Updated"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:440
-#, elixir-autogen, elixir-format
-msgid "Loading comments…"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:437
-#, elixir-autogen, elixir-format
-msgid "Loading details…"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1366
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:1073
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:498
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:981
-#, elixir-autogen, elixir-format
-msgid "Localization"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:338
-#, elixir-autogen, elixir-format
-msgid "Maintainers"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:494
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:506
-#, elixir-autogen, elixir-format
-msgid "Major"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:463
-#, elixir-autogen, elixir-format
-msgid "Mark In Progress"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:468
-#, elixir-autogen, elixir-format
-msgid "Mark Resolved"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:502
-#, elixir-autogen, elixir-format
-msgid "Mark as Latest Version"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue_comment.ex:185
-#, elixir-autogen, elixir-format
-msgid "Meta"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:973
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:1109
-#, elixir-autogen, elixir-format
-msgid "Metadata"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:495
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:507
-#, elixir-autogen, elixir-format
-msgid "Minor"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:465
-#: ../mishka_document/lib/mishka_document/resources/section.ex:623
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:477
-#, elixir-autogen, elixir-format
-msgid "Needs Revision"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note.ex:253
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:805
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1198
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:877
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:508
-#, elixir-autogen, elixir-format
-msgid "Needs revision"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:817
-#, elixir-autogen, elixir-format
-msgid "No Language Group"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:353
-#, elixir-autogen, elixir-format
-msgid "No event logs found"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:393
-#, elixir-autogen, elixir-format
-msgid "No issues found"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:666
-#, elixir-autogen, elixir-format
-msgid "No note drafts found"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1045
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:926
-#, elixir-autogen, elixir-format
-msgid "No parent section"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:836
-#, elixir-autogen, elixir-format
-msgid "No section"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:854
-#, elixir-autogen, elixir-format
-msgid "No section draft"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:680
-#, elixir-autogen, elixir-format
-msgid "No section drafts found"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:930
-#, elixir-autogen, elixir-format
-msgid "No sections found"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:872
-#, elixir-autogen, elixir-format
-msgid "No source note"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1102
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:908
-#, elixir-autogen, elixir-format
-msgid "No source section"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:404
-#, elixir-autogen, elixir-format
-msgid "No versions found for this workspace"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:746
-#, elixir-autogen, elixir-format
-msgid "No workspaces found"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:498
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:510
-#, elixir-autogen, elixir-format
-msgid "None"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:272
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1232
-#, elixir-autogen, elixir-format
-msgid "Note Draft"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note.ex:231
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:889
-#, elixir-autogen, elixir-format
-msgid "Note content..."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note.ex:222
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:700
-#, elixir-autogen, elixir-format
-msgid "Note title"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:821
-#, elixir-autogen, elixir-format
-msgid "Notes"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:318
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:314
-#, elixir-autogen, elixir-format
-msgid "Only a heading in the contents, with no address"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1076
-#, elixir-autogen, elixir-format
-msgid "Only a heading in the contents: it has no page of its own, and the pages under it keep their address as if it were not there."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:238
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:448
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:88
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:695
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/table.ex:699
-#: ../mishka_gervaz/lib/mishka_gervaz/toast.ex:162
-#, elixir-autogen, elixir-format
-msgid "Open"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:527
-#, elixir-autogen, elixir-format
-msgid "Open workspace"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:426
-#, elixir-autogen, elixir-format
-msgid "Optional friendly name"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:242
-#, elixir-autogen, elixir-format
-msgid "Order %{order}"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note.ex:241
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:792
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1185
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:864
-#, elixir-autogen, elixir-format
-msgid "Order Position"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:474
-#, elixir-autogen, elixir-format
-msgid "Order position"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:1054
-#, elixir-autogen, elixir-format
-msgid "Page %{page} of %{total}"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1054
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:935
-#, elixir-autogen, elixir-format
-msgid "Parent Section"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:496
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:508
-#, elixir-autogen, elixir-format
-msgid "Patch"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:383
-#, elixir-autogen, elixir-format
-msgid "Permanently delete selected versions? This cannot be undone."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:377
-#, elixir-autogen, elixir-format
-msgid "Permanently delete selected?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:1380
-#, elixir-autogen, elixir-format
-msgid "Permanently delete this version? This cannot be undone."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:362
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:644
-#: ../mishka_document/lib/mishka_document/resources/section.ex:899
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:658
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:688
-#, elixir-autogen, elixir-format
-msgid "Permanently delete?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:333
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:621
-#: ../mishka_document/lib/mishka_document/resources/section.ex:869
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:635
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:356
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:641
-#, elixir-autogen, elixir-format
-msgid "Permanently delete? This cannot be undone."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:497
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:509
-#, elixir-autogen, elixir-format
-msgid "Prerelease"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:508
-#, elixir-autogen, elixir-format
-msgid "Published At"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:275
-#, elixir-autogen, elixir-format
-msgid "Published at"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:228
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:304
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1256
-#, elixir-autogen, elixir-format
-msgid "Rc"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:554
-#: ../mishka_document/lib/mishka_document/resources/note.ex:316
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:946
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1357
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:1055
-#, elixir-autogen, elixir-format
-msgid "References"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note.ex:252
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:464
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:804
-#: ../mishka_document/lib/mishka_document/resources/section.ex:622
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1197
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:476
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:876
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:507
-#, elixir-autogen, elixir-format
-msgid "Rejected"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:478
-#, elixir-autogen, elixir-format
-msgid "Reopen"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:526
-#, elixir-autogen, elixir-format
-msgid "Reporter"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:240
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:450
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:94
-#, elixir-autogen, elixir-format
-msgid "Resolved"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:55
-#, elixir-autogen, elixir-format
-msgid "Responsive card grid layout"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:357
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:639
-#: ../mishka_document/lib/mishka_document/resources/section.ex:894
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:653
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:372
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:678
-#, elixir-autogen, elixir-format
-msgid "Restore selected?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:319
-#, elixir-autogen, elixir-format
-msgid "Restore this issue?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:613
-#, elixir-autogen, elixir-format
-msgid "Restore this note draft?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:625
-#, elixir-autogen, elixir-format
-msgid "Restore this section draft?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:855
-#, elixir-autogen, elixir-format
-msgid "Restore this section?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/tag.ex:342
-#, elixir-autogen, elixir-format
-msgid "Restore this tag?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:619
-#, elixir-autogen, elixir-format
-msgid "Restore this workspace?"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1375
-#, elixir-autogen, elixir-format
-msgid "Review & Ordering"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:955
-#, elixir-autogen, elixir-format
-msgid "Review & Settings"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:258
-#, elixir-autogen, elixir-format
-msgid "Review Feedback"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:433
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:76
-#, elixir-autogen, elixir-format
-msgid "Review feedback"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:775
-#, elixir-autogen, elixir-format
-msgid "Search contributors..."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:231
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:153
-#, elixir-autogen, elixir-format
-msgid "Search issues…"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:570
-#, elixir-autogen, elixir-format
-msgid "Search notes..."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:543
-#, elixir-autogen, elixir-format
-msgid "Search section drafts..."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:530
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:562
-#, elixir-autogen, elixir-format
-msgid "Search sections..."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:102
-#, elixir-autogen, elixir-format
-msgid "Search sections…"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:517
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:549
-#, elixir-autogen, elixir-format
-msgid "Search versions..."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:271
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:542
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1231
-#, elixir-autogen, elixir-format
-msgid "Section Draft"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1174
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:942
-#, elixir-autogen, elixir-format
-msgid "Section content..."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1027
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:714
-#, elixir-autogen, elixir-format
-msgid "Section title"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:328
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:547
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:290
-#, elixir-autogen, elixir-format
-msgid "Sections"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2315
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:999
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:534
-#, elixir-autogen, elixir-format
-msgid "Settings"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:569
-#, elixir-autogen, elixir-format
-msgid "Source Note"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1115
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:561
-#, elixir-autogen, elixir-format
-msgid "Source Section"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:229
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:305
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1257
-#, elixir-autogen, elixir-format
-msgid "Stable"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note.ex:305
-#, elixir-autogen, elixir-format
-msgid "Tag content text"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note.ex:277
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:487
-#: ../mishka_document/lib/mishka_document/resources/section.ex:647
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:499
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:383
-#, elixir-autogen, elixir-format
-msgid "Technical Review"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:304
-#: ../mishka_document/lib/mishka_document/resources/section.ex:392
-#, elixir-autogen, elixir-format
-msgid "Technical review"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:254
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:429
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:61
-#, elixir-autogen, elixir-format
-msgid "Typo"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:250
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1244
-#, elixir-autogen, elixir-format
-msgid "Update"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:368
-#, elixir-autogen, elixir-format
-msgid "Updated %{date}"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:285
-#, elixir-autogen, elixir-format
-msgid "Updated at"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:254
-#: ../mishka_document/lib/mishka_document/resources/section.ex:468
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:181
-#, elixir-autogen, elixir-format
-msgid "Version"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:525
-#, elixir-autogen, elixir-format
-msgid "Version Information"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:425
-#, elixir-autogen, elixir-format
-msgid "Version Name"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:418
-#, elixir-autogen, elixir-format
-msgid "Version Number"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:1064
-#, elixir-autogen, elixir-format
-msgid "Versioning"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:793
-#, elixir-autogen, elixir-format
-msgid "Where this document is read, such as /product/docs. Leave it empty to read it at /docs/<slug>."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:1005
-#, elixir-autogen, elixir-format
-msgid "Who may open the page once this draft is applied: anyone holding one of these. None: as the page above it, else its document."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:958
-#, elixir-autogen, elixir-format
-msgid "Who may open this document: anyone holding one of these. None: everyone."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1314
-#, elixir-autogen, elixir-format
-msgid "Who may open this page: anyone holding one of these. None: as the page above it, else its document."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:479
-#, elixir-autogen, elixir-format
-msgid "Words"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:266
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:737
-#: ../mishka_document/lib/mishka_document/resources/section.ex:992
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:760
-#: ../mishka_document/lib/mishka_document/resources/workspace.ex:257
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1227
-#, elixir-autogen, elixir-format
-msgid "Workspace"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:267
-#: ../mishka_document/lib/mishka_document/resources/note_draft.ex:516
-#: ../mishka_document/lib/mishka_document/resources/section.ex:612
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:548
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1228
-#, elixir-autogen, elixir-format
-msgid "Workspace Version"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:419
-#, elixir-autogen, elixir-format
-msgid "e.g., 1.0.0"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:723
-#, elixir-autogen, elixir-format
-msgid "section-slug"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:536
-#, elixir-autogen, elixir-format
-msgid "sections"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:544
-#, elixir-autogen, elixir-format
-msgid "versions"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:559
@@ -5159,1018 +2541,37 @@ msgstr ""
 msgid "Deleted user"
 msgstr ""
 
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:360
-#, elixir-autogen, elixir-format
-msgid "1 contributor"
-msgid_plural "%{count} contributors"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:326
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:323
-#, elixir-autogen, elixir-format
-msgid "A heading in the contents with a page of its own at its slug"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:343
-#, elixir-autogen, elixir-format
-msgid "Clone"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:469
-#, elixir-autogen, elixir-format
-msgid "Clone from"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:473
-#, elixir-autogen, elixir-format
-msgid "Every page, note and tag of that version is copied into the new one."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1089
-#, elixir-autogen, elixir-format
-msgid "For a group: it also has a page of its own at its slug, with its text and notes, while the pages under it keep their address. Nothing for a page that is not a group."
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/section.ex:333
-#: ../mishka_document/lib/mishka_document/resources/section.ex:1086
-#: ../mishka_document/lib/mishka_document_web/templates/document_section.ex:330
-#, elixir-autogen, elixir-format
-msgid "Group page"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:361
-#, elixir-autogen, elixir-format
-msgid "Make independent"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:451
-#, elixir-autogen, elixir-format
-msgid "None — an empty version"
-msgstr ""
-
-#: ../mishka_document/lib/mishka_document/resources/workspace_version.ex:470
-#, elixir-autogen, elixir-format
-msgid "Search a version of this document"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/assets_chrome.ex:105
-#: ../mishka_document/lib/mishka_document_web/templates/document_card.ex:189
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/media_gallery.ex:230
-#, elixir-autogen
-msgid "Select all"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:771
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/history_event.ex:187
-#, elixir-autogen, elixir-format
-msgid "Publish"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/page_comment.ex:166
-#: ../mishka_document/lib/mishka_document/resources/event_log.ex:270
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:497
-#: ../mishka_document/lib/mishka_document_web/live/admin/dashboard/section/index.ex:1230
-#, elixir-autogen, elixir-format
-msgid "Note"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/page_comment.ex:127
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:259
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:434
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:81
-#, elixir-autogen, elixir-format
-msgid "Other"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/review_comments.ex:60
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1079
-#: ../mishka_document/lib/mishka_document/resources/section_draft.ex:1082
-#, elixir-autogen, elixir-format
-msgid "Review"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/page_comment.ex:124
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:257
-#: ../mishka_document/lib/mishka_document/resources/issue.ex:432
-#: ../mishka_document/lib/mishka_document_web/templates/issue_card.ex:56
-#, elixir-autogen, elixir-format
-msgid "Suggestion"
-msgstr ""
-
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:561
 #, elixir-autogen, elixir-format
 msgid "Add a note"
 msgstr ""
 
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:172
-#, elixir-autogen, elixir-format
-msgid "Asked"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:383
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/review_comments.ex:538
-#, elixir-autogen, elixir-format
-msgid "Assistant"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:394
-#, elixir-autogen, elixir-format
-msgid "Assistant · annotated by %{who}"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/page_comment.ex:122
-#, elixir-autogen, elixir-format
-msgid "Bug"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/design_token.ex:112
-#, elixir-autogen, elixir-format
-msgid "Category"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/history_event.ex:176
-#, elixir-autogen, elixir-format
-msgid "Change"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/design_token.ex:101
-#, elixir-autogen, elixir-format
-msgid "Color"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/studio_tokens.ex:51
-#, elixir-autogen, elixir-format
-msgid "Design tokens"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/assets_grid.ex:68
-#, elixir-autogen, elixir-format
-msgid "Grid"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:51
-#, elixir-autogen, elixir-format
-msgid "History timeline"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/page_comment.ex:123
-#, elixir-autogen, elixir-format
-msgid "Information"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/assets_list.ex:49
-#, elixir-autogen, elixir-format
-msgid "List"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/design_token.ex:106
-#, elixir-autogen, elixir-format
-msgid "Motion"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/history_event.ex:202
-#, elixir-autogen, elixir-format
-msgid "No changes recorded yet"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/design_token.ex:123
-#, elixir-autogen, elixir-format
-msgid "No design tokens found"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/snippet.ex:136
-#, elixir-autogen, elixir-format
-msgid "No snippets saved yet"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/review_comments.ex:66
-#, elixir-autogen, elixir-format
-msgid "Notes left on this document"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:297
-#, elixir-autogen, elixir-format
-msgid "Nothing yet"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/page_comment.ex:125
-#, elixir-autogen, elixir-format
-msgid "Question"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/design_token.ex:104
-#, elixir-autogen, elixir-format
-msgid "Radius"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:214
-#, elixir-autogen, elixir-format
-msgid "Revert"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/snippet_form.ex:61
-#, elixir-autogen, elixir-format
-msgid "Save as snippet"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/studio_snippets.ex:53
-#, elixir-autogen, elixir-format
-msgid "Saved snippets"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/snippet.ex:124
-#, elixir-autogen, elixir-format
-msgid "Scope"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/design_token.ex:107
-#, elixir-autogen, elixir-format
-msgid "Screen"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/design_token.ex:105
-#, elixir-autogen, elixir-format
-msgid "Shadow"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/snippet.ex:119
-#, elixir-autogen, elixir-format
-msgid "Shared"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/design_token.ex:103
-#, elixir-autogen, elixir-format
-msgid "Space"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/history_event.ex:186
-#, elixir-autogen, elixir-format
-msgid "Style"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/page_comment.ex:126
-#, elixir-autogen, elixir-format
-msgid "Task"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/studio_tokens.ex:57
-#, elixir-autogen, elixir-format
-msgid "The Studio's design token list"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/studio_snippets.ex:56
-#, elixir-autogen, elixir-format
-msgid "The Studio's saved snippet list"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:350
-#, elixir-autogen, elixir-format
-msgid "The document was past the size this keeps, so no snapshot was taken."
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/assets_grid.ex:74
-#, elixir-autogen, elixir-format
-msgid "The site's files, as cards"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/assets_list.ex:55
-#, elixir-autogen, elixir-format
-msgid "The site's files, as rows"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:58
-#, elixir-autogen, elixir-format
-msgid "The visual editor's recorded changes, newest first"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:345
-#, elixir-autogen, elixir-format
-msgid "Too large to restore"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/review_comments.ex:499
-#, elixir-autogen, elixir-format
-msgid "bug"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:319
-#, elixir-autogen, elixir-format
-msgid "content"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/review_comments.ex:500
-#, elixir-autogen, elixir-format
-msgid "information"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/review_comments.ex:504
-#, elixir-autogen, elixir-format
-msgid "other"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:318
-#, elixir-autogen, elixir-format
-msgid "publish"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/review_comments.ex:502
-#, elixir-autogen, elixir-format
-msgid "question"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:316
-#, elixir-autogen, elixir-format
-msgid "restore"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:320
-#, elixir-autogen, elixir-format
-msgid "style"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/review_comments.ex:501
-#, elixir-autogen, elixir-format
-msgid "suggestion"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/review_comments.ex:503
-#, elixir-autogen, elixir-format
-msgid "task"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:317
-#, elixir-autogen, elixir-format
-msgid "undo"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:363
-#, elixir-autogen, elixir-format
-msgid "A later publish keeps the record of this change but not its restore point. Revert to that publish instead."
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:346
-#, elixir-autogen, elixir-format
-msgid "No restore point"
-msgstr ""
-
-#: lib/mishka_cms_core/accounts/user.ex:469
+#: lib/mishka_cms_core/accounts/user.ex:475
+#: lib/mishka_cms_core/accounts/user.ex:478
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Confirm email"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:463
-#, elixir-autogen, elixir-format
-msgid "Confirm the email address of the selected users without the confirmation email?"
-msgstr ""
-
-#: lib/mishka_cms_core/accounts/user.ex:486
+#: lib/mishka_cms_core/accounts/user.ex:495
 #, elixir-autogen, elixir-format
 msgid "The email of %{count} user is confirmed."
 msgid_plural "The email of %{count} users is confirmed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1724
-#, elixir-autogen, elixir-format
-msgid "%{choice} (current)"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2137
-#, elixir-autogen, elixir-format
-msgid "%{count} item brought back."
-msgid_plural "%{count} items brought back."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2145
-#, elixir-autogen, elixir-format
-msgid "%{count} item decided."
-msgid_plural "%{count} items decided."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2133
-#, elixir-autogen, elixir-format
-msgid "%{count} item left out."
-msgid_plural "%{count} items left out."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2151
-#, elixir-autogen, elixir-format
-msgid "%{count} left as it was: nothing on it takes this choice."
-msgid_plural "%{count} left as they were: nothing on them takes this choice."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2172
-#, elixir-autogen, elixir-format
-msgid "%{count}: %{reason}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2236
-#, elixir-autogen, elixir-format
-msgid "%{done} items so far"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2242
-#, elixir-autogen, elixir-format
-msgid "%{done} of %{total} items"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2158
-#, elixir-autogen, elixir-format
-msgid "%{kind}: %{count} found"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2973
-#, elixir-autogen, elixir-format
-msgid "%{language} is not one of the site's languages"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1903
-#, elixir-autogen, elixir-format
-msgid "%{number} needs your decision"
-msgid_plural "%{number} need your decision"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:915
-#, elixir-autogen, elixir-format
-msgid "A WordPress application password is made under Users, Profile, Application Passwords. The password is kept sealed until the run ends."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2797
-#, elixir-autogen, elixir-format
-msgid "A comment on a page, which Blog cannot keep"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2221
-#, elixir-autogen, elixir-format
-msgid "A component: it can be placed on any page or layout with its component name"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2813
-#, elixir-autogen, elixir-format
-msgid "A file in an image's srcset was not imported, so it keeps its old address"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2791
-#, elixir-autogen, elixir-format
-msgid "A guest comment by %{name}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2800
-#, elixir-autogen, elixir-format
-msgid "A pingback or trackback, which Blog does not keep"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2831
-#, elixir-autogen, elixir-format
-msgid "A plugin failed on it"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2829
-#, elixir-autogen, elixir-format
-msgid "A plugin it needs is not loaded"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2820
-#, elixir-autogen, elixir-format
-msgid "A user was created for the author, who signs in with Forgot password or a social sign-in"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2160
-#, elixir-autogen, elixir-format
-msgid "Add %{language} to the site"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2167
-#, elixir-autogen, elixir-format
-msgid "Add its language to the site"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2979
-#, elixir-autogen, elixir-format
-msgid "Adds %{language} to the site's languages, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2866
-#, elixir-autogen, elixir-format
-msgid "Allowed its video player on the site: %{origins}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2775
-#, elixir-autogen, elixir-format
-msgid "Already at its old address"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2826
-#, elixir-autogen, elixir-format
-msgid "Already in the CMS, so linked and kept as it is"
-msgstr ""
-
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:286
 #, elixir-autogen, elixir-format
 msgid "Any kind"
 msgstr ""
 
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:528
-#, elixir-autogen, elixir-format
-msgid "Any outcome"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:519
-#, elixir-autogen, elixir-format
-msgid "Any plan"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:766
-#, elixir-autogen, elixir-format
-msgid "Any source"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/sources/wordpress.ex:321
-#, elixir-autogen, elixir-format
-msgid "Application password"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:295
-#, elixir-autogen, elixir-format
-msgid "Authors"
-msgstr ""
-
-#: lib/mishka_cms_core/activity/activity_entry.ex:319
+#: lib/mishka_cms_core/activity/activity_entry.ex:361
 #, elixir-autogen, elixir-format
 msgid "Bring back"
 msgstr ""
 
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2383
-#, elixir-autogen, elixir-format
-msgid "Brought back"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:438
-#, elixir-autogen, elixir-format
-msgid "CMS record"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:847
-#, elixir-autogen, elixir-format
-msgid "Cancel this run? It cannot be started again."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1820
-#, elixir-autogen, elixir-format
-msgid "Cancelled"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2312
-#, elixir-autogen, elixir-format
-msgid "Categories"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2932
-#, elixir-autogen, elixir-format
-msgid "Checked for an identical file when it is downloaded"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:996
-#, elixir-autogen, elixir-format
-msgid "Choices for this run"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2892
-#, elixir-autogen, elixir-format
-msgid "Choose where this menu goes"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2896
-#, elixir-autogen, elixir-format
-msgid "Choose where this menu goes. Same links as %{menu}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:356
-#, elixir-autogen, elixir-format
-msgid "Confirm imported users' email"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2241
-#, elixir-autogen, elixir-format
-msgid "Connect to the existing record"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1596
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2316
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2394
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1814
-#, elixir-autogen, elixir-format
-msgid "Connected"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:912
-#, elixir-autogen, elixir-format
-msgid "Connection"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3024
-#, elixir-autogen, elixir-format
-msgid "Contains scripts or inline event handlers: %{found}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:608
-#, elixir-autogen, elixir-format
-msgid "Copy run ID"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2032
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2333
-#, elixir-autogen, elixir-format
-msgid "Decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:625
-#, elixir-autogen, elixir-format
-msgid "Decide…"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2682
-#, elixir-autogen, elixir-format
-msgid "Deleted in the CMS, so left out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:803
-#, elixir-autogen, elixir-format
-msgid "Dry run"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1816
-#, elixir-autogen, elixir-format
-msgid "Dry run ready"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1815
-#, elixir-autogen, elixir-format
-msgid "Dry run running"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2681
-#, elixir-autogen, elixir-format
-msgid "Edited in the CMS, so kept"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:928
-#, elixir-autogen, elixir-format
-msgid "Export file"
-msgstr ""
-
-#: lib/mishka_cms_core/activity/activity_entry.ex:147
+#: lib/mishka_cms_core/activity/activity_entry.ex:161
 #, elixir-autogen, elixir-format
 msgid "Failed"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2214
-#, elixir-autogen, elixir-format
-msgid "Footer links: they show beside the footer's links, a nested menu listed flat in order"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2210
-#, elixir-autogen, elixir-format
-msgid "Header links: they show in the top bar"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:837
-#, elixir-autogen, elixir-format
-msgid "Import"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:714
-#, elixir-autogen, elixir-format
-msgid "Import anyway"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1741
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1744
-#, elixir-autogen, elixir-format
-msgid "Import as its own"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2244
-#, elixir-autogen, elixir-format
-msgid "Import as new with another slug"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2173
-#, elixir-autogen, elixir-format
-msgid "Import it in the site's main language"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:828
-#, elixir-autogen, elixir-format
-msgid "Import now? It writes what the dry run found into the CMS."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2193
-#, elixir-autogen, elixir-format
-msgid "Import with the fallback HTML for those parts"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2271
-#, elixir-autogen, elixir-format
-msgid "Import without the player"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:708
-#, elixir-autogen, elixir-format
-msgid "Import {count} items anyway? Each is written the import's way."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1597
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1818
-#, elixir-autogen, elixir-format
-msgid "Imported"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3007
-#, elixir-autogen, elixir-format
-msgid "Imported as new beside the site's own, with another slug"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:542
-#, elixir-autogen, elixir-format
-msgid "Imported by this run"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3058
-#, elixir-autogen, elixir-format
-msgid "Imported with the fallback HTML for %{names}, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2881
-#, elixir-autogen, elixir-format
-msgid "Imported without its YouTube or Vimeo player, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1817
-#, elixir-autogen, elixir-format
-msgid "Importing"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2227
-#, elixir-autogen, elixir-format
-msgid "Importing %{kind}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:792
-#, elixir-autogen, elixir-format
-msgid "Items"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2872
-#, elixir-autogen, elixir-format
-msgid "Its YouTube or Vimeo player needs Sites pages may embed, which you may not change"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2846
-#, elixir-autogen, elixir-format
-msgid "Its address was made ASCII, so the old address is not served"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2806
-#, elixir-autogen, elixir-format
-msgid "Its author was not imported, so it has none"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2809
-#, elixir-autogen, elixir-format
-msgid "Its featured image was not imported, so it has none"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2849
-#, elixir-autogen, elixir-format
-msgid "Its file is not on the source's own site, so it is left there"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3017
-#, elixir-autogen, elixir-format
-msgid "Its file was not imported"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2961
-#, elixir-autogen, elixir-format
-msgid "Its links depend on how addresses name the language: %{cause}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2785
-#, elixir-autogen, elixir-format
-msgid "Its parent is left out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2767
-#, elixir-autogen, elixir-format
-msgid "Its post was not imported"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3038
-#, elixir-autogen, elixir-format
-msgid "Its scripts and inline event handlers kept, as you decided: %{found}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3030
-#, elixir-autogen, elixir-format
-msgid "Its scripts and inline event handlers removed, as you decided: %{found}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2261
-#, elixir-autogen, elixir-format
-msgid "Keep both"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:699
-#, elixir-autogen, elixir-format
-msgid "Keep the site as it is"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2198
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2204
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2235
-#, elixir-autogen, elixir-format
-msgid "Keep the site's own"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2181
-#, elixir-autogen, elixir-format
-msgid "Keep them (I trust this content)"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3063
-#, elixir-autogen, elixir-format
-msgid "Kept as text: %{names}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2857
-#, elixir-autogen, elixir-format
-msgid "Larger than Media takes"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:423
-#, elixir-autogen, elixir-format
-msgid "Last import"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:636
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2230
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2232
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2249
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2265
-#, elixir-autogen, elixir-format
-msgid "Leave out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:673
-#, elixir-autogen, elixir-format
-msgid "Leave out {count} items? Import will not write them."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2196
-#, elixir-autogen, elixir-format
-msgid "Leave the page out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2170
-#, elixir-autogen, elixir-format
-msgid "Leave this translation out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2279
-#, elixir-autogen, elixir-format
-msgid "Leave those links out of the menu"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2765
-#, elixir-autogen, elixir-format
-msgid "Left out by this run's choices"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1595
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2307
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2784
-#, elixir-autogen, elixir-format
-msgid "Left out by you"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2954
-#, elixir-autogen, elixir-format
-msgid "Links to pages that are not live: %{labels}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2690
-#, elixir-autogen, elixir-format
-msgid "Listed twice by the source"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:307
-#, elixir-autogen, elixir-format
-msgid "Live at their old addresses"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:792
-#, elixir-autogen, elixir-format
-msgid "Map to"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:614
-#, elixir-autogen, elixir-format
-msgid "Map to…"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2319
-#, elixir-autogen, elixir-format
-msgid "Mapped by you to %{name}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:298
-#, elixir-autogen, elixir-format
-msgid "Match by email, create the rest"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:297
-#, elixir-autogen, elixir-format
-msgid "Match by email, skip the rest"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2852
-#, elixir-autogen, elixir-format
-msgid "Media cannot keep this type of file"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:392
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2321
-#, elixir-autogen, elixir-format
-msgid "Menus"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2924
-#, elixir-autogen, elixir-format
-msgid "Mishka Blog is not installed"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2460
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2471
-#, elixir-autogen, elixir-format
-msgid "Needs your decision"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2389
-#, elixir-autogen, elixir-format
-msgid "No dry run yet"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3052
-#, elixir-autogen, elixir-format
-msgid "No fallback available for %{names}, so they are left out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:767
-#, elixir-autogen, elixir-format
-msgid "No items found"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2766
-#, elixir-autogen, elixir-format
-msgid "No public address at the source"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:874
-#, elixir-autogen, elixir-format
-msgid "No runs found"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2764
-#, elixir-autogen, elixir-format
-msgid "No user with this email on the site"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2406
-#, elixir-autogen, elixir-format
-msgid "Not imported"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2679
-#, elixir-autogen, elixir-format
-msgid "Nothing imports these yet"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2165
-#, elixir-autogen, elixir-format
-msgid "Nothing to move"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2609
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2610
-#, elixir-autogen, elixir-format
-msgid "Open in the admin"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:374
@@ -6178,892 +2579,10 @@ msgstr ""
 msgid "Pages"
 msgstr ""
 
-#: ../mishka_cms_migration/lib/mishka_cms_migration/source.ex:147
-#, elixir-autogen, elixir-format
-msgid "Password or key"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2840
-#, elixir-autogen, elixir-format
-msgid "Password-protected at the source, so a draft"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2834
-#, elixir-autogen, elixir-format
-msgid "Pending review at the source, so a draft"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:795
-#, elixir-autogen, elixir-format
-msgid "Pick a record the site already has, in the language it leads with, and the import links to it and writes nothing; what sits under the item goes under it. Import as its own writes the item as the source has it."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:393
-#, elixir-autogen, elixir-format
-msgid "Plan"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:313
-#, elixir-autogen, elixir-format
-msgid "Post addresses"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2837
-#, elixir-autogen, elixir-format
-msgid "Private at the source, so a draft"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2288
-#, elixir-autogen, elixir-format
-msgid "Publish the linked pages"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2224
-#, elixir-autogen, elixir-format
-msgid "Reading %{kind}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2320
-#, elixir-autogen, elixir-format
-msgid "Redirects"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2178
-#, elixir-autogen, elixir-format
-msgid "Remove them"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2207
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2238
-#, elixir-autogen, elixir-format
-msgid "Replace with the imported menu"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3010
-#, elixir-autogen, elixir-format
-msgid "Replaces the site's own, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:683
-#, elixir-autogen, elixir-format
-msgid "Result"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2386
-#, elixir-autogen, elixir-format
-msgid "Run a dry run again to see its plan"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:818
-#, elixir-autogen, elixir-format
-msgid "Run again"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2929
-#, elixir-autogen, elixir-format
-msgid "Same file as %{title}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2949
-#, elixir-autogen, elixir-format
-msgid "Same file as another, kept as its own, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2936
-#, elixir-autogen, elixir-format
-msgid "Same file as another: the original is used, and the old address redirects to it, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2943
-#, elixir-autogen, elixir-format
-msgid "Same file as another: the original is used, with no redirect from the old address, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:834
-#, elixir-autogen, elixir-format
-msgid "Save"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2843
-#, elixir-autogen, elixir-format
-msgid "Scheduled at the source, so a draft"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:497
-#, elixir-autogen, elixir-format
-msgid "Search titles..."
-msgstr ""
-
-#: lib/mishka_cms_core/activity/activity_entry.ex:154
-#: lib/mishka_cms_core/activity/activity_entry.ex:247
+#: lib/mishka_cms_core/activity/activity_entry.ex:168
+#: lib/mishka_cms_core/activity/activity_entry.ex:261
 #, elixir-autogen, elixir-format
 msgid "Skipped"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2803
-#, elixir-autogen, elixir-format
-msgid "Spam or in the trash at the source, so left out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:714
-#, elixir-autogen, elixir-format
-msgid "Started"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2214
-#, elixir-autogen, elixir-format
-msgid "Starting"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3066
-#, elixir-autogen, elixir-format
-msgid "Still at its old address: %{titles}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:931
-#, elixir-autogen, elixir-format
-msgid "The .xml file WordPress makes under Tools, Export, with All content chosen. It is kept privately until the run ends, then deleted."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3012
-#, elixir-autogen, elixir-format
-msgid "The CMS has no setting for it yet"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2860
-#, elixir-autogen, elixir-format
-msgid "The file is not the type its name says, so it is left out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2794
-#, elixir-autogen, elixir-format
-msgid "The guest's email is not valid, so it is left out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2995
-#, elixir-autogen, elixir-format
-msgid "The original of its translations: %{languages}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2788
-#, elixir-autogen, elixir-format
-msgid "The record it was mapped to is gone"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2906
-#, elixir-autogen, elixir-format
-msgid "The site already has a component with this name"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2886
-#, elixir-autogen, elixir-format
-msgid "The site already has its own"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2884
-#, elixir-autogen, elixir-format
-msgid "The site already has its own, so it is kept"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2912
-#, elixir-autogen, elixir-format
-msgid "The site already has one at this address"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:902
-#, elixir-autogen, elixir-format
-msgid "The site the content moves to."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2909
-#, elixir-autogen, elixir-format
-msgid "The site's footer already has its own links"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2889
-#, elixir-autogen, elixir-format
-msgid "The site's header already has its own links"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3015
-#, elixir-autogen, elixir-format
-msgid "The site's layout has no header or footer to put it in"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2862
-#, elixir-autogen, elixir-format
-msgid "The source did not send the file"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2985
-#, elixir-autogen, elixir-format
-msgid "The source does not say its language: the site's export file carries it"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2855
-#, elixir-autogen, elixir-format
-msgid "The source says this file is another type than its name"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3001
-#, elixir-autogen, elixir-format
-msgid "Translation of %{original}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2680
-#, elixir-autogen, elixir-format
-msgid "Unchanged"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2201
-#, elixir-autogen, elixir-format
-msgid "Use the WordPress one"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2227
-#, elixir-autogen, elixir-format
-msgid "Use the existing component"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2262
-#, elixir-autogen, elixir-format
-msgid "Use the original"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2311
-#, elixir-autogen, elixir-format
-msgid "Users"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2621
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2622
-#, elixir-autogen, elixir-format
-msgid "View on the site"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2273
-#, elixir-autogen, elixir-format
-msgid "Wait"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2268
-#, elixir-autogen, elixir-format
-msgid "Wait for an admin"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2264
-#, elixir-autogen, elixir-format
-msgid "Wait for the Blog"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2176
-#, elixir-autogen, elixir-format
-msgid "Wait, to import the site's export file instead"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3004
-#, elixir-autogen, elixir-format
-msgid "Waits for Mishka Blog, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2878
-#, elixir-autogen, elixir-format
-msgid "Waits for an admin who may allow its player, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2900
-#, elixir-autogen, elixir-format
-msgid "Waits for the component of the menu with the same name, written first, then connects to it"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2991
-#, elixir-autogen, elixir-format
-msgid "Waits for the site's export file, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2966
-#, elixir-autogen, elixir-format
-msgid "Waits for the site's language addresses, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3048
-#, elixir-autogen, elixir-format
-msgid "Widgets the CMS has no equivalent for: %{names}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2456
-#, elixir-autogen, elixir-format
-msgid "Would create"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2459
-#, elixir-autogen, elixir-format
-msgid "Would fail"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2458
-#, elixir-autogen, elixir-format
-msgid "Would skip"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2457
-#, elixir-autogen, elixir-format
-msgid "Would update"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2276
-#, elixir-autogen, elixir-format
-msgid "Write links for the site's current mode"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:811
-#, elixir-autogen, elixir-format
-msgid "Your decision"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2274
-#, elixir-autogen, elixir-format
-msgid "categories"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2281
-#, elixir-autogen, elixir-format
-msgid "comments"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2267
-#, elixir-autogen, elixir-format
-msgid "created"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/sources/wordpress.ex:315
-#, elixir-autogen, elixir-format
-msgid "e.g. admin"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2270
-#, elixir-autogen, elixir-format
-msgid "failed"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2276
-#, elixir-autogen, elixir-format
-msgid "files"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2283
-#, elixir-autogen, elixir-format
-msgid "menus"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2271
-#, elixir-autogen, elixir-format
-msgid "need your decision"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2279
-#, elixir-autogen, elixir-format
-msgid "pages"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2280
-#, elixir-autogen, elixir-format
-msgid "posts"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2282
-#, elixir-autogen, elixir-format
-msgid "redirects"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2277
-#, elixir-autogen, elixir-format
-msgid "settings"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2269
-#, elixir-autogen, elixir-format
-msgid "skipped"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2275
-#, elixir-autogen, elixir-format
-msgid "tags"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2666
-#, elixir-autogen, elixir-format
-msgid "the site gives every language a prefix"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2662
-#, elixir-autogen, elixir-format
-msgid "the source runs Polylang"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2663
-#, elixir-autogen, elixir-format
-msgid "the source runs WPML"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2268
-#, elixir-autogen, elixir-format
-msgid "updated"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2273
-#, elixir-autogen, elixir-format
-msgid "users"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:578
-#, elixir-autogen, elixir-format
-msgid "Dry run this item"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:664
-#, elixir-autogen, elixir-format
-msgid "Import the picked items"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:599
-#, elixir-autogen, elixir-format
-msgid "Import this item"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:588
-#, elixir-autogen, elixir-format
-msgid "Import this item now? It writes this item alone into the CMS."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:658
-#, elixir-autogen, elixir-format
-msgid "Import {count} items now? Each is written alone, the rest left as they are."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2759
-#, elixir-autogen, elixir-format
-msgid "The source answered, but not as the site it was"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2756
-#, elixir-autogen, elixir-format
-msgid "The source did not answer"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2762
-#, elixir-autogen, elixir-format
-msgid "The source refused the user or the password"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2750
-#, elixir-autogen, elixir-format
-msgid "Waits until its %{kinds} are imported"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2753
-#, elixir-autogen, elixir-format
-msgid "You may not change %{kinds} on this site"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2755
-#, elixir-autogen, elixir-format
-msgid "You may not change this on this site"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/page_comment.ex:215
-#, elixir-autogen, elixir-format
-msgid "No notes here yet"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:207
-#, elixir-autogen, elixir-format
-msgid "Restores the document in the editor. What is live does not change until you publish."
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder/resources/snippet.ex:118
-#, elixir-autogen, elixir-format
-msgid "This document"
-msgstr ""
-
-#: ../mishka_cms_builder/lib/mishka_cms_builder_web/templates/history_timeline.ex:359
-#, elixir-autogen, elixir-format
-msgid "This publish kept no copy of what it published."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/form/web/events/step_handler.ex:181
-#, elixir-autogen, elixir-format
-msgid "%{message} Check it on step %{number}, %{step}."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1094
-#, elixir-autogen, elixir-format
-msgid "%{count} selected, %{hidden} hidden by the filters"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:2326
-#, elixir-autogen, elixir-format
-msgid "Go to page 1"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1751
-#, elixir-autogen, elixir-format
-msgid "Load earlier"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:2325
-#, elixir-autogen, elixir-format
-msgid "No rows on this page"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1889
-#, elixir-autogen, elixir-format
-msgid "Showing %{first}–%{last} of %{total}"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1896
-#, elixir-autogen, elixir-format
-msgid "Showing 0 of %{total}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2721
-#, elixir-autogen, elixir-format
-msgid "%{above}, above its parent, is not imported yet: import the branch, parents first"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2713
-#, elixir-autogen, elixir-format
-msgid "%{above}, above its parent, needs your decision: decide it, then import the branch, parents first"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2129
-#, elixir-autogen, elixir-format
-msgid "%{number} decided by you"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1013
-#, elixir-autogen, elixir-format
-msgid "1 of 4: Where from"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1022
-#, elixir-autogen, elixir-format
-msgid "2 of 4: What to bring"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1031
-#, elixir-autogen, elixir-format
-msgid "3 of 4: Languages"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1041
-#, elixir-autogen, elixir-format
-msgid "Advanced options"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2685
-#, elixir-autogen, elixir-format
-msgid "Archived in the CMS: restore it, or leave it archived"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:390
-#, elixir-autogen, elixir-format
-msgid "Authors and users"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1836
-#, elixir-autogen, elixir-format
-msgid "Brought back: %{title}."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:385
-#, elixir-autogen, elixir-format
-msgid "Categories and tags"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1113
-#, elixir-autogen, elixir-format
-msgid "Checking the source…"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1600
-#, elixir-autogen, elixir-format
-msgid "Decided: ready to import"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2669
-#, elixir-autogen, elixir-format
-msgid "Deleted in Mishka CMS after it was imported"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:971
-#, elixir-autogen, elixir-format
-msgid "Import everything in one language"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:975
-#, elixir-autogen, elixir-format
-msgid "Import everything in one language, and translate or edit it later. Items the source gives in one of your site's languages keep it. The list is the languages under Settings → Languages; a language missing there answers 404, so add it first."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1599
-#, elixir-autogen, elixir-format
-msgid "Import failed"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2189
-#, elixir-autogen, elixir-format
-msgid "Import it again"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2282
-#, elixir-autogen, elixir-format
-msgid "Import it without its parent, at the top level"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2737
-#, elixir-autogen, elixir-format
-msgid "Imported without its parent %{parent}, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2694
-#, elixir-autogen, elixir-format
-msgid "Its parent %{parent} is not imported yet: import it first, then this one again"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2702
-#, elixir-autogen, elixir-format
-msgid "Its parent %{parent} needs your decision: decide it and import it, then this one again"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2709
-#, elixir-autogen, elixir-format
-msgid "Its parent has no record in Mishka CMS yet"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:972
-#, elixir-autogen, elixir-format
-msgid "Keep the source's languages"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2187
-#, elixir-autogen, elixir-format
-msgid "Leave it archived, and import what names it without it"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2190
-#, elixir-autogen, elixir-format
-msgid "Leave it out"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1831
-#, elixir-autogen, elixir-format
-msgid "Left out: %{title}."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1798
-#, elixir-autogen, elixir-format
-msgid "Not decided. %{why}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1800
-#, elixir-autogen, elixir-format
-msgid "Not done. %{why}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1601
-#, elixir-autogen, elixir-format
-msgid "Not imported yet"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:1594
-#, elixir-autogen, elixir-format
-msgid "Not in the source"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2432
-#, elixir-autogen, elixir-format
-msgid "Now decided: %{choice}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2437
-#, elixir-autogen, elixir-format
-msgid "Now: %{plan}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:380
-#, elixir-autogen, elixir-format
-msgid "Pictures and files"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2468
-#, elixir-autogen, elixir-format
-msgid "Planned: create"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2471
-#, elixir-autogen, elixir-format
-msgid "Planned: fail"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2470
-#, elixir-autogen, elixir-format
-msgid "Planned: skip"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2469
-#, elixir-autogen, elixir-format
-msgid "Planned: update"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2184
-#, elixir-autogen, elixir-format
-msgid "Restore it from the archive"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2688
-#, elixir-autogen, elixir-format
-msgid "Restored from the archive, as you decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:366
-#, elixir-autogen, elixir-format
-msgid "Site logo"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1112
-#, elixir-autogen, elixir-format
-msgid "Start the dry run"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2316
-#, elixir-autogen, elixir-format
-msgid "Stylesheets"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:958
-#, elixir-autogen, elixir-format
-msgid "Switch off what you do not want: it is listed as Left out by you, and you can bring it back on the Items page. Comments are off by default: a comment by a user of the site is written as theirs, and a guest's with the name and email the guest gave."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:814
-#, elixir-autogen, elixir-format
-msgid "The import cannot place this item on its own. What you pick holds for every later dry run and import."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2729
-#, elixir-autogen, elixir-format
-msgid "The source does not list #%{id}, above its parent: restore it there, then import the branch"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2743
-#, elixir-autogen, elixir-format
-msgid "The source does not list its parent #%{id}: restore it there, then import this one again"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2673
-#, elixir-autogen, elixir-format
-msgid "This %{kind} was deleted in Mishka CMS after it was imported"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2455
-#, elixir-autogen, elixir-format
-msgid "This run puts every item with no language of your site in %{language}. Translate or edit them later."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1779
-#, elixir-autogen, elixir-format
-msgid "This run was cancelled. Its WordPress password was deleted, so it cannot run again. Start a New import to bring content again."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1772
-#, elixir-autogen, elixir-format
-msgid "This run was cancelled. Its export file was deleted, so it cannot run again. Start a New import to bring content again."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2285
-#, elixir-autogen, elixir-format
-msgid "Wait until its parent is imported"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2425
-#, elixir-autogen, elixir-format
-msgid "Waited for your decision"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:955
-#, elixir-autogen, elixir-format
-msgid "What to bring"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:1054
-#, elixir-autogen, elixir-format
-msgid "Where from"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2289
-#, elixir-autogen, elixir-format
-msgid "category"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2296
-#, elixir-autogen, elixir-format
-msgid "comment"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2128
-#, elixir-autogen, elixir-format
-msgid "decided"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2291
-#, elixir-autogen, elixir-format
-msgid "file"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2298
-#, elixir-autogen, elixir-format
-msgid "menu"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2294
-#, elixir-autogen, elixir-format
-msgid "page"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2295
-#, elixir-autogen, elixir-format
-msgid "post"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2297
-#, elixir-autogen, elixir-format
-msgid "redirect"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2292
-#, elixir-autogen, elixir-format
-msgid "setting"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2293
-#, elixir-autogen, elixir-format
-msgid "stylesheet"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2278
-#, elixir-autogen, elixir-format
-msgid "stylesheets"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2290
-#, elixir-autogen, elixir-format
-msgid "tag"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2288
-#, elixir-autogen, elixir-format
-msgid "user"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:483
@@ -7119,221 +2638,6 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:442
 #, elixir-autogen, elixir-format
 msgid "What this address answers: send the visitor on, serve another page here, or show the error page."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/table/templates/shared.ex:1103
-#, elixir-autogen, elixir-format
-msgid "All %{count} selected"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:317
-#, elixir-autogen, elixir-format
-msgid "/blog/<slug> with 301s"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:318
-#, elixir-autogen, elixir-format
-msgid "/blog/<slug>, no redirects"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2915
-#, elixir-autogen, elixir-format
-msgid "A page of the site is at this post's address"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2919
-#, elixir-autogen, elixir-format
-msgid "A redirect you edited no longer sends to its post, or hides the post's address"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:999
-#, elixir-autogen, elixir-format
-msgid "Authors: each post's author is matched to a user of your site by email; the rest are skipped, or created as new users. Confirm imported users' email: on, a user created this way counts as having confirmed their email; off, you confirm them later from the Users page. No email is sent either way. Pages: drafts you publish yourself, or live at their old addresses. Post addresses: kept as WordPress had them, where the dry run names the structure it found, or moved to /blog/<slug>; every old address the site does not serve as it was is sent on with a 301 redirect. WordPress breaks comments into pages: on, when Settings, Discussion breaks a post's comments into pages there, each page's address (/comment-page-2/) is sent to its post with a 301; Comments a page is the number WordPress shows a page, 50 unless you changed it. Posts list page: where the list of posts is served, WordPress's posts page, the front page, the address of one of your pages (that page is archived), or /blog. Blog pages: your site's Blog pages, with any missing ones created where the run serves posts, or the Blog's default /blog pages, which your old addresses reach through 301s. Site title and tagline, logo and icon: the WordPress site's own, the icon as both the favicon and the app icon; one switched off is left out, and you can bring it back on the run's Items page."
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:344
-#, elixir-autogen, elixir-format
-msgid "Blog pages"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:329
-#, elixir-autogen, elixir-format
-msgid "Comments a page"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3020
-#, elixir-autogen, elixir-format
-msgid "Contains scripts or inline event handlers"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:350
-#, elixir-autogen, elixir-format
-msgid "Create Blog's default pages"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2247
-#, elixir-autogen, elixir-format
-msgid "Import with another slug, so its address is free"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2969
-#, elixir-autogen, elixir-format
-msgid "Its language is not one of the site's languages"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2957
-#, elixir-autogen, elixir-format
-msgid "Its links depend on how addresses name the language"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:338
-#, elixir-autogen, elixir-format
-msgid "Keep the Blog's /blog"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:315
-#, elixir-autogen, elixir-format
-msgid "Keep the WordPress addresses (the dry run says which)"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2259
-#, elixir-autogen, elixir-format
-msgid "Keep the redirect as I edited it"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_item.ex:2253
-#, elixir-autogen, elixir-format
-msgid "Let the import fix it: archive it if it hides its post's address, else send it to the post"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2951
-#, elixir-autogen, elixir-format
-msgid "Links to pages that are not live"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:334
-#, elixir-autogen, elixir-format
-msgid "Posts list page"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2926
-#, elixir-autogen, elixir-format
-msgid "Same file as another file of the source"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:371
-#, elixir-autogen, elixir-format
-msgid "Site icon (favicon and app icon)"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:361
-#, elixir-autogen, elixir-format
-msgid "Site title and tagline"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2773
-#, elixir-autogen, elixir-format
-msgid "The Blog's list of posts is served at its address"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2369
-#, elixir-autogen, elixir-format
-msgid "The address of %{page}"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:337
-#, elixir-autogen, elixir-format
-msgid "The front page /"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:346
-#, elixir-autogen, elixir-format
-msgid "Use the site's Blog pages and create any that are missing"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2779
-#, elixir-autogen, elixir-format
-msgid "What it points at is not public on the site, so it has no redirect"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:2770
-#, elixir-autogen, elixir-format
-msgid "What it points at was not imported"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:3045
-#, elixir-autogen, elixir-format
-msgid "Widgets the CMS has no equivalent for"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:324
-#, elixir-autogen, elixir-format
-msgid "WordPress breaks comments into pages"
-msgstr ""
-
-#: ../mishka_cms_migration/lib/mishka_cms_migration/resources/migration_run.ex:336
-#, elixir-autogen, elixir-format
-msgid "WordPress's posts page"
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:365
-#, elixir-autogen, elixir-format
-msgid "Any sync state"
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:466
-#, elixir-autogen, elixir-format
-msgid "Copy the selected addresses to Resend again? Each subscribed one is written as it is here."
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:432
-#, elixir-autogen, elixir-format
-msgid "Delete this subscriber? The address is removed here and from Resend, and cannot be brought back."
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:480
-#, elixir-autogen, elixir-format
-msgid "Delete {count} subscribers here and from Resend? This cannot be undone."
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:501
-#, elixir-autogen, elixir-format
-msgid "Nobody has signed up yet"
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:270
-#, elixir-autogen, elixir-format
-msgid "Resend"
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:209
-#, elixir-autogen, elixir-format
-msgid "Subscriber"
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:472
-#, elixir-autogen, elixir-format
-msgid "Sync to Resend"
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:422
-#, elixir-autogen, elixir-format
-msgid "Sync to Resend again"
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:406
-#, elixir-autogen, elixir-format
-msgid "Unsubscribe"
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:454
-#, elixir-autogen, elixir-format
-msgid "Unsubscribe the selected addresses?"
-msgstr ""
-
-#: ../mishka_newsletter/lib/mishka_newsletter/resources/subscriber.ex:397
-#, elixir-autogen, elixir-format
-msgid "Unsubscribe this address? It stays on the list as unsubscribed."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:391
@@ -7426,57 +2730,126 @@ msgstr ""
 msgid "Where the code loads scripts from or sends data to. Each is added to this site's Content Security Policy."
 msgstr ""
 
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1043
-#, elixir-autogen, elixir-format
-msgid "A scheduled post is published at its time."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blogger.ex:797
-#, elixir-autogen, elixir-format
-msgid "Off: this blogger saves drafts, and an editor publishes them."
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1059
-#, elixir-autogen, elixir-format
-msgid "Publish At"
-msgstr ""
-
-#: ../mishka_blog/lib/mishka_blog/resources/blog_post.ex:1062
-#, elixir-autogen, elixir-format
-msgid "When the post is published, in UTC."
-msgstr ""
-
-#: lib/mishka_cms_core/activity/activity_entry.ex:303
+#: lib/mishka_cms_core/activity/activity_entry.ex:345
 #, elixir-autogen, elixir-format
 msgid "Skip"
 msgstr ""
 
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4719
-#, elixir-autogen
-msgid "Confirm"
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:1367
+#: lib/mishka_cms_core_web/templates/record_activity.ex:169
 #, elixir-autogen, elixir-format
-msgid "Copied"
+msgid "%{n}d"
 msgstr ""
 
-#: ../mishka_gervaz/lib/mishka_gervaz/form/templates/standard.ex:1250
+#: lib/mishka_cms_core_web/templates/record_activity.ex:168
 #, elixir-autogen, elixir-format
-msgid "Discard"
+msgid "%{n}h"
 msgstr ""
 
-#: ../mishka_gervaz/lib/mishka_gervaz/ui_adapters/tailwind.ex:4821
+#: lib/mishka_cms_core_web/templates/record_activity.ex:167
 #, elixir-autogen, elixir-format
-msgid "Type %{answer} to confirm"
+msgid "%{n}m"
 msgstr ""
 
-#: ../mishka_gervaz/lib/mishka_gervaz/question.ex:201
-#, elixir-autogen, elixir-format
-msgid "Type “%{answer}” exactly as it is written."
-msgstr ""
-
-#: ../mishka_gervaz/lib/mishka_gervaz/toast.ex:158
+#: lib/mishka_cms_core/activity/activity_entry.ex:278
 #, elixir-autogen, elixir-format, fuzzy
-msgid "Undo"
+msgid "Emails"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/record_entry.ex:93
+#: lib/mishka_cms_core_web/templates/record_activity.ex:137
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Nothing happened yet."
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/record_activity.ex:27
+#, elixir-autogen, elixir-format
+msgid "Record activity"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/record_entry.ex:89
+#, elixir-autogen, elixir-format
+msgid "Show older"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/record_entry.ex:96
+#, elixir-autogen, elixir-format
+msgid "The history could not be read."
+msgstr ""
+
+#: lib/mishka_cms_core_web/ui_adapters/admin.ex:556
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Up to %{count}"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/record_entry.ex:69
+#, elixir-autogen, elixir-format
+msgid "What happened"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/record_activity.ex:33
+#, elixir-autogen, elixir-format
+msgid "What happened to one record, newest first"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/record_activity.ex:166
+#, elixir-autogen, elixir-format
+msgid "now"
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:467
+#, elixir-autogen, elixir-format
+msgid "Confirm the selected users?"
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:435
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:207
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Confirm this account?"
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:486
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Delete the selected users?"
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:454
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Delete this user?"
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:458
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Delete user"
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:488
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Delete users"
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:437
+#: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:209
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Its email address counts as confirmed without the confirmation email."
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:469
+#, elixir-autogen, elixir-format
+msgid "Their email addresses count as confirmed without the confirmation email."
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/user.ex:456
+#: lib/mishka_cms_core/accounts/user.ex:487
+#, elixir-autogen, elixir-format
+msgid "This action cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/activity/activity_entry.ex:296
+#, elixir-autogen, elixir-format
+msgid "Finished jobs"
+msgstr ""
+
+#: lib/mishka_cms_core/activity/activity_entry.ex:295
+#, elixir-autogen, elixir-format
+msgid "Hide"
 msgstr ""

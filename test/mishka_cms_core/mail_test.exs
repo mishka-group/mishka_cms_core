@@ -171,6 +171,21 @@ defmodule MishkaCmsCore.MailTest do
                delivery!(delivery.id, site.id)
     end
 
+    test "turns each line break in the subject and the sender's name into a space", %{site: site} do
+      {:ok, _} = Settings.put("mailer.from", "hello@acme.test", site_id: site.id)
+      {:ok, _} = Settings.put("mailer.from_name", "Acme\r\nBcc: x@evil.test", site_id: site.id)
+
+      written =
+        Mail.email(site.id,
+          to: "ada@example.com",
+          subject: "Hi\r\nBcc: x@evil.test\nok",
+          html: ""
+        )
+
+      assert written.subject == "Hi Bcc: x@evil.test ok"
+      assert written.from == {"Acme Bcc: x@evil.test", "hello@acme.test"}
+    end
+
     test "a site that set no address sends from its own domain, not the installation's", %{
       site: site
     } do
@@ -300,11 +315,17 @@ defmodule MishkaCmsCore.MailTest do
     test "a test email goes to any address and is recorded", %{site: site} do
       Req.Test.stub(ResendStub, fn conn -> Req.Test.json(conn, %{"id" => "msg_test"}) end)
 
-      assert {:ok, "msg_test"} = Mail.send_test(site.id, "delivered@resend.dev")
+      admin = create_user!(site_id: site.id)
+
+      assert {:ok, "msg_test"} = Mail.send_test(site.id, "delivered@resend.dev", actor: admin)
       assert {:error, "That is not an email address."} = Mail.send_test(site.id, "nobody")
 
-      assert [%{purpose: "test", status: :sent, recipient: "delivered@resend.dev"}] =
-               Ash.read!(Delivery, authorize?: false, tenant: site.id)
+      assert [%{purpose: "test", status: :sent, recipient: "delivered@resend.dev"} = sent] =
+               Delivery
+               |> Ash.Query.filter(purpose == "test")
+               |> Ash.read!(authorize?: false, tenant: site.id)
+
+      assert sent.user_id == admin.id
     end
 
     test "retry?/1 retries what may pass later and nothing else" do

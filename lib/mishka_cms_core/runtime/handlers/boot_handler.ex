@@ -254,6 +254,52 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
   end
 
   @doc """
+  `config` with the Oban queues every loaded extension declares added to its `:queues`, so an
+  extension's AshOban triggers have their queue without the host naming the extension. An
+  extension declares its queues in its own application env, the way `mix.exs` sets it:
+
+      def application do
+        [mod: {MyExtension.Application, []}, env: [oban_queues: [my_extension: 10]]]
+      end
+
+  The host's own entry wins over an extension's of the same name, so the host can change a limit
+  or pause a queue. A `:queues` of `false` or `nil` (a test that runs no queue) is kept as it is.
+  `apps` are the applications read, every loaded one by default. The host wraps its config with it
+  before `AshOban.config/2`, which refuses a trigger whose queue is not declared:
+
+      {Oban,
+       BootHandler.oban_config(
+         AshOban.config(domains, BootHandler.extension_queues(Application.fetch_env!(:my_app, Oban)))
+       )}
+  """
+  @spec extension_queues(keyword(), [atom()]) :: keyword()
+  def extension_queues(config, apps \\ loaded_apps()) when is_list(config),
+    do: Keyword.update(config, :queues, declared(apps), &with_declared(&1, apps))
+
+  defp with_declared(queues, apps) when is_list(queues),
+    do: Keyword.merge(declared(apps), queues)
+
+  defp with_declared(queues, _apps), do: queues
+
+  defp declared(apps) do
+    apps
+    |> Enum.sort()
+    |> Enum.flat_map(&declared_by/1)
+  end
+
+  defp declared_by(app) do
+    case Application.get_env(app, :oban_queues, []) do
+      queues when is_list(queues) ->
+        Enum.filter(queues, &match?({name, _limit} when is_atom(name), &1))
+
+      _other ->
+        []
+    end
+  end
+
+  defp loaded_apps, do: Enum.map(Application.loaded_applications(), &elem(&1, 0))
+
+  @doc """
   The Oban config to start this node with: `config` as it is on a node that serves the site
   (`serving?/0`), and with no queue on one that does not. A `mix run` script, a release's `eval` or
   `iex -S mix` then runs none of the jobs the serving node is there to run: a page compile built into

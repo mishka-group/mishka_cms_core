@@ -22,7 +22,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
   use Phoenix.Component
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
-  alias MishkaCmsCore.Accounts.User
+  alias MishkaCmsCore.Accounts.{Permission, User}
   alias MishkaCmsCoreWeb.Live.Admin.Components.DetailModal
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
@@ -72,7 +72,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
       tabs={[]}
       tab_event="noop"
       close_event="close_user_modal"
-      confirm_close={@form_dirty? && gettext("Discard your changes?")}
+      confirm_close={@form_dirty?}
     >
       <:subtitle>
         <span class="text-xs text-zinc-500">{gettext("View and manage user information")}</span>
@@ -84,12 +84,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
           type="button"
           id="user-modal-confirm"
           phx-click="user_modal_confirm"
-          data-confirm={
-            dgettext(
-              "mishka_gervaz",
-              "Confirm this account's email address without the confirmation email?"
-            )
-          }
           class={[@head_button, "text-[#5c5a54] hover:bg-[#f7f6f3]"]}
         >
           <.icon name="hero-check-badge" class="size-4" /> {gettext("Confirm account")}
@@ -140,7 +134,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
       assigns.record.permissions
       |> List.wrap()
       |> Enum.reject(&match?(%Ash.NotLoaded{}, &1))
-      |> Enum.map(& &1.name)
 
     assigns =
       assigns
@@ -193,10 +186,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
       <dd class="rounded-lg bg-zinc-50 px-3 py-2">
         <div :if={@permissions != []} class="flex flex-wrap gap-1.5">
           <span
-            :for={name <- @permissions}
+            :for={permission <- @permissions}
+            title={permission.name}
             class="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700"
           >
-            {name}
+            {Permission.label(permission)}
           </span>
         </div>
         <span :if={@permissions == []} class="text-sm text-zinc-400">—</span>

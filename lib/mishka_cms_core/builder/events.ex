@@ -48,6 +48,8 @@ defmodule MishkaCmsCore.Builder.Events do
   | `builder:conditions` | `%{rules: [Rule]}` | the Show-when section, whose rules write the element's `:if={…}` |
   | `builder:js_hooks` | `%{hooks: [Hook]}` | the hook picker |
   | `builder:mention:sources` | `%{sources: [Source]}` | @-mentions in review notes |
+  | `builder:kinds` | `%{kinds: [module]}` | the editors the builder opens besides the page editor — each a `use MishkaCmsCore.Builder.Kind` module, read with `MishkaCmsCore.Builder.Kind.all/0` |
+  | `builder:canvases` | `%{canvases: [Descriptor]}` | the canvas types an editor kind's `canvas` names — each a `kind: :canvas` descriptor whose `key` is the name and whose `run` is the module that draws and edits that canvas; the builder seeds its own |
 
   ### Transforms — the value itself, and the return is honoured
 
@@ -118,6 +120,7 @@ defmodule MishkaCmsCore.Builder.Events do
   | `builder:form:after_customize` | `%{node_id, event, kind, section, resource_id, site_id, actor_id}` |
   | `builder:form:after_create` | `%{node_id, seed, token, how, section, resource_id, site_id, actor_id}` |
   | `builder:form:after_setting` | `%{node_id, seed, setting, value, section, resource_id, site_id, actor_id}` |
+  | `builder:hold:after_change` | `%{section, resource_id, site_id, holder_id, previous_id, reason}`, `reason` one of `:claimed`, `:handed`, `:expired`, `:released` |
 
   `builder:canvas:toolbar:invoked` is the half of the toolbar registry that makes the button do
   something. A descriptor's `run` is read by `builder:interactions` alone, so a toolbar entry has no
@@ -169,7 +172,9 @@ defmodule MishkaCmsCore.Builder.Events do
     interactions: {"builder:interactions", :actions},
     conditions: {"builder:conditions", :rules},
     js_hooks: {"builder:js_hooks", :hooks},
-    mention_sources: {"builder:mention:sources", :sources}
+    mention_sources: {"builder:mention:sources", :sources},
+    kinds: {"builder:kinds", :kinds},
+    canvases: {"builder:canvases", :canvases}
   }
 
   @doc "Every registry event name the builder exposes, for documentation and tests."
@@ -432,6 +437,13 @@ defmodule MishkaCmsCore.Builder.Events do
         {:ok, op}
     end
   end
+
+  @doc """
+  Announces that who holds a `:single` kind's record changed: claimed, handed to another admin,
+  released, or expired after the kind's `hold_idle`. `holder_id` is `nil` once nobody holds it.
+  """
+  @spec hold_changed(map()) :: :ok
+  def hold_changed(summary), do: announce("builder:hold:after_change", summary)
 
   @doc "Announces a completed node mutation."
   @spec after_node(atom(), map()) :: :ok

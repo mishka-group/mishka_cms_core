@@ -154,9 +154,24 @@ defmodule MishkaCmsCore.Application do
   def installer_children,
     do: @installer_children -- MishkaInstaller.Application.supervised_children()
 
+  @doc """
+  Makes `Tz.TimeZoneDatabase` (the `tz` package, the IANA zones compiled in) Elixir's time zone
+  database when none is set, so every site, extension and setting can move a date into any zone
+  (`DateTime.shift_zone/2`) with no config of the host's. A host that set its own with
+  `config :elixir, :time_zone_database, ...` keeps it. Called once at boot.
+  """
+  @spec put_time_zone_database() :: :ok
+  def put_time_zone_database do
+    case Calendar.get_time_zone_database() do
+      Calendar.UTCOnlyTimeZoneDatabase -> Calendar.put_time_zone_database(Tz.TimeZoneDatabase)
+      _set -> :ok
+    end
+  end
+
   @impl true
   def start(_type, _args) do
     :ok = MishkaCmsCore.Runtime.Handlers.BootHandler.new_boot_id()
+    :ok = put_time_zone_database()
 
     # Runtime module compilation picks its supervisor partition off this counter, so it exists
     # before anything can compile a page, layout or component.

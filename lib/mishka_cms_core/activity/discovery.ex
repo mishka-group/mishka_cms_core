@@ -21,9 +21,11 @@ defmodule MishkaCmsCore.Activity.Discovery do
   instead of the whole UNION failing.
 
   Results are memoised in `:persistent_term` (read O(1), hot on the live
-  `handles?/1` path). Call `invalidate/0` when the installed extension set changes
-  (the same lifecycle that mutates `ash_domains`), or after migrations add a source's table; a
-  fresh scan recomputes the set.
+  `handles?/1` path). The node scans once at boot: `MishkaCmsCore.Supervision.children(:caches)`
+  lists this module, whose `start_link/1` runs both scans after the host's repo is up and starts no
+  process, so the first page that draws the log runs no table check of its own. Call `invalidate/0`
+  when the installed extension set changes (the same lifecycle that mutates `ash_domains`), or after
+  migrations add a source's table; the next call scans again.
 
   See `MishkaCmsCore.Activity.Sources.PaperTrail` and
   `MishkaCmsCore.Activity.Sources.EventLog`.
@@ -42,6 +44,22 @@ defmodule MishkaCmsCore.Activity.Discovery do
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
 
   require Logger
+
+  @doc false
+  def child_spec(opts),
+    do: %{id: __MODULE__, start: {__MODULE__, :start_link, [opts]}, restart: :temporary}
+
+  @doc """
+  Scans the domains for `paper_trailed/0` and `event_logs/0` and keeps the answers for the node, then
+  answers `:ignore`: the supervisor of the `:caches` phase runs it once, right after the repo starts,
+  and nothing stays running.
+  """
+  @spec start_link(keyword()) :: :ignore
+  def start_link(_opts \\ []) do
+    paper_trailed()
+    event_logs()
+    :ignore
+  end
 
   @doc "Paper-trailed resources across all domains (with a `:sorted_versions` guard)."
   def paper_trailed, do: memo(@paper_trailed_key, &compute_paper_trailed/0)

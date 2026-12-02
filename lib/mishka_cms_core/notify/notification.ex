@@ -126,7 +126,7 @@ defmodule MishkaCmsCore.Notify.Notification do
 
         column :title do
           static true
-          requires [:title, :read_at, :link]
+          requires [:title, :read_at, :link, :metadata]
           label fn -> dgettext("mishka_gervaz", "Notification") end
 
           # Weight is the template's (it knows read/unread); the colour is the same either way.
@@ -139,11 +139,17 @@ defmodule MishkaCmsCore.Notify.Notification do
           render fn record ->
             assigns = %{
               title: Gettext.gettext(MishkaCmsCore.Gettext, record.title),
-              link: record.link
+              link: record.link,
+              download: MishkaCmsCore.Notify.download?(record)
             }
 
             ~H"""
-            <.link :if={@link} href={@link} class="text-[#1b1a18] hover:underline">
+            <.link
+              :if={@link}
+              href={@link}
+              download={@download}
+              class="text-[#1b1a18] hover:underline"
+            >
               {@title}
             </.link>
             <span :if={!@link} class="text-[#1b1a18]">{@title}</span>

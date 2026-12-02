@@ -178,4 +178,25 @@ defmodule MishkaCmsCore.SettingsTest do
       assert Settings.text(nil) == nil
     end
   end
+
+  describe "seal/2 and open/2" do
+    test "an extension seals its own secret under its own purpose, and only that purpose opens it" do
+      sealed = Settings.seal("sk-live-1234", "my extension key")
+
+      refute sealed =~ "sk-live-1234"
+      assert Settings.open(sealed, "my extension key") == "sk-live-1234"
+      assert Settings.open(sealed, "another purpose") == nil
+      assert Settings.open(sealed) == nil
+    end
+
+    test "the settings' own purpose is the default, and what secret/2 opens" do
+      sealed = Settings.seal("sk-live-1234")
+
+      assert Settings.open(sealed) == "sk-live-1234"
+      assert Settings.open("not sealed") == nil
+      assert Settings.seal("") == nil
+      assert Settings.seal(nil) == nil
+      assert Settings.open(nil) == nil
+    end
+  end
 end

@@ -265,6 +265,52 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
       assert unread(admin) == [], "and the notification is read"
     end
 
+    test "from the bell, a file is a download link that keeps the page and marks it read", %{
+      conn: conn,
+      admin: admin
+    } do
+      link = "/probe-editor/file.csv"
+
+      Notify.deliver({:user, admin.id}, %{
+        type: "test:x",
+        title: "Your file",
+        link: link,
+        metadata: %{"download" => true}
+      })
+
+      {:ok, view, _html} = live(conn, "/admin/dashboard")
+      _loaded = render(view)
+      id = first_unread_id(admin)
+
+      file = element(view, ~s(#bell-notif-#{id} a[download][href="#{link}"]))
+      assert has_element?(file)
+      refute has_element?(view, "#bell-notif-#{id} button[phx-click='notify_open']")
+
+      render_click(file)
+
+      assert has_element?(view, "#topbar-notifs"), "still on the dashboard"
+      assert unread(admin) == [], "and the notification is read"
+    end
+
+    test "from the inbox, a file's title is a download link", %{conn: conn, admin: admin} do
+      Notify.deliver({:user, admin.id}, %{
+        type: "test:x",
+        title: "Your file",
+        link: "/probe-editor/file.csv",
+        metadata: %{download: true}
+      })
+
+      {:ok, view, _html} = live(conn, "/admin/dashboard/notifications")
+
+      links =
+        view
+        |> render_async()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query(~s(a[download][href="/probe-editor/file.csv"]))
+
+      refute Enum.empty?(links), "the file's title is not a download link"
+    end
+
     # A table cell renders from the record alone, with no socket to ask the router, so the inbox's
     # link is always the plain one.
     test "from the inbox, the title is a plain link", %{conn: conn, admin: admin} do

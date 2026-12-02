@@ -8,6 +8,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
 
   alias MishkaGervaz.Table.Web.UrlSync
   alias MishkaCmsCore.Accounts.{SecondFactor, User}
+  alias MishkaCmsCoreWeb.Live.Admin.Ask
   alias MishkaCmsCoreWeb.Live.Admin.Components.SecurityCards
 
   @user_modal_id "user-details-modal"
@@ -48,6 +49,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
       |> assign(:page_title, gettext("Users"))
       |> assign(:user_modal, default_user_modal())
       |> assign(:url_state, nil)
+      |> Ask.attach()
 
     {:ok, new_socket}
   end
@@ -159,6 +161,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
   def handle_event("user_modal_toggle_edit", _params, socket),
     do: {:noreply, assign(socket, :user_modal, %{socket.assigns.user_modal | edit_mode?: true})}
 
+  def handle_event("close_user_modal", %{"ask" => _ask}, socket),
+    do:
+      {:noreply,
+       Ask.discard(socket, gettext("What you typed for this user is lost."), &close_user_modal/1)}
+
   def handle_event("close_user_modal", _params, socket),
     do: {:noreply, close_user_modal(socket)}
 
@@ -195,10 +202,23 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
     end
   end
 
-  def handle_event("user_modal_confirm", _params, socket),
-    do:
-      {:noreply,
-       on_modal_user(socket, :confirm_by_admin, %{}, gettext("The account is confirmed."))}
+  def handle_event("user_modal_confirm", _params, socket) do
+    confirm = [
+      title: dgettext("mishka_gervaz", "Confirm this account?"),
+      body:
+        dgettext(
+          "mishka_gervaz",
+          "Its email address counts as confirmed without the confirmation email."
+        ),
+      tone: :info,
+      confirm_label: dgettext("mishka_gervaz", "Confirm account")
+    ]
+
+    run =
+      &on_modal_user(&1, :confirm_by_admin, %{}, gettext("The account is confirmed."))
+
+    {:noreply, Ask.ask(socket, confirm, socket.assigns.user_modal.record, run)}
+  end
 
   # `tab_event` placeholder for the tab-less DetailModal shell.
   def handle_event("noop", _params, socket), do: {:noreply, socket}

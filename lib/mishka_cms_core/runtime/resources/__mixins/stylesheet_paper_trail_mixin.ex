@@ -32,6 +32,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Mixins.StylesheetPaperTrailMixin do
         custom_indexes do
           index [:version_inserted_at]
           index [:version_inserted_at], all_tenants?: true
+          index [:version_source_id, :version_inserted_at], all_tenants?: true
         end
       end
 

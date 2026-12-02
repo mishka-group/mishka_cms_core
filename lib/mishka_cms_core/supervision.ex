@@ -21,7 +21,8 @@ defmodule MishkaCmsCore.Supervision do
           MishkaCmsCore.Supervision.children(:boot)
 
     * `:caches` — the ETS caches a request reads before anything else: sites, settings,
-      translations, redirects, signed-in viewers and the sign-in rate limits. After the repo, which
+      translations, redirects, signed-in viewers and the sign-in rate limits, and the Activity log's
+      sources (`MishkaCmsCore.Activity.Discovery`, scanned once and kept). After the repo, which
       they load from, and before the endpoint, so an offline site is never served while its cache is
       still loading (a site not loaded yet is not found, which refuses rather than opens).
     * `:engine` — routing and page metadata, the compiled assets, the compile failures, and the
@@ -45,6 +46,7 @@ defmodule MishkaCmsCore.Supervision do
   @spec children(phase()) :: [Supervisor.child_spec() | module() | {module(), term()}]
   def children(:caches) do
     [
+      MishkaCmsCore.Activity.Discovery,
       States.SiteState,
       States.SettingsState,
       States.TranslationsState,

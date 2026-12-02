@@ -13,5 +13,6 @@ defmodule MishkaCmsCore.Activity.Domain do
 
   resources do
     resource MishkaCmsCore.Activity.ActivityEntry
+    resource MishkaCmsCore.Activity.RecordEntry
   end
 end

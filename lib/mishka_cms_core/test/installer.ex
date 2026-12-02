@@ -17,9 +17,13 @@ defmodule MishkaCmsCore.Test.Installer do
 
       MishkaCmsCore.Test.Installer.await(MishkaCmsCore.Application.plugins())
 
-  It waits on `mishka_installer`'s own `:start` broadcast for each plugin not started yet, then on
-  `MishkaInstaller.Event.EventHandler` until no event is waiting to be rebuilt — `Event.start/3`
-  queues the rebuild before it broadcasts, so the rebuild is queued by the time the wait sees it.
+  A plugin is live once the module its event is compiled to runs it: that module is what
+  `MishkaInstaller.Event.Hook.call/3` runs. Its record saying `:started` is not enough — the record
+  is on disk and says so from the last run, while this run's boot (`Event.start/1`) only queues the
+  event's rebuild, and `MishkaInstaller.Event.EventHandler` builds it later. So `await/2` reads each
+  plugin's compiled event, and for those not in it yet waits on the handler's broadcast that it
+  rebuilt one, then reads again. It subscribes before the first read, so a rebuild in between is not
+  missed.
 
   ## A plugin for one test
 
@@ -39,21 +43,19 @@ defmodule MishkaCmsCore.Test.Installer do
 
   import ExUnit.Callbacks, only: [on_exit: 1]
 
-  alias MishkaInstaller.Event.{Event, EventHandler}
-  alias MishkaInstaller.QueueAssistant
+  alias MishkaInstaller.Event.{Event, EventHandler, ModuleStateCompiler}
 
-  @doc "Waits until every plugin in `plugins` is started and every event they joined is rebuilt."
+  @doc "Waits until the compiled event of every plugin in `plugins` runs it."
   @spec await([module()], timeout()) :: :ok
   def await(plugins, timeout \\ :timer.seconds(30)) do
     MishkaInstaller.subscribe("event")
 
     plugins
-    |> Enum.reject(&started?/1)
+    |> Enum.reject(&live?/1)
     |> wait(timeout)
 
     MishkaInstaller.unsubscribe("event")
     flush()
-    drain()
   end
 
   @doc """
@@ -93,16 +95,26 @@ defmodule MishkaCmsCore.Test.Installer do
     :ok
   end
 
-  defp started?(plugin), do: match?(%{status: :started}, Event.get(:name, plugin))
+  # The module `Hook.call/3` runs for the plugin's event has the plugin in its chain, and runs the
+  # chain: a chain with a plugin that is not loaded runs none of them.
+  defp live?(plugin) do
+    case ModuleStateCompiler.event_module(plugin.config(:__event__)) do
+      nil ->
+        false
+
+      module ->
+        module.mode() == :ok and Enum.any?(module.initialize().plugins, &(&1.name == plugin))
+    end
+  end
 
   defp wait([], _timeout), do: :ok
 
   defp wait(waiting, timeout) do
     receive do
-      %{channel: "event", status: :start, data: %{name: name}} ->
-        waiting |> List.delete(name) |> Enum.reject(&started?/1) |> wait(timeout)
+      %{channel: "event", status: :cluster_recompile} ->
+        waiting |> Enum.reject(&live?/1) |> wait(timeout)
     after
-      timeout -> raise "these plugins never started: #{inspect(waiting)}"
+      timeout -> raise "these plugins never joined their event: #{inspect(waiting)}"
     end
   end
 
@@ -112,14 +124,5 @@ defmodule MishkaCmsCore.Test.Installer do
     after
       0 -> :ok
     end
-  end
-
-  defp drain do
-    state = EventHandler.get()
-
-    if Keyword.get(state, :running, []) == [] and
-         QueueAssistant.empty?(Keyword.get(state, :queues)),
-       do: :ok,
-       else: drain()
   end
 end
