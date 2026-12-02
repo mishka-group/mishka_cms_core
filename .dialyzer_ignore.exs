@@ -37,8 +37,8 @@
   # :dev and :test (and to nothing in :prod), and dialyzer runs in :dev. Every function that reaches
   # one is "without a local return", and what depends on it is "never called" or "never matches".
   # The shipped (:prod) shape has none of these.
-  {"lib/mishka_cms_core/builder/events.ex", :no_return, 333},
-  {"lib/mishka_cms_core/builder/events.ex", :no_return, 742},
+  {"lib/mishka_cms_core/builder/events.ex", :no_return, 354},
+  {"lib/mishka_cms_core/builder/events.ex", :no_return, 806},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :pattern_match, 65},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :pattern_match, 82},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :pattern_match, 126},
