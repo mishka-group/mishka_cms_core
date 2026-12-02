@@ -197,12 +197,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
     case result do
       {:ok, report} ->
         socket
-        |> assign(:extension_install, %{
-          state
-          | site_id: site_id,
-            report: report,
-            message: message(report, state.noun)
-        })
+        |> assign(:extension_install, installed(state, site_id, report))
         |> put_flash(:success, message(report, state.noun))
 
       {:error, reason} ->
@@ -218,6 +213,29 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
           gettext("The %{noun} could not be set up. The logs say why.", noun: state.noun)
         )
     end
+  end
+
+  @doc """
+  The card after a run that worked on `site_id`: it keeps the report, and the dashboard comes back,
+  so an admin who set the site up from the badge lands on what they set up, with the flash saying
+  what was added. A run that renamed a page or left one alone keeps the installer open, because its
+  report names pages the admin has to look at.
+  """
+  @spec installed(map(), String.t(), map()) :: map()
+  def installed(state, site_id, report) do
+    showing =
+      case Map.get(report, :renamed_pages, []) ++ Map.get(report, :skipped_pages, []) do
+        [] -> false
+        _to_look_at -> state.showing
+      end
+
+    %{
+      state
+      | site_id: site_id,
+        report: report,
+        message: message(report, state.noun),
+        showing: showing
+    }
   end
 
   @doc """
@@ -444,7 +462,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
 
           <div class="text-[11.5px] font-semibold text-[#8a5514]">
             {gettext(
-              "Those addresses belong to pages you already have. Give ours another one, or move them all — nothing of yours is changed either way."
+              "Those addresses belong to pages you already have. Give ours another one, or move them all. Nothing of yours is changed either way."
             )}
           </div>
 
@@ -525,7 +543,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
         title={gettext("Install it on this site")}
         blurb={
           gettext(
-            "Adds its permission names, the components and the sample pages. Anything already there — including your own edits — is left alone, and you can press this again whenever you like."
+            "Adds its permission names, the components and the sample pages. Anything already there, including your own edits, is left alone, and you can press this again whenever you like."
           )
         }
       />
@@ -543,7 +561,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
         phx-click="extension_skip"
         class="mt-[16px] text-[12.5px] font-semibold text-[#8a877f] underline underline-offset-2 hover:text-[#3a382f]"
       >
-        {gettext("Not now — open the dashboard anyway")}
+        {gettext("Not now, open the dashboard anyway")}
       </button>
     </div>
     """
@@ -732,7 +750,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
             title={gettext("Put back what is missing")}
             blurb={
               gettext(
-                "Installs any component or page this site has lost. Anything already here — including your own edits — is left alone, so this is safe to press whenever you like."
+                "Installs any component or page this site has lost. Anything already here, including your own edits, is left alone, so this is safe to press whenever you like."
               )
             }
           />
