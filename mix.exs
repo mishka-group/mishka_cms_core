@@ -170,6 +170,9 @@ defmodule MishkaCmsCore.MixProject do
       # (`MishkaCmsCore.Localized`). No backend module; a language's data loads the first time it
       # is read.
       {:localize, "~> 1.4"},
+      # The IANA time zones, compiled in (`Tz.TimeZoneDatabase`, no runtime updater): the core sets
+      # it as Elixir's database at boot when the host set none (`MishkaCmsCore.Application`).
+      {:tz, "~> 0.28"},
       mishka_dep(:mishka_gervaz, "~> 0.0.13"),
       # Names and slugs: `MishkaCmsCore.Runtime.Resources.Changes.InternalName` and
       # `MishkaCmsCore.Runtime.Languages.slug_locales/1`.

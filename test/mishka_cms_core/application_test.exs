@@ -55,4 +55,29 @@ defmodule MishkaCmsCore.ApplicationTest do
   test "the tree this application supervises its plugins under is still up" do
     assert Process.whereis(MishkaCmsCore.Supervisor)
   end
+
+  describe "the time zone database" do
+    setup do
+      before = Calendar.get_time_zone_database()
+      on_exit(fn -> Calendar.put_time_zone_database(before) end)
+    end
+
+    test "is set at boot, so a date moves into any IANA zone" do
+      assert Calendar.get_time_zone_database() == Tz.TimeZoneDatabase
+      assert {:ok, berlin} = DateTime.shift_zone(~U[2026-12-02 12:00:00Z], "Europe/Berlin")
+      assert berlin.hour == 13
+      assert {:ok, tehran} = DateTime.shift_zone(~U[2026-12-02 12:00:00Z], "Asia/Tehran")
+      assert {tehran.hour, tehran.minute} == {15, 30}
+    end
+
+    test "is put only when none is set, so a host's own choice stays" do
+      Calendar.put_time_zone_database(Calendar.UTCOnlyTimeZoneDatabase)
+      assert :ok = MishkaCmsCore.Application.put_time_zone_database()
+      assert Calendar.get_time_zone_database() == Tz.TimeZoneDatabase
+
+      Calendar.put_time_zone_database(MishkaCmsCore.ApplicationTest.HostZones)
+      assert :ok = MishkaCmsCore.Application.put_time_zone_database()
+      assert Calendar.get_time_zone_database() == MishkaCmsCore.ApplicationTest.HostZones
+    end
+  end
 end
