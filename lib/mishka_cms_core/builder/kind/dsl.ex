@@ -176,6 +176,10 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         container_width 262
         node_component {MyExtensionWeb.Builder.Nodes, :step}
         container_component {MyExtensionWeb.Builder.Nodes, :group}
+        ports sides: [:left, :right, :top, :bottom], anchor: :header
+        edge corner: 6, stub: 16
+        snap guides: 6, grid: 0
+        direction :right
       end
       """
     ],
@@ -212,6 +216,90 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       edge_label_component: [
         type: @mf,
         doc: "The function component that draws an edge's label, `{module, function}`."
+      ],
+      router: [
+        type: :atom,
+        doc:
+          "The module that draws the edges' lines: it answers `routes/2` and `route/3` of the builder's router behaviour (`MishkaCmsBuilder.Graph.Route`). The builder's own router when left out."
+      ],
+      layout: [
+        type: :atom,
+        doc:
+          "The module that places the containers: it answers `tidy/2`, `land/3` and `settle/3` of the builder's layout behaviour (`MishkaCmsBuilder.Graph.Layout`). The builder's own layout when left out."
+      ],
+      ports: [
+        type: :keyword_list,
+        keys: [
+          sides: [
+            type: {:list, {:in, [:left, :right, :top, :bottom]}},
+            default: [:left, :right, :top, :bottom],
+            doc: "The sides of a card an edge may leave or enter by."
+          ],
+          anchor: [
+            type: {:in, [:header, :middle]},
+            default: :header,
+            doc:
+              "Where a port on the left or right side sits: on the header line, so adding a node moves no edge, or at the middle of the card's height."
+          ]
+        ],
+        default: [sides: [:left, :right, :top, :bottom], anchor: :header],
+        doc: "Where the edges join a card."
+      ],
+      edge: [
+        type: :keyword_list,
+        keys: [
+          corner: [
+            type: :non_neg_integer,
+            default: 6,
+            doc: "The radius of a line's corners, in pixels."
+          ],
+          stub: [
+            type: :non_neg_integer,
+            default: 16,
+            doc: "How far a line runs straight out of its port before it turns, in pixels."
+          ],
+          air: [
+            type: :non_neg_integer,
+            default: 12,
+            doc: "How far a line keeps from a card it passes, in pixels."
+          ],
+          lane: [
+            type: :non_neg_integer,
+            default: 8,
+            doc: "The gap between two lines that run side by side, in pixels."
+          ]
+        ],
+        default: [corner: 6, stub: 16, air: 12, lane: 8],
+        doc: "The numbers the builder's router draws a line with."
+      ],
+      connect: [
+        type: :boolean,
+        default: true,
+        doc:
+          "Whether an admin may drag a new edge from a card's port to another card. The edge it makes comes from the document's `new_edge/4`."
+      ],
+      snap: [
+        type: :keyword_list,
+        keys: [
+          guides: [
+            type: :non_neg_integer,
+            default: 6,
+            doc:
+              "How close, in pixels, a dragged card's edge or centre must come to another card's to snap to it. `0` turns the guides off."
+          ],
+          grid: [
+            type: :non_neg_integer,
+            default: 0,
+            doc: "The grid a dragged card snaps to, in pixels. `0` turns the grid off."
+          ]
+        ],
+        default: [guides: 6, grid: 0],
+        doc: "How a dragged card snaps into place."
+      ],
+      direction: [
+        type: {:in, [:right, :down]},
+        default: :right,
+        doc: "Which way Tidy up lays the graph out: columns left to right, or rows top to bottom."
       ],
       edge_colours: [
         type: :keyword_list,

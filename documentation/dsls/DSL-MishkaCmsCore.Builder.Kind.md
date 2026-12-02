@@ -72,6 +72,10 @@ graph do
   container_width 262
   node_component {MyExtensionWeb.Builder.Nodes, :step}
   container_component {MyExtensionWeb.Builder.Nodes, :group}
+  ports sides: [:left, :right, :top, :bottom], anchor: :header
+  edge corner: 6, stub: 16
+  snap guides: 6, grid: 0
+  direction :right
 end
 
 ```
@@ -90,6 +94,13 @@ end
 | [`node_component`](#graph-node_component){: #graph-node_component } | `{atom, atom}` |  | The function component that draws a node, `{module, function}`. |
 | [`container_component`](#graph-container_component){: #graph-container_component } | `{atom, atom}` |  | The function component that draws a container's body, `{module, function}`. |
 | [`edge_label_component`](#graph-edge_label_component){: #graph-edge_label_component } | `{atom, atom}` |  | The function component that draws an edge's label, `{module, function}`. |
+| [`router`](#graph-router){: #graph-router } | `atom` |  | The module that draws the edges' lines: it answers `routes/2` and `route/3` of the builder's router behaviour (`MishkaCmsBuilder.Graph.Route`). The builder's own router when left out. |
+| [`layout`](#graph-layout){: #graph-layout } | `atom` |  | The module that places the containers: it answers `tidy/2`, `land/3` and `settle/3` of the builder's layout behaviour (`MishkaCmsBuilder.Graph.Layout`). The builder's own layout when left out. |
+| [`ports`](#graph-ports){: #graph-ports } | `keyword` | `[sides: [:left, :right, :top, :bottom], anchor: :header]` | Where the edges join a card. |
+| [`edge`](#graph-edge){: #graph-edge } | `keyword` | `[corner: 6, stub: 16, air: 12, lane: 8]` | The numbers the builder's router draws a line with. |
+| [`connect`](#graph-connect){: #graph-connect } | `boolean` | `true` | Whether an admin may drag a new edge from a card's port to another card. The edge it makes comes from the document's `new_edge/4`. |
+| [`snap`](#graph-snap){: #graph-snap } | `keyword` | `[guides: 6, grid: 0]` | How a dragged card snaps into place. |
+| [`direction`](#graph-direction){: #graph-direction } | `:right \| :down` | `:right` | Which way Tidy up lays the graph out: columns left to right, or rows top to bottom. |
 | [`edge_colours`](#graph-edge_colours){: #graph-edge_colours } | `keyword` | `[plain: "#8a877f", ok: "#1f9d6b", no: "#c2410c", loop: "#6d5bd0"]` | The CSS colour of each edge tone, its line, arrow and label. A tone left out keeps the builder's. |
 
 

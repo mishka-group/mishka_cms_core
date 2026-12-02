@@ -29,6 +29,19 @@ defmodule MishkaCmsCore.Builder.KindTest do
     def problems(_document, _ctx), do: []
   end
 
+  defmodule OwnRouter do
+    @moduledoc false
+    def routes(_input, _opts), do: %{}
+    def route(_edge, _input, _opts), do: nil
+  end
+
+  defmodule OwnLayout do
+    @moduledoc false
+    def tidy(graph, _opts), do: graph
+    def land(_graph, _container, _opts), do: {8, 8}
+    def settle(_graph, _moved, _opts), do: []
+  end
+
   describe "a kind an extension writes" do
     test "compiles and reads back every section" do
       assert Info.editor_key!(TestKind) == "test.graph"
@@ -119,6 +132,64 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.chrome_narrow_notice(smallest) == :error
       assert Info.chrome_library_width!(smallest) == 248
       assert Info.chrome_window!(smallest)[:radius] == 16
+    end
+
+    test "draws its arrows and lays out its cards the builder's way when it says nothing" do
+      kind = TestKind
+      assert Info.graph_router(kind) == :error
+      assert Info.graph_layout(kind) == :error
+
+      assert Info.graph_ports!(kind) |> Keyword.take([:sides, :anchor]) |> Enum.sort() ==
+               [anchor: :header, sides: [:left, :right, :top, :bottom]]
+
+      assert Info.graph_edge!(kind) |> Keyword.take([:corner, :stub, :air, :lane]) |> Enum.sort() ==
+               [air: 12, corner: 6, lane: 8, stub: 16]
+
+      assert Info.graph_connect!(kind)
+
+      assert Info.graph_snap!(kind) |> Keyword.take([:guides, :grid]) |> Enum.sort() == [
+               grid: 0,
+               guides: 6
+             ]
+
+      assert Info.graph_direction!(kind) == :right
+    end
+
+    test "names its own router, layout, ports, edge numbers, connect, snap and direction" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.OwnGraph do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.own_graph"
+            label "Own graph"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+
+          graph do
+            router(MishkaCmsCore.Builder.KindTest.OwnRouter)
+            layout(MishkaCmsCore.Builder.KindTest.OwnLayout)
+            ports(sides: [:left, :right], anchor: :middle)
+            edge(corner: 0, stub: 24)
+            connect(false)
+            snap(guides: 0, grid: 18)
+            direction(:down)
+          end
+        end
+      end
+
+      kind = MishkaCmsCore.Builder.KindTest.OwnGraph
+      assert Info.graph_router(kind) == {:ok, MishkaCmsCore.Builder.KindTest.OwnRouter}
+      assert Info.graph_layout(kind) == {:ok, MishkaCmsCore.Builder.KindTest.OwnLayout}
+      assert Info.graph_ports!(kind)[:sides] == [:left, :right]
+      assert Info.graph_ports!(kind)[:anchor] == :middle
+      assert Info.graph_edge!(kind)[:corner] == 0
+      assert Info.graph_edge!(kind)[:stub] == 24
+      assert Info.graph_edge!(kind)[:lane] == 8
+      refute Info.graph_connect!(kind)
+      assert Info.graph_snap!(kind)[:grid] == 18
+      assert Info.graph_snap!(kind)[:guides] == 0
+      assert Info.graph_direction!(kind) == :down
     end
 
     test "names what is chosen in the address in its own words, the rest the builder's" do
@@ -252,6 +323,66 @@ defmodule MishkaCmsCore.Builder.KindTest do
 
           graph do
             zoom(min: 150, max: 50)
+          end
+        end
+      end
+    end
+
+    test "when its router does not answer the router's callbacks" do
+      error =
+        assert_dsl_error %DslError{path: [:graph, :router]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.BadRouter do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.bad_router"
+              label "Bad router"
+              document(MishkaCmsCore.Builder.KindTest.NoCode)
+            end
+
+            graph do
+              router(MishkaCmsCore.Builder.KindTest.OwnLayout)
+            end
+          end
+        end
+
+      assert error.message =~ "routes/2"
+    end
+
+    test "when its layout module does not exist" do
+      error =
+        assert_dsl_error %DslError{path: [:graph, :layout]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoLayout do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_layout"
+              label "No layout"
+              document(MishkaCmsCore.Builder.KindTest.NoCode)
+            end
+
+            graph do
+              layout(MishkaCmsCore.Builder.KindTest.Nowhere)
+            end
+          end
+        end
+
+      assert error.message =~ "does not exist"
+    end
+
+    test "when its ports sit on no side" do
+      assert_dsl_error %DslError{path: [:graph, :ports]} do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoSides do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.no_sides"
+            label "No sides"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+
+          graph do
+            ports(sides: [])
           end
         end
       end
