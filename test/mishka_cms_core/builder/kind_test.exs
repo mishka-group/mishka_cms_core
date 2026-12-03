@@ -227,12 +227,14 @@ defmodule MishkaCmsCore.Builder.KindTest do
 
           graph do
             edge_colours(loop: "#e0a23a")
+            words(node: "step", container: "group")
           end
 
           chrome do
             library_width(292)
             window(width: 620, radius: 20)
             narrow_notice "Open it on a wide screen."
+            footer({MishkaCmsCore.Builder.KindTest.NoCode, :foot})
           end
         end
       end
@@ -253,6 +255,17 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.chrome_narrow_notice(smallest) == :error
       assert Info.chrome_library_width!(smallest) == 248
       assert Info.chrome_window!(smallest)[:radius] == 16
+
+      assert Info.chrome_footer(kind) == {:ok, {MishkaCmsCore.Builder.KindTest.NoCode, :foot}}
+      assert Info.chrome_footer(smallest) == :error
+    end
+
+    test "names its parts in its own words, and the builder's where it says nothing" do
+      words = Info.graph_words!(MishkaCmsCore.Builder.KindTest.OwnLook)
+      assert words[:node] == "step"
+      assert words[:container] == "group"
+      assert words[:edge] == "connection"
+      assert Info.graph_words!(TestKind)[:node] == "node"
     end
 
     test "draws its arrows and lays out its cards the builder's way when it says nothing" do

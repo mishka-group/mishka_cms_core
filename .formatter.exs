@@ -21,6 +21,7 @@ spark_locals_without_parens = [
   editing: 1,
   entries: 1,
   features: 1,
+  footer: 1,
   form: 1,
   hold_idle: 1,
   icon: 1,
@@ -49,6 +50,7 @@ spark_locals_without_parens = [
   tree: 1,
   views: 1,
   window: 1,
+  words: 1,
   zoom: 1
 ]
 

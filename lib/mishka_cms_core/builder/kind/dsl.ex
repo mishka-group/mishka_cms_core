@@ -323,6 +323,27 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         default: :right,
         doc: "Which way Tidy up lays the graph out: columns left to right, or rows top to bottom."
       ],
+      words: [
+        type: :keyword_list,
+        keys: [
+          node: [type: :string, default: "node", doc: "One node, as in \"Added a node\"."],
+          nodes: [type: :string, default: "nodes", doc: "More than one node."],
+          container: [type: :string, default: "container", doc: "One container."],
+          containers: [type: :string, default: "containers", doc: "More than one container."],
+          edge: [type: :string, default: "connection", doc: "One edge."],
+          edges: [type: :string, default: "connections", doc: "More than one edge."]
+        ],
+        default: [
+          node: "node",
+          nodes: "nodes",
+          container: "container",
+          containers: "containers",
+          edge: "connection",
+          edges: "connections"
+        ],
+        doc:
+          "What the kind calls a node, a container and an edge, such as \"step\", \"group\" and \"pipe\": the words of the History's steps (\"Added a step\") and of the canvas's own lines (\"Drop a step here\"). Each is translated where it is said. A word left out keeps the builder's."
+      ],
       edge_colours: [
         type: :keyword_list,
         keys: [
@@ -341,13 +362,14 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   @chrome %Spark.Dsl.Section{
     name: :chrome,
     describe:
-      "How the builder's frame around the kind's canvas is drawn: the library and windows.",
+      "How the builder's frame around the kind's canvas is drawn: the library, the windows and the canvas's foot.",
     examples: [
       """
       chrome do
         library_width 292
         window width: 620, radius: 20
         narrow_notice "The builder needs a wide screen. On a phone you can read a workflow and run it."
+        footer {MyExtensionWeb.Builder.RunLog, :bar}
       end
       """
     ],
@@ -371,6 +393,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: :string,
         doc:
           "What a phone shows in place of the editor, which needs a wider screen: the kind's own sentence, translated where it is drawn. Without one the builder says the editor needs a larger screen."
+      ],
+      footer: [
+        type: @mf,
+        doc:
+          "A function component drawn along the foot of the canvas, `{module, function}`, such as a line on the last run. It is handed `session`, `kind`, `overlay` (the kind's live state) and `current_user`. Nothing is drawn there when left out."
       ]
     ]
   }
