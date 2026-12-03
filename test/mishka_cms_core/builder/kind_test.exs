@@ -67,6 +67,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
     def entries(_ctx), do: []
     def label(_ctx), do: "Publish v3"
     def pill(_ctx), do: "v3 draft · v2 live"
+    def may?(ctx), do: Map.get(ctx, :publisher?, false)
   end
 
   defmodule Window do
@@ -175,6 +176,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
             publish({:window, Window})
             label({Full, :label})
             pill({Full, :pill})
+            may({Full, :may?})
           end
 
           preview do
@@ -192,6 +194,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.stage_publish!(kind) == {:window, MishkaCmsCore.Builder.KindTest.Window}
       assert Info.stage_label!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :label}
       assert Info.stage_pill!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :pill}
+      assert Info.stage_may!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :may?}
       assert Info.preview?(kind)
       assert Info.preview_form!(kind) == {:window, MishkaCmsCore.Builder.KindTest.Window}
       assert Info.preview_label!(kind) == "Try it"
@@ -479,6 +482,27 @@ defmodule MishkaCmsCore.Builder.KindTest do
 
             stage do
               label({MishkaCmsCore.Builder.KindTest.Full, :nowhere})
+            end
+          end
+        end
+
+      assert error.message =~ "Full.nowhere/1 does not exist"
+    end
+
+    test "when its stage may names a function that does not exist" do
+      error =
+        assert_dsl_error %DslError{path: [:stage, :may]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoMay do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_may"
+              label "No may"
+              document(MishkaCmsCore.Builder.KindTest.Full)
+            end
+
+            stage do
+              may({MishkaCmsCore.Builder.KindTest.Full, :nowhere})
             end
           end
         end

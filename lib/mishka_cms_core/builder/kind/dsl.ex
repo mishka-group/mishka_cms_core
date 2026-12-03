@@ -530,6 +530,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         publish {:window, MyExtensionWeb.Builder.PublishForm}
         label {MyExtensionWeb.Builder.Publishing, :label}
         pill {MyExtensionWeb.Builder.Publishing, :pill}
+        may {MyExtensionWeb.Builder.Publishing, :may_publish?}
       end
       """
     ],
@@ -548,6 +549,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: @mf,
         doc:
           "`{module, function}` called with the editor's ctx that answers the version pill's words, such as \"v3 draft · v2 live\". No pill when left out."
+      ],
+      may: [
+        type: @mf,
+        doc:
+          "`{module, function}` called with the editor's ctx that answers whether this person may publish. When it answers `false` the button and its publish entries are not drawn, so nobody fills a form that is refused. Everyone the editor lets in may publish when left out."
       ]
     ]
   }

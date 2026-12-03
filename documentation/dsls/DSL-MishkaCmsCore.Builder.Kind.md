@@ -382,6 +382,7 @@ stage do
   publish {:window, MyExtensionWeb.Builder.PublishForm}
   label {MyExtensionWeb.Builder.Publishing, :label}
   pill {MyExtensionWeb.Builder.Publishing, :pill}
+  may {MyExtensionWeb.Builder.Publishing, :may_publish?}
 end
 
 ```
@@ -396,6 +397,7 @@ end
 | [`publish`](#stage-publish){: #stage-publish } | `{:window, atom}` |  | `{:window, module}`: the form a press on the button opens before `publish/3` runs, such as one that asks what changed. Left out, a press publishes at once. |
 | [`label`](#stage-label){: #stage-label } | `String.t \| {atom, atom}` |  | The button's words, or a `{module, function}` called with the editor's ctx that answers them, such as "Publish v3". The builder's "Publish" when left out. |
 | [`pill`](#stage-pill){: #stage-pill } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers the version pill's words, such as "v3 draft · v2 live". No pill when left out. |
+| [`may`](#stage-may){: #stage-may } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers whether this person may publish. When it answers `false` the button and its publish entries are not drawn, so nobody fills a form that is refused. Everyone the editor lets in may publish when left out. |
 
 
 
