@@ -26,7 +26,7 @@ defmodule MishkaCmsCoreWeb.Forms.GuardedKeysTest do
       field(:method, String.t(), default: "GET", derives: "validate(enum=String[GET::POST::PUT])")
       field(:timeout_ms, integer(), default: 5000, derives: "validate(integer, min_len=1)")
       field(:follow, boolean(), derives: "validate(boolean)")
-      field(:headers, map(), derives: "validate(map)")
+      field(:headers, map(), default: %{}, derives: "validate(map)")
       field(:body, String.t(), derives: "validate(string, max_len=20000)")
       dynamic_field(:extra)
 
@@ -64,6 +64,10 @@ defmodule MishkaCmsCoreWeb.Forms.GuardedKeysTest do
       assert key(:method)[:placeholder] == "GET"
       assert key(:timeout_ms)[:placeholder] == "5000"
       assert key(:timeout_ms)[:label] == "Timeout ms"
+    end
+
+    test "a JSON key's default is its placeholder spelled as JSON" do
+      assert key(:headers)[:placeholder] == "{}"
     end
   end
 
