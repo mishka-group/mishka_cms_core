@@ -25,8 +25,9 @@ defmodule MishkaCmsCoreWeb.Forms.GuardedKeys do
   | `validate(max_len=…)` over 10,000 | `:textarea` |
   | anything else | `:text` |
 
-  An enforced field is a required key, and the field's default is its placeholder. `sub_field`,
-  `virtual_field` and `conditional_field` entries draw no key.
+  An enforced field is a required key, and the field's default is its placeholder: a `:json` key's
+  default spelled as JSON (`{}` for an empty map), any other as text. `sub_field`, `virtual_field`
+  and `conditional_field` entries draw no key.
 
   gervaz casts what the form posts to these types itself (`MishkaGervaz.Form.Types.Field.KeyMap`).
   `cast/2` does the same for params a form hook receives before gervaz reads them.
@@ -47,7 +48,7 @@ defmodule MishkaCmsCoreWeb.Forms.GuardedKeys do
         options: options,
         label: label(name),
         required: meta.enforce?,
-        placeholder: placeholder(Map.get(meta, :default))
+        placeholder: placeholder(Map.get(meta, :default), type)
       ]
     end
   end
@@ -90,8 +91,16 @@ defmodule MishkaCmsCoreWeb.Forms.GuardedKeys do
   defp label(name),
     do: name |> Atom.to_string() |> String.replace("_", " ") |> String.capitalize()
 
-  defp placeholder(nil), do: nil
-  defp placeholder([]), do: nil
-  defp placeholder(value) when is_binary(value), do: value
-  defp placeholder(value), do: inspect(value)
+  defp placeholder(nil, _type), do: nil
+  defp placeholder([], _type), do: nil
+  defp placeholder(value, _type) when is_binary(value), do: value
+
+  defp placeholder(value, :json) do
+    case Jason.encode(value) do
+      {:ok, json} -> json
+      {:error, _unspelled} -> inspect(value)
+    end
+  end
+
+  defp placeholder(value, _type), do: inspect(value)
 end

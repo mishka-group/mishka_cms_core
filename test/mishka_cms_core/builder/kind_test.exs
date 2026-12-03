@@ -214,7 +214,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
       refute Info.tree?(MishkaCmsCore.Builder.KindTest.Sheet)
     end
 
-    test "draws the frame as it says, and the builder's way where it says nothing" do
+    test "draws the frame and names its parts as it says, and the builder's way where it says nothing" do
       refute_dsl_errors do
         defmodule Elixir.MishkaCmsCore.Builder.KindTest.OwnLook do
           use MishkaCmsCore.Builder.Kind
@@ -227,12 +227,14 @@ defmodule MishkaCmsCore.Builder.KindTest do
 
           graph do
             edge_colours(loop: "#e0a23a")
+            words(node: "step", container: "group")
           end
 
           chrome do
             library_width(292)
             window(width: 620, radius: 20)
             narrow_notice "Open it on a wide screen."
+            footer({MishkaCmsCore.Builder.KindTest.NoCode, :foot})
           end
         end
       end
@@ -253,6 +255,13 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.chrome_narrow_notice(smallest) == :error
       assert Info.chrome_library_width!(smallest) == 248
       assert Info.chrome_window!(smallest)[:radius] == 16
+
+      assert Info.chrome_footer(kind) == {:ok, {MishkaCmsCore.Builder.KindTest.NoCode, :foot}}
+      assert Info.chrome_footer(smallest) == :error
+
+      words = Info.graph_words!(kind)
+      assert {words[:node], words[:container], words[:edge]} == {"step", "group", "connection"}
+      assert Info.graph_words!(smallest)[:node] == "node"
     end
 
     test "draws its arrows and lays out its cards the builder's way when it says nothing" do
