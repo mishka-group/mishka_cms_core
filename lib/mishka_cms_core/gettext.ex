@@ -83,53 +83,29 @@ defmodule MishkaCmsCore.Gettext do
   # The site's backend is compiled after the core, as part of the site.
   @compile {:no_warn_undefined, @site_backend}
 
-  if @site_backend == __MODULE__ and @marks_untranslated do
-    @impl Gettext.Backend
-    def handle_missing_translation(locale, domain, msgctxt, msgid, bindings) do
-      answer = super(locale, domain, msgctxt, msgid, bindings)
-      mark(locale, msgctxt, answer)
-    end
-
-    @impl Gettext.Backend
-    def handle_missing_plural_translation(
-          locale,
-          domain,
-          msgctxt,
-          msgid,
-          msgid_plural,
-          n,
-          bindings
-        ) do
-      answer = super(locale, domain, msgctxt, msgid, msgid_plural, n, bindings)
-      mark(locale, msgctxt, answer)
-    end
-  end
-
-  if @site_backend != __MODULE__ do
-    @impl Gettext.Backend
-    def handle_missing_translation(locale, domain, msgctxt, msgid, bindings) do
-      answer = @site_backend.lgettext(locale, domain, msgctxt, msgid, bindings)
-      mark(locale, msgctxt, answer)
-    end
-
-    @impl Gettext.Backend
-    def handle_missing_plural_translation(
-          locale,
-          domain,
-          msgctxt,
-          msgid,
-          msgid_plural,
-          n,
-          bindings
-        ) do
-      answer =
-        @site_backend.lngettext(locale, domain, msgctxt, msgid, msgid_plural, n, bindings)
-
-      mark(locale, msgctxt, answer)
-    end
-  end
-
   if @site_backend != __MODULE__ or @marks_untranslated do
+    if @site_backend == __MODULE__ do
+      @impl Gettext.Backend
+      def handle_missing_translation(locale, domain, msgctxt, msgid, bindings),
+        do: mark(locale, msgctxt, super(locale, domain, msgctxt, msgid, bindings))
+
+      @impl Gettext.Backend
+      def handle_missing_plural_translation(locale, domain, msgctxt, msgid, plural, n, bindings),
+        do: mark(locale, msgctxt, super(locale, domain, msgctxt, msgid, plural, n, bindings))
+    else
+      @impl Gettext.Backend
+      def handle_missing_translation(locale, domain, msgctxt, msgid, bindings) do
+        answer = @site_backend.lgettext(locale, domain, msgctxt, msgid, bindings)
+        mark(locale, msgctxt, answer)
+      end
+
+      @impl Gettext.Backend
+      def handle_missing_plural_translation(locale, domain, msgctxt, msgid, plural, n, bindings) do
+        answer = @site_backend.lngettext(locale, domain, msgctxt, msgid, plural, n, bindings)
+        mark(locale, msgctxt, answer)
+      end
+    end
+
     if @marks_untranslated do
       defp mark("en", _msgctxt, answer), do: answer
 

@@ -5,10 +5,6 @@
 # Warnings `mix dialyzer` reports that are not defects. Each one is named by file, kind and line,
 # so a new warning of the same kind in the same file is still reported.
 [
-  # mishka_gervaz 0.0.13's `use MishkaGervaz.Form.Web.Events.SubmitHandler` expands
-  # `(state.failed_saves || 0)` into this module; the counter is never nil, so the `|| 0` guard can
-  # never be true. Harmless, and gone with the gervaz release that drops the `|| 0`.
-  {"lib/mishka_cms_core_web/forms/component_submit.ex", :guard_fail, 35},
   # MapSet, :sets and Phoenix.LiveView.JS are opaque types: dialyzer reports a call that reads one
   # through its struct, which is what the standard library and LiveView do themselves. A helper
   # specified as answering `JS.t()` is reported too: its answer comes from `JS.push/3` and the
@@ -40,7 +36,7 @@
   {"lib/mishka_cms_core_web/templates/_card_chrome.ex", :contract_with_opaque, 502},
 
   # `Strict.violation!/2` and `Strict.check!/3` are macros that compile to an unconditional `raise` in
-  # :dev and :test (and to nothing in :prod), and dialyzer runs in :dev. Every function that reaches
+  # :dev and :test (and to nothing in :prod), and dialyzer runs in :test. Every function that reaches
   # one is "without a local return", and what depends on it is "never called" or "never matches".
   # The shipped (:prod) shape has none of these.
   {"lib/mishka_cms_core/builder/events.ex", :no_return, 358},
