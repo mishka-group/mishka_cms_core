@@ -68,6 +68,8 @@ defmodule MishkaCmsCore.Builder.KindTest do
     def label(_ctx), do: "Publish v3"
     def pill(_ctx), do: "v3 draft · v2 live"
     def may?(ctx), do: Map.get(ctx, :publisher?, false)
+    def tone(_ctx), do: :info
+    def state(_ctx), do: :changes
   end
 
   defmodule Window do
@@ -234,7 +236,8 @@ defmodule MishkaCmsCore.Builder.KindTest do
           end
 
           chrome do
-            library_width(292)
+            left_width(292)
+            assistant_note "It will build a test from a sentence."
             window(width: 620, radius: 20)
             narrow_notice "Open it on a wide screen."
             footer({MishkaCmsCore.Builder.KindTest.NoCode, :foot})
@@ -243,7 +246,8 @@ defmodule MishkaCmsCore.Builder.KindTest do
       end
 
       kind = MishkaCmsCore.Builder.KindTest.OwnLook
-      assert Info.chrome_library_width!(kind) == 292
+      assert Info.chrome_left_width!(kind) == 292
+      assert Info.chrome_assistant_note(kind) == {:ok, "It will build a test from a sentence."}
 
       assert Info.chrome_window!(kind) |> Keyword.take([:width, :radius]) |> Enum.sort() == [
                radius: 20,
@@ -256,7 +260,8 @@ defmodule MishkaCmsCore.Builder.KindTest do
       smallest = TestKind
       assert Info.chrome_narrow_notice(kind) == {:ok, "Open it on a wide screen."}
       assert Info.chrome_narrow_notice(smallest) == :error
-      assert Info.chrome_library_width!(smallest) == 248
+      assert Info.chrome_left_width!(smallest) == 320
+      assert Info.chrome_assistant_note(smallest) == :error
       assert Info.chrome_window!(smallest)[:radius] == 16
 
       assert Info.chrome_footer(kind) == {:ok, {MishkaCmsCore.Builder.KindTest.NoCode, :foot}}
@@ -275,8 +280,10 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.graph_ports!(kind) |> Keyword.take([:sides, :anchor]) |> Enum.sort() ==
                [anchor: :header, sides: [:left, :right, :top, :bottom]]
 
-      assert Info.graph_edge!(kind) |> Keyword.take([:corner, :stub, :air, :lane]) |> Enum.sort() ==
-               [air: 12, corner: 6, lane: 8, stub: 16]
+      assert Info.graph_edge!(kind)
+             |> Keyword.take([:corner, :stub, :air, :lane, :width, :ends])
+             |> Enum.sort() ==
+               [air: 12, corner: 6, ends: :arrow, lane: 8, stub: 16, width: 1.75]
 
       assert Info.graph_connect!(kind)
 
@@ -343,6 +350,198 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert params[:node] == "step"
       assert params[:container] == "group"
       assert params[:edge] == "edge"
+    end
+  end
+
+  describe "the workflow editor's third pass" do
+    test "places top bar actions, tints a status chip and says how the publish button looks" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.Placed do
+          use MishkaCmsCore.Builder.Kind
+
+          alias MishkaCmsCore.Builder.KindTest.Full
+          alias MishkaCmsCore.Builder.KindTest.Window
+
+          editor do
+            key "test.placed"
+            label "Placed"
+            document(Full)
+          end
+
+          topbar do
+            action(:history, label: "History", icon: "hero-clock", run: {:drawer, Window})
+
+            action(:level,
+              label: {Full, :label},
+              place: :status,
+              tone: {Full, :tone},
+              run: {:drawer, Window}
+            )
+
+            action(:rename, label: "Rename", place: :title, run: {:window, Window})
+          end
+
+          stage do
+            state({Full, :state})
+          end
+        end
+      end
+
+      kind = MishkaCmsCore.Builder.KindTest.Placed
+
+      assert [%Action{name: :history, place: :bar, tone: nil}] = Info.topbar_at(kind, :bar)
+
+      assert [%Action{name: :level, tone: {MishkaCmsCore.Builder.KindTest.Full, :tone}}] =
+               Info.topbar_at(kind, :status)
+
+      assert [%Action{name: :rename}] = Info.topbar_at(kind, :title)
+      assert Info.stage_state(kind) == {:ok, {MishkaCmsCore.Builder.KindTest.Full, :state}}
+      assert Info.stage_state(TestKind) == :error
+    end
+
+    test "a toolbar action and a kind that says nothing keep the bar's place" do
+      assert Enum.all?(Info.toolbar(TestKind), &(&1.place == :bar and is_nil(&1.tone)))
+      assert Enum.all?(Info.topbar(TestKind), &(&1.place == :bar))
+    end
+
+    test "draws thick lines with ringed ports and tinted labels when it says" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.Tinted do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.tinted"
+            label "Tinted"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+
+          graph do
+            edge(width: 3, ends: :dots)
+
+            edge_colours(
+              ok: [line: "#1f9d6b", fill: "#f3f8f4", border: "#bfe0cd", ink: "#177a53"],
+              no: [line: "#c8546d"]
+            )
+          end
+        end
+      end
+
+      kind = MishkaCmsCore.Builder.KindTest.Tinted
+      assert Info.graph_edge!(kind)[:width] == 3
+      assert Info.graph_edge!(kind)[:ends] == :dots
+
+      tones = Info.edge_tones(kind)
+
+      assert tones.ok == %{line: "#1f9d6b", fill: "#f3f8f4", border: "#bfe0cd", ink: "#177a53"}
+      assert tones.no == %{line: "#c8546d", fill: "#ffffff", border: "#c8546d", ink: "#c8546d"}
+      assert tones.plain == %{line: "#8a877f", fill: "#ffffff", border: "#8a877f", ink: "#8a877f"}
+      assert Map.keys(tones) |> Enum.sort() == [:loop, :no, :ok, :plain]
+    end
+
+    test "refuses a top bar place it does not know" do
+      assert_raise DslError, ~r/place/, fn ->
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.NowherePlace do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.nowhere_place"
+            label "Nowhere place"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+
+          topbar do
+            action(:level, place: :footer, run: {:drawer, MishkaCmsCore.Builder.KindTest.Window})
+          end
+        end
+      end
+    end
+
+    test "refuses two actions in the title's place" do
+      error =
+        assert_dsl_error %DslError{path: [:topbar, :action]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.TwoTitles do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.two_titles"
+              label "Two titles"
+              document(MishkaCmsCore.Builder.KindTest.NoCode)
+            end
+
+            topbar do
+              action(:rename,
+                place: :title,
+                run: {:window, MishkaCmsCore.Builder.KindTest.Window}
+              )
+
+              action(:move, place: :title, run: {:window, MishkaCmsCore.Builder.KindTest.Window})
+            end
+          end
+        end
+
+      assert error.message =~ "only one action may take the title's place"
+    end
+
+    test "refuses a chip tone or a stage state that names no function" do
+      error =
+        assert_dsl_error %DslError{path: [:topbar, :action, :level, :tone]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoTone do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_tone"
+              label "No tone"
+              document(MishkaCmsCore.Builder.KindTest.NoCode)
+            end
+
+            topbar do
+              action(:level,
+                place: :status,
+                tone: {MishkaCmsCore.Builder.KindTest.Full, :nowhere},
+                run: {:drawer, MishkaCmsCore.Builder.KindTest.Window}
+              )
+            end
+          end
+        end
+
+      assert error.message =~ "Full.nowhere/1 does not exist"
+
+      error =
+        assert_dsl_error %DslError{path: [:stage, :state]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoState do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_state"
+              label "No state"
+              document(MishkaCmsCore.Builder.KindTest.Full)
+            end
+
+            stage do
+              state({MishkaCmsCore.Builder.KindTest.Full, :nowhere})
+            end
+          end
+        end
+
+      assert error.message =~ "Full.nowhere/1 does not exist"
+    end
+
+    test "refuses a tone given as colours without its line" do
+      assert_raise DslError, fn ->
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoLine do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.no_line"
+            label "No line"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+
+          graph do
+            edge_colours(ok: [fill: "#f3f8f4"])
+          end
+        end
+      end
     end
   end
 
