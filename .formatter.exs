@@ -29,6 +29,7 @@ spark_locals_without_parens = [
   label: 1,
   layout: 1,
   library_width: 1,
+  may: 1,
   minimap: 1,
   narrow_notice: 1,
   node_component: 1,

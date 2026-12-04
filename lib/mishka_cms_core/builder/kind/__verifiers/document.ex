@@ -35,7 +35,7 @@ defmodule MishkaCmsCore.Builder.Kind.Verifiers.Document do
   defp needed(dsl) do
     views = Verifier.get_option(dsl, [:editor], :views, [])
     write = Keyword.get(Verifier.get_option(dsl, [:editor], :code, []), :write, false)
-    stage = Enum.map([:publish, :label, :pill], &Verifier.get_option(dsl, [:stage], &1))
+    stage = Enum.map([:publish, :label, :pill, :may], &Verifier.get_option(dsl, [:stage], &1))
 
     [
       @required,

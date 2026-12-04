@@ -91,9 +91,12 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   @doc """
   Reads the record `ctx.id` names as the actor may see it, and turns it into the builder's
   document with what the top bar draws: the title, the crumbs (`{label, path}`), the back path,
-  chips and the kind's own meta.
+  chips and the kind's own meta. A refusal may carry its own sentence and a path on this site to
+  land on instead, such as the kind's list: `{:error, {sentence, path}}`.
   """
-  @callback load(ctx()) :: {:ok, loaded()} | {:error, :not_found | :forbidden | String.t()}
+  @callback load(ctx()) ::
+              {:ok, loaded()}
+              | {:error, :not_found | :forbidden | String.t() | {String.t(), String.t()}}
 
   @doc """
   Writes `document` to the record. Returns when it was saved and the problems the saved document
