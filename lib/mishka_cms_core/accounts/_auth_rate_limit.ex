@@ -196,7 +196,7 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
     key =
       "auth:#{Map.fetch!(@cooldown_buckets, action)}:cooldown:#{tenant || "master"}:#{digest(email)}"
 
-    case RateLimitState.expires_at(key, 0) do
+    case RateLimitState.expires_at(key, 1) do
       0 -> 0
       expires_at -> max(div(expires_at - System.system_time(:millisecond) + 999, 1000), 0)
     end

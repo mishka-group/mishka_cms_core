@@ -5,10 +5,6 @@
 # Warnings `mix dialyzer` reports that are not defects. Each one is named by file, kind and line,
 # so a new warning of the same kind in the same file is still reported.
 [
-  # mishka_gervaz 0.0.13's `use MishkaGervaz.Form.Web.Events.SubmitHandler` expands
-  # `(state.failed_saves || 0)` into this module; the counter is never nil, so the `|| 0` guard can
-  # never be true. Harmless, and gone with the gervaz release that drops the `|| 0`.
-  {"lib/mishka_cms_core_web/forms/component_submit.ex", :guard_fail, 35},
   # MapSet, :sets and Phoenix.LiveView.JS are opaque types: dialyzer reports a call that reads one
   # through its struct, which is what the standard library and LiveView do themselves.
   {"lib/mishka_cms_core/accounts/__calculations/by_master.ex", :call_without_opaque, 40},
@@ -27,18 +23,22 @@
   {"lib/mishka_cms_core_web/live/admin/dashboard/runtime/preview_helpers.ex",
    :call_without_opaque, 1747},
   {"lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex",
-   :contract_with_opaque, 610},
+   :contract_with_opaque, 628},
+  {"lib/mishka_cms_core_web/live/admin/live_page.ex", :contract_with_opaque, 372},
+  {"lib/mishka_cms_core_web/live/admin/windows.ex", :contract_with_opaque, 112},
+  {"lib/mishka_cms_core_web/live/admin/windows.ex", :contract_with_opaque, 116},
+  {"lib/mishka_cms_core_web/live/admin/windows.ex", :contract_with_opaque, 125},
   {"lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex", :contract_with_opaque, 49},
   {"lib/mishka_cms_core_web/templates/_card_chrome.ex", :contract_with_opaque, 465},
   {"lib/mishka_cms_core_web/templates/_card_chrome.ex", :contract_with_opaque, 491},
   {"lib/mishka_cms_core_web/templates/_card_chrome.ex", :contract_with_opaque, 502},
 
   # `Strict.violation!/2` and `Strict.check!/3` are macros that compile to an unconditional `raise` in
-  # :dev and :test (and to nothing in :prod), and dialyzer runs in :dev. Every function that reaches
+  # :dev and :test (and to nothing in :prod), and dialyzer runs in :test. Every function that reaches
   # one is "without a local return", and what depends on it is "never called" or "never matches".
   # The shipped (:prod) shape has none of these.
-  {"lib/mishka_cms_core/builder/events.ex", :no_return, 333},
-  {"lib/mishka_cms_core/builder/events.ex", :no_return, 742},
+  {"lib/mishka_cms_core/builder/events.ex", :no_return, 339},
+  {"lib/mishka_cms_core/builder/events.ex", :no_return, 768},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :pattern_match, 65},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :pattern_match, 82},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :pattern_match, 126},
@@ -62,7 +62,14 @@
   # JWT claim that reads back as `nil` or `:null`).
   {"lib/mishka_cms_core/runtime/authoring/icons/heroicons.ex", :exact_compare, 117},
   {"lib/mishka_cms_core/runtime/authoring/page_forms/_form_placement.ex", :guard_fail, 1578},
-  {"lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex", :exact_compare, 649},
+  {"lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex", :exact_compare, 662},
   {"lib/mishka_cms_core_web/live/admin/components/translations_refusal.ex", :call, 178},
-  {"lib/mishka_cms_core_web/live/admin/components/translations_refusal.ex", :call, 210}
+  {"lib/mishka_cms_core_web/live/admin/components/translations_refusal.ex", :call, 210},
+
+  # Code a library macro writes into the module. `use Gettext.Backend` in the test site's backend
+  # reads the opaque `Expo.PluralForms` through its struct. In `PagePartsCase`, the generated
+  # branch of `assert` fails when a plugin's `count` breaks `PageParts.count/2`'s spec, a check on
+  # purpose that dialyzer, taking the spec as given, calls impossible.
+  {"test/support/site_gettext.ex", :call_without_opaque, 5},
+  {"lib/mishka_cms_core/test/page_parts_case.ex", :pattern_match, 1}
 ]
