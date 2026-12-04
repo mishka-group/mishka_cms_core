@@ -5,7 +5,7 @@
 defmodule MishkaCmsCore.MixProject do
   use Mix.Project
 
-  @version "0.0.7"
+  @version "0.0.8"
   @source_url "https://github.com/mishka-group/mishka_cms_core"
 
   def project do
@@ -80,7 +80,7 @@ defmodule MishkaCmsCore.MixProject do
       {:ash_paper_trail, "~> 0.8"},
       {:ash_archival, "~> 2.0"},
       {:ash_authentication_phoenix, "~> 3.0.0-rc.12"},
-      {:ash_authentication, "~> 5.0.0-rc.18"},
+      {:ash_authentication, "~> 5.0.0-rc.19"},
       {:eqrcode, "~> 0.2"},
       {:ash_postgres, "~> 2.15"},
       {:ash_json_api, "~> 1.7"},
@@ -89,7 +89,7 @@ defmodule MishkaCmsCore.MixProject do
       {:ash_rate_limiter, "~> 2.0"},
       {:hammer, "~> 7.5"},
       {:remote_ip, "~> 1.2"},
-      {:ash, "~> 3.38 and >= 3.38.1"},
+      {:ash, "~> 3.39 and >= 3.39.1"},
       {:igniter, "~> 0.8", only: [:dev, :test]},
       {:oban, "~> 2.24"},
       {:lazy_html, "~> 0.1", only: :test},
