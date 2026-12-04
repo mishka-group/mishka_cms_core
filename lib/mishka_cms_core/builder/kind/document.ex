@@ -117,14 +117,16 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(:crumbs) => [{String.t(), String.t()}],
           optional(:back) => String.t(),
           optional(:chips) => [chip()],
+          optional(:hint) => String.t(),
           optional(:meta) => map()
         }
 
   @doc """
   Reads the record `ctx.id` names as the actor may see it, and turns it into the builder's
   document with what the top bar draws: the title, the crumbs (`{label, path}`, the last one drawn
-  as a link before the title), the back path, the chips beside the title (`t:chip/0`) and the
-  kind's own meta. A refusal may carry its own sentence and a path on this site to
+  as a link before the title), the back path, the chips beside the title (`t:chip/0`), a `hint`
+  (one line at the end of the canvas toolbar, such as how to move a card) and the kind's own
+  meta. A refusal may carry its own sentence and a path on this site to
   land on instead, such as the kind's list: `{:error, {sentence, path}}`.
   """
   @callback load(ctx()) ::
