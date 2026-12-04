@@ -64,7 +64,12 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(:run) => {module(), atom()}
         }
 
-  @typedoc "One finding of the Audit. Only `message` and `level` are required."
+  @typedoc """
+  One finding of the Audit. Only `message` and `level` are required. `field` names the field of
+  the part (`node`, `container` or `edge`) the finding is about, such as `"url"`: a press on its
+  row chooses the part and puts the cursor in that field of the Inspector, the one whose id ends
+  in `-field-<field>` (a gervaz form's own cell id).
+  """
   @type problem :: %{
           required(:message) => String.t(),
           required(:level) => :error | :warning | :note | :ok,
@@ -75,6 +80,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(:node) => String.t() | nil,
           optional(:container) => String.t() | nil,
           optional(:edge) => String.t() | nil,
+          optional(:field) => String.t() | nil,
           optional(:fixes) => [fix()]
         }
 
