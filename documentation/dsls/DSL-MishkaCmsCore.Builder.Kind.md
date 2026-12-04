@@ -391,6 +391,7 @@ stage do
   label {MyExtensionWeb.Builder.Publishing, :label}
   pill {MyExtensionWeb.Builder.Publishing, :pill}
   may {MyExtensionWeb.Builder.Publishing, :may_publish?}
+  locked "A project publisher publishes it."
   state {MyExtensionWeb.Builder.Publishing, :state}
 end
 
@@ -407,6 +408,7 @@ end
 | [`label`](#stage-label){: #stage-label } | `String.t \| {atom, atom}` |  | The button's words, or a `{module, function}` called with the editor's ctx that answers them, such as "Publish v3". The builder's "Publish" when left out. |
 | [`pill`](#stage-pill){: #stage-pill } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers the version pill's words, such as "v3 draft · v2 live". No pill when left out. |
 | [`may`](#stage-may){: #stage-may } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers whether this person may publish. When it answers `false` the button and its publish entries are not drawn, so nobody fills a form that is refused. Everyone the editor lets in may publish when left out. |
+| [`locked`](#stage-locked){: #stage-locked } | `String.t \| {atom, atom}` |  | What the dulled button says on hover to a person `may` refuses, such as "A project publisher publishes it.", or a `{module, function}` called with the editor's ctx that answers it. The builder's "You may change this draft, but not publish it." when left out. |
 | [`state`](#stage-state){: #stage-state } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers which look the button takes: `:changes` (there is something to publish), `:blocked` (problems stop a publish; a press opens the Audit) or `:live` (the live version is what is being edited; a quiet button). Always `:changes` when left out. |
 
 

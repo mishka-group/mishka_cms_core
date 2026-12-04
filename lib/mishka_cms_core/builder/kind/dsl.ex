@@ -606,6 +606,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         label {MyExtensionWeb.Builder.Publishing, :label}
         pill {MyExtensionWeb.Builder.Publishing, :pill}
         may {MyExtensionWeb.Builder.Publishing, :may_publish?}
+        locked "A project publisher publishes it."
         state {MyExtensionWeb.Builder.Publishing, :state}
       end
       """
@@ -630,6 +631,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: @mf,
         doc:
           "`{module, function}` called with the editor's ctx that answers whether this person may publish. When it answers `false` the button and its publish entries are not drawn, so nobody fills a form that is refused. Everyone the editor lets in may publish when left out."
+      ],
+      locked: [
+        type: {:or, [:string, @mf]},
+        doc:
+          "What the dulled button says on hover to a person `may` refuses, such as \"A project publisher publishes it.\", or a `{module, function}` called with the editor's ctx that answers it. The builder's \"You may change this draft, but not publish it.\" when left out."
       ],
       state: [
         type: @mf,

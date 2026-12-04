@@ -68,6 +68,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
     def label(_ctx), do: "Publish v3"
     def pill(_ctx), do: "v3 draft · v2 live"
     def may?(ctx), do: Map.get(ctx, :publisher?, false)
+    def locked(_ctx), do: "A project publisher publishes it."
     def tone(_ctx), do: :info
     def state(_ctx), do: :changes
   end
@@ -179,6 +180,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
             label({Full, :label})
             pill({Full, :pill})
             may({Full, :may?})
+            locked({Full, :locked})
           end
 
           preview do
@@ -197,6 +199,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.stage_label!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :label}
       assert Info.stage_pill!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :pill}
       assert Info.stage_may!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :may?}
+      assert Info.stage_locked!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :locked}
       assert Info.preview?(kind)
       assert Info.preview_form!(kind) == {:window, MishkaCmsCore.Builder.KindTest.Window}
       assert Info.preview_label!(kind) == "Try it"
@@ -665,6 +668,27 @@ defmodule MishkaCmsCore.Builder.KindTest do
           end
         end
       end
+    end
+
+    test "when its stage locked names a function that does not exist" do
+      error =
+        assert_dsl_error %DslError{path: [:stage, :locked]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoLocked do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_locked"
+              label "No locked"
+              document(MishkaCmsCore.Builder.KindTest.Full)
+            end
+
+            stage do
+              locked({MishkaCmsCore.Builder.KindTest.Full, :nowhere})
+            end
+          end
+        end
+
+      assert error.message =~ "Full.nowhere/1 does not exist"
     end
 
     test "when its stage label names a function that does not exist" do
