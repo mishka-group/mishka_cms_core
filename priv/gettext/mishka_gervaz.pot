@@ -220,6 +220,9 @@ msgid "Add this code under Settings → Languages as well, or its URL answers 40
 msgstr ""
 
 #: lib/mishka_cms_core/notify/notification.ex:208
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:477
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:699
+#: lib/mishka_cms_core_web/templates/notification_card.ex:432
 #, elixir-autogen, elixir-format
 msgid "All"
 msgstr ""
@@ -1496,6 +1499,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:144
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:160
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:191
+#: lib/mishka_cms_core_web/table_actions/fork.ex:41
 #, elixir-autogen, elixir-format
 msgid "Copy"
 msgstr ""
@@ -1550,6 +1554,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/component.ex:891
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:473
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:1242
 #, elixir-autogen, elixir-format
 msgid "Default"
 msgstr ""
@@ -1788,6 +1793,7 @@ msgid "No layouts found"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:401
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:144
 #, elixir-autogen, elixir-format
 msgid "No matching events"
 msgstr ""
@@ -1846,6 +1852,7 @@ msgid "Offline · Own switch"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/page.ex:356
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:477
 #, elixir-autogen, elixir-format
 msgid "Open the %{language} edition"
 msgstr ""
@@ -2114,6 +2121,7 @@ msgid "Restored as inactive — activate it to go live."
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:314
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:702
 #, elixir-autogen, elixir-format
 msgid "Search events…"
 msgstr ""
@@ -2278,6 +2286,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/mail/delivery.ex:84
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:501
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:236
 #, elixir-autogen, elixir-format
 msgid "To"
 msgstr ""
@@ -2344,6 +2353,7 @@ msgid "Who may open this page; empty means everyone. If the page shows records, 
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:454
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:228
 #, elixir-autogen, elixir-format
 msgid "From"
 msgstr ""
@@ -2492,11 +2502,13 @@ msgid "Retry"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:292
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:932
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""
 
 #: lib/mishka_cms_core/notify/notification.ex:275
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:794
 #, elixir-autogen, elixir-format
 msgid "Load More"
 msgstr ""
@@ -2852,4 +2864,181 @@ msgstr ""
 #: lib/mishka_cms_core/activity/activity_entry.ex:295
 #, elixir-autogen, elixir-format
 msgid "Hide"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:463
+#, elixir-autogen, elixir-format
+msgid "%{count} event"
+msgid_plural "%{count} events"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:454
+#, elixir-autogen, elixir-format
+msgid "%{count} items"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:459
+#, elixir-autogen, elixir-format
+msgid "%{count}+ events"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:456
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:1125
+#, elixir-autogen, elixir-format
+msgid "0 items"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:75
+#, elixir-autogen, elixir-format
+msgid "Activity Timeline"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:152
+#, elixir-autogen, elixir-format
+msgid "Advanced"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:1288
+#, elixir-autogen, elixir-format
+msgid "Ascending — click for descending"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:306
+#, elixir-autogen, elixir-format
+msgid "Clear"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:180
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:382
+#, elixir-autogen, elixir-format
+msgid "Clear filters"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:1287
+#, elixir-autogen, elixir-format
+msgid "Descending — click for ascending"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/notification_card.ex:52
+#, elixir-autogen, elixir-format
+msgid "Full-width notification cards"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:676
+#, elixir-autogen, elixir-format
+msgid "Go to page 1"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:648
+#, elixir-autogen, elixir-format
+msgid "Load earlier"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:602
+#: lib/mishka_cms_core_web/templates/notification_card.ex:402
+#, elixir-autogen, elixir-format
+msgid "Loading..."
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:990
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:1008
+#, elixir-autogen, elixir-format
+msgid "Loading…"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:906
+#, elixir-autogen, elixir-format
+msgid "Next"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/notification_card.ex:120
+#, elixir-autogen, elixir-format
+msgid "No notifications match your filters."
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:1062
+#, elixir-autogen, elixir-format
+msgid "No records found"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:669
+#, elixir-autogen, elixir-format
+msgid "No rows on this page"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:531
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:563
+#, elixir-autogen, elixir-format
+msgid "Nothing found"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/notification_card.ex:46
+#, elixir-autogen, elixir-format
+msgid "Notifications"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:911
+#, elixir-autogen, elixir-format
+msgid "Page %{page} of %{total}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:874
+#, elixir-autogen, elixir-format
+msgid "Previous"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/notification_card.ex:437
+#, elixir-autogen, elixir-format
+msgid "Search notifications…"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:211
+#, elixir-autogen, elixir-format
+msgid "Search…"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:440
+#: lib/mishka_cms_core_web/templates/notification_card.ex:349
+#, elixir-autogen, elixir-format
+msgid "Select all"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:537
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:551
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:628
+#, elixir-autogen, elixir-format
+msgid "Showing %{first}–%{last} of %{total}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:544
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:560
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:635
+#, elixir-autogen, elixir-format
+msgid "Showing 0 of %{total}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:1233
+#, elixir-autogen, elixir-format
+msgid "Sort by"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:449
+#, elixir-autogen, elixir-format
+msgid "Today · %{date}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:148
+#, elixir-autogen, elixir-format
+msgid "Try a different severity or search term."
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:81
+#, elixir-autogen, elixir-format
+msgid "Vertical timeline for an activity log"
+msgstr ""
+
+#: lib/mishka_cms_core_web/templates/_card_chrome.ex:947
+#, elixir-autogen, elixir-format
+msgid "per page"
 msgstr ""

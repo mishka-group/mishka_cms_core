@@ -89,7 +89,7 @@ defmodule MishkaCmsCore.Accounts.SocialSignInTest do
       [location] = Plug.Conn.get_resp_header(request(site, "discord"), "location")
       uri = URI.parse(location)
 
-      assert {uri.host, uri.path} == {"discordapp.com", "/api/oauth2/authorize"}
+      assert {uri.host, uri.path} == {"discord.com", "/oauth2/authorize"}
       assert URI.decode_query(uri.query)["scope"] == "identify email"
     end
 

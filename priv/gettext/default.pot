@@ -4801,10 +4801,6 @@ msgid "Show a holding page to visitors while you make changes. Set on Global it 
 msgstr ""
 
 #: lib/mishka_cms_core/builder/actions/say.ex:41
-#: lib/mishka_cms_core/builder/actions/say.ex:41
-#: lib/mishka_cms_core/builder/actions/say.ex:41
-#: lib/mishka_cms_core/builder/actions/say.ex:41
-#: lib/mishka_cms_core/builder/actions/say.ex:41
 #, elixir-autogen, elixir-format
 msgid "Show a message"
 msgstr ""
@@ -4824,10 +4820,6 @@ msgstr ""
 msgid "Shown in the browser tab and anywhere the site names itself."
 msgstr ""
 
-#: lib/mishka_cms_core/builder/actions/say.ex:44
-#: lib/mishka_cms_core/builder/actions/say.ex:44
-#: lib/mishka_cms_core/builder/actions/say.ex:44
-#: lib/mishka_cms_core/builder/actions/say.ex:44
 #: lib/mishka_cms_core/builder/actions/say.ex:44
 #, elixir-autogen, elixir-format
 msgid "Shown where this site shows a flash, and gone a few seconds later. Like a form's own message, it needs the published page — the preview does not run a page's handlers."
@@ -5360,10 +5352,6 @@ msgid "The %{noun} could not be updated. The logs say why."
 msgstr ""
 
 #: lib/mishka_cms_core/builder/actions/class_verb.ex:40
-#: lib/mishka_cms_core/builder/actions/class_verb.ex:40
-#: lib/mishka_cms_core/builder/actions/class_verb.ex:40
-#: lib/mishka_cms_core/builder/actions/class_verb.ex:40
-#: lib/mishka_cms_core/builder/actions/class_verb.ex:40
 #, elixir-autogen, elixir-format
 msgid "The class lands on this element, so a rule like &.is-open in Custom CSS is what styles it."
 msgstr ""
@@ -5373,10 +5361,6 @@ msgstr ""
 msgid "The compile did not finish."
 msgstr ""
 
-#: lib/mishka_cms_core/builder/actions/open_verb.ex:54
-#: lib/mishka_cms_core/builder/actions/open_verb.ex:54
-#: lib/mishka_cms_core/builder/actions/open_verb.ex:54
-#: lib/mishka_cms_core/builder/actions/open_verb.ex:54
 #: lib/mishka_cms_core/builder/actions/open_verb.ex:54
 #, elixir-autogen, elixir-format
 msgid "The component decides what opening it means — its own transitions and all."
