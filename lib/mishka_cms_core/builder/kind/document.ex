@@ -20,8 +20,14 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   Every callback takes `ctx`: the actor, the site, the record id from the address, the address
   params and the session token (`nil` before the session opens).
 
-  A problem is a short sentence an admin can read, pinned to a node or an edge when it has one,
-  with a level: `:error` stops a publish, `:warning` only shows.
+  A problem is a finding of the editor's Audit: a short sentence an admin can read, pinned to a
+  node, a container or an edge when it has one, with a level. `:error` stops a publish, `:warning`
+  and `:note` only show, and `:ok` is a check that passed (drawn green under Passed). Every other
+  key is optional and makes the Audit's row richer: `rule` (the stable key of the finding's kind,
+  which repeats fold on and fixes are named by), `group` (the heading it sits under, "Other" when
+  left out), `detail` (why it matters), `suggestion` (what to do) and `fixes`
+  (`[%{fix: key, label: words}]`, each run by `fix/5`, or by its own `run: {module, function}` when
+  a plugin's finding names one). A kind that answers only `message` and `level` still works.
 
   Every callback after `problems/2` is optional, and each one turns on a part of the editor:
 
@@ -34,6 +40,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   | `publish/3` | the publish button, its menu and the version pill | the kind writes a `stage` section |
   | `preview/4` | the Preview button | its `preview` section names a form |
   | `splice/4` | the kind's own rule for a step put on an edge | — (the builder's rule otherwise) |
+  | `fix/5` | the Fix buttons of the Audit's rows | a problem names `fixes` |
   | `new_node/3` | the palette | the kind has a palette |
   | `new_edge/4`, `topics/1`, `overlay/3` | dragging an edge, the live overlay | — |
 
@@ -50,11 +57,36 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(atom()) => term()
         }
 
+  @typedoc "A fix a finding offers: the key `fix/5` is called with, the button's words and, for a plugin's own finding, the function that runs it."
+  @type fix :: %{
+          required(:fix) => String.t(),
+          required(:label) => String.t(),
+          optional(:run) => {module(), atom()}
+        }
+
+  @typedoc "One finding of the Audit. Only `message` and `level` are required."
   @type problem :: %{
           required(:message) => String.t(),
-          required(:level) => :error | :warning,
+          required(:level) => :error | :warning | :note | :ok,
+          optional(:rule) => String.t(),
+          optional(:group) => String.t(),
+          optional(:detail) => String.t() | nil,
+          optional(:suggestion) => String.t() | nil,
           optional(:node) => String.t() | nil,
-          optional(:edge) => String.t() | nil
+          optional(:container) => String.t() | nil,
+          optional(:edge) => String.t() | nil,
+          optional(:fixes) => [fix()]
+        }
+
+  @typedoc """
+  A chip beside the title in the top bar, such as the project or the site a record belongs to:
+  its words, the title it shows on hover, and its tint (one of `:neutral`, `:info`, `:ok`,
+  `:warning`, `:error`; `:neutral` when left out).
+  """
+  @type chip :: %{
+          required(:label) => String.t(),
+          optional(:title) => String.t() | nil,
+          optional(:tone) => :neutral | :info | :ok | :warning | :error
         }
 
   @typedoc "A part of the document: a node, a container or an edge, by its id."
@@ -84,14 +116,15 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           required(:title) => String.t(),
           optional(:crumbs) => [{String.t(), String.t()}],
           optional(:back) => String.t(),
-          optional(:chips) => [map()],
+          optional(:chips) => [chip()],
           optional(:meta) => map()
         }
 
   @doc """
   Reads the record `ctx.id` names as the actor may see it, and turns it into the builder's
-  document with what the top bar draws: the title, the crumbs (`{label, path}`), the back path,
-  chips and the kind's own meta. A refusal may carry its own sentence and a path on this site to
+  document with what the top bar draws: the title, the crumbs (`{label, path}`, the last one drawn
+  as a link before the title), the back path, the chips beside the title (`t:chip/0`) and the
+  kind's own meta. A refusal may carry its own sentence and a path on this site to
   land on instead, such as the kind's list: `{:error, {sentence, path}}`.
   """
   @callback load(ctx()) ::
@@ -140,7 +173,11 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
               | {:window, module()}
               | {:error, String.t()}
 
-  @doc "What is wrong with `document` as it stands, for the editor and the publish check."
+  @doc """
+  What is wrong with `document` as it stands, for the Audit, the count in the top bar and the
+  publish check: every finding, not only the first, and the checks that passed as `:ok` findings
+  when the kind wants them listed under Passed. See `t:problem/0`.
+  """
   @callback problems(document :: map(), ctx()) :: [problem()]
 
   @doc """
@@ -211,7 +248,25 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   @callback splice(entry_or_node :: map() | String.t(), edge :: map(), document :: map(), ctx()) ::
               {:ops, [op()], label :: String.t()} | {:error, String.t()}
 
+  @doc """
+  Runs the fix `fix` of the finding kind `rule` on the parts `targets` (one for a row, every one of
+  a folded row for "Fix all"). `{:ops, ops, label}` makes the ops as one undo step named `label`
+  ("Removed 2 empty groups"), through `check/3` like any other change; `{:window, module}` opens
+  one of the kind's windows instead; `{:error, sentence}` refuses, said under the row, such as when
+  the finding no longer stands. A fix is offered only when one small change a person can undo
+  clears it.
+  """
+  @callback fix(
+              rule :: String.t(),
+              fix :: String.t(),
+              targets :: [target()],
+              document :: map(),
+              ctx()
+            ) ::
+              {:ops, [op()], label :: String.t()} | {:window, module()} | {:error, String.t()}
+
   @optional_callbacks code: 2,
+                      fix: 5,
                       topics: 1,
                       overlay: 3,
                       new_node: 3,

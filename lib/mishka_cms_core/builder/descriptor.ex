@@ -47,6 +47,22 @@ defmodule MishkaCmsCore.Builder.Descriptor do
   ctx, the document and the kind. A context action's `run` answers `{:ops, ops, label}` (made as
   one undo step), `{:window, module}` (one of the kind's windows), `:ok` or `{:error, sentence}`;
   `target` is `{:node | :container | :edge, id}`, or `nil` on the bare canvas.
+
+  ## The entries the Audit takes
+
+  Two kinds add to the Audit panel, the page editor's and every editor kind's alike, and name the
+  editors they show in under `editors`:
+
+  | Kind | Registry | `key` | `render` / `run` | `config` |
+  |---|---|---|---|---|
+  | `:audit_fix` | `builder:audit:fixes` | the fix's key, as a finding's `fixes` name it | `run`: `{module, function}` called with `%{rule, fix, targets, findings, document, ctx}` | `%{rules: [rule]}`: the finding kinds (`rule`) it fixes; every rule when left out |
+  | `:audit_insight` | `builder:audit:insights` | the card's name | `render`: the LiveComponent or `{module, function}` component drawn as a card over the findings | — |
+
+  A fix's `label` is its button's words ("Fix with AI"). Its `run` answers what the kind's
+  `fix/5` answers (`MishkaCmsCore.Builder.Kind.Document`): `{:ops, ops, label}` made as one undo
+  step, `{:window, module}`, or `{:error, sentence}` said under the row. An insight's component is
+  handed `session`, `kind` (`nil` in the page editor), `document`, `findings`, `ctx` and
+  `current_user`; with no insight the panel draws no card at all.
   """
 
   require Logger
@@ -72,7 +88,9 @@ defmodule MishkaCmsCore.Builder.Descriptor do
     :canvas,
     :view,
     :sheet_tab,
-    :context_action
+    :context_action,
+    :audit_fix,
+    :audit_insight
   ]
 
   guardedstruct do
@@ -81,7 +99,7 @@ defmodule MishkaCmsCore.Builder.Descriptor do
     field(:kind, atom(),
       enforce: true,
       derives:
-        "validate(enum=Atom[palette_entry::inspector_section::rail_tab::studio_tab::toolbar_action::command::audit_check::marketplace_source::ai_backend::node_kind::interaction::canvas::view::sheet_tab::context_action])"
+        "validate(enum=Atom[palette_entry::inspector_section::rail_tab::studio_tab::toolbar_action::command::audit_check::marketplace_source::ai_backend::node_kind::interaction::canvas::view::sheet_tab::context_action::audit_fix::audit_insight])"
     )
 
     field(:label, String.t(), derives: "sanitize(trim)")

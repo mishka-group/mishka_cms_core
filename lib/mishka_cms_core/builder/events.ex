@@ -42,6 +42,8 @@ defmodule MishkaCmsCore.Builder.Events do
   | `builder:canvas:toolbar` | `%{actions: [Action]}` | the canvas toolbar — pressed, it announces `builder:canvas:toolbar:invoked` |
   | `builder:commands` | `%{commands: [Command]}` | the command palette |
   | `builder:audit:checks` | `%{checks: [Check]}` | the Audit rail |
+  | `builder:audit:fixes` | `%{fixes: [Descriptor]}` | the Fix buttons of the Audit's rows — each a `kind: :audit_fix` descriptor that adds a fix to the findings of the rules its `config.rules` names, such as "Fix with AI" on any row |
+  | `builder:audit:insights` | `%{panels: [Descriptor]}` | the cards over the Audit's findings — each a `kind: :audit_insight` descriptor whose `render` draws an analysis; no card is drawn when nobody adds one |
   | `builder:page_starters` | `%{structures: [Starter]}` | the empty-page picker |
   | `builder:icon:libraries` | `%{libraries: [Library]}` | the icon picker |
   | `builder:interactions` | `%{actions: [Action]}` | the Interactions section — see `MishkaCmsCore.Builder.Action` |
@@ -189,7 +191,9 @@ defmodule MishkaCmsCore.Builder.Events do
     canvases: {"builder:canvases", :canvases},
     views: {"builder:views", :views},
     sheet_tabs: {"builder:sheet:tabs", :tabs},
-    context_actions: {"builder:context:actions", :actions}
+    context_actions: {"builder:context:actions", :actions},
+    audit_fixes: {"builder:audit:fixes", :fixes},
+    audit_insights: {"builder:audit:insights", :panels}
   }
 
   @doc "Every registry event name the builder exposes, for documentation and tests."

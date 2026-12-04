@@ -28,8 +28,21 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.RailTab do
 end
 
 defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
-  @moduledoc "A button of an editor kind's toolbar or top bar: an `action` of either section."
-  defstruct [:name, :label, :run, :icon, :__identifier__, primary: false, __spark_metadata__: nil]
+  @moduledoc """
+  A button of an editor kind's toolbar or top bar: an `action` of either section. `place` and
+  `tone` are read for a top bar action alone; a toolbar action keeps `place: :bar` and no tone.
+  """
+  defstruct [
+    :name,
+    :label,
+    :run,
+    :icon,
+    :tone,
+    :__identifier__,
+    primary: false,
+    place: :bar,
+    __spark_metadata__: nil
+  ]
 
   @type run ::
           :tidy
@@ -46,7 +59,9 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
           label: String.t() | {module(), atom()} | nil,
           run: run(),
           icon: String.t() | nil,
-          primary: boolean()
+          primary: boolean(),
+          place: :bar | :status | :title,
+          tone: {module(), atom()} | nil
         }
 end
 
@@ -57,8 +72,8 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
 
   `editor` is the only section a kind must write; it names the kind's key and its document module.
   `graph` is read when the canvas is `:graph`, and `chrome` says how the builder's frame is drawn
-  around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs and buttons to the
-  builder's frame. `stage` turns on the publish button, its menu and the version pill, and
+  around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs, buttons and chips
+  to the builder's frame. `stage` turns on the publish button, its menu and the version pill, and
   `preview` the Preview button; each needs its document callback (`publish/3`, `preview/4`).
 
   A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
@@ -71,6 +86,18 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   @mf {:tuple, [:atom, :atom]}
 
   @built_in_runs [:tidy, :fit, :zoom_in, :zoom_out, :toggle_overlay]
+
+  @tone_colours {:or,
+                 [
+                   :string,
+                   {:keyword_list,
+                    [
+                      line: [type: :string, required: true, doc: "The line and its ports."],
+                      fill: [type: :string, doc: "The label's fill."],
+                      border: [type: :string, doc: "The label's border."],
+                      ink: [type: :string, doc: "The label's words."]
+                    ]}
+                 ]}
 
   @run_type {:or,
              [
@@ -289,10 +316,21 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
             type: :non_neg_integer,
             default: 8,
             doc: "The gap between two lines that run side by side, in pixels."
+          ],
+          width: [
+            type: :number,
+            default: 1.75,
+            doc: "The line's stroke width, in pixels. A chosen line is drawn one pixel wider."
+          ],
+          ends: [
+            type: {:in, [:arrow, :dots]},
+            default: :arrow,
+            doc:
+              "How a line's ends are drawn: `:arrow` puts an arrowhead where it enters, `:dots` draws no arrowhead and rings the two ports it joins in the line's colour, always shown."
           ]
         ],
-        default: [corner: 6, stub: 16, air: 12, lane: 8],
-        doc: "The numbers the builder's router draws a line with."
+        default: [corner: 6, stub: 16, air: 12, lane: 8, width: 1.75, ends: :arrow],
+        doc: "The numbers and the ends the builder's router draws a line with."
       ],
       connect: [
         type: :boolean,
@@ -347,14 +385,14 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       edge_colours: [
         type: :keyword_list,
         keys: [
-          plain: [type: :string, default: "#8a877f", doc: "A plain edge."],
-          ok: [type: :string, default: "#1f9d6b", doc: "An edge taken when it went well."],
-          no: [type: :string, default: "#c2410c", doc: "An edge taken when it did not."],
-          loop: [type: :string, default: "#6d5bd0", doc: "An edge that goes back."]
+          plain: [type: @tone_colours, default: "#8a877f", doc: "A plain edge."],
+          ok: [type: @tone_colours, default: "#1f9d6b", doc: "An edge taken when it went well."],
+          no: [type: @tone_colours, default: "#c2410c", doc: "An edge taken when it did not."],
+          loop: [type: @tone_colours, default: "#6d5bd0", doc: "An edge that goes back."]
         ],
         default: [plain: "#8a877f", ok: "#1f9d6b", no: "#c2410c", loop: "#6d5bd0"],
         doc:
-          "The CSS colour of each edge tone, its line, arrow and label. A tone left out keeps the builder's."
+          "The CSS colours of each edge tone: one colour for its line, ports and label, or `[line:, fill:, border:, ink:]` for a line and a tinted label (its fill, its border and its words). A tone left out keeps the builder's; `MishkaCmsCore.Builder.Kind.Info.edge_tones/1` answers all four colours of every tone."
       ]
     ]
   }
@@ -362,22 +400,24 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   @chrome %Spark.Dsl.Section{
     name: :chrome,
     describe:
-      "How the builder's frame around the kind's canvas is drawn: the library, the windows and the canvas's foot.",
+      "How the builder's frame around the kind's canvas is drawn: the left panel, the windows, the canvas's foot and the Assistant's empty state.",
     examples: [
       """
       chrome do
-        library_width 292
+        left_width 320
         window width: 620, radius: 20
         narrow_notice "The builder needs a wide screen. On a phone you can read a workflow and run it."
         footer {MyExtensionWeb.Builder.RunLog, :bar}
+        assistant_note "It will build or change a workflow from a sentence, and explain a run."
       end
       """
     ],
     schema: [
-      library_width: [
+      left_width: [
         type: :pos_integer,
-        default: 248,
-        doc: "The library's width in pixels, on a screen wide enough for it beside the canvas."
+        default: 320,
+        doc:
+          "The left panel's width in pixels when it first opens, on a screen wide enough for it beside the canvas: the panel of the Library and the Inspector. An admin drags it between 260 and 560, and the editor keeps what they chose."
       ],
       window: [
         type: :keyword_list,
@@ -398,6 +438,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: @mf,
         doc:
           "A function component drawn along the foot of the canvas, `{module, function}`, such as a line on the last run. It is handed `session`, `kind`, `overlay` (the kind's live state) and `current_user`. Nothing is drawn there when left out."
+      ],
+      assistant_note: [
+        type: :string,
+        doc:
+          "What the Assistant tab says it will do once an assistant is connected, in the kind's words, under \"No assistant is connected\". Translated where it is drawn. The builder's own line when left out; a `builder:rails` plugin with the key `assistant` draws the tab in place of this empty state."
       ]
     ]
   }
@@ -434,7 +479,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       tree: [
         type: :boolean,
         doc:
-          "Whether the left panel offers a Layers tab beside the palette: the document as a tree to choose, rename and move its parts in. Left out, a `:graph` canvas offers it and any other does not; `MishkaCmsCore.Builder.Kind.Info.tree?/1` answers which."
+          "Whether the right rail offers a Layers tab, its first: the document as a tree to choose, rename and move its parts in. Left out, a `:graph` canvas offers it and any other does not; `MishkaCmsCore.Builder.Kind.Info.tree?/1` answers which."
       ]
     ],
     entities: [@palette_tab]
@@ -506,6 +551,35 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
     schema: @action_schema
   }
 
+  @topbar_action %Spark.Dsl.Entity{
+    name: :action,
+    describe:
+      "One control of the top bar: a button in the bar, a chip on the title block's status line, or the press of the title itself.",
+    examples: [
+      "action :history, label: \"History\", icon: \"hero-clock\", run: {:drawer, MyExtensionWeb.Builder.History}",
+      "action :level, label: {MyExtensionWeb.Builder.Level, :chip}, place: :status, tone: {MyExtensionWeb.Builder.Level, :tone}, run: {:drawer, MyExtensionWeb.Builder.Level}",
+      "action :rename, label: \"Rename\", place: :title, run: {:window, MyExtensionWeb.Builder.Rename}"
+    ],
+    target: Dsl.Action,
+    args: [:name],
+    identifier: :name,
+    schema:
+      @action_schema ++
+        [
+          place: [
+            type: {:in, [:bar, :status, :title]},
+            default: :bar,
+            doc:
+              "Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover."
+          ],
+          tone: [
+            type: @mf,
+            doc:
+              "For a `:status` chip: `{module, function}` called with the editor's ctx that answers the chip's tint, one of `:neutral`, `:info`, `:ok`, `:warning` and `:error`. `:neutral` when left out."
+          ]
+        ]
+  }
+
   @toolbar %Spark.Dsl.Section{
     name: :toolbar,
     describe: "The buttons over the canvas.",
@@ -514,8 +588,9 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
 
   @topbar %Spark.Dsl.Section{
     name: :topbar,
-    describe: "The buttons on the right of the editor's top bar.",
-    entities: [@action]
+    describe:
+      "The kind's own controls in the editor's top bar: buttons in its row, chips on its status line, and the press of its title.",
+    entities: [@topbar_action]
   }
 
   @window {:tuple, [{:in, [:window]}, :atom]}
@@ -531,6 +606,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         label {MyExtensionWeb.Builder.Publishing, :label}
         pill {MyExtensionWeb.Builder.Publishing, :pill}
         may {MyExtensionWeb.Builder.Publishing, :may_publish?}
+        state {MyExtensionWeb.Builder.Publishing, :state}
       end
       """
     ],
@@ -554,6 +630,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: @mf,
         doc:
           "`{module, function}` called with the editor's ctx that answers whether this person may publish. When it answers `false` the button and its publish entries are not drawn, so nobody fills a form that is refused. Everyone the editor lets in may publish when left out."
+      ],
+      state: [
+        type: @mf,
+        doc:
+          "`{module, function}` called with the editor's ctx that answers which look the button takes: `:changes` (there is something to publish), `:blocked` (problems stop a publish; a press opens the Audit) or `:live` (the live version is what is being edited; a quiet button). Always `:changes` when left out."
       ]
     ]
   }
@@ -582,5 +663,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
 
   use Spark.Dsl.Extension,
     sections: [@editor, @graph, @chrome, @palette, @rail, @toolbar, @topbar, @stage, @preview],
-    verifiers: [Verifiers.Editor, Verifiers.Document, Verifiers.Graph, Verifiers.Stage]
+    verifiers: [
+      Verifiers.Editor,
+      Verifiers.Document,
+      Verifiers.Graph,
+      Verifiers.Stage,
+      Verifiers.Topbar
+    ]
 end

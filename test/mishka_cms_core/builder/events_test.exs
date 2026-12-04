@@ -34,6 +34,8 @@ defmodule MishkaCmsCore.Builder.EventsTest do
   alias MishkaCmsCore.Runtime.Authoring.Icons.Bundled
   alias MishkaCmsCore.Runtime.Authoring.Strict
   alias MishkaCmsCore.Test.Plugins.BuilderAttrChoicesPlugin
+  alias MishkaCmsCore.Test.Plugins.BuilderAuditFixProbe
+  alias MishkaCmsCore.Test.Plugins.BuilderAuditInsightProbe
   alias MishkaCmsCore.Test.Plugins.BuilderComponentNotesPlugin
   alias MishkaCmsCore.Test.Plugins.BuilderKindContextActionProbe
   alias MishkaCmsCore.Test.Plugins.BuilderKindSheetTabProbe
@@ -113,11 +115,13 @@ defmodule MishkaCmsCore.Builder.EventsTest do
     end
   end
 
-  describe "an editor kind's views, sheet tabs and context actions" do
+  describe "an editor kind's views, sheet tabs, context actions, audit fixes and audit insights" do
     for {registry, event, probe} <- [
           {:views, "builder:views", BuilderKindViewProbe},
           {:sheet_tabs, "builder:sheet:tabs", BuilderKindSheetTabProbe},
-          {:context_actions, "builder:context:actions", BuilderKindContextActionProbe}
+          {:context_actions, "builder:context:actions", BuilderKindContextActionProbe},
+          {:audit_fixes, "builder:audit:fixes", BuilderAuditFixProbe},
+          {:audit_insights, "builder:audit:insights", BuilderAuditInsightProbe}
         ] do
       test "#{event} collects the seed and a third extension's entry in priority order" do
         register!(unquote(probe), unquote(event))
@@ -153,6 +157,31 @@ defmodule MishkaCmsCore.Builder.EventsTest do
       assert on == [:node, :container]
       assert apply(module, function, [call]) == {:ops, [], ~s(Explained {:node, "n1"})}
       assert_received {BuilderKindContextActionProbe, ^call}
+    end
+  end
+
+  describe "the Audit's fixes and insights" do
+    test "a third extension's fix names the rules it fixes and runs on the targets it is handed" do
+      register!(BuilderAuditFixProbe, "builder:audit:fixes")
+
+      [%{kind: :audit_fix, run: {module, function}, config: %{rules: rules}}] =
+        :audit_fixes |> Events.collect([]) |> Descriptor.for_editor("test.graph")
+
+      call = %{
+        rule: "answers",
+        fix: BuilderAuditFixProbe.key(),
+        targets: [{:node, "a"}, {:node, "b"}],
+        findings: [],
+        document: %{},
+        ctx: %{}
+      }
+
+      assert rules == ["answers"]
+      assert apply(module, function, [call]) == {:ops, [], "Probed answers on 2"}
+    end
+
+    test "with no plugin there is no insight card at all" do
+      assert Events.collect(:audit_insights, []) == []
     end
   end
 

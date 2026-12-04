@@ -8,8 +8,8 @@ document it edits and the editor around it.
 
 `editor` is the only section a kind must write; it names the kind's key and its document module.
 `graph` is read when the canvas is `:graph`, and `chrome` says how the builder's frame is drawn
-around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs and buttons to the
-builder's frame. `stage` turns on the publish button, its menu and the version pill, and
+around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs, buttons and chips
+to the builder's frame. `stage` turns on the publish button, its menu and the version pill, and
 `preview` the Preview button; each needs its document callback (`publish/3`, `preview/4`).
 
 A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
@@ -99,12 +99,12 @@ end
 | [`router`](#graph-router){: #graph-router } | `atom` |  | The module that draws the edges' lines: it answers `routes/2` and `route/3` of the builder's router behaviour (`MishkaCmsBuilder.Graph.Route`). The builder's own router when left out. |
 | [`layout`](#graph-layout){: #graph-layout } | `atom` |  | The module that places the containers: it answers `tidy/2`, `land/3` and `settle/3` of the builder's layout behaviour (`MishkaCmsBuilder.Graph.Layout`). The builder's own layout when left out. |
 | [`ports`](#graph-ports){: #graph-ports } | `keyword` | `[sides: [:left, :right, :top, :bottom], anchor: :header]` | Where the edges join a card. |
-| [`edge`](#graph-edge){: #graph-edge } | `keyword` | `[corner: 6, stub: 16, air: 12, lane: 8]` | The numbers the builder's router draws a line with. |
+| [`edge`](#graph-edge){: #graph-edge } | `keyword` | `[corner: 6, stub: 16, air: 12, lane: 8, width: 1.75, ends: :arrow]` | The numbers and the ends the builder's router draws a line with. |
 | [`connect`](#graph-connect){: #graph-connect } | `boolean` | `true` | Whether an admin may drag a new edge from a card's port to another card. The edge it makes comes from the document's `new_edge/4`. |
 | [`snap`](#graph-snap){: #graph-snap } | `keyword` | `[guides: 6, grid: 0]` | How a dragged card snaps into place. |
 | [`direction`](#graph-direction){: #graph-direction } | `:right \| :down` | `:right` | Which way Tidy up lays the graph out: columns left to right, or rows top to bottom. |
 | [`words`](#graph-words){: #graph-words } | `keyword` | `[node: "node", nodes: "nodes", container: "container", containers: "containers", edge: "connection", edges: "connections"]` | What the kind calls a node, a container and an edge, such as "step", "group" and "pipe": the words of the History's steps ("Added a step") and of the canvas's own lines ("Drop a step here"). Each is translated where it is said. A word left out keeps the builder's. |
-| [`edge_colours`](#graph-edge_colours){: #graph-edge_colours } | `keyword` | `[plain: "#8a877f", ok: "#1f9d6b", no: "#c2410c", loop: "#6d5bd0"]` | The CSS colour of each edge tone, its line, arrow and label. A tone left out keeps the builder's. |
+| [`edge_colours`](#graph-edge_colours){: #graph-edge_colours } | `keyword` | `[plain: "#8a877f", ok: "#1f9d6b", no: "#c2410c", loop: "#6d5bd0"]` | The CSS colours of each edge tone: one colour for its line, ports and label, or `[line:, fill:, border:, ink:]` for a line and a tinted label (its fill, its border and its words). A tone left out keeps the builder's; `MishkaCmsCore.Builder.Kind.Info.edge_tones/1` answers all four colours of every tone. |
 
 
 
@@ -112,17 +112,18 @@ end
 
 
 ## chrome
-How the builder's frame around the kind's canvas is drawn: the library, the windows and the canvas's foot.
+How the builder's frame around the kind's canvas is drawn: the left panel, the windows, the canvas's foot and the Assistant's empty state.
 
 
 
 ### Examples
 ```
 chrome do
-  library_width 292
+  left_width 320
   window width: 620, radius: 20
   narrow_notice "The builder needs a wide screen. On a phone you can read a workflow and run it."
   footer {MyExtensionWeb.Builder.RunLog, :bar}
+  assistant_note "It will build or change a workflow from a sentence, and explain a run."
 end
 
 ```
@@ -134,10 +135,11 @@ end
 
 | Name | Type | Default | Docs |
 |------|------|---------|------|
-| [`library_width`](#chrome-library_width){: #chrome-library_width } | `pos_integer` | `248` | The library's width in pixels, on a screen wide enough for it beside the canvas. |
+| [`left_width`](#chrome-left_width){: #chrome-left_width } | `pos_integer` | `320` | The left panel's width in pixels when it first opens, on a screen wide enough for it beside the canvas: the panel of the Library and the Inspector. An admin drags it between 260 and 560, and the editor keeps what they chose. |
 | [`window`](#chrome-window){: #chrome-window } | `keyword` | `[width: 640, radius: 16]` | The box a `{:window, module}` button opens: its width and its corners. It stands in the middle of the page and is never taller than the screen. |
 | [`narrow_notice`](#chrome-narrow_notice){: #chrome-narrow_notice } | `String.t` |  | What a phone shows in place of the editor, which needs a wider screen: the kind's own sentence, translated where it is drawn. Without one the builder says the editor needs a larger screen. |
 | [`footer`](#chrome-footer){: #chrome-footer } | `{atom, atom}` |  | A function component drawn along the foot of the canvas, `{module, function}`, such as a line on the last run. It is handed `session`, `kind`, `overlay` (the kind's live state) and `current_user`. Nothing is drawn there when left out. |
+| [`assistant_note`](#chrome-assistant_note){: #chrome-assistant_note } | `String.t` |  | What the Assistant tab says it will do once an assistant is connected, in the kind's words, under "No assistant is connected". Translated where it is drawn. The builder's own line when left out; a `builder:rails` plugin with the key `assistant` draws the tab in place of this empty state. |
 
 
 
@@ -158,7 +160,7 @@ The tabs of the left panel an admin adds nodes from.
 
 | Name | Type | Default | Docs |
 |------|------|---------|------|
-| [`tree`](#palette-tree){: #palette-tree } | `boolean` |  | Whether the left panel offers a Layers tab beside the palette: the document as a tree to choose, rename and move its parts in. Left out, a `:graph` canvas offers it and any other does not; `MishkaCmsCore.Builder.Kind.Info.tree?/1` answers which. |
+| [`tree`](#palette-tree){: #palette-tree } | `boolean` |  | Whether the right rail offers a Layers tab, its first: the document as a tree to choose, rename and move its parts in. Left out, a `:graph` canvas offers it and any other does not; `MishkaCmsCore.Builder.Kind.Info.tree?/1` answers which. |
 
 
 
@@ -316,7 +318,7 @@ Target: `MishkaCmsCore.Builder.Kind.Dsl.Action`
 
 
 ## topbar
-The buttons on the right of the editor's top bar.
+The kind's own controls in the editor's top bar: buttons in its row, chips on its status line, and the press of its title.
 
 ### Nested DSLs
  * [action](#topbar-action)
@@ -331,17 +333,21 @@ action name
 ```
 
 
-One button.
+One control of the top bar: a button in the bar, a chip on the title block's status line, or the press of the title itself.
 
 
 
 ### Examples
 ```
-action :tidy, run: :tidy
+action :history, label: "History", icon: "hero-clock", run: {:drawer, MyExtensionWeb.Builder.History}
 ```
 
 ```
-action :add_group, label: "Group", run: {:op, :add_container}
+action :level, label: {MyExtensionWeb.Builder.Level, :chip}, place: :status, tone: {MyExtensionWeb.Builder.Level, :tone}, run: {:drawer, MyExtensionWeb.Builder.Level}
+```
+
+```
+action :rename, label: "Rename", place: :title, run: {:window, MyExtensionWeb.Builder.Rename}
 ```
 
 
@@ -359,6 +365,8 @@ action :add_group, label: "Group", run: {:op, :add_container}
 | [`label`](#topbar-action-label){: #topbar-action-label } | `String.t \| {atom, atom}` |  | The button's label, or a `{module, function}` called with the editor's state. |
 | [`icon`](#topbar-action-icon){: #topbar-action-icon } | `String.t` |  | The button's icon name. |
 | [`primary`](#topbar-action-primary){: #topbar-action-primary } | `boolean` | `false` | Whether the button is drawn as the main one. |
+| [`place`](#topbar-action-place){: #topbar-action-place } | `:bar \| :status \| :title` | `:bar` | Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover. |
+| [`tone`](#topbar-action-tone){: #topbar-action-tone } | `{atom, atom}` |  | For a `:status` chip: `{module, function}` called with the editor's ctx that answers the chip's tint, one of `:neutral`, `:info`, `:ok`, `:warning` and `:error`. `:neutral` when left out. |
 
 
 
@@ -383,6 +391,7 @@ stage do
   label {MyExtensionWeb.Builder.Publishing, :label}
   pill {MyExtensionWeb.Builder.Publishing, :pill}
   may {MyExtensionWeb.Builder.Publishing, :may_publish?}
+  state {MyExtensionWeb.Builder.Publishing, :state}
 end
 
 ```
@@ -398,6 +407,7 @@ end
 | [`label`](#stage-label){: #stage-label } | `String.t \| {atom, atom}` |  | The button's words, or a `{module, function}` called with the editor's ctx that answers them, such as "Publish v3". The builder's "Publish" when left out. |
 | [`pill`](#stage-pill){: #stage-pill } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers the version pill's words, such as "v3 draft · v2 live". No pill when left out. |
 | [`may`](#stage-may){: #stage-may } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers whether this person may publish. When it answers `false` the button and its publish entries are not drawn, so nobody fills a form that is refused. Everyone the editor lets in may publish when left out. |
+| [`state`](#stage-state){: #stage-state } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers which look the button takes: `:changes` (there is something to publish), `:blocked` (problems stop a publish; a press opens the Audit) or `:live` (the live version is what is being edited; a quiet button). Always `:changes` when left out. |
 
 
 
