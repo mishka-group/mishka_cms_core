@@ -98,7 +98,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
     end
 
     test "still lets in a user who holds it", %{conn: conn} do
-      perm = create_permission!(name: "admin:dashboard:runtime:page")
+      perm = named_permission!("admin:dashboard:runtime:page")
 
       user =
         create_user!()
@@ -188,7 +188,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
   describe "call/2 when user has permissions" do
     test "allows access when user has exact matching permission", %{conn: conn} do
       # Create permissions
-      perm = create_permission!(name: "admin:dashboard:runtime:page")
+      perm = named_permission!("admin:dashboard:runtime:page")
 
       # Create user and assign permissions
       user =
@@ -211,7 +211,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
 
     test "allows access when user has wildcard permission admin:*", %{conn: conn} do
       # Create wildcard permission
-      perm = create_permission!(name: "admin:*")
+      perm = named_permission!("admin:*")
 
       # Create user and assign permissions
       user =
@@ -266,7 +266,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
 
     test "allows access with super admin permission *", %{conn: conn} do
       # Create super admin with * permission
-      perm = create_permission!(name: "*")
+      perm = named_permission!("*")
 
       user =
         create_user!()

@@ -61,7 +61,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaCategoriesTest do
     |> Ash.Query.filter(name == "*")
     |> Ash.read_one!(authorize?: false)
     |> case do
-      nil -> create_permission!(name: "*")
+      nil -> named_permission!("*")
       permission -> permission
     end
   end

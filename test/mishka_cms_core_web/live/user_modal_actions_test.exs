@@ -183,7 +183,7 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
 
     test "names an account's permissions by their description, in its view and its picker", ctx do
       master = admin!(nil, ["admin:dashboard:*"])
-      create_permission!(name: "admin:dashboard:runtime:redirect", description: "Redirect rules.")
+      redirect = named_permission!("admin:dashboard:runtime:redirect")
 
       writer =
         create_user_with_permissions!(["admin:dashboard:runtime:redirect"], site_id: ctx.site.id)
@@ -195,7 +195,7 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
       assert has_element?(
                view,
                "#user-details-modal span[title='admin:dashboard:runtime:redirect']",
-               "Redirect rules."
+               redirect.description
              )
 
       send(view.pid, {:row_action, "edit_user_modal", %{"id" => writer.id}})
@@ -206,12 +206,12 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
                "#user-details-modal span[title='admin:dashboard:runtime:redirect']"
              )
 
-      assert has_element?(view, "#user-details-modal form", "Redirect rules.")
+      assert has_element?(view, "#user-details-modal form", redirect.description)
     end
 
     test "names an account's permissions by their description, the key on hover", ctx do
       master = admin!(nil, ["admin:dashboard:*"])
-      create_permission!(name: "admin:dashboard:runtime:redirect", description: "Redirect rules.")
+      redirect = named_permission!("admin:dashboard:runtime:redirect")
 
       writer =
         create_user_with_permissions!(["admin:dashboard:runtime:redirect"], site_id: ctx.site.id)
@@ -221,7 +221,7 @@ defmodule MishkaCmsCoreWeb.Test.UserModalActionsTest do
       assert has_element?(
                view,
                "#users-table_users-#{writer.id} span[title='admin:dashboard:runtime:redirect']",
-               "Redirect rules."
+               redirect.description
              )
     end
 

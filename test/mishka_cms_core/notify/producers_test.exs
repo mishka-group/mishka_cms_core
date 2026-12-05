@@ -33,7 +33,7 @@ defmodule MishkaCmsCore.Test.Notify.ProducersTest do
   describe "PermissionsChanged (via the mishka_installer event chain)" do
     test "changing a user's permissions notifies that site's full dashboard admins" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:*")
+      perm = named_permission!("admin:dashboard:*")
       admin = with_permission(create_user!(site_id: site.id), perm)
       target = create_user!(site_id: site.id)
       before = admin |> feed() |> length()
@@ -50,8 +50,8 @@ defmodule MishkaCmsCore.Test.Notify.ProducersTest do
 
     test "a master admin is notified of a tenant permission change" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:*")
-      star = create_permission!(name: "*")
+      perm = named_permission!("admin:dashboard:*")
+      star = named_permission!("*")
       master_admin = with_permission(create_user!(), star)
       target = create_user!(site_id: site.id)
       before = master_admin |> feed() |> length()
@@ -67,7 +67,7 @@ defmodule MishkaCmsCore.Test.Notify.ProducersTest do
 
     test "the admin who makes the change is not notified about it" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:*")
+      perm = named_permission!("admin:dashboard:*")
       actor_admin = with_permission(create_user!(site_id: site.id), perm)
       other_admin = with_permission(create_user!(site_id: site.id), perm)
       target = create_user!(site_id: site.id)
@@ -88,19 +88,19 @@ defmodule MishkaCmsCore.Test.Notify.ProducersTest do
       manager =
         with_permission(
           create_user!(site_id: site.id),
-          create_permission!(name: "admin:dashboard:permission")
+          named_permission!("admin:dashboard:permission")
         )
 
       media_admin =
         with_permission(
           create_user!(site_id: site.id),
-          create_permission!(name: "admin:dashboard:runtime:media")
+          named_permission!("admin:dashboard:runtime:media")
         )
 
       target = create_user!(site_id: site.id)
       before = {length(feed(manager)), length(feed(media_admin))}
 
-      with_permission(target, create_permission!(name: "admin:dashboard:runtime:page"))
+      with_permission(target, named_permission!("admin:dashboard:runtime:page"))
 
       assert [%{type: "cms_core:user:permissions_changed"} | _] = feed(manager)
 
@@ -112,15 +112,15 @@ defmodule MishkaCmsCore.Test.Notify.ProducersTest do
       site = create_site!()
 
       manager =
-        with_permission(create_user!(), create_permission!(name: "admin:dashboard:permission"))
+        with_permission(create_user!(), named_permission!("admin:dashboard:permission"))
 
       media_master =
-        with_permission(create_user!(), create_permission!(name: "admin:dashboard:runtime:media"))
+        with_permission(create_user!(), named_permission!("admin:dashboard:runtime:media"))
 
       target = create_user!(site_id: site.id)
       before = {length(feed(manager)), length(feed(media_master))}
 
-      with_permission(target, create_permission!(name: "admin:dashboard:runtime:page"))
+      with_permission(target, named_permission!("admin:dashboard:runtime:page"))
 
       assert [%{type: "cms_core:user:permissions_changed"} | _] = feed(manager)
 
@@ -130,7 +130,7 @@ defmodule MishkaCmsCore.Test.Notify.ProducersTest do
 
     test "a non-admin on the site is not notified" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:*")
+      perm = named_permission!("admin:dashboard:*")
       plain = create_user!(site_id: site.id)
       target = create_user!(site_id: site.id)
       before = plain |> feed() |> length()

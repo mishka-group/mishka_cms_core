@@ -99,7 +99,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AccountAreasTest do
     end
 
     test "grants with the API's user and permission areas", ctx do
-      media = create_permission!(name: "admin:api:runtime:media")
+      media = named_permission!("admin:api:runtime:media")
 
       token =
         token!(["admin:api:user", "admin:api:permission", "admin:api:runtime:media"], ctx.site)
@@ -108,7 +108,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AccountAreasTest do
     end
 
     test "refuses the same grant from the dashboard's names", ctx do
-      media = create_permission!(name: "admin:api:runtime:media")
+      media = named_permission!("admin:api:runtime:media")
 
       token =
         token!(
@@ -120,7 +120,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AccountAreasTest do
     end
 
     test "refuses a grant past the bearer's own ceiling, and says which", ctx do
-      media = create_permission!(name: "admin:api:runtime:media")
+      media = named_permission!("admin:api:runtime:media")
       token = token!(["admin:api:user", "admin:api:permission"], ctx.site)
       response = grant(token, ctx.member, ctx.site, media)
 
@@ -133,7 +133,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AccountAreasTest do
     end
 
     test "refuses the API's user area alone", ctx do
-      media = create_permission!(name: "admin:api:runtime:media")
+      media = named_permission!("admin:api:runtime:media")
       token = token!(["admin:api:user", "admin:api:runtime:media"], ctx.site)
 
       assert grant(token, ctx.member, ctx.site, media).status == 403
@@ -206,7 +206,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AccountAreasTest do
 
   describe "GET /v1/tenant/admin/permissions" do
     test "lists the catalogue to the API's permission area", ctx do
-      create_permission!(name: "admin:api:runtime:page")
+      named_permission!("admin:api:runtime:page")
       token = token!(["admin:api:permission"], ctx.site)
 
       assert call("GET", @catalogue, token, ctx.site).status == 200

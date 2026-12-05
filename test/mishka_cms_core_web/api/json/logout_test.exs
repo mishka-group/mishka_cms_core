@@ -52,7 +52,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.LogoutTest do
       master: true
     })
 
-    permission = create_permission!(name: "admin:api:*")
+    permission = named_permission!("admin:api:*")
 
     master =
       MishkaCmsCore.Accounts.User

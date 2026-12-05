@@ -29,6 +29,7 @@ defmodule MishkaCmsCore.Test.Boot do
   registry and the core's plugins by the time a test helper runs, as it has in a host.
   """
 
+  alias MishkaCmsCore.Install.Bootstrap
   alias MishkaCmsCore.Supervision
   alias MishkaCmsCore.Test.{Installer, JsAssets, ObanMigration}
 
@@ -50,6 +51,15 @@ defmodule MishkaCmsCore.Test.Boot do
     * `:js_assets` — the `node_modules` directory the suite's esbuild `NODE_PATH` names, filled from
       `deps/` (`MishkaCmsCore.Test.JsAssets.install!/1`). Left alone when not given.
     * `:extra_children` — more children, started after the endpoint. Default `[]`.
+    * `:permissions` — the permission catalogue stored before the first test, as
+      `MishkaCmsCore.Install.Bootstrap.ensure_permissions/1` takes it. Default the core's own
+      (`MishkaCmsCore.Install.Bootstrap.permissions/0`); an extension adds the names its provision
+      manifest ships.
+
+  The catalogue is written as an install writes it, committed and outside every test's sandbox, so
+  a test that grants `"*"` only reads the row. A name is unique across the whole table: created
+  inside a test's transaction, it made every other async test that granted it wait for that whole
+  test to end.
 
   The children are the repo, Oban, `MishkaCmsCore.Supervision.children(:caches)` and
   `children(:engine)` — what a host starts around its repo and endpoint — then
@@ -79,6 +89,11 @@ defmodule MishkaCmsCore.Test.Boot do
 
     {:ok, _} =
       Supervisor.start_link(children, strategy: :one_for_one, name: MishkaCmsCore.TestSupervisor)
+
+    {:ok, _catalogue} =
+      opts
+      |> Keyword.get(:permissions, Bootstrap.permissions())
+      |> Bootstrap.ensure_permissions()
 
     :ok = Installer.sweep!(Keyword.get(opts, :sweep, []))
 

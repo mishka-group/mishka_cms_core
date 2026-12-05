@@ -49,7 +49,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.ComponentTest do
     })
 
     # Create admin permission
-    admin_permission = create_permission!(name: "admin:api:*")
+    admin_permission = named_permission!("admin:api:*")
 
     # Create master user with admin permissions (no site_id)
     master_user =

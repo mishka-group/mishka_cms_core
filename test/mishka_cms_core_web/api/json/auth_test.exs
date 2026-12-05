@@ -45,7 +45,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AuthTest do
       active: site.active
     })
 
-    admin_permission = create_permission!(name: "admin:api:*")
+    admin_permission = named_permission!("admin:api:*")
 
     master_user =
       MishkaCmsCore.Accounts.User
@@ -3378,7 +3378,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AuthTest do
         )
 
       # Create another permission to assign
-      read_permission = create_permission!(name: "admin:api:runtime:page")
+      read_permission = named_permission!("admin:api:runtime:page")
 
       # Sign in as master admin
       sign_in_response =
@@ -3656,7 +3656,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AuthTest do
         )
 
       # Create a permission to assign
-      admin_permission = create_permission!(name: "admin:api:runtime:layout")
+      admin_permission = named_permission!("admin:api:runtime:layout")
 
       # Sign in as master admin
       sign_in_response =
@@ -3787,7 +3787,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AuthTest do
         )
 
       # Create a permission to add
-      read_permission = create_permission!(name: "admin:api:user")
+      read_permission = named_permission!("admin:api:user")
 
       # Sign in as master admin
       sign_in_response =
@@ -3857,8 +3857,8 @@ defmodule MishkaCmsCoreWeb.Api.Json.AuthTest do
         )
 
       # Create permissions to add
-      perm1 = create_permission!(name: "admin:api:runtime:page")
-      perm2 = create_permission!(name: "admin:api:runtime:layout")
+      perm1 = named_permission!("admin:api:runtime:page")
+      perm2 = named_permission!("admin:api:runtime:layout")
 
       # Sign in as admin
       sign_in_response =
@@ -4133,7 +4133,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.AuthTest do
         )
 
       # Create a permission to add
-      admin_permission = create_permission!(name: "admin:api:runtime:media")
+      admin_permission = named_permission!("admin:api:runtime:media")
 
       # Sign in as master admin
       sign_in_response =

@@ -22,11 +22,9 @@ defmodule MishkaCmsCore.Test.Admin do
   import Phoenix.LiveViewTest, only: [element: 2, has_element?: 2, render: 1, render_click: 3]
   import ExUnit.Callbacks, only: [on_exit: 1]
 
-  alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
+  alias MishkaCmsCore.Accounts.{User, UserPermission}
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Test.Factory
-
-  require Ash.Query
 
   @password "Password123!"
 
@@ -79,19 +77,9 @@ defmodule MishkaCmsCore.Test.Admin do
     })
   end
 
-  @doc "The permission named `name`, created when it does not exist yet."
+  @doc "The permission named `name`, created when it does not exist yet (`MishkaCmsCore.Test.Factory.named_permission!/1`)."
   @spec permission!(String.t()) :: struct()
-  def permission!(name) do
-    case Permission |> Ash.Query.filter(name == ^name) |> Ash.read_one(authorize?: false) do
-      {:ok, nil} ->
-        Permission
-        |> Ash.Changeset.for_create(:create, %{name: name}, authorize?: false)
-        |> Ash.create!()
-
-      {:ok, permission} ->
-        permission
-    end
-  end
+  defdelegate permission!(name), to: Factory, as: :named_permission!
 
   @doc """
   A user registered with a password, on `site_id` (`nil` for a master user), holding

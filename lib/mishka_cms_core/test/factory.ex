@@ -329,7 +329,7 @@ defmodule MishkaCmsCore.Test.Factory do
   """
   def create_user_with_permissions!(permission_names, overrides \\ []) do
     user = create_user!(overrides)
-    permission_ids = Enum.map(permission_names, &find_or_create_permission!(&1).id)
+    permission_ids = Enum.map(permission_names, &named_permission!(&1).id)
 
     user
     |> Ash.Changeset.for_update(:assign_permissions, %{permission_ids: permission_ids},
@@ -340,7 +340,16 @@ defmodule MishkaCmsCore.Test.Factory do
     |> Ash.load!([:permissions], authorize?: false, tenant: user.site_id)
   end
 
-  defp find_or_create_permission!(name) do
+  @doc """
+  The permission named `name`: the stored row when there is one, else one created in the test's own
+  transaction.
+
+  The core's catalogue (`MishkaCmsCore.Install.Bootstrap.permissions/0`) is stored before the first
+  test (`MishkaCmsCore.Test.Boot`), so `"*"` and every other name of it is only read. A name is
+  unique across the whole table, so a test that would create one of those names itself fails on
+  the stored row: it asks here instead of calling `create_permission!/1`.
+  """
+  def named_permission!(name) do
     MishkaCmsCore.Accounts.Permission
     |> Ash.Query.filter(name == ^name)
     |> Ash.read_one(authorize?: false)

@@ -48,7 +48,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
       active: site2.active
     })
 
-    admin_permission = create_permission!(name: "admin:api:*")
+    admin_permission = named_permission!("admin:api:*")
 
     master_user =
       MishkaCmsCore.Accounts.User
