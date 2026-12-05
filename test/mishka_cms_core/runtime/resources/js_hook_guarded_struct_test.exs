@@ -12,8 +12,7 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookGuardedStructTest do
       validate(list)` per-element cleanup + dedupe.
   """
 
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.JsHook
   @moduletag :unit
 

@@ -15,8 +15,7 @@ defmodule MishkaCmsCore.Runtime.Resources.ErrorPageGuardedStructTest do
       invisible-unicode and ASCII control bytes (preserves tab/newline/CR).
   """
 
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.ErrorAddress
   alias MishkaCmsCore.Runtime.ErrorPage
   @moduletag :unit
