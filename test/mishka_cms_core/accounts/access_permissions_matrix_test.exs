@@ -12,7 +12,7 @@ defmodule MishkaCmsCore.Accounts.AccessPermissionsMatrixTest do
   name covers itself, `*` covers everything, and a held `prefix:*` covers every name that starts with
   `prefix:`. A generated property holds the checker to that rule over names it has never seen.
   """
-  use MishkaCmsCore.DataCase, async: false
+  use MishkaCmsCore.DataCase, async: true
   use ExUnitProperties
 
   import MishkaCmsCore.Test.Factory

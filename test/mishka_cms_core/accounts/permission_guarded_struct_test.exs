@@ -20,8 +20,7 @@ defmodule MishkaCmsCore.Accounts.PermissionGuardedStructTest do
       whitespace clean; nil passes through.
   """
 
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Accounts.Permission
   @moduletag :unit
 

@@ -7,8 +7,7 @@ defmodule MishkaCmsCore.Accounts.AccessPermissionsTest do
   The matcher every gate asks: which held names cover a required one, the `{:under, prefix}` entry
   for "holds anything under", and which required names count on the surface the request came from.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Accounts.{Permission, User}
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.Layout

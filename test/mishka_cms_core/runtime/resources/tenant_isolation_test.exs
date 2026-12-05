@@ -10,8 +10,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.TenantIsolationTest do
   that site's records its own. A master writes for whichever site it names. A visitor with no actor
   writes for the site it is visiting.
   """
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Accounts.{User, UserPermission}
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantIsolation
 

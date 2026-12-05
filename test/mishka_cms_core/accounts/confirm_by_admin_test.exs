@@ -7,8 +7,7 @@ defmodule MishkaCmsCore.Accounts.ConfirmByAdminTest do
   An admin confirming an account whose confirmation email never came (`:confirm_by_admin`): a holder
   of the user area, for an account of its own site, or a master for any; once.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.User
