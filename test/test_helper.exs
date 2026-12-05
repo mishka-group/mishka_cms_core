@@ -50,6 +50,13 @@ if Mix.Project.config()[:app] == :mishka_cms_core do
   # machine misses now and then. They run on demand: `mix test --include performance`.
   ExUnit.configure(exclude: [:performance | ExUnit.configuration()[:exclude] || []])
 
+  # On CI (GitHub Actions sets `CI`) a run ends with its slowest modules and tests, without the trace
+  # mode `--slowest` turns on. See `MishkaCmsCore.Test.SlowestFormatter`.
+  if System.get_env("CI") do
+    formatters = ExUnit.configuration()[:formatters] || [ExUnit.CLIFormatter]
+    ExUnit.configure(formatters: formatters ++ [MishkaCmsCore.Test.SlowestFormatter])
+  end
+
   ExUnit.start()
   Ecto.Adapters.SQL.Sandbox.mode(MishkaCmsCore.Repo, :manual)
 end
