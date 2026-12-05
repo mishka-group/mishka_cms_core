@@ -12,6 +12,9 @@ defmodule MishkaCmsCore.UiKit.KitCompileTest do
   has no atoms, and Phoenix's `attr/3` checks each of them against the type when the module is
   compiled — so a component whose `kind` lists its values did not compile at all.
 
+  Each component is compiled on its own, as its first render compiles it, so they are compiled side
+  by side, one on each scheduler, as a node serving many first renders does.
+
   `async: false` — the kits are installed once for the module, and the modules built are global.
   """
   use MishkaCmsCore.DataCase, async: false
@@ -70,10 +73,16 @@ defmodule MishkaCmsCore.UiKit.KitCompileTest do
         assert Enum.all?(names, &Map.has_key?(by_name, &1)), "#{kit.name} is not all installed"
 
         failed =
-          for name <- names,
-              result = build(Map.fetch!(by_name, name)),
-              not match?({:ok, _module}, result),
-              do: {name, result}
+          names
+          |> Task.async_stream(&{&1, build(Map.fetch!(by_name, &1))},
+            max_concurrency: System.schedulers_online(),
+            ordered: false,
+            timeout: :infinity
+          )
+          |> Enum.flat_map(fn
+            {:ok, {_name, {:ok, _module}}} -> []
+            {:ok, failure} -> [failure]
+          end)
 
         assert failed == [], "#{kit.name}: #{length(failed)} did not compile: #{inspect(failed)}"
       end
