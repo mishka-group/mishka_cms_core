@@ -27,11 +27,16 @@ defmodule MishkaCmsCore.UiKit.MediaWellTest do
 
   @moduletag :unit
 
-  defp bundle do
-    MishkaCmsCore.Runtime.Handlers.UiKitHandler.default_bundle_path()
-    |> File.read!()
-    |> Jason.decode!()
-    |> Map.fetch!("components")
+  # The shipped bundle is some 13 MB of JSON: read once for the module, not once for every
+  # component a test looks up.
+  setup_all do
+    components =
+      MishkaCmsCore.Runtime.Handlers.UiKitHandler.default_bundle_path()
+      |> File.read!()
+      |> Jason.decode!()
+      |> Map.fetch!("components")
+
+    %{components: components}
   end
 
   # What the editor's canvas computes (`MishkaCmsBuilderWeb.Live.CanvasLive`'s `media_attrs/1` in
@@ -44,12 +49,12 @@ defmodule MishkaCmsCore.UiKit.MediaWellTest do
         do: Inspector.name(attr)
   end
 
-  defp named(name), do: Enum.find(bundle(), &(&1["name"] == name))
+  defp named(components, name), do: Enum.find(components, &(&1["name"] == name))
 
   describe "which attributes are a picture" do
     # The seven the report is about — every one of them optional, so none of them was ever missing
     # anything, so none of them ever drew a placeholder.
-    test "the optional ones the canvas showed nothing for" do
+    test "the optional ones the canvas showed nothing for", %{components: components} do
       for {component, attr} <- [
             {"chelekom-gallery-media", "src"},
             {"chelekom-navbar", "image"},
@@ -59,27 +64,29 @@ defmodule MishkaCmsCore.UiKit.MediaWellTest do
             {"chelekom-timeline-section", "image"},
             {"chelekom-video", "thumbnail"}
           ] do
-        assert attr in media_attrs(named(component)),
+        assert attr in media_attrs(named(components, component)),
                "#{component}.#{attr} is not recognised as a picture"
       end
     end
 
-    test "and the two required ones, which already had a placeholder" do
-      assert "src" in media_attrs(named("chelekom-image"))
-      assert "src" in media_attrs(named("chelekom-card-media"))
+    test "and the two required ones, which already had a placeholder", %{components: components} do
+      assert "src" in media_attrs(named(components, "chelekom-image"))
+      assert "src" in media_attrs(named(components, "chelekom-card-media"))
     end
 
     # A NAME IS NOT THE TEST. `thumbnail` and `image` and `poster` are all pictures and `title` is
     # not, and the kit says which is which — this must never become a list of words.
-    test "an attribute that is not a picture is not one" do
-      refute "title" in media_attrs(named("chelekom-card-title"))
-      refute "class" in media_attrs(named("chelekom-avatar"))
-      refute "name" in media_attrs(named("chelekom-icon"))
+    test "an attribute that is not a picture is not one", %{components: components} do
+      refute "title" in media_attrs(named(components, "chelekom-card-title"))
+      refute "class" in media_attrs(named(components, "chelekom-avatar"))
+      refute "name" in media_attrs(named(components, "chelekom-icon"))
     end
 
-    test "and the set stays small — a well on every component would say nothing" do
+    test "and the set stays small — a well on every component would say nothing", %{
+      components: components
+    } do
       wells =
-        for entry <- bundle(),
+        for entry <- components,
             attrs = media_attrs(entry),
             attrs != [],
             do: {entry["name"], attrs}
@@ -105,13 +112,13 @@ defmodule MishkaCmsCore.UiKit.MediaWellTest do
       |> Enum.map(&Inspector.name/1)
     end
 
-    test "is recognised the same way one on the component is" do
-      assert slot_media(named("chelekom-carousel"), "slide") == ["image"]
-      assert slot_media(named("chelekom-accordion"), "item") == ["image"]
+    test "is recognised the same way one on the component is", %{components: components} do
+      assert slot_media(named(components, "chelekom-carousel"), "slide") == ["image"]
+      assert slot_media(named(components, "chelekom-accordion"), "item") == ["image"]
     end
 
-    test "and a slot with nothing to show wants nothing" do
-      assert slot_media(named("chelekom-carousel"), "inner_block") == []
+    test "and a slot with nothing to show wants nothing", %{components: components} do
+      assert slot_media(named(components, "chelekom-carousel"), "inner_block") == []
     end
   end
 
@@ -120,9 +127,9 @@ defmodule MishkaCmsCore.UiKit.MediaWellTest do
   # write its answer into a CSS class. The kit spares its own top-level attributes by declaring
   # `"editor": "text"` on them and says nothing about the ones inside a slot.
   describe "an attribute that styles something" do
-    test "is a text box, on a component and inside a slot alike" do
+    test "is a text box, on a component and inside a slot alike", %{components: components} do
       pickers =
-        for entry <- bundle(),
+        for entry <- components,
             features = Inspector.features(entry),
             {owner, attrs} <-
               [{entry["name"], Inspector.attrs(entry)}] ++
@@ -140,8 +147,8 @@ defmodule MishkaCmsCore.UiKit.MediaWellTest do
     end
 
     # And the guard must not be a way of turning every picker off.
-    test "while the things it styles keep theirs" do
-      icon = named("chelekom-content-item")
+    test "while the things it styles keep theirs", %{components: components} do
+      icon = named(components, "chelekom-content-item")
       features = Inspector.features(icon)
 
       for {name, widget} <- [{"icon", :icon}, {"link", :url}] do
@@ -156,8 +163,8 @@ defmodule MishkaCmsCore.UiKit.MediaWellTest do
   # carousel was an empty strip, reported as "we cannot add any images". The active one is marked in
   # the markup now, which the hook then takes over.
   describe "the carousel's first slide" do
-    test "carries its active class before any script runs" do
-      template = named("chelekom-carousel")["template"]
+    test "carries its active class before any script runs", %{components: components} do
+      template = named(components, "chelekom-carousel")["template"]
 
       assert template =~ "@activated_carousel + 1 == index && @active_slide_class",
              "the active slide is left to the hook, and the canvas has no hook"
@@ -165,8 +172,8 @@ defmodule MishkaCmsCore.UiKit.MediaWellTest do
 
     # The indicator row is drawn by a private helper, so what the template can say is which slide it
     # is told about — the same number the active slide is chosen by.
-    test "and the indicator row is told which one it is" do
-      template = named("chelekom-carousel")["template"]
+    test "and the indicator row is told which one it is", %{components: components} do
+      template = named(components, "chelekom-carousel")["template"]
 
       assert template =~ "active={@activated_carousel + 1}"
       assert template =~ "active_class={@active_indicator_class}"
