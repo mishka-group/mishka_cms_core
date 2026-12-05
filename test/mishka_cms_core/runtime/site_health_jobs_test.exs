@@ -9,8 +9,7 @@ defmodule MishkaCmsCore.Runtime.SiteHealthJobsTest do
   before it — `executing` because the node stopped, `cancelled` because the boot cancelled it, or
   failed — says nothing about the site now, and nothing later would ever mark it recovered.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import Ecto.Query
   import Phoenix.LiveViewTest
 

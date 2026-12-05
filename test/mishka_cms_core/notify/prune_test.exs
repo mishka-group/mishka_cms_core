@@ -8,8 +8,7 @@ defmodule MishkaCmsCore.Test.Notify.PruneTest do
   produced. We exercise the `:prunable` read + bulk destroy directly (the worker just feeds it the
   Settings windows) and confirm the worker runs and spares recent rows.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Notify
   alias MishkaCmsCore.Notify.Notification
   alias MishkaCmsCore.Notify.Workers.PruneWorker

@@ -11,8 +11,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
   included. The catalogue is read with the permission area and written by a master holding it.
   Each gate is asked as a holder of that one area, and as a holder of the other.
   """
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
 
   require Ash.Query
@@ -26,13 +25,6 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
   end
 
   defp holder(names, site_id \\ nil), do: create_user_with_permissions!(names, site_id: site_id)
-
-  defp permission!(name) do
-    case Permission |> Ash.Query.filter(name == ^name) |> Ash.read_one(authorize?: false) do
-      {:ok, nil} -> create_permission!(name: name)
-      {:ok, found} -> found
-    end
-  end
 
   defp names_of(user) do
     user
@@ -60,10 +52,10 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
     |> Ash.Changeset.for_create(
       :tenant_create,
       %{
-        email: "made-#{System.unique_integer([:positive])}@example.com",
+        email: unique_email("made"),
         password: @password,
         password_confirmation: @password,
-        permission_ids: Enum.map(names, &permission!(&1).id)
+        permission_ids: Enum.map(names, &named_permission!(&1).id)
       },
       actor: actor,
       tenant: site_id,
@@ -86,7 +78,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
     target
     |> Ash.Changeset.for_update(
       :assign_permissions,
-      %{permission_ids: Enum.map(names, &permission!(&1).id)},
+      %{permission_ids: Enum.map(names, &named_permission!(&1).id)},
       actor: actor,
       tenant: target.site_id,
       context: context
@@ -167,7 +159,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
 
       assert {:ok, updated} =
                tenant_update(users_admin, target, %{
-                 email: "renamed-#{System.unique_integer([:positive])}@example.com",
+                 email: unique_email("renamed"),
                  permission_ids: current_ids(target)
                })
 
@@ -176,7 +168,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
 
     test "changing an account's permissions in the form takes the permission area", ctx do
       target = create_user!(site_id: ctx.site.id)
-      media = permission!("admin:dashboard:runtime:media")
+      media = named_permission!("admin:dashboard:runtime:media")
       users_admin = holder(["admin:dashboard:user", "admin:dashboard:runtime:media"], ctx.site.id)
 
       both =
@@ -196,7 +188,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
       target = create_user!(site_id: ctx.site.id)
       perms_admin = holder(["admin:dashboard:permission"], ctx.site.id)
 
-      assert {:error, _} = tenant_update(perms_admin, target, %{email: "no@example.com"})
+      assert {:error, _} = tenant_update(perms_admin, target, %{email: unique_email("no")})
     end
   end
 
@@ -219,7 +211,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
 
     test "the user area takes no permission away; the permission area does", ctx do
       target = holder(["admin:dashboard:runtime:media"], ctx.site.id)
-      media = permission!("admin:dashboard:runtime:media")
+      media = named_permission!("admin:dashboard:runtime:media")
 
       remove = fn actor ->
         target
@@ -258,10 +250,10 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
       |> Ash.Changeset.for_create(
         :master_create,
         %{
-          email: "master-made-#{System.unique_integer([:positive])}@example.com",
+          email: unique_email("master-made"),
           password: @password,
           password_confirmation: @password,
-          permission_ids: Enum.map(names, &permission!(&1).id)
+          permission_ids: Enum.map(names, &named_permission!(&1).id)
         },
         actor: actor,
         tenant: nil
@@ -312,7 +304,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
     end
 
     test "the master form changes permissions only with the permission area", ctx do
-      media = permission!("admin:dashboard:runtime:media")
+      media = named_permission!("admin:dashboard:runtime:media")
       users_master = holder(["admin:dashboard:user", "admin:dashboard:runtime:media"])
 
       both =
@@ -329,19 +321,19 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
 
       assert {:ok, _} =
                master_form_update(users_master, ctx.member, %{
-                 email: "master-renamed-#{System.unique_integer([:positive])}@example.com",
+                 email: unique_email("master-renamed"),
                  permission_ids: []
                })
 
       assert {:error, _} =
-               master_form_update(both, ctx.member, %{permission_ids: [permission!("*").id]})
+               master_form_update(both, ctx.member, %{permission_ids: [named_permission!("*").id]})
 
       assert {:ok, _} = master_form_update(both, ctx.member, %{permission_ids: [media.id]})
       assert names_of(ctx.member) == ["admin:dashboard:runtime:media"]
     end
 
     test "the master update action changes permissions only with the permission area", ctx do
-      media = permission!("admin:dashboard:runtime:media")
+      media = named_permission!("admin:dashboard:runtime:media")
       users_master = holder(["admin:dashboard:user", "admin:dashboard:runtime:media"])
 
       both =
@@ -355,7 +347,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
       assert names_of(ctx.member) == []
 
       assert {:error, _} =
-               master_update(both, ctx.member, %{permission_ids: [permission!("*").id]})
+               master_update(both, ctx.member, %{permission_ids: [named_permission!("*").id]})
 
       assert names_of(ctx.member) == []
 
@@ -364,44 +356,47 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
     end
 
     test "the master update action reads and writes the account as the master that asked", ctx do
-      media = permission!("admin:dashboard:runtime:media")
+      media = named_permission!("admin:dashboard:runtime:media")
       users_master = holder(["admin:dashboard:user", "admin:dashboard:runtime:media"])
       target = holder(["admin:dashboard:runtime:media"], ctx.site.id)
+      email = unique_email("kept-permissions")
 
       assert {:ok, renamed} =
                master_update(users_master, target, %{
-                 email: "kept-permissions@example.com",
+                 email: email,
                  permission_ids: [media.id]
                })
 
-      assert to_string(renamed.email) == "kept-permissions@example.com"
+      assert to_string(renamed.email) == email
       assert names_of(target) == ["admin:dashboard:runtime:media"]
 
       assert {:error, _} =
                master_update(holder(["admin:dashboard:runtime:media"]), target, %{
-                 email: "not-by-a-master-of-users@example.com"
+                 email: unique_email("not-by-a-master-of-users")
                })
 
-      assert to_string(reload(target).email) == "kept-permissions@example.com"
+      assert to_string(reload(target).email) == email
     end
 
     test "the master update action run by the system, with no actor, still updates", ctx do
+      email = unique_email("by-the-system")
+
       assert {:ok, renamed} =
                User
                |> Ash.ActionInput.for_action(
                  :master_update,
-                 %{id: ctx.member.id, email: "by-the-system@example.com"},
+                 %{id: ctx.member.id, email: email},
                  authorize?: false
                )
                |> Ash.run_action(authorize?: false)
 
-      assert to_string(renamed.email) == "by-the-system@example.com"
+      assert to_string(renamed.email) == email
     end
 
     # Asked with `Ash.can?/2`, which runs the policies alone: acting refuses these a second time,
     # when `manage_relationship` looks the permissions up in a catalogue the user area cannot read.
     defp grant_asked(action, ctx, site_id) do
-      media = permission!("admin:dashboard:runtime:media")
+      media = named_permission!("admin:dashboard:runtime:media")
       users_only = holder(["admin:dashboard:user", "admin:dashboard:runtime:media"], site_id)
 
       both =
@@ -427,7 +422,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
           User,
           :master_create,
           %{
-            email: "asked-#{System.unique_integer([:positive])}@example.com",
+            email: unique_email("asked"),
             password: @password,
             password_confirmation: @password,
             permission_ids: [media.id]
@@ -460,7 +455,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
       master = holder(["admin:dashboard:runtime:media"])
 
       assert {:error, _} = master_create(master, [])
-      assert {:error, _} = master_form_update(master, ctx.member, %{email: "x@example.com"})
+      assert {:error, _} = master_form_update(master, ctx.member, %{email: unique_email("x")})
     end
   end
 
@@ -506,7 +501,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
                tenant_update(users_admin, ctx.owner, new_password())
 
       assert {:error, %Ash.Error.Forbidden{}} =
-               tenant_update(users_admin, ctx.owner, %{email: "taken@example.com"})
+               tenant_update(users_admin, ctx.owner, %{email: unique_email("taken")})
 
       assert reload(ctx.owner).hashed_password == ctx.owner.hashed_password
       assert to_string(reload(ctx.owner).email) == to_string(ctx.owner.email)
@@ -551,7 +546,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
       assert {:ok, _} =
                tenant_update(perms_admin, target, %{
                  email: target.email,
-                 permission_ids: [permission!("*").id]
+                 permission_ids: [named_permission!("*").id]
                })
 
       assert names_of(target) == ["*"]
@@ -564,7 +559,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
       assert {:error, _} =
                master_update(users_master, ctx.owner, Map.put(new_password(), :site_id, nil))
 
-      assert {:error, _} = master_update(users_master, ctx.owner, %{email: "taken@example.com"})
+      assert {:error, _} = master_update(users_master, ctx.owner, %{email: unique_email("taken")})
 
       assert {:error, %Ash.Error.Forbidden{}} =
                master_form_update(users_master, ctx.owner, Map.put(new_password(), :site_id, nil))
@@ -700,14 +695,14 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
     test "a master of the permission area renames no row into or out of what it does not hold",
          _ctx do
       master = holder(["admin:dashboard:permission"])
-      star = permission!("*")
-      own = permission!("admin:dashboard:permission")
+      star = named_permission!("*")
+      own = named_permission!("admin:dashboard:permission")
 
       assert {:error, %Ash.Error.Forbidden{}} = rename(master, star, %{name: "retired:star"})
       assert {:error, %Ash.Error.Forbidden{}} = rename(master, own, %{name: "*"})
 
       assert {:error, %Ash.Error.Forbidden{}} =
-               rename(master, permission!("admin:dashboard:runtime:media"), %{
+               rename(master, named_permission!("admin:dashboard:runtime:media"), %{
                  name: "retired:media"
                })
 
@@ -724,13 +719,13 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
 
     test "a master renames a row within what it holds, and describes any row", _ctx do
       master = holder(["admin:dashboard:*"])
-      row = permission!("admin:dashboard:probe_before")
+      row = named_permission!("admin:dashboard:probe_before")
 
       assert {:ok, renamed} = rename(master, row, %{name: "admin:dashboard:probe_after"})
       assert renamed.name == "admin:dashboard:probe_after"
 
       assert {:ok, described} =
-               rename(holder(["admin:dashboard:permission"]), permission!("*"), %{
+               rename(holder(["admin:dashboard:permission"]), named_permission!("*"), %{
                  description: "Everything within the holder's site"
                })
 
@@ -740,20 +735,20 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
     test "a master of the permission area deletes no row it does not hold", _ctx do
       master = holder(["admin:dashboard:permission"])
 
-      assert {:error, %Ash.Error.Forbidden{}} = delete_row(master, permission!("*"))
-      assert Ash.get!(Permission, permission!("*").id, authorize?: false)
+      assert {:error, %Ash.Error.Forbidden{}} = delete_row(master, named_permission!("*"))
+      assert Ash.get!(Permission, named_permission!("*").id, authorize?: false)
 
       assert :ok =
                delete_row(
                  holder(["admin:dashboard:*"]),
-                 permission!("admin:dashboard:probe_gone")
+                 named_permission!("admin:dashboard:probe_gone")
                )
     end
 
     test "the permissions table deletes many rows only within what its master holds", _ctx do
       master = holder(["admin:dashboard:*"])
-      star = permission!("*")
-      probe = permission!("admin:dashboard:probe_many")
+      star = named_permission!("*")
+      probe = named_permission!("admin:dashboard:probe_many")
 
       assert %Ash.BulkResult{status: :error} = bulk_delete(Permission, :destroy, master, [star])
       assert Ash.get!(Permission, star.id, authorize?: false)
@@ -769,12 +764,12 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
       master = holder(["admin:api:permission"])
 
       assert {:error, %Ash.Error.Forbidden{}} =
-               rename(master, permission!("*"), %{name: "retired:star"}, @api)
+               rename(master, named_permission!("*"), %{name: "retired:star"}, @api)
 
       assert {:ok, _} =
                rename(
                  holder(["admin:api:*"]),
-                 permission!("admin:api:probe_before"),
+                 named_permission!("admin:api:probe_before"),
                  %{name: "admin:api:probe_after"},
                  @api
                )
@@ -801,7 +796,7 @@ defmodule MishkaCmsCore.Accounts.AccountAreasTest do
       UserPermission
       |> Ash.Changeset.for_create(:assign, %{}, actor: actor)
       |> Ash.Changeset.force_change_attribute(:user_id, user.id)
-      |> Ash.Changeset.force_change_attribute(:permission_id, permission!(name).id)
+      |> Ash.Changeset.force_change_attribute(:permission_id, named_permission!(name).id)
       |> Ash.create(actor: actor)
     end
 

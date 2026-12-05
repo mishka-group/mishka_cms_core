@@ -8,8 +8,7 @@ defmodule MishkaCmsCore.Accounts.ClearUnconfirmedTest do
   password, the authenticator and every session go, and the account stays unconfirmed. Only system
   code runs it, and a confirmed account is refused.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
 
   alias AshAuthentication.TokenResource.Actions, as: Tokens
@@ -19,7 +18,7 @@ defmodule MishkaCmsCore.Accounts.ClearUnconfirmedTest do
 
   setup do
     site = create_site!(active: true)
-    %{site: site, user: register!("planted@example.com", site.id)}
+    %{site: site, user: register!(unique_email("planted"), site.id)}
   end
 
   test "clears the password, authenticator and sessions, and leaves the account unconfirmed", %{

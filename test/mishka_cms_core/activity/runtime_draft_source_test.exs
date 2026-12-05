@@ -3,8 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Activity.Sources.RuntimeDraftTest do
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   import ExUnit.CaptureLog
   import MishkaCmsCore.Test.Factory
   @moduletag :integration

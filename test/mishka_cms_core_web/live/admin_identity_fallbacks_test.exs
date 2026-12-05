@@ -11,8 +11,7 @@ defmodule MishkaCmsCoreWeb.Test.AdminIdentityFallbacksTest do
   callbacks still answer a missing user with nothing, not with the master's reach. They are driven
   here directly, with a socket that carries no user, because no route can hand them one.
   """
-  use MishkaCmsCore.ConnCase, async: false
-
+  use MishkaCmsCore.ConnCase, async: true
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index, as: Home
 
   describe "the dashboard greeting" do

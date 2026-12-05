@@ -18,8 +18,7 @@ defmodule MishkaCmsCore.Runtime.Resources.BooleanColumnRenderTest do
   `State.init/3` reads the database (a table's relationship filters load their options), so each
   test owns a sandboxed connection instead of reaching whichever one the previous test shared.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import Phoenix.LiveViewTest
 
   alias MishkaGervaz.Table.Web.State

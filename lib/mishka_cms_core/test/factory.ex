@@ -298,10 +298,17 @@ defmodule MishkaCmsCore.Test.Factory do
     {site_id, overrides} = Keyword.pop(overrides, :site_id)
 
     overrides
-    |> Keyword.put_new(:email, "user#{unique()}@example.com")
+    |> Keyword.put_new(:email, unique_email("user"))
     |> user(site_id)
     |> generate()
   end
+
+  @doc """
+  An email no other test on the node uses, starting `label`: `unique_email("taken")` is
+  `taken00000042@example.com`. A test that writes an email of its own, through any action, takes it
+  from here, since an email is unique across every site.
+  """
+  def unique_email(label), do: "#{label}#{unique()}@example.com"
 
   @doc """
   A permission, named uniquely on the node unless `overrides` name it, since a permission's name is
