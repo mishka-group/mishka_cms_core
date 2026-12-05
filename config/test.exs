@@ -7,13 +7,17 @@ import Config
 # The extension owns its own database when it is tested on its own, so it can be developed and
 # released from its own repository without the CMS around it. Nothing in here reaches a dev, prod or
 # published build: `config/` is outside the hex `files:` list and this file only loads under :test.
+#
+# One connection for every async test ExUnit runs at once (`max_cases`, schedulers × 2 by default),
+# so none waits in the pool's queue. A 4-core CI runner takes 8 of its Postgres's 100 connections, a
+# 10-core laptop 20.
 config :mishka_cms_core, MishkaCmsCore.Repo,
   username: System.get_env("POSTGRES_USER", "postgres"),
   password: System.get_env("POSTGRES_PASSWORD", "postgres"),
   hostname: System.get_env("POSTGRES_HOST", "localhost"),
   database: "mishka_cms_core_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
-  pool_size: 10
+  pool_size: System.schedulers_online() * 2
 
 config :mishka_cms_core, ecto_repos: [MishkaCmsCore.Repo]
 
