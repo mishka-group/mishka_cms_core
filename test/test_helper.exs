@@ -47,10 +47,6 @@ if Mix.Project.config()[:app] == :mishka_cms_core do
     ExUnit.configure(exclude: [:node | ExUnit.configuration()[:exclude] || []])
   end
 
-  # The `:performance` tests time the ETS states against a wall-clock limit, which a shared CI
-  # machine misses now and then. They run on demand: `mix test --include performance`.
-  ExUnit.configure(exclude: [:performance | ExUnit.configuration()[:exclude] || []])
-
   # On CI (GitHub Actions sets `CI`) a run ends with its slowest modules and tests, without the trace
   # mode `--slowest` turns on. See `MishkaCmsCore.Test.SlowestFormatter`.
   if System.get_env("CI") do

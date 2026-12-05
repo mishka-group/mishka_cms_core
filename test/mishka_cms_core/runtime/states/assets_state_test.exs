@@ -6,6 +6,7 @@ defmodule MishkaCmsCore.Runtime.States.AssetsStateTest do
   use ExUnit.Case, async: false
   alias MishkaCmsCore.Runtime.Compilers.Shared
   alias MishkaCmsCore.Runtime.States.AssetsState
+  alias MishkaCmsCore.Test.Work
   @moduletag :unit
 
   setup_all do
@@ -776,7 +777,6 @@ defmodule MishkaCmsCore.Runtime.States.AssetsStateTest do
   end
 
   describe "performance characteristics" do
-    @tag :performance
     test "handles large datasets efficiently" do
       # Create 1000 assets across 100 sites with 10 types each
       assets =
@@ -790,25 +790,13 @@ defmodule MishkaCmsCore.Runtime.States.AssetsStateTest do
           }
         end
 
-      # Measure batch insert time
-      {time, :ok} = :timer.tc(fn -> AssetsState.save_batch(assets) end)
-      # Should complete in less than 100ms
-      assert time < 100_000
-
-      # Measure single lookup time
-      {time, {:ok, _asset}} = :timer.tc(fn -> AssetsState.get("site_50", "type_5") end)
-      # Should complete in less than 1ms
-      assert time < 1000
-
-      # Measure value-only lookup time (should be faster)
-      {time, _value} = :timer.tc(fn -> AssetsState.get_value("site_50", "type_5") end)
-      # Should complete in less than 1ms
-      assert time < 1000
-
-      # Measure exists check time
-      {time, true} = :timer.tc(fn -> AssetsState.exists?("site_50", "type_5") end)
-      # Should complete in less than 1ms
-      assert time < 1000
+      :ok = AssetsState.save_batch(assets)
+      {work, {:ok, _asset}} = Work.reductions(fn -> AssetsState.get("site_50", "type_5") end)
+      assert work < 1000
+      {work, _value} = Work.reductions(fn -> AssetsState.get_value("site_50", "type_5") end)
+      assert work < 1000
+      {work, true} = Work.reductions(fn -> AssetsState.exists?("site_50", "type_5") end)
+      assert work < 1000
 
       assert AssetsState.count() == 1000
     end

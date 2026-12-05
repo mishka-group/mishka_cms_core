@@ -5,6 +5,7 @@
 defmodule MishkaCmsCore.Runtime.States.SiteStateTest do
   use ExUnit.Case, async: false
   alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Test.Work
   @moduletag :unit
 
   setup_all do
@@ -688,7 +689,6 @@ defmodule MishkaCmsCore.Runtime.States.SiteStateTest do
   end
 
   describe "performance characteristics" do
-    @tag :performance
     test "handles large datasets efficiently" do
       # Create 3000 sites (as mentioned in requirements)
       sites =
@@ -702,35 +702,19 @@ defmodule MishkaCmsCore.Runtime.States.SiteStateTest do
           }
         end
 
-      # Measure batch insert time
-      {time, :ok} = :timer.tc(fn -> SiteState.save_batch(sites) end)
-      # Should complete in less than 200ms for 3k records
-      assert time < 200_000
-
-      # Measure host lookup time
-      {time, {:ok, _site}} = :timer.tc(fn -> SiteState.get_by_host("site1500.com") end)
-      # Should complete in less than 1ms
-      assert time < 1000
-
-      # Measure name lookup time
-      {time, {:ok, _site}} = :timer.tc(fn -> SiteState.get_by_name("Site 1500") end)
-      # Should complete in less than 1ms
-      assert time < 1000
-
-      # Measure exists check time
-      {time, true} = :timer.tc(fn -> SiteState.exists?("site_1500") end)
-      # Should complete in less than 1ms
-      assert time < 1000
-
-      # Measure host exists check time
-      {time, true} = :timer.tc(fn -> SiteState.host_exists?("site1500.com") end)
-      # Should complete in less than 1ms
-      assert time < 1000
+      :ok = SiteState.save_batch(sites)
+      {work, {:ok, _site}} = Work.reductions(fn -> SiteState.get_by_host("site1500.com") end)
+      assert work < 1000
+      {work, {:ok, _site}} = Work.reductions(fn -> SiteState.get_by_name("Site 1500") end)
+      assert work < 1000
+      {work, true} = Work.reductions(fn -> SiteState.exists?("site_1500") end)
+      assert work < 1000
+      {work, true} = Work.reductions(fn -> SiteState.host_exists?("site1500.com") end)
+      assert work < 1000
 
       assert SiteState.count() == 3000
     end
 
-    @tag :performance
     test "pagination performance with large dataset" do
       # Create 1000 sites
       sites =
@@ -745,12 +729,8 @@ defmodule MishkaCmsCore.Runtime.States.SiteStateTest do
         end
 
       SiteState.save_batch(sites)
-
-      # Measure pagination time
-      {time, result} = :timer.tc(fn -> SiteState.paginate(%{page: 1, limit: 20}) end)
-
-      # Should complete in less than 50ms even with sorting
-      assert time < 50_000
+      {work, result} = Work.reductions(fn -> SiteState.paginate(%{page: 1, limit: 20}) end)
+      assert work < 100_000
       assert length(result.data) == 20
       assert result.total == 1000
     end

@@ -5,6 +5,7 @@
 defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataStateTest do
   use ExUnit.Case, async: false
   alias MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState
+  alias MishkaCmsCore.Test.Work
   @moduletag :unit
 
   setup_all do
@@ -684,7 +685,6 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataStateTest do
   end
 
   describe "performance characteristics" do
-    @tag :performance
     test "handles large datasets efficiently" do
       # Create 1000 pages
       pages =
@@ -700,19 +700,12 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataStateTest do
           }
         end
 
-      # Measure batch insert time
-      {time, :ok} = :timer.tc(fn -> WebRunTimeMetaDataState.save_batch(pages) end)
-      # Should complete in less than 100ms
-      assert time < 100_000
+      :ok = WebRunTimeMetaDataState.save_batch(pages)
+      {work, {:ok, _page}} = Work.reductions(fn -> WebRunTimeMetaDataState.get("page_500") end)
+      assert work < 1000
 
-      # Measure lookup time
-      {time, {:ok, _page}} = :timer.tc(fn -> WebRunTimeMetaDataState.get("page_500") end)
-      # Should complete in less than 1ms
-      assert time < 1000
-
-      # Measure pagination time
-      {time, result} =
-        :timer.tc(fn ->
+      {work, result} =
+        Work.reductions(fn ->
           WebRunTimeMetaDataState.paginate(%{
             site: "site_1",
             section: "section_1",
@@ -721,8 +714,7 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataStateTest do
           })
         end)
 
-      # Should complete in less than 10ms
-      assert time < 10_000
+      assert work < 100_000
       assert result.data != []
     end
   end
