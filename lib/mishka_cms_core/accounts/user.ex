@@ -1212,6 +1212,12 @@ defmodule MishkaCmsCore.Accounts.User do
       description "Lists all users (master users only)"
     end
 
+    read :picker_read do
+      description "The accounts a mishka_gervaz picker searches, a site's and the masters' alike; the picker's own `load` says whose it offers, as gervaz reads a picker's options without policies"
+      pagination offset?: true, required?: false, default_limit: 20, max_page_size: 100, countable: true
+      multitenancy :bypass
+    end
+
     read :master_get do
       get? true
       multitenancy :bypass
