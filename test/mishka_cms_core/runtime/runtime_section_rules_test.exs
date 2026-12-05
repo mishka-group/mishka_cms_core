@@ -304,11 +304,14 @@ defmodule MishkaCmsCore.Runtime.RuntimeSectionRulesTest do
   defp system!(ErrorPage, site), do: create_error_page!(site_id: site.id)
   defp system!(JsHook, site), do: create_js_hook!(site_id: site.id)
 
+  # A stylesheet the system wrote, written as the builder writes its rows: the row is the same, and
+  # `StylesheetCompiles` runs no Tailwind build for a fixture whose CSS no test reads.
   defp system!(Stylesheet, site) do
     Ash.create!(Stylesheet, %{name: "s#{n()}", content: ".a { color: red; }", format: :css},
       action: :create,
       tenant: site.id,
-      authorize?: false
+      authorize?: false,
+      context: @builder
     )
   end
 
