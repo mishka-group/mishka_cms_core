@@ -603,6 +603,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       """
       stage do
         publish {:window, MyExtensionWeb.Builder.PublishForm}
+        read {MyExtensionWeb.Builder.Publishing, :stage}
         label {MyExtensionWeb.Builder.Publishing, :label}
         pill {MyExtensionWeb.Builder.Publishing, :pill}
         may {MyExtensionWeb.Builder.Publishing, :may_publish?}
@@ -616,6 +617,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: @window,
         doc:
           "`{:window, module}`: the form a press on the button opens before `publish/3` runs, such as one that asks what changed. Left out, a press publishes at once."
+      ],
+      read: [
+        type: @mf,
+        doc:
+          "`{module, function}` called once with the editor's ctx each time the stage is drawn again, whose answer every other function of this section finds in its ctx under `stage`: the one read of the record (its versions, its live one) that the button's words, the pill, the look and `may` share. Each function reads for itself when left out."
       ],
       label: [
         type: {:or, [:string, @mf]},

@@ -5,9 +5,9 @@
 defmodule MishkaCmsCore.Builder.Kind.Verifiers.Stage do
   @moduledoc """
   The window a kind's `stage publish` or `preview form` opens is a module that exists, and the
-  `{module, function}` of its `stage label`, `stage pill`, `stage may`, `stage locked` or `stage state` is a function
-  of one argument (the editor's ctx), so a press never reaches a form or a label the builder cannot
-  draw.
+  `{module, function}` of its `stage read`, `stage label`, `stage pill`, `stage may`,
+  `stage locked` or `stage state` is a function of one argument (the editor's ctx), so a press
+  never reaches a form or a label the builder cannot draw.
   """
   use Spark.Dsl.Verifier
 
@@ -20,6 +20,7 @@ defmodule MishkaCmsCore.Builder.Kind.Verifiers.Stage do
 
     with :ok <- window(module, [:stage, :publish], Verifier.get_option(dsl, [:stage], :publish)),
          :ok <- window(module, [:preview, :form], Verifier.get_option(dsl, [:preview], :form)),
+         :ok <- answers(module, [:stage, :read], Verifier.get_option(dsl, [:stage], :read)),
          :ok <- answers(module, [:stage, :label], Verifier.get_option(dsl, [:stage], :label)),
          :ok <- answers(module, [:stage, :pill], Verifier.get_option(dsl, [:stage], :pill)),
          :ok <- answers(module, [:stage, :may], Verifier.get_option(dsl, [:stage], :may)),

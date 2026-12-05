@@ -385,6 +385,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
           end
 
           stage do
+            read({Full, :label})
             state({Full, :state})
           end
         end
@@ -400,6 +401,8 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert [%Action{name: :rename}] = Info.topbar_at(kind, :title)
       assert Info.stage_state(kind) == {:ok, {MishkaCmsCore.Builder.KindTest.Full, :state}}
       assert Info.stage_state(TestKind) == :error
+      assert Info.stage_read(kind) == {:ok, {MishkaCmsCore.Builder.KindTest.Full, :label}}
+      assert Info.stage_read(TestKind) == :error
     end
 
     test "a toolbar action and a kind that says nothing keep the bar's place" do
@@ -522,6 +525,27 @@ defmodule MishkaCmsCore.Builder.KindTest do
 
             stage do
               state({MishkaCmsCore.Builder.KindTest.Full, :nowhere})
+            end
+          end
+        end
+
+      assert error.message =~ "Full.nowhere/1 does not exist"
+    end
+
+    test "refuses a stage read that is not a function of the ctx" do
+      error =
+        assert_dsl_error %DslError{path: [:stage, :read]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoRead do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_read"
+              label "No read"
+              document(MishkaCmsCore.Builder.KindTest.Full)
+            end
+
+            stage do
+              read({MishkaCmsCore.Builder.KindTest.Full, :nowhere})
             end
           end
         end
