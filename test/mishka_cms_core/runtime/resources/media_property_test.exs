@@ -3,8 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case
+  use MishkaCmsCore.DataCase, async: true
   import ExUnitProperties
   import StreamData
   alias MishkaCmsCore.Runtime.Media
@@ -21,7 +20,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             featured <- boolean(),
             dimensions <- one_of([nil, valid_dimensions_generator()])
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -53,7 +52,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             format <- valid_format_generator(),
             relative_path <- valid_path_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -90,7 +89,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
               string([?\s, ?a..?z, ?A..?Z, ?0..?9], min_length: 1000, max_length: 1000),
             dimensions <- valid_dimensions_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -121,7 +120,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             format <- valid_format_generator(),
             relative_path <- valid_path_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -150,7 +149,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             format <- valid_format_generator(),
             relative_path <- valid_path_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -180,7 +179,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             relative_path <- valid_path_generator(),
             invalid_description <- invalid_description_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -215,7 +214,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             format <- valid_format_generator(),
             relative_path <- valid_path_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       attrs = %{}
       attrs = if include_name, do: Map.put(attrs, :name, name), else: attrs
@@ -248,7 +247,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             size <- member_of([1, 1000, 1_000_000]),
             type <- valid_type_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       name = "A" <> String.duplicate("b", name_length - 1)
 
@@ -285,7 +284,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       padded_name =
         "#{String.duplicate(" ", leading_spaces)}#{base_name}#{String.duplicate(" ", trailing_spaces)}"
@@ -315,12 +314,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      # Generate unique site names and hosts to avoid conflicts
-      unique_id1 = System.unique_integer([:positive])
-      unique_id2 = System.unique_integer([:positive])
-
-      site1 = create_test_site!(name: "Site#{unique_id1}", host: "site#{unique_id1}.com")
-      site2 = create_test_site!(name: "Site#{unique_id2}", host: "site#{unique_id2}.com")
+      site1 = create_site!()
+      site2 = create_site!()
 
       changeset1 =
         Ash.Changeset.for_create(
@@ -389,7 +384,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       media = %Media{
         id: Ash.UUID.generate(),
@@ -425,7 +420,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       archived_media = %Media{
         id: Ash.UUID.generate(),
@@ -459,7 +454,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       archived_media = %Media{
         id: Ash.UUID.generate(),
@@ -484,7 +479,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -515,7 +510,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       name_with_special = base_name <> special_chars
 
@@ -546,7 +541,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       media = %Media{
         id: Ash.UUID.generate(),
@@ -599,7 +594,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
                 )
               ])
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -627,7 +622,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             size <- valid_size_generator(),
             type <- valid_type_generator()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -655,7 +650,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             size <- valid_size_generator(),
             dimensions <- one_of([nil, valid_dimensions_generator()])
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -684,7 +679,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             size <- valid_size_generator(),
             featured <- boolean()
           ) do
-      site = create_test_site!()
+      site = create_site!()
 
       changeset =
         Ash.Changeset.for_create(
@@ -767,22 +762,5 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   defp invalid_description_generator do
     # Description too long (more than 1000 characters)
     string([?a..?z, ?A..?Z, ?0..?9], min_length: 1001, max_length: 1500)
-  end
-
-  # Helper function to create a site for testing
-  defp create_test_site!(attrs \\ []) do
-    default_attrs = [
-      name: "Test Site #{System.unique_integer([:positive])}",
-      host: "test#{System.unique_integer([:positive])}.com"
-    ]
-
-    attrs = Keyword.merge(default_attrs, attrs)
-
-    {:ok, site} =
-      MishkaCmsCore.Runtime.Site
-      |> Ash.Changeset.for_create(:create, Map.new(attrs), authorize?: false)
-      |> Ash.create(authorize?: false)
-
-    site
   end
 end

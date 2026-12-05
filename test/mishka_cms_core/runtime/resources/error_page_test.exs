@@ -3,11 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Runtime.Resources.ErrorPageTest do
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   # Raw SQL here needs the same repo the resources write through.
   @repo Application.compile_env!(:mishka_cms_core, :repo)
-  use ExUnit.Case, async: false
   import Ash.Test
   alias MishkaCmsCore.Runtime.ErrorAddress
   alias MishkaCmsCore.Runtime.ErrorPage
@@ -244,8 +242,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ErrorPageTest do
     end
 
     test "allows same name across different sites" do
-      site1 = create_site!(name: "Site 1", host: "site1.com")
-      site2 = create_site!(name: "Site 2", host: "site2.com")
+      site1 = create_site!()
+      site2 = create_site!()
 
       error_page1 =
         create_error_page!(name: "Main Error Pages", path: "/errors1", site_id: site1.id)
@@ -261,8 +259,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ErrorPageTest do
     # what makes one lookup answer one site. Both callers below ask for the same path and neither
     # gets it.
     test "each site gets its own address, whatever the caller asked for" do
-      site1 = create_site!(name: "Site 1", host: "site1.com")
-      site2 = create_site!(name: "Site 2", host: "site2.com")
+      site1 = create_site!()
+      site2 = create_site!()
 
       error_page1 =
         create_error_page!(name: "Error Page 1", path: "/errors/*", site_id: site1.id)
@@ -363,7 +361,7 @@ defmodule MishkaCmsCore.Runtime.Resources.ErrorPageTest do
     end
 
     test "error module name stays consistent when updating attributes" do
-      site = create_site!(name: "Test Site")
+      site = create_site!()
       error_page = create_error_page!(site_id: site.id)
 
       error_page =
@@ -388,8 +386,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ErrorPageTest do
 
   describe "read actions with multitenancy" do
     setup do
-      site1 = create_site!(name: "Site 1", host: "site1.com")
-      site2 = create_site!(name: "Site 2", host: "site2.com")
+      site1 = create_site!()
+      site2 = create_site!()
 
       error_page1 =
         create_error_page!(
@@ -571,7 +569,7 @@ defmodule MishkaCmsCore.Runtime.Resources.ErrorPageTest do
 
   describe "calculations" do
     test "error_module calculation returns proper module name" do
-      site = create_site!(name: "TestSite")
+      site = create_site!()
       error_page = create_error_page!(site_id: site.id)
 
       loaded =
@@ -645,8 +643,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ErrorPageTest do
 
   describe "master read actions" do
     setup do
-      site1 = create_site!(name: "Site 1", host: "site1.com")
-      site2 = create_site!(name: "Site 2", host: "site2.com")
+      site1 = create_site!()
+      site2 = create_site!()
 
       error_page1 = create_error_page!(name: "Site 1 Errors", path: "/s1/*", site_id: site1.id)
       error_page2 = create_error_page!(name: "Site 2 Errors", path: "/s2/*", site_id: site2.id)

@@ -8,8 +8,7 @@ defmodule MishkaCmsCore.Runtime.Resources.InternalNameTest do
   the rest are saved under becomes a module, CSS and file name, so it is ASCII, and a name with no
   Latin letter left is refused with a sentence the admin can act on, never stored empty.
   """
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.Page
   alias MishkaCmsCore.Runtime.Resources.Changes.InternalName
 
