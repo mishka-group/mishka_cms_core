@@ -15,23 +15,27 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles do
   that changes `:error_pages`, `:root_layout_template` or `:helpers` is judged, so a row stored before
   the rule stays editable.
 
-  Declare it with `before_action?: true`: it compiles, so it is asked once, when a write that is
-  otherwise valid is made by an authorized actor, and not at each change of a form.
+  It is live, as a page's is: an admin form asks it at each change, so the author sees the fault
+  while typing. Because it compiles, it first asks
+  `MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles.authorized?/2` whether the actor may
+  write, so one who will be refused costs no compile. `restore_version` declares it
+  `before_action?: true` instead, as nothing is typed there.
   `MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles`, which reads the markup alone, is
-  declared the same way.
+  always live.
   """
 
   use Ash.Resource.Validation
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.Runtime.Authoring.CodeCheck
-  alias MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles
+  alias MishkaCmsCore.Runtime.Resources.Validations.{PageCodeCompiles, TemplateCompiles}
 
   @fields [:error_pages, :root_layout_template, :helpers]
 
   @impl true
-  def validate(changeset, _opts, _context) do
+  def validate(changeset, _opts, context) do
     with true <- Enum.any?(@fields, &Ash.Changeset.changing_attribute?(changeset, &1)),
+         true <- PageCodeCompiles.authorized?(changeset, context),
          {:error, {part, fault}} <- CodeCheck.error_page(error_page(changeset)) do
       {:error, field: field(part), message: message(part, CodeCheck.message(fault))}
     else

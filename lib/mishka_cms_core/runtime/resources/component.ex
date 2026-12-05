@@ -1119,8 +1119,7 @@ defmodule MishkaCmsCore.Runtime.Component do
     default_accept @admin_fields
 
     create :create do
-      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []},
-        before_action?: true
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulPlacement,
                 noun: dgettext_noop("errors", "A component")}
@@ -1153,8 +1152,7 @@ defmodule MishkaCmsCore.Runtime.Component do
     end
 
     create :master_create do
-      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []},
-        before_action?: true
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulPlacement,
                 noun: dgettext_noop("errors", "A component")}
@@ -1184,8 +1182,7 @@ defmodule MishkaCmsCore.Runtime.Component do
     end
 
     update :update do
-      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []},
-        before_action?: true
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulPlacement,
                 noun: dgettext_noop("errors", "A component")}
@@ -1226,8 +1223,7 @@ defmodule MishkaCmsCore.Runtime.Component do
     end
 
     update :master_update do
-      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []},
-        before_action?: true
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulPlacement,
                 noun: dgettext_noop("errors", "A component")}

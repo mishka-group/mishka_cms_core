@@ -405,6 +405,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TemplateCompilesTest do
         %{
           resource: Layout,
           area: "layout",
+          cheap?: true,
           field: :template,
           good: %{name: unique("good"), path: "/" <> unique("good"), template: @good_layout},
           broken: %{name: unique("broken"), path: "/" <> unique("broken"), template: @bad_attr}
@@ -412,6 +413,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TemplateCompilesTest do
         %{
           resource: Component,
           area: "component",
+          cheap?: true,
           field: :template,
           good: %{name: unique("good"), template: @good},
           broken: %{name: unique("broken"), template: @bad_attr}
@@ -419,6 +421,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TemplateCompilesTest do
         %{
           resource: ErrorPage,
           area: "error_page",
+          cheap?: true,
           field: :error_pages,
           good: error_page_attrs(site, entry(404)),
           broken: error_page_attrs(site, entry(404, @bad_attr))
@@ -444,17 +447,26 @@ defmodule MishkaCmsCore.Runtime.Resources.TemplateCompilesTest do
 
     defp watch_checks, do: :telemetry_test.attach_event_handlers(self(), [@checked])
 
-    test "an actor who may not write is refused before any code is checked", %{site: site} do
+    # The cheap HEEx syntax check (layout, component, error page markup) builds no module, so it is
+    # live for everybody and tells even a refused actor about broken markup. What must not run for a
+    # refused actor is the compile: a page's, and an error page's entries and helpers.
+    test "an actor who may not write is refused as forbidden, and nothing is compiled", %{
+      site: site
+    } do
       for %{area: area} = kind <- cases(site) do
         outsider =
           create_user_with_permissions!(["admin:dashboard:runtime:media"], site_id: site.id)
 
         watch_checks()
 
-        assert {:error, %Ash.Error.Forbidden{}} = submit(kind, kind.broken, outsider, site),
+        expected = if kind[:cheap?], do: Ash.Error.Invalid, else: Ash.Error.Forbidden
+        assert {:error, %^expected{}} = submit(kind, kind.broken, outsider, site)
+
+        assert {:error, %Ash.Error.Forbidden{}} = submit(kind, kind.good, outsider, site),
                "#{area} was not refused as forbidden"
 
-        refute_received {@checked, _ref, _measurements, _metadata}
+        refute_received {@checked, _ref, _measurements, %{kind: :page}}
+        refute_received {@checked, _ref, _measurements, %{kind: :error_page}}
       end
     end
 
@@ -485,21 +497,119 @@ defmodule MishkaCmsCore.Runtime.Resources.TemplateCompilesTest do
       end
     end
 
-    # A FORM TYPED INTO IS NOT A WRITE. `before_action?` validations do not run on a `phx-change`, so
-    # the admin form tells the author on Save, and the builder, which asks `CodeCheck` itself, tells
-    # them as they type.
-    test "a form is told on submit, not while it is typed into", %{site: site} do
-      author = create_user_with_permissions!(["admin:dashboard:runtime:layout"], site_id: site.id)
-      broken = %{name: unique("form"), path: "/" <> unique("form"), template: @bad_attr}
+    defp live_form(%{resource: resource}, params, opts) do
+      resource
+      |> AshPhoenix.Form.for_create(:create, opts)
+      |> AshPhoenix.Form.validate(params)
+    end
 
-      form =
-        Layout
-        |> AshPhoenix.Form.for_create(:create, actor: author, tenant: site.id)
-        |> AshPhoenix.Form.validate(broken)
+    defp error_fields(form), do: form |> AshPhoenix.Form.errors() |> Enum.map(&elem(&1, 0))
 
-      assert form.source.valid?
-      assert {:error, form} = AshPhoenix.Form.submit(form, params: broken)
-      assert [:template] == form |> AshPhoenix.Form.errors() |> Enum.map(&elem(&1, 0))
+    test "a form tells an actor who may write what does not compile, while it is typed into", %{
+      site: site
+    } do
+      for %{area: area, field: field} = kind <- cases(site) do
+        author =
+          create_user_with_permissions!(["admin:dashboard:runtime:#{area}"], site_id: site.id)
+
+        form = live_form(kind, kind.broken, actor: author, tenant: site.id)
+
+        refute form.source.valid?, "#{area} form was not told while typing"
+        assert field in error_fields(form), "#{area} form named another field"
+      end
+    end
+
+    test "a form of an actor who may not write is not told what a compile finds, and compiles nothing",
+         %{site: site} do
+      for %{area: area} = kind <- cases(site) do
+        outsider =
+          create_user_with_permissions!(["admin:dashboard:runtime:media"], site_id: site.id)
+
+        watch_checks()
+        form = live_form(kind, kind.broken, actor: outsider, tenant: site.id)
+
+        refute_received {@checked, _ref, _measurements, %{kind: :page}}
+        refute_received {@checked, _ref, _measurements, %{kind: :error_page}}
+        assert form.source.valid? == not Map.get(kind, :cheap?, false), "#{area} form"
+      end
+    end
+
+    test "a form of an actor who may write and valid code is valid, and saves", %{site: site} do
+      for %{area: area} = kind <- Enum.uniq_by(cases(site), & &1.resource) do
+        author =
+          create_user_with_permissions!(["admin:dashboard:runtime:#{area}"], site_id: site.id)
+
+        form = live_form(kind, kind.good, actor: author, tenant: site.id)
+
+        assert form.source.valid?, "#{area} form refused good code"
+        assert {:ok, _record} = AshPhoenix.Form.submit(form, params: kind.good)
+      end
+    end
+
+    defp queries_during(fun) do
+      handler = "queries-#{System.unique_integer([:positive])}"
+      test = self()
+
+      :telemetry.attach(
+        handler,
+        [:mishka_cms_core, :repo, :query],
+        fn _event, _measurements, _meta, _config -> send(test, {handler, :query}) end,
+        nil
+      )
+
+      try do
+        fun.()
+      after
+        :telemetry.detach(handler)
+      end
+
+      count_queries(handler, 0)
+    end
+
+    defp count_queries(handler, count) do
+      receive do
+        {^handler, :query} -> count_queries(handler, count + 1)
+      after
+        0 -> count
+      end
+    end
+
+    # `authorize?: false` skips asking the policies, so it is what a validation costs without them:
+    # asking them adds no query on top.
+    test "asking the policies while a page form is typed into adds no query", %{site: site} do
+      author = create_user_with_permissions!(["admin:dashboard:runtime:page"], site_id: site.id)
+      page = create_page!(site_id: site.id)
+      create = Enum.find(cases(site), &(&1.resource == Page))
+      broken = %{events: @broken_event}
+
+      asked = fn ->
+        queries_during(fn ->
+          form = live_form(create, create.broken, actor: author, tenant: site.id)
+          refute form.source.valid?
+        end)
+      end
+
+      unasked = fn ->
+        queries_during(fn ->
+          form = live_form(create, create.broken, authorize?: false, tenant: site.id)
+          refute form.source.valid?
+        end)
+      end
+
+      assert asked.() == unasked.()
+
+      update = fn opts ->
+        queries_during(fn ->
+          form =
+            page
+            |> AshPhoenix.Form.for_update(:update, Keyword.put(opts, :tenant, site.id))
+            |> AshPhoenix.Form.validate(broken)
+
+          refute form.source.valid?
+        end)
+      end
+
+      assert update.(actor: author) == update.(authorize?: false)
     end
 
     test "an update by an actor who may not write is refused before any code is checked", %{

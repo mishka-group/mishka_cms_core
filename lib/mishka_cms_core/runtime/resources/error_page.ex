@@ -937,12 +937,9 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
       change {MishkaCmsCore.Runtime.Resources.Changes.ErrorPageAddress, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorStatusOnce, []}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []}
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []},
-        before_action?: true
-
-      validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles, []},
-        before_action?: true
+      validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulPlacement,
                 noun: dgettext_noop("errors", "An error page")}
@@ -973,12 +970,9 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
       change {MishkaCmsCore.Runtime.Resources.Changes.ErrorPageAddress, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorStatusOnce, []}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []}
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []},
-        before_action?: true
-
-      validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles, []},
-        before_action?: true
+      validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulPlacement,
                 noun: dgettext_noop("errors", "An error page")}
@@ -1010,12 +1004,9 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
       change {MishkaCmsCore.Runtime.Resources.Changes.ErrorPageAddress, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorStatusOnce, []}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []}
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []},
-        before_action?: true
-
-      validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles, []},
-        before_action?: true
+      validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulPlacement,
                 noun: dgettext_noop("errors", "An error page")}
@@ -1048,12 +1039,9 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
       change {MishkaCmsCore.Runtime.Resources.Changes.ErrorPageAddress, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorStatusOnce, []}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []}
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles, []},
-        before_action?: true
-
-      validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles, []},
-        before_action?: true
+      validate {MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles, []}
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulPlacement,
                 noun: dgettext_noop("errors", "An error page")}

@@ -17,9 +17,12 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles do
   Running the check here rather than in a form means every writer gets it — the page form, the
   builder, the JSON:API and a seed script alike — which is the same reason `PathFormat` lives here.
 
-  Declare it with `before_action?: true`: it compiles the whole page, so it is asked once, after the
-  actor is authorized, and not while the changeset is built, where an actor who is going to be
-  refused would still cost a compile. A form is told on submit, not at each change of a box.
+  ## Live while typing, for an actor who may save
+
+  The check runs at each change of an admin form, so the author sees the fault under the right box
+  and never saves a mistake. It compiles the whole page, which costs a second, so it first asks
+  `authorized?/2` whether the action's own policies let the actor write. An actor who will be refused
+  costs no compile and is told `Forbidden` by the action as usual.
 
   The error is attached to the attribute it came from, so a form puts it under the right box.
   `MishkaCmsCore.Runtime.Authoring.CodeCheck` explains what it can and cannot catch.
@@ -35,12 +38,29 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles do
   def init(opts), do: {:ok, opts}
 
   @impl true
-  def validate(changeset, _opts, _context) do
-    case Enum.any?(@fields, &Ash.Changeset.changing_attribute?(changeset, &1)) do
-      true -> check(changeset)
-      false -> :ok
+  def validate(changeset, _opts, context) do
+    with true <- Enum.any?(@fields, &Ash.Changeset.changing_attribute?(changeset, &1)),
+         true <- authorized?(changeset, context) do
+      check(changeset)
+    else
+      _unchanged_or_refused -> :ok
     end
   end
+
+  @doc """
+  Whether the actor of `changeset` may run its action, asked of the resource's own policies, so the
+  list of permissions that allow a write stays in one place.
+
+  A write that is not authorized at all (`authorize?: false`: a seed, an install, a system job) is
+  always allowed, so it is still compiled. Otherwise the policies are asked with `run_queries?: false`:
+  the checks on a write are permission checks on the actor, whose permissions are already loaded, so
+  it reads nothing. Asking does not run the validations again.
+  """
+  @spec authorized?(Ash.Changeset.t(), map()) :: boolean()
+  def authorized?(%{context: %{private: %{authorize?: false}}}, _context), do: true
+
+  def authorized?(changeset, %{actor: actor}),
+    do: Ash.can?(changeset, actor, run_queries?: false)
 
   defp check(changeset) do
     case CodeCheck.check(page(changeset)) do
