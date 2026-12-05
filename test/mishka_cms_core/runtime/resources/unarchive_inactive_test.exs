@@ -7,8 +7,7 @@ defmodule MishkaCmsCore.Runtime.Resources.UnarchiveInactiveTest do
   Unarchiving a runtime-compiled resource restores it as INACTIVE, so the runtime
   does not recompile it on unarchive — the user activates it explicitly when ready.
   """
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
 
   defp archive_then_unarchive(record, site) do
     record

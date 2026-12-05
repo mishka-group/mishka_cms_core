@@ -9,14 +9,12 @@ defmodule MishkaCmsCore.Runtime.Plugs.AdminSurfacePlugTest do
   `MishkaCmsCore.Accounts.Checks.AccessPermissions`'s; this asks only that the surface is said, and
   that nothing else in the context is lost saying it.
   """
-  use MishkaCmsCore.ConnCase, async: false
-
+  use MishkaCmsCore.ConnCase, async: true
   import MishkaCmsCore.Test.Factory
   import Plug.Test, only: [conn: 2]
 
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.Plugs.AdminSurfacePlug
-  alias MishkaCmsCore.Runtime.States.SiteState
 
   @moduletag :unit
 
@@ -71,19 +69,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.AdminSurfacePlugTest do
 
   describe "the test router's :api pipeline" do
     test "runs as the API, as the CMS's does, so this library's API tests ask what the CMS asks" do
-      name = "surface#{System.unique_integer([:positive])}"
-      site = create_site!(name: name, host: "#{name}.test", active: true)
-
-      :ok =
-        SiteState.save(%{
-          id: site.id,
-          name: site.name,
-          host: site.host,
-          priority: site.priority,
-          active: true
-        })
-
-      on_exit(fn -> SiteState.delete(site.id) end)
+      site = create_site!(active: true)
 
       conn =
         make_api_request("/api/json/v1/tenant/admin/runtime/page", nil,

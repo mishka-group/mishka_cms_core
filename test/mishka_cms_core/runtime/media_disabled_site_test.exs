@@ -14,8 +14,7 @@ defmodule MishkaCmsCore.Runtime.MediaDisabledSiteTest do
   `read_any`, `get_any` and `master_get` are how a file a page ALREADY references is resolved, and a
   page that works keeps working while its site is off.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.User
@@ -23,12 +22,9 @@ defmodule MishkaCmsCore.Runtime.MediaDisabledSiteTest do
 
   require Ash.Query
 
-  defp unique, do: System.unique_integer([:positive])
-
   setup do
-    n = unique()
-    live = create_site!(name: "live-#{n}", host: "live-#{n}.test", active: true)
-    off = create_site!(name: "off-#{n}", host: "off-#{n}.test", active: false)
+    live = create_site!(active: true)
+    off = create_site!(active: false)
 
     here = create_media!(site_id: live.id, name: "on-a-live-site")
     there = create_media!(site_id: off.id, name: "on-a-dead-site")

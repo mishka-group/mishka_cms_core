@@ -13,8 +13,7 @@ defmodule MishkaCmsCore.Runtime.PageSamplesTest do
   it. Here is where that is answered, and the whole of the answer is that the live page is left
   exactly where it is and a DRAFT of it is offered instead.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.Page
   alias MishkaCmsCore.Runtime.PageDraft
   alias MishkaCmsCore.Runtime.PageSamples
@@ -26,7 +25,7 @@ defmodule MishkaCmsCore.Runtime.PageSamplesTest do
   @older ~S(<div id="older">the page it was seeded with</div>)
 
   setup do
-    {:ok, site: create_site!(name: "samples#{System.unique_integer([:positive])}")}
+    {:ok, site: create_site!()}
   end
 
   # WHAT AN EXTENSION HANDS OVER, which is the attribute map its "Set up" button writes with: both
@@ -237,7 +236,7 @@ defmodule MishkaCmsCore.Runtime.PageSamplesTest do
     # site being looked at, and a draft written onto a neighbour's page is the worst thing in this
     # module that could happen.
     test "is not another site's page at the same address", %{site: site} do
-      other = create_site!(name: "elsewhere#{System.unique_integer([:positive])}")
+      other = create_site!()
       theirs = serving!(other, "/:lang/manual", @older)
 
       assert PageSamples.offer!(site.id, definitions(site.id)).drafted == []
@@ -381,7 +380,7 @@ defmodule MishkaCmsCore.Runtime.PageSamplesTest do
     test "is held back while only another site has that component", %{site: site} do
       serving!(site, "/:lang/manual", @older)
 
-      other = create_site!(name: "elsewhere#{System.unique_integer([:positive])}")
+      other = create_site!()
       create_component!(site_id: other.id, name: "manual-featured")
 
       assert names(PageSamples.plan(site.id, drawing(site.id)).blocked) == ["/:lang/manual"]
