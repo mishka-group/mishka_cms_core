@@ -294,8 +294,8 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
     end
 
     test "allows access when user has one of multiple required permissions", %{conn: conn} do
-      perm1 = create_permission!(name: "admin:dashboard:blog:post")
-      perm2 = create_permission!(name: "admin:dashboard:blog:comment")
+      perm1 = named_permission!("admin:dashboard:blog:post")
+      perm2 = named_permission!("admin:dashboard:blog:comment")
 
       user =
         create_user!()
@@ -318,7 +318,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
 
     test "demonstrates nested wildcard permissions", %{conn: conn} do
       # User has admin:dashboard:blog:* - can do anything with blog
-      perm = create_permission!(name: "admin:dashboard:blog:*")
+      perm = named_permission!("admin:dashboard:blog:*")
 
       user =
         create_user!()

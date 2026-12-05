@@ -95,7 +95,7 @@ defmodule MishkaCmsCore.Test.Notify.DeliveryTest do
 
     test "a permission audience streams and reaches only permission-holders" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:blog:comment")
+      perm = named_permission!("admin:dashboard:blog:comment")
 
       holders = for _ <- 1..3, do: with_permission(create_user!(site_id: site.id), perm)
       others = for _ <- 1..2, do: create_user!(site_id: site.id)
@@ -111,7 +111,7 @@ defmodule MishkaCmsCore.Test.Notify.DeliveryTest do
 
     test "except: drops a matching recipient (the actor) so they aren't notified of their own action" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:blog:comment")
+      perm = named_permission!("admin:dashboard:blog:comment")
 
       actor = with_permission(create_user!(site_id: site.id), perm)
       other = with_permission(create_user!(site_id: site.id), perm)

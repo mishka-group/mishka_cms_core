@@ -21,6 +21,17 @@ if Mix.Project.config()[:app] == :mishka_cms_core do
       endpoint: MishkaCmsCore.TestEndpoint,
       plugins: MishkaCmsCore.Application.plugins(),
       sweep: ["Elixir.MishkaCmsCore.Test.Plugins."],
+      # The core's catalogue, and the names this suite grants as if Blog and Document were
+      # installed, stored before the first test so no test creates a shared name itself.
+      permissions:
+        MishkaCmsCore.Install.Bootstrap.permissions() ++
+          [
+            {"admin:dashboard:blog:*", "Everything in the blog."},
+            {"admin:dashboard:blog:post", "Blog posts."},
+            {"admin:dashboard:blog:comment", "Blog comments."},
+            {"admin:dashboard:document:section", "Document sections."},
+            {"probe:role", "A role no area asks for."}
+          ],
       js_assets: Application.app_dir(:mishka_cms_core, "priv/static/temp/js_assets/node_modules")
     )
 
