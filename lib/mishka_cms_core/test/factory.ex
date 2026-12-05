@@ -20,14 +20,39 @@ defmodule MishkaCmsCore.Test.Factory do
   import Ash.Generator, only: [generate: 1]
 
   alias MishkaCmsCore.Runtime.Compilers.{Helpers, ModuleCompiler}
-  alias MishkaCmsCore.Runtime.States.CompileFailureState
+  alias MishkaCmsCore.Runtime.States.{CompileFailureState, SiteState}
 
   require Ash.Query
 
+  @doc """
+  A site, named and hosted uniquely on the node unless `overrides` name them, and taken out of
+  `MishkaCmsCore.Runtime.States.SiteState` when the test ends.
+
+  A site's name and host are unique across the whole table and in `SiteState`, so two async tests
+  that each made the default first site of their own sequence would wait on each other's insert and
+  be refused by the cache. The rollback takes the row away; the cache entry goes with the test, so
+  an async test, which does not snapshot the cache, leaves nothing behind for the next one. The
+  number is padded and counts up, so the sites of one test sort by name in the order they were made.
+
+      site = create_site!()
+      other = create_site!(mode: :api_only)
+  """
   def create_site!(overrides \\ []) do
-    overrides
-    |> site()
-    |> generate()
+    unique =
+      [:positive, :monotonic]
+      |> System.unique_integer()
+      |> Integer.to_string()
+      |> String.pad_leading(8, "0")
+
+    site =
+      overrides
+      |> Keyword.put_new(:name, "Test Site #{unique}")
+      |> Keyword.put_new(:host, "test#{unique}.com")
+      |> site()
+      |> generate()
+
+    ExUnit.Callbacks.on_exit({__MODULE__, {:site, site.id}}, fn -> SiteState.delete(site.id) end)
+    site
   end
 
   # Component factory
