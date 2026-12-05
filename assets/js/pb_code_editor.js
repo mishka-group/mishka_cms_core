@@ -153,11 +153,37 @@ export const PbCodeEditor = {
   // The button appears and disappears by an attribute on the pane, so typing costs no server round
   // trip at all — and typing a change back to what it was takes the button away again, because an
   // Apply that would do nothing is a button that teaches you to distrust the ones that would.
+  //
+  // A box in no pane carries the attribute itself, so a leave guard has one place to read either way.
   mark(value) {
-    if (!this.pane) return;
+    const holder = this.pane || this.el;
 
-    if (value === this.pristine) this.pane.removeAttribute("data-dirty");
-    else this.pane.setAttribute("data-dirty", "true");
+    if (value === this.pristine) holder.removeAttribute("data-dirty");
+    else holder.setAttribute("data-dirty", "true");
+  },
+
+  // `data-theme="light"`: a box on a white card takes the editor's light colours; the drawer's dark
+  // ones are the default. "Show it" on a finding (`pb:code-line`) is the page's to answer, through
+  // the editor's `goToLine(host, line)`.
+  //
+  // `data-readonly="true"`: a watcher's box, which shows the text and takes no typing.
+  readOnly() {
+    return this.el.dataset.readonly === "true";
+  },
+
+  // `data-marks`: what the server refused the last apply for, `[{"line": 14, "message": "…"}]`,
+  // drawn by the editor as lint marks on those lines. A box without the attribute has no lint
+  // gutter at all; one that cannot be read is drawn with no marks.
+  marks() {
+    const raw = this.el.dataset.marks;
+    if (raw === undefined) return undefined;
+
+    try {
+      const marks = JSON.parse(raw || "[]");
+      return Array.isArray(marks) ? marks : [];
+    } catch (_error) {
+      return [];
+    }
   },
 
   attach(editor, textarea) {
@@ -178,6 +204,7 @@ export const PbCodeEditor = {
 
     this.el.appendChild(host);
 
+    this.editor = editor;
     this.view = editor.create(
       host,
       textarea.value,
@@ -187,21 +214,48 @@ export const PbCodeEditor = {
         // `input` so a `phx-change` form still hears it; the textarea is the field either way.
         textarea.dispatchEvent(new Event("input", { bubbles: true }));
       },
-      { onSubmit: () => this.submit() },
+      {
+        onSubmit: () => this.submit(),
+        readOnly: this.readOnly(),
+        marks: this.marks(),
+        theme: this.el.dataset.theme,
+      },
     );
   },
 
   // Nothing to apply is not worth a round trip: every apply of markup costs a real compile on the
   // server, so an idle ⌘↵ would spend a second proving the document still says what it said.
+  //
+  // And a text already sent is not sent again while the server has not answered it: ⌘↵ pressed
+  // twice is one apply. The server's answer (`updated/0`) opens the way for the next one.
   submit() {
-    if (this.form && this.pane && this.pane.hasAttribute("data-dirty")) this.form.requestSubmit();
+    const holder = this.pane || this.el;
+    const textarea = this.el.querySelector("textarea");
+
+    if (!this.form || !holder.hasAttribute("data-dirty") || this.readOnly()) return;
+    if (textarea && textarea.value === this.sent) return;
+
+    this.sent = textarea && textarea.value;
+    this.form.requestSubmit();
   },
 
   // A server-sent value is the NEW pristine: an apply that succeeded, or a different element
   // selected, is not something the reader still has unapplied changes to.
+  //
+  // A box with `data-marks` is the exception: its server draws a new box for each new text, so an
+  // update of this one is only new findings for the text still typed in it, which stays unapplied.
   updated() {
     const textarea = this.el.querySelector("textarea");
     if (!textarea) return;
+
+    this.sent = undefined;
+
+    const marks = this.marks();
+
+    if (marks) {
+      if (this.view && this.editor.setMarks) this.editor.setMarks(this.view, marks);
+      return;
+    }
 
     const incoming = textarea.value;
     this.pristine = incoming;

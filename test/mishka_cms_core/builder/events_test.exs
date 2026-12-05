@@ -2,6 +2,36 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+defmodule MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin do
+  @moduledoc false
+  use MishkaInstaller.Event.Hook, event: "builder:preview:document"
+
+  @impl MishkaInstaller.Event.Hook
+  def call(%{params: %{"refuse" => true}} = payload),
+    do: {:reply, %{payload | error: "Not with this sample."}}
+
+  def call(%{params: params} = payload),
+    do: {:reply, %{payload | params: Map.put(params, "stamped", true)}}
+
+  def call(payload), do: {:reply, payload}
+end
+
+defmodule MishkaCmsCore.Builder.EventsTest.DocumentCheckPlugin do
+  @moduledoc false
+  use MishkaInstaller.Event.Hook, event: "builder:audit:checks"
+
+  @impl MishkaInstaller.Event.Hook
+  def call(%{checks: checks, editor: "test.flow", document: %{steps: steps}, ctx: ctx} = payload) do
+    found =
+      for %{id: id, prompt: ""} <- steps,
+          do: %{key: "empty-#{id}", message: "#{id} has no prompt in #{ctx.site_id}.", node: id}
+
+    {:reply, %{payload | checks: checks ++ found}}
+  end
+
+  def call(payload), do: {:reply, payload}
+end
+
 defmodule MishkaCmsCore.Builder.EventsTest do
   @moduledoc """
   The builder's plugin surface: ten registries, the lifecycle announcements, the node transform
@@ -16,10 +46,17 @@ defmodule MishkaCmsCore.Builder.EventsTest do
 
   alias MishkaCmsCore.Builder.Descriptor
   alias MishkaCmsCore.Builder.Events
+  alias MishkaCmsCore.Builder.EventsTest.DocumentCheckPlugin
+  alias MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin
   alias MishkaCmsCore.Runtime.Authoring.Icons.Bundled
   alias MishkaCmsCore.Runtime.Authoring.Strict
   alias MishkaCmsCore.Test.Plugins.BuilderAttrChoicesPlugin
+  alias MishkaCmsCore.Test.Plugins.BuilderAuditFixProbe
+  alias MishkaCmsCore.Test.Plugins.BuilderAuditInsightProbe
   alias MishkaCmsCore.Test.Plugins.BuilderComponentNotesPlugin
+  alias MishkaCmsCore.Test.Plugins.BuilderKindContextActionProbe
+  alias MishkaCmsCore.Test.Plugins.BuilderKindSheetTabProbe
+  alias MishkaCmsCore.Test.Plugins.BuilderKindViewProbe
   alias MishkaCmsCore.Test.Plugins.BuilderSaveGatePlugin
   alias MishkaCmsCore.Test.Plugins.BuilderToolbarInvokedProbe
   alias MishkaCmsCore.Test.Plugins.BuilderToolbarProbe
@@ -92,6 +129,116 @@ defmodule MishkaCmsCore.Builder.EventsTest do
 
     test "an unknown registry raises rather than silently returning nothing" do
       assert_raise FunctionClauseError, fn -> Events.collect(:not_a_registry, []) end
+    end
+  end
+
+  describe "an editor kind's views, sheet tabs, context actions, audit fixes and audit insights" do
+    for {registry, event, probe} <- [
+          {:views, "builder:views", BuilderKindViewProbe},
+          {:sheet_tabs, "builder:sheet:tabs", BuilderKindSheetTabProbe},
+          {:context_actions, "builder:context:actions", BuilderKindContextActionProbe},
+          {:audit_fixes, "builder:audit:fixes", BuilderAuditFixProbe},
+          {:audit_insights, "builder:audit:insights", BuilderAuditInsightProbe}
+        ] do
+      test "#{event} collects the seed and a third extension's entry in priority order" do
+        register!(unquote(probe), unquote(event))
+        own = unquote(probe).descriptor()
+        seed = [%{own | key: "first", priority: 10}, %{own | key: "last", priority: 95}]
+
+        collected = Events.collect(unquote(registry), seed)
+
+        assert Enum.map(collected, & &1.key) == ["first", unquote(probe).key(), "last"]
+      end
+
+      test "#{event}: a third extension's entry shows in the kind it names, not in the page editor" do
+        register!(unquote(probe), unquote(event))
+
+        collected = Events.collect(unquote(registry), [])
+
+        assert [%{key: key}] = Descriptor.for_editor(collected, "test.graph")
+        assert key == unquote(probe).key()
+        assert Descriptor.for_editor(collected, "page") == []
+        assert Descriptor.for_editor(collected, "other.kind") == []
+      end
+    end
+
+    test "a third extension's context action runs on what it was pressed on" do
+      register!(BuilderKindContextActionProbe, "builder:context:actions")
+      Process.register(self(), BuilderKindContextActionProbe.waiter())
+
+      [%{run: {module, function}, config: %{on: on}}] =
+        :context_actions |> Events.collect([]) |> Descriptor.for_editor("test.graph")
+
+      call = %{target: {:node, "n1"}, document: %{}, ctx: %{}}
+
+      assert on == [:node, :container]
+      assert apply(module, function, [call]) == {:ops, [], ~s(Explained {:node, "n1"})}
+      assert_received {BuilderKindContextActionProbe, ^call}
+    end
+  end
+
+  describe "the Audit's fixes and insights" do
+    test "a third extension's fix names the rules it fixes and runs on the targets it is handed" do
+      register!(BuilderAuditFixProbe, "builder:audit:fixes")
+
+      [%{kind: :audit_fix, run: {module, function}, config: %{rules: rules}}] =
+        :audit_fixes |> Events.collect([]) |> Descriptor.for_editor("test.graph")
+
+      call = %{
+        rule: "answers",
+        fix: BuilderAuditFixProbe.key(),
+        targets: [{:node, "a"}, {:node, "b"}],
+        findings: [],
+        document: %{},
+        ctx: %{}
+      }
+
+      assert rules == ["answers"]
+      assert apply(module, function, [call]) == {:ops, [], "Probed answers on 2"}
+    end
+
+    test "with no plugin there is no insight card at all" do
+      assert Events.collect(:audit_insights, []) == []
+    end
+  end
+
+  describe "audit_checks/2, an editor kind's checks" do
+    test "a plugin reads the document and the context it is handed, after the kind's own" do
+      register!(DocumentCheckPlugin, "builder:audit:checks")
+      own = Map.put(seed("own", 0), :message, "The kind's own.")
+      document = %{steps: [%{id: "ask", prompt: ""}, %{id: "send", prompt: "Hi"}]}
+
+      checks =
+        Events.audit_checks([own], %{
+          editor: "test.flow",
+          document: document,
+          ctx: %{site_id: "site-1", actor: nil, id: "w1", params: %{}, token: nil}
+        })
+
+      assert Enum.map(checks, & &1.message) == ["The kind's own.", "ask has no prompt in site-1."]
+
+      assert Events.audit_checks([own], %{editor: "other", document: document, ctx: %{}}) ==
+               [own]
+    end
+  end
+
+  describe "before_preview/1, an editor kind's preview gate" do
+    @preview %{section: "x.kind", resource_id: "r1", document: %{}, site_id: nil, actor_id: nil}
+
+    test "with no plugin, the sample input goes through as it is" do
+      assert Events.before_preview(Map.put(@preview, :params, %{"a" => 1})) == {:ok, %{"a" => 1}}
+    end
+
+    test "a plugin may change the sample input or refuse it with its sentence" do
+      register!(PreviewGatePlugin, "builder:preview:document")
+
+      assert Events.before_preview(Map.put(@preview, :params, %{"a" => 1})) ==
+               {:ok, %{"a" => 1, "stamped" => true}}
+
+      assert Events.before_preview(Map.put(@preview, :params, %{"refuse" => true})) ==
+               {:error, "Not with this sample."}
+
+      assert Events.preview_document("<p>page</p>", %{note: nil}) == "<p>page</p>"
     end
   end
 

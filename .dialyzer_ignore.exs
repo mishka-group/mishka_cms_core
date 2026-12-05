@@ -6,7 +6,9 @@
 # so a new warning of the same kind in the same file is still reported.
 [
   # MapSet, :sets and Phoenix.LiveView.JS are opaque types: dialyzer reports a call that reads one
-  # through its struct, which is what the standard library and LiveView do themselves.
+  # through its struct, which is what the standard library and LiveView do themselves. A helper
+  # specified as answering `JS.t()` is reported too: its answer comes from `JS.push/3` and the
+  # like, whose success typing is the struct, whatever the helper does.
   {"lib/mishka_cms_core/accounts/__calculations/by_master.ex", :call_without_opaque, 40},
   {"lib/mishka_cms_core/accounts/__validations/grant_within_actor_scope.ex", :call_without_opaque,
    89},
@@ -37,11 +39,18 @@
   # :dev and :test (and to nothing in :prod), and dialyzer runs in :test. Every function that reaches
   # one is "without a local return", and what depends on it is "never called" or "never matches".
   # The shipped (:prod) shape has none of these.
-  {"lib/mishka_cms_core/builder/events.ex", :no_return, 339},
-  {"lib/mishka_cms_core/builder/events.ex", :no_return, 768},
+  {"lib/mishka_cms_core/builder/events.ex", :no_return, 384},
+  {"lib/mishka_cms_core/builder/events.ex", :no_return, 836},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :pattern_match, 65},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :pattern_match, 82},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :pattern_match, 126},
+
+  # Code a library's `use` writes into the module, reported at the `use` line. `Gettext.Backend`
+  # hands the catalog's `%Expo.PluralForms{}` to `Gettext.Plural.plural/2`, whose spec reads it
+  # through its opaque type; `ExUnit.CaseTemplate`'s `using` expands to a `case` on a value the
+  # template fixes when it expands.
+  {"test/support/site_gettext.ex", :call_without_opaque, 5},
+  {"lib/mishka_cms_core/test/page_parts_case.ex", :pattern_match, 1},
 
   # A last clause that matches anything, after clauses the current callers already cover. Kept on
   # purpose: it is the answer to a shape a plugin, a stored row or a later caller may send.
@@ -64,12 +73,5 @@
   {"lib/mishka_cms_core/runtime/authoring/page_forms/_form_placement.ex", :guard_fail, 1578},
   {"lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex", :exact_compare, 662},
   {"lib/mishka_cms_core_web/live/admin/components/translations_refusal.ex", :call, 178},
-  {"lib/mishka_cms_core_web/live/admin/components/translations_refusal.ex", :call, 210},
-
-  # Code a library macro writes into the module. `use Gettext.Backend` in the test site's backend
-  # reads the opaque `Expo.PluralForms` through its struct. In `PagePartsCase`, the generated
-  # branch of `assert` fails when a plugin's `count` breaks `PageParts.count/2`'s spec, a check on
-  # purpose that dialyzer, taking the spec as given, calls impossible.
-  {"test/support/site_gettext.ex", :call_without_opaque, 5},
-  {"lib/mishka_cms_core/test/page_parts_case.ex", :pattern_match, 1}
+  {"lib/mishka_cms_core_web/live/admin/components/translations_refusal.ex", :call, 210}
 ]

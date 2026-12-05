@@ -31,6 +31,38 @@ defmodule MishkaCmsCore.Builder.Descriptor do
   key of an editor kind (`MishkaCmsCore.Builder.Kind`), such as `"automation.workflow"`. So a rail
   tab written for pages stays out of a workflow editor, and one written for a kind names it.
   `for_editor/2` filters a collected registry to one editor.
+
+  ## The entries an editor kind's frame takes
+
+  Three kinds belong to an editor kind's frame (`MishkaCmsCore.Builder.Kind`), each on its own
+  registry, and each names the editors it shows in:
+
+  | Kind | Registry | `key` | `render` / `run` | `config` |
+  |---|---|---|---|---|
+  | `:view` | `builder:views` | the view's name in the address (`?view=<key>`) | `render`: the LiveComponent or `{module, function}` component that draws the view in place of the canvas | — |
+  | `:sheet_tab` | `builder:sheet:tabs` | the tab's name (`open_sheet` `{tab: key}`) | `render`: the LiveComponent drawn as the tab's body | — |
+  | `:context_action` | `builder:context:actions` | the item's name (`ctx` `{action: key}`) | `run`: `{module, function}` called with `%{target, document, ctx}` | `%{on: [...]}`: where the item shows, any of `:node`, `:container`, `:edge`, `:canvas`; all four when left out |
+
+  A view and a sheet tab draw with `label` and `icon`; their component is handed the editor's
+  ctx, the document and the kind. A context action's `run` answers `{:ops, ops, label}` (made as
+  one undo step), `{:window, module}` (one of the kind's windows), `:ok` or `{:error, sentence}`;
+  `target` is `{:node | :container | :edge, id}`, or `nil` on the bare canvas.
+
+  ## The entries the Audit takes
+
+  Two kinds add to the Audit panel, the page editor's and every editor kind's alike, and name the
+  editors they show in under `editors`:
+
+  | Kind | Registry | `key` | `render` / `run` | `config` |
+  |---|---|---|---|---|
+  | `:audit_fix` | `builder:audit:fixes` | the fix's key, as a finding's `fixes` name it | `run`: `{module, function}` called with `%{rule, fix, targets, findings, document, ctx}` | `%{rules: [rule]}`: the finding kinds (`rule`) it fixes; every rule when left out |
+  | `:audit_insight` | `builder:audit:insights` | the card's name | `render`: the LiveComponent or `{module, function}` component drawn as a card over the findings | — |
+
+  A fix's `label` is its button's words ("Fix with AI"). Its `run` answers what the kind's
+  `fix/5` answers (`MishkaCmsCore.Builder.Kind.Document`): `{:ops, ops, label}` made as one undo
+  step, `{:window, module}`, or `{:error, sentence}` said under the row. An insight's component is
+  handed `session`, `kind` (`nil` in the page editor), `document`, `findings`, `ctx` and
+  `current_user`; with no insight the panel draws no card at all.
   """
 
   require Logger
@@ -53,7 +85,12 @@ defmodule MishkaCmsCore.Builder.Descriptor do
     :ai_backend,
     :node_kind,
     :interaction,
-    :canvas
+    :canvas,
+    :view,
+    :sheet_tab,
+    :context_action,
+    :audit_fix,
+    :audit_insight
   ]
 
   guardedstruct do
@@ -62,7 +99,7 @@ defmodule MishkaCmsCore.Builder.Descriptor do
     field(:kind, atom(),
       enforce: true,
       derives:
-        "validate(enum=Atom[palette_entry::inspector_section::rail_tab::studio_tab::toolbar_action::command::audit_check::marketplace_source::ai_backend::node_kind::interaction::canvas])"
+        "validate(enum=Atom[palette_entry::inspector_section::rail_tab::studio_tab::toolbar_action::command::audit_check::marketplace_source::ai_backend::node_kind::interaction::canvas::view::sheet_tab::context_action::audit_fix::audit_insight])"
     )
 
     field(:label, String.t(), derives: "sanitize(trim)")
