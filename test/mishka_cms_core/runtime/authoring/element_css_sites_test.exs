@@ -18,11 +18,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssSitesTest do
   MORE THAN TWO SCOPES ON PURPOSE. A master's read is paginated, so a cap of one comes back as two
   rows — the extra is how the page answers "is there more?" — and a pair of sites therefore both fit
   inside a capped read and prove nothing.
-
-  `async: false` — a global stylesheet row is visible to every site.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Runtime.Authoring.ElementCss
@@ -32,15 +29,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssSitesTest do
   @other "pb-33334444"
 
   setup do
-    sites =
-      for index <- 0..2 do
-        create_site!(
-          name: "element-css-#{index}",
-          host: "element-css-#{index}.test",
-          active: true,
-          master: index == 0
-        )
-      end
+    sites = for _index <- 0..2, do: create_site!(active: true)
 
     %{
       sites: sites,

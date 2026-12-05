@@ -9,8 +9,7 @@ defmodule MishkaCmsCoreWeb.DownloadControllerTest do
   record that is someone else's, missing, not a uuid or with no file yet is the 404 every missing
   page is, and a file served is told on telemetry.
   """
-  use MishkaCmsCore.ConnCase
-
+  use MishkaCmsCore.ConnCase, async: true
   import MishkaCmsCore.Test.Admin, only: [create_admin: 1]
 
   require Ash.Query
@@ -30,8 +29,8 @@ defmodule MishkaCmsCoreWeb.DownloadControllerTest do
   end
 
   setup do
-    owner = create_admin("owner@example.com")
-    other = create_admin("other@example.com")
+    owner = create_admin("owner-#{System.unique_integer([:positive])}@example.com")
+    other = create_admin("other-#{System.unique_integer([:positive])}@example.com")
     %{owner: owner, other: other}
   end
 

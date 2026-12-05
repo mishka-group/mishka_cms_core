@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
-  use MishkaCmsCore.ConnCase, async: false
+  use MishkaCmsCore.ConnCase, async: true
   import Plug.Test
   import Phoenix.ConnTest
   import MishkaCmsCore.Test.Factory

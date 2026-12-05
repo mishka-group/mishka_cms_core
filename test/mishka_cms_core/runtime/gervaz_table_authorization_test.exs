@@ -21,9 +21,7 @@ defmodule MishkaCmsCore.Runtime.GervazTableAuthorizationTest do
   an auditor reaches it, not the way the table does. It is here because a row action naming a single
   `master_*` action hands that action to whoever pressed it, and the pages table has three.
   """
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.{Page, Site}
   alias MishkaGervaz.Table.Web.Events.RecordHandler.Default, as: RecordHandler
   alias MishkaGervaz.Table.Web.State

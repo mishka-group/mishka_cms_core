@@ -13,8 +13,7 @@ defmodule MishkaCmsCore.Runtime.FollowSlugTest do
   given from its title. The forms of the blog and the documents that call it are tested in their
   own repositories, a save included.
   """
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.Resources.Changes.InternalName
   alias MishkaCmsCore.Runtime.{Helpers, Page}
 

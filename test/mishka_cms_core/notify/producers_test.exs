@@ -8,8 +8,7 @@ defmodule MishkaCmsCore.Test.Notify.ProducersTest do
   `cms_core:user:after_assign_permissions` through mishka_installer → `PermissionsChanged.call/2` →
   `Notify.deliver/3`, so these tests exercise the full dynamic wiring, not just the producer function.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Notify.Notification
 
   defp assign_permissions(user, permission_ids, opts \\ []) do
