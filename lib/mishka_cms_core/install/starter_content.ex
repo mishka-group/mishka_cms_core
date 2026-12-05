@@ -891,7 +891,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         >
           <.link
             navigate={site_path("/:lang", @lang)}
-            class="flex min-w-0 items-center gap-3 text-fg dark:text-fg-dark"
+            class="flex min-h-11 min-w-0 items-center gap-3 text-fg dark:text-fg-dark"
           >
             <img
               src={@logo}
@@ -911,7 +911,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
               JS.toggle_class("max-lg:hidden", to: "#site-menu")
               |> JS.toggle_attribute({"aria-expanded", "true", "false"})
             }
-            class="group grid size-[38px] shrink-0 cursor-pointer place-items-center rounded-[11px] border border-edge bg-surface p-0 text-fg lg:hidden dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
+            class="group grid size-11 shrink-0 cursor-pointer place-items-center rounded-[11px] border border-edge bg-surface p-0 text-fg lg:hidden dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
           >
             <svg
               width="18"
@@ -948,7 +948,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 href="https://mishka.tools/docs"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-dim dark:text-dim-dark"
+                class="inline-flex min-h-11 items-center text-dim dark:text-dim-dark"
               >
                 Docs
               </.link>
@@ -956,7 +956,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 href="https://github.com/mishka-group/mishka_cms"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-dim dark:text-dim-dark"
+                class="inline-flex min-h-11 items-center text-dim dark:text-dim-dark"
               >
                 GitHub
               </.link>
@@ -986,7 +986,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                     JS.toggle(to: "#site-language-menu")
                     |> JS.toggle_attribute({"aria-expanded", "true", "false"})
                   }
-                  class="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[11px] border border-edge bg-surface px-2.5 text-[13px] font-medium text-fg max-lg:w-full dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
+                  class="flex h-11 cursor-pointer items-center gap-1.5 rounded-[11px] border border-edge bg-surface px-2.5 text-[13px] font-medium text-fg max-lg:w-full dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
                 >
                   <span aria-hidden="true" class="text-[16px] leading-none">
                     {MishkaCmsCore.Runtime.Languages.flag(@lang)}
@@ -1009,7 +1009,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 <div
                   id="site-language-menu"
                   role="menu"
-                  class="absolute end-0 top-[46px] z-50 hidden min-w-[190px] overflow-hidden rounded-[14px] border border-edge bg-surface p-1.5 shadow-[0_18px_44px_rgba(30,28,24,0.16)] max-lg:static max-lg:mt-1.5 max-lg:min-w-0 max-lg:shadow-none dark:border-edge-dark dark:bg-surface-dark dark:shadow-[0_18px_44px_rgba(0,0,0,0.5)] dark:max-lg:shadow-none"
+                  class="absolute end-0 top-[52px] z-50 hidden min-w-[190px] overflow-hidden rounded-[14px] border border-edge bg-surface p-1.5 shadow-[0_18px_44px_rgba(30,28,24,0.16)] max-lg:static max-lg:mt-1.5 max-lg:min-w-0 max-lg:shadow-none dark:border-edge-dark dark:bg-surface-dark dark:shadow-[0_18px_44px_rgba(0,0,0,0.5)] dark:max-lg:shadow-none"
                 >
                   <%!-- A PATH ON THIS SITE IS A `navigate` LINK, so a language change is a live navigation:
                         no reload, and the page, the header and the title swap in the open socket.
@@ -1026,7 +1026,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                     title={Map.get(edition, :title)}
                     aria-current={edition.language == @lang && "true"}
                     class={[
-                      "flex items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] hover:bg-wash dark:hover:bg-wash-dark",
+                      "flex min-h-11 items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] hover:bg-wash dark:hover:bg-wash-dark",
                       (edition.language == @lang && "font-semibold text-brand") ||
                         "font-medium text-fg dark:text-fg-dark"
                     ]}
@@ -1059,7 +1059,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 aria-label="Toggle dark mode"
                 phx-click={JS.dispatch("phx:set-theme")}
                 data-phx-theme="dark"
-                class="grid size-[38px] cursor-pointer place-items-center rounded-[11px] border border-edge bg-surface p-0 text-fg dark:hidden dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
+                class="grid size-11 cursor-pointer place-items-center rounded-[11px] border border-edge bg-surface p-0 text-fg dark:hidden dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
               >
                 <svg
                   width="17"
@@ -1080,7 +1080,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 aria-label="Toggle dark mode"
                 phx-click={JS.dispatch("phx:set-theme")}
                 data-phx-theme="light"
-                class="hidden size-[38px] cursor-pointer place-items-center rounded-[11px] border border-edge bg-surface p-0 text-fg dark:grid dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
+                class="hidden size-11 cursor-pointer place-items-center rounded-[11px] border border-edge bg-surface p-0 text-fg dark:grid dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
               >
                 <svg
                   width="17"
@@ -1099,7 +1099,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
               <.link
                 :if={!@current_user}
                 navigate={MishkaCmsCoreWeb.ReturnTo.returning(site_path("/:lang/auth", @lang), @current_path)}
-                class="flex h-[38px] items-center rounded-[11px] border border-edge bg-surface px-4 font-medium text-fg max-lg:flex-1 max-lg:justify-center dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
+                class="flex h-11 items-center rounded-[11px] border border-edge bg-surface px-4 font-medium text-fg max-lg:flex-1 max-lg:justify-center dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
               >
                 Sign in
               </.link>
@@ -1125,7 +1125,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                     JS.toggle(to: "#site-user-menu")
                     |> JS.toggle_attribute({"aria-expanded", "true", "false"})
                   }
-                  class="flex h-[38px] cursor-pointer items-center gap-2 rounded-[11px] border border-edge bg-surface ps-1.5 pe-3 font-medium text-fg max-lg:w-full dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
+                  class="flex h-11 cursor-pointer items-center gap-2 rounded-[11px] border border-edge bg-surface ps-1.5 pe-3 font-medium text-fg max-lg:w-full dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
                 >
                   <span class="grid size-[26px] place-items-center rounded-full bg-[linear-gradient(180deg,#6A60EC,#5246D6)] text-[12px] font-semibold text-white">
                     {String.upcase(String.first(to_string(@current_user.email)) || "?")}
@@ -1153,7 +1153,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 <div
                   id="site-user-menu"
                   role="menu"
-                  class="absolute end-0 top-[46px] z-50 hidden w-[250px] overflow-hidden rounded-[14px] border border-edge bg-surface shadow-[0_18px_44px_rgba(30,28,24,0.16)] max-lg:static max-lg:mt-1.5 max-lg:w-full max-lg:shadow-none dark:border-edge-dark dark:bg-surface-dark dark:shadow-[0_18px_44px_rgba(0,0,0,0.5)] dark:max-lg:shadow-none"
+                  class="absolute end-0 top-[52px] z-50 hidden w-[250px] overflow-hidden rounded-[14px] border border-edge bg-surface shadow-[0_18px_44px_rgba(30,28,24,0.16)] max-lg:static max-lg:mt-1.5 max-lg:w-full max-lg:shadow-none dark:border-edge-dark dark:bg-surface-dark dark:shadow-[0_18px_44px_rgba(0,0,0,0.5)] dark:max-lg:shadow-none"
                 >
                   <div class="border-b border-edge px-4 py-3 dark:border-edge-dark">
                     <div class="text-[11.5px] text-subtle dark:text-subtle-dark">Signed in as</div>
@@ -1167,7 +1167,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                       id="site-admin-console"
                       role="menuitem"
                       href={MishkaCmsCore.Sidebar.landing_path(@current_user)}
-                      class="flex items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] font-medium text-fg hover:bg-wash dark:text-fg-dark dark:hover:bg-wash-dark"
+                      class="flex min-h-11 items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] font-medium text-fg hover:bg-wash dark:text-fg-dark dark:hover:bg-wash-dark"
                     >
                       <svg
                         width="16"
@@ -1192,7 +1192,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                       id="site-account-settings"
                       role="menuitem"
                       href="/admin/dashboard/settings?tab=preferences"
-                      class="flex items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] font-medium text-fg hover:bg-wash dark:text-fg-dark dark:hover:bg-wash-dark"
+                      class="flex min-h-11 items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] font-medium text-fg hover:bg-wash dark:text-fg-dark dark:hover:bg-wash-dark"
                     >
                       <svg
                         width="16"
@@ -1226,7 +1226,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                         type="submit"
                         id="site-sign-out"
                         role="menuitem"
-                        class="flex w-full cursor-pointer items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-start text-[13px] font-semibold text-bad hover:bg-bad/10"
+                        class="flex min-h-11 w-full cursor-pointer items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-start text-[13px] font-semibold text-bad hover:bg-bad/10"
                       >
                         <svg
                           width="16"
@@ -1281,7 +1281,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                   href="https://mishka.tools/cms"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="text-brand hover:text-brand-deep dark:text-brand-dark dark:hover:text-fg-dark"
+                  class="inline-flex min-h-11 items-center text-brand hover:text-brand-deep dark:text-brand-dark dark:hover:text-fg-dark"
                 >Mishka CMS</.link>
                 · open source
               </span>
@@ -1291,7 +1291,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 href="https://mishka.tools/docs"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-subtle dark:text-subtle-dark"
+                class="inline-flex min-h-11 items-center text-subtle dark:text-subtle-dark"
               >
                 Docs
               </.link>
@@ -1299,7 +1299,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 href="https://github.com/mishka-group/mishka_cms"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-subtle dark:text-subtle-dark"
+                class="inline-flex min-h-11 items-center text-subtle dark:text-subtle-dark"
               >
                 GitHub
               </.link>
@@ -1307,7 +1307,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                 href="https://mishka.tools/sponsor"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-subtle dark:text-subtle-dark"
+                class="inline-flex min-h-11 items-center text-subtle dark:text-subtle-dark"
               >
                 Sponsor
               </.link>
@@ -1729,7 +1729,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
   defp nav_link({label, target}) do
     ~s"""
 
-        <.link #{link_attrs(target)} class="text-dim dark:text-dim-dark">#{text(label)}</.link>\
+        <.link #{link_attrs(target)} class="inline-flex min-h-11 items-center text-dim dark:text-dim-dark">#{text(label)}</.link>\
     """
   end
 
@@ -1784,12 +1784,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
     menu_items =
       Enum.map_join(links, "\n", fn {title, target} ->
-        ~s|        <.link #{menu_attrs(target)} class="flex items-center rounded-[9px] px-[11px] py-[9px] text-[13px] font-medium text-fg hover:bg-wash dark:text-fg-dark dark:hover:bg-wash-dark">#{text(title)}</.link>|
+        ~s|        <.link #{menu_attrs(target)} class="flex min-h-11 items-center rounded-[9px] px-[11px] py-[9px] text-[13px] font-medium text-fg hover:bg-wash dark:text-fg-dark dark:hover:bg-wash-dark">#{text(title)}</.link>|
       end)
 
     panel_items =
       Enum.map_join(links, "\n", fn {title, target} ->
-        ~s|      <.link #{link_attrs(target)} class="rounded-[9px] px-[11px] py-[9px] text-dim hover:bg-wash dark:text-dim-dark dark:hover:bg-wash-dark">#{text(title)}</.link>|
+        ~s|      <.link #{link_attrs(target)} class="flex min-h-11 items-center rounded-[9px] px-[11px] py-[9px] text-dim hover:bg-wash dark:text-dim-dark dark:hover:bg-wash-dark">#{text(title)}</.link>|
       end)
 
     ~s"""
@@ -1815,7 +1815,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
               Phoenix.LiveView.JS.toggle(to: "##{menu}")
               |> Phoenix.LiveView.JS.toggle_attribute({"aria-expanded", "true", "false"})
             }
-            class="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-[11px] border border-edge bg-surface px-2.5 text-[13px] font-medium text-fg dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
+            class="flex h-11 cursor-pointer items-center gap-1.5 rounded-[11px] border border-edge bg-surface px-2.5 text-[13px] font-medium text-fg dark:border-edge-dark dark:bg-surface-dark dark:text-fg-dark"
           >
             <span>#{text(label)}</span>
             <svg
@@ -1835,7 +1835,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
           <div
             id="#{menu}"
             role="menu"
-            class="absolute start-0 top-[46px] z-50 hidden min-w-[190px] overflow-hidden rounded-[14px] border border-edge bg-surface p-1.5 shadow-[0_18px_44px_rgba(30,28,24,0.16)] dark:border-edge-dark dark:bg-surface-dark dark:shadow-[0_18px_44px_rgba(0,0,0,0.5)]"
+            class="absolute start-0 top-[52px] z-50 hidden min-w-[190px] overflow-hidden rounded-[14px] border border-edge bg-surface p-1.5 shadow-[0_18px_44px_rgba(30,28,24,0.16)] dark:border-edge-dark dark:bg-surface-dark dark:shadow-[0_18px_44px_rgba(0,0,0,0.5)]"
           >
     #{menu_items}
           </div>
