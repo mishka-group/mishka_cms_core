@@ -124,6 +124,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(:back) => String.t(),
           optional(:chips) => [chip()],
           optional(:hint) => String.t(),
+          optional(:saved_at) => DateTime.t(),
           optional(:meta) => map()
         }
 
@@ -131,8 +132,11 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   Reads the record `ctx.id` names as the actor may see it, and turns it into the builder's
   document with what the top bar draws: the title, the crumbs (`{label, path}`, the last one drawn
   as a link before the title), the back path, the chips beside the title (`t:chip/0`), a `hint`
-  (one line at the end of the canvas toolbar, such as how to move a card) and the kind's own
-  meta. A refusal may carry its own sentence and a path on this site to
+  (one line at the end of the canvas toolbar, such as how to move a card), when the record was
+  last written (`saved_at`, the same clock `save/2` answers) and the kind's own meta. With
+  `saved_at`, an editing session an admin left open is checked on their return: when the record
+  was written after the session's last save, the session takes the record's document. A refusal
+  may carry its own sentence and a path on this site to
   land on instead, such as the kind's list: `{:error, {sentence, path}}`.
   """
   @callback load(ctx()) ::
