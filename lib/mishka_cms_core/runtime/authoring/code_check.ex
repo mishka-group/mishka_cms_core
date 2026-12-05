@@ -34,6 +34,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
                              caught here by name, because the message a reader needs is not the
                              one the runtime would eventually give them
 
+  ## Telemetry
+
+    * `[:mishka_cms, :runtime, :code_checked]` — one check has finished. Measurements: none.
+      Metadata: `:kind` (`:page`, `:error_page` or `:template`) and `:outcome` (`:ok` or `:error`).
+      A test waits on it, and it shows the compile cost an operator pays per write.
+
   ## The budget
 
   Compiling a page means expanding `use MishkaCmsWeb, :live_view`, which is about a second of work,
@@ -73,6 +79,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   # by the same rule.
   @template_file "mishka_cms_runtime_template_check"
 
+  @checked [:mishka_cms, :runtime, :code_checked]
+
   @typedoc """
   One thing wrong. `tab` is the group it belongs to, `index` and `name` locate it within that group,
   and `line` is a line in the author's own box — each fragment is authored standalone, so there is no
@@ -105,10 +113,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   def check(page) when is_map(page) do
     params = params(page)
 
-    case fragment_faults(params) do
-      [] -> module_faults(params)
-      faults -> {:error, faults}
-    end
+    result =
+      case fragment_faults(params) do
+        [] -> module_faults(params)
+        faults -> {:error, faults}
+      end
+
+    announce(result, :page)
   end
 
   @doc """
@@ -131,10 +142,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
       helpers: listed(error_page, :helpers)
     }
 
-    case params.helpers |> Enum.with_index() |> Enum.flat_map(&helper_fault/1) do
-      [] -> error_page_fault(params)
-      [fault | _rest] -> {:error, {:helpers, fault}}
-    end
+    result =
+      case params.helpers |> Enum.with_index() |> Enum.flat_map(&helper_fault/1) do
+        [] -> error_page_fault(params)
+        [fault | _rest] -> {:error, {:helpers, fault}}
+      end
+
+    announce(result, :error_page)
   end
 
   @doc """
@@ -159,6 +173,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   def template(nil), do: :ok
 
   def template(heex) when is_binary(heex) do
+    heex |> read_template() |> announce(:template)
+  end
+
+  def template(_heex), do: :ok
+
+  defp read_template(heex) do
     _ast =
       Phoenix.LiveView.TagEngine.compile(heex,
         line: 1,
@@ -174,7 +194,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
     error -> {:error, fault(:template, nil, nil, error_line(error), describe(error))}
   end
 
-  def template(_heex), do: :ok
+  defp announce(result, kind) do
+    outcome = if result == :ok, do: :ok, else: :error
+    :telemetry.execute(@checked, %{}, %{kind: kind, outcome: outcome})
+    result
+  end
 
   @doc """
   Whether a template nests only what the placement rules allow, asked of the markup an author typed

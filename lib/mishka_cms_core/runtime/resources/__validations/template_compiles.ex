@@ -12,6 +12,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles do
   into `MishkaCmsCore.Runtime.States.CompileFailureState`, and the site went on serving the module it
   already had. The author is told nothing at any point in that.
 
+  Declare it with `before_action?: true`: the markup is read after the actor is authorized, not
+  while the changeset is built, so an actor who is going to be refused costs nothing. A form is told
+  on submit; the builder asks `CodeCheck.template/1` itself as the author types.
+
   ## Why this is the syntax half and not the whole compile
 
   `PageCodeCompiles` builds the whole LiveView, which is about a second of work and the right price

@@ -33,7 +33,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TemplateCompilesTest do
 
   import MishkaCmsCore.Test.Factory
 
-  alias MishkaCmsCore.Runtime.{Component, ErrorAddress, ErrorPage, ErrorPageDraft, Layout}
+  alias MishkaCmsCore.Runtime.{Component, ErrorAddress, ErrorPage, ErrorPageDraft, Layout, Page}
 
   @moduletag :integration
 
@@ -373,6 +373,154 @@ defmodule MishkaCmsCore.Runtime.Resources.TemplateCompilesTest do
       assert create_layout!(site_id: site.id)
       assert create_component!(site_id: site.id, name: "tc-factory")
       assert create_error_page!(site_id: site.id)
+    end
+  end
+
+  # AUTHORIZATION COMES BEFORE THE COMPILE. The validations run while the changeset is built, which
+  # is before the policies are asked, so an actor who is going to be refused used to cost the server
+  # a compile first, and was told about a compile error instead of that they may not write. They
+  # are `before_action?: true` now, and `Ash.Actions.Create` asks the policies between the two.
+  # `CodeCheck` announces each check it makes, which is what shows here that none was made.
+  describe "who is asked first" do
+    @checked [:mishka_cms, :runtime, :code_checked]
+    @refused_by_compile "<p>{no_such_fun_xyz(1)}</p>"
+    @broken_event [%{name: "click", code: "{:noreply, socket"}]
+
+    defp unique(prefix), do: "#{prefix}-#{System.unique_integer([:positive])}"
+
+    defp cases(site) do
+      [
+        %{
+          resource: Page,
+          area: "page",
+          field: :events,
+          good: %{title: "good", path: "/" <> unique("good"), template: @good},
+          broken: %{
+            title: "broken",
+            path: "/" <> unique("broken"),
+            template: @good,
+            events: @broken_event
+          }
+        },
+        %{
+          resource: Layout,
+          area: "layout",
+          field: :template,
+          good: %{name: unique("good"), path: "/" <> unique("good"), template: @good_layout},
+          broken: %{name: unique("broken"), path: "/" <> unique("broken"), template: @bad_attr}
+        },
+        %{
+          resource: Component,
+          area: "component",
+          field: :template,
+          good: %{name: unique("good"), template: @good},
+          broken: %{name: unique("broken"), template: @bad_attr}
+        },
+        %{
+          resource: ErrorPage,
+          area: "error_page",
+          field: :error_pages,
+          good: error_page_attrs(site, entry(404)),
+          broken: error_page_attrs(site, entry(404, @bad_attr))
+        },
+        %{
+          resource: ErrorPage,
+          area: "error_page",
+          field: :error_pages,
+          good: error_page_attrs(site, entry(404)),
+          broken: error_page_attrs(site, entry(404, @refused_by_compile))
+        }
+      ]
+    end
+
+    defp error_page_attrs(site, entry),
+      do: %{name: "#{site.name} errors", path: ErrorAddress.path(site.name), error_pages: [entry]}
+
+    defp submit(%{resource: resource}, attrs, actor, site) do
+      resource
+      |> Ash.Changeset.for_create(:create, attrs, actor: actor, tenant: site.id)
+      |> Ash.create()
+    end
+
+    defp watch_checks, do: :telemetry_test.attach_event_handlers(self(), [@checked])
+
+    test "an actor who may not write is refused before any code is checked", %{site: site} do
+      for %{area: area} = kind <- cases(site) do
+        outsider =
+          create_user_with_permissions!(["admin:dashboard:runtime:media"], site_id: site.id)
+
+        watch_checks()
+
+        assert {:error, %Ash.Error.Forbidden{}} = submit(kind, kind.broken, outsider, site),
+               "#{area} was not refused as forbidden"
+
+        refute_received {@checked, _ref, _measurements, _metadata}
+      end
+    end
+
+    test "an actor who may write is told what does not compile, on the field it is in", %{
+      site: site
+    } do
+      for %{area: area, field: field} = kind <- cases(site) do
+        author =
+          create_user_with_permissions!(["admin:dashboard:runtime:#{area}"], site_id: site.id)
+
+        watch_checks()
+
+        assert {:error, %Ash.Error.Invalid{} = error} = submit(kind, kind.broken, author, site)
+        assert field in Enum.map(error.errors, & &1.field), "#{area} named another field"
+        assert_received {@checked, _ref, _measurements, %{outcome: :error}}
+      end
+    end
+
+    test "an actor who may write stores code that compiles", %{site: site} do
+      for %{area: area} = kind <- Enum.uniq_by(cases(site), & &1.resource) do
+        author =
+          create_user_with_permissions!(["admin:dashboard:runtime:#{area}"], site_id: site.id)
+
+        watch_checks()
+
+        assert {:ok, _record} = submit(kind, kind.good, author, site), "#{area} was refused"
+        assert_received {@checked, _ref, _measurements, %{outcome: :ok}}
+      end
+    end
+
+    # A FORM TYPED INTO IS NOT A WRITE. `before_action?` validations do not run on a `phx-change`, so
+    # the admin form tells the author on Save, and the builder, which asks `CodeCheck` itself, tells
+    # them as they type.
+    test "a form is told on submit, not while it is typed into", %{site: site} do
+      author = create_user_with_permissions!(["admin:dashboard:runtime:layout"], site_id: site.id)
+      broken = %{name: unique("form"), path: "/" <> unique("form"), template: @bad_attr}
+
+      form =
+        Layout
+        |> AshPhoenix.Form.for_create(:create, actor: author, tenant: site.id)
+        |> AshPhoenix.Form.validate(broken)
+
+      assert form.source.valid?
+      assert {:error, form} = AshPhoenix.Form.submit(form, params: broken)
+      assert [:template] == form |> AshPhoenix.Form.errors() |> Enum.map(&elem(&1, 0))
+    end
+
+    test "an update by an actor who may not write is refused before any code is checked", %{
+      site: site
+    } do
+      page = create_page!(site_id: site.id)
+
+      outsider =
+        create_user_with_permissions!(["admin:dashboard:runtime:media"], site_id: site.id)
+
+      watch_checks()
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               page
+               |> Ash.Changeset.for_update(:update, %{events: @broken_event},
+                 actor: outsider,
+                 tenant: site.id
+               )
+               |> Ash.update()
+
+      refute_received {@checked, _ref, _measurements, _metadata}
     end
   end
 end

@@ -17,6 +17,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles do
   Running the check here rather than in a form means every writer gets it — the page form, the
   builder, the JSON:API and a seed script alike — which is the same reason `PathFormat` lives here.
 
+  Declare it with `before_action?: true`: it compiles the whole page, so it is asked once, after the
+  actor is authorized, and not while the changeset is built, where an actor who is going to be
+  refused would still cost a compile. A form is told on submit, not at each change of a box.
+
   The error is attached to the attribute it came from, so a form puts it under the right box.
   `MishkaCmsCore.Runtime.Authoring.CodeCheck` explains what it can and cannot catch.
   """

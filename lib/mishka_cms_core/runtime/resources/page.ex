@@ -1421,7 +1421,9 @@ defmodule MishkaCmsCore.Runtime.Page do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.PathFormat, []}
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles, []}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles, []},
+        before_action?: true
+
       validate {MishkaCmsCore.Runtime.Resources.Validations.PageStateNames, []}
       validate {MishkaCmsCore.Runtime.Resources.Validations.PageUploads, []}
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulIds, []}
@@ -1491,7 +1493,9 @@ defmodule MishkaCmsCore.Runtime.Page do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.PathFormat, []}
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles, []}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles, []},
+        before_action?: true
+
       validate {MishkaCmsCore.Runtime.Resources.Validations.PageStateNames, []}
       validate {MishkaCmsCore.Runtime.Resources.Validations.PageUploads, []}
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulIds, []}
@@ -1571,7 +1575,9 @@ defmodule MishkaCmsCore.Runtime.Page do
       validate {MishkaCmsCore.Runtime.Resources.Validations.PublicAddress, []},
         before_action?: true
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles, []}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles, []},
+        before_action?: true
+
       validate {MishkaCmsCore.Runtime.Resources.Validations.PageStateNames, []}
       validate {MishkaCmsCore.Runtime.Resources.Validations.PageUploads, []}
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulIds, []}
@@ -1629,7 +1635,9 @@ defmodule MishkaCmsCore.Runtime.Page do
       validate {MishkaCmsCore.Runtime.Resources.Validations.PublicAddress, []},
         before_action?: true
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles, []}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles, []},
+        before_action?: true
+
       validate {MishkaCmsCore.Runtime.Resources.Validations.PageStateNames, []}
       validate {MishkaCmsCore.Runtime.Resources.Validations.PageUploads, []}
       validate {MishkaCmsCore.Runtime.Resources.Validations.StatefulIds, []}

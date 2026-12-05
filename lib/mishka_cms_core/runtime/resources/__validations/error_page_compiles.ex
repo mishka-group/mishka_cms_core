@@ -16,8 +16,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles do
   the rule stays editable.
 
   Declare it with `before_action?: true`: it compiles, so it is asked once, when a write that is
-  otherwise valid is made, and not at each change of a form.
-  `MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles` reads the markup alone there.
+  otherwise valid is made by an authorized actor, and not at each change of a form.
+  `MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles`, which reads the markup alone, is
+  declared the same way.
   """
 
   use Ash.Resource.Validation
