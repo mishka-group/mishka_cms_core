@@ -35,9 +35,10 @@ if Mix.Project.config()[:app] == :mishka_cms_core do
   # every future `render_async` without anyone remembering, and it costs nothing on a passing run —
   # a longer timeout only delays FAILURES, never successes.
   #
-  # The bound covers the slowest of those tasks, a module compile (the preview modal's Force compile).
-  # One second failed such a wait while a second suite shared the machine.
-  ExUnit.configure(assert_receive_timeout: :timer.seconds(30))
+  # Two seconds covers a database load and a module compile on a busy machine (one second failed the
+  # preview modal's Force compile while a second suite shared it), and a failing wait says so in two
+  # seconds rather than thirty. A test that waits on something longer passes its own timeout.
+  ExUnit.configure(assert_receive_timeout: :timer.seconds(2))
 
   # The `:node` tests run browser JavaScript in Node.js. Without it they are left out, and the run
   # says so.
