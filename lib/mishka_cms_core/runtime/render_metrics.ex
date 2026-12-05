@@ -52,6 +52,15 @@ defmodule MishkaCmsCore.Runtime.RenderMetrics do
   `MishkaCmsCore.Runtime.States.SettingsState` writes it when it loads and whenever the setting is
   written, on every node (`switch_changed/0`). Off, a render does nothing else.
 
+  ## The clock is replaceable per process
+
+  A clock reads `:erlang.monotonic_time/0` unless the rendering process holds another one in its
+  process dictionary (`put_clock/1`): a function of no arguments that answers native time, the unit
+  `:erlang.monotonic_time/0` answers in. A test uses it to advance time by exact amounts instead of
+  burning CPU, so what it asserts is which module the time is counted against and not the speed of
+  the machine. Nothing sets it in production, and the check is one dictionary read beside the one
+  every clock already makes for what it leaves out.
+
   ## What is left out
 
   Admin previews and the builder canvas render components for an author, not for a visitor:
@@ -67,6 +76,7 @@ defmodule MishkaCmsCore.Runtime.RenderMetrics do
   @builds :mishka_cms_build_metrics
   @off :mishka_cms_render_metrics_off
   @excluded :mishka_cms_render_metrics_excluded
+  @clock :mishka_cms_render_metrics_clock
   @setting "runtime.render_metrics"
   @switch {__MODULE__, :on}
   @measured ~w(Component Page Layout ErrorPage)
@@ -150,6 +160,23 @@ defmodule MishkaCmsCore.Runtime.RenderMetrics do
     on
   rescue
     ArgumentError -> false
+  end
+
+  @doc """
+  Makes every clock in this process read `clock` — a function of no arguments that answers native
+  time — instead of `:erlang.monotonic_time/0`. Pass `nil` to go back to the system clock. It is
+  per process, so it is for a test that drives the render in its own process or sets it in the
+  process that renders.
+  """
+  @spec put_clock((-> integer()) | nil) :: :ok
+  def put_clock(nil) do
+    Process.delete(@clock)
+    :ok
+  end
+
+  def put_clock(clock) when is_function(clock, 0) do
+    Process.put(@clock, clock)
+    :ok
   end
 
   @doc """
@@ -305,10 +332,16 @@ defmodule MishkaCmsCore.Runtime.RenderMetrics do
 
   # A clock: wall time since `start/0`, less what the clocks inside it left out — a lazy build, a
   # page handed in. Never below zero.
-  defp start, do: {:erlang.monotonic_time(), Process.get(@excluded, 0)}
+  defp start, do: {now(), Process.get(@excluded, 0)}
 
-  defp elapsed(t0, excluded),
-    do: max(:erlang.monotonic_time() - t0 - (Process.get(@excluded, 0) - excluded), 0)
+  defp elapsed(t0, excluded), do: max(now() - t0 - (Process.get(@excluded, 0) - excluded), 0)
+
+  defp now do
+    case Process.get(@clock) do
+      nil -> :erlang.monotonic_time()
+      clock -> clock.()
+    end
+  end
 
   # A page's time goes in the pot, so the clocks of the layout around it leave it out: all of it,
   # its clock's own bookkeeping included, which is why it is handed over last.
