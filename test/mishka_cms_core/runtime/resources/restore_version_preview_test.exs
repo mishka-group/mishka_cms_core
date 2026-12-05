@@ -8,8 +8,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RestoreVersionPreviewTest do
   `:preview_version` and `:master_preview_version`): the record as the snapshot says it was, built
   from the snapshot's keys without making an atom out of any of them.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
   import MishkaCmsCore.Test.VersionHelpers
 

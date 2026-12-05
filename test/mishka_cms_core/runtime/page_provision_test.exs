@@ -16,15 +16,14 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
   Nothing here names the identities it expects to be honoured. They are read off
   `MishkaCmsCore.Runtime.Page`, which is what makes the answer survive one being added.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.Page
   alias MishkaCmsCore.Runtime.PageProvision
 
   require Ash.Query
 
   setup do
-    {:ok, site: create_site!(name: "provision#{System.unique_integer([:positive])}")}
+    {:ok, site: create_site!()}
   end
 
   defp definitions(site_id) do
@@ -112,7 +111,7 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
     end
 
     test "is not given one because another site has it", %{site: site} do
-      other = create_site!(name: "elsewhere#{System.unique_integer([:positive])}")
+      other = create_site!()
       run(other.id)
 
       assert created(run(site.id)) == paths(site.id)

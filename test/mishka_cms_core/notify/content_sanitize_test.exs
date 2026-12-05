@@ -9,8 +9,7 @@ defmodule MishkaCmsCore.Test.Notify.ContentSanitizeTest do
   producers a `builder/1` to validate + sanitize a notification as a struct BEFORE calling
   `deliver/3`.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Notify
   alias MishkaCmsCore.Notify.Notification
 

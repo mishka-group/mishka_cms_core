@@ -8,8 +8,7 @@ defmodule MishkaCmsCore.Test.Notify.InboxFilterTest do
   filter, and severity/title filter on attributes. These are the same Ash filters the Gervaz table
   applies for `filter :read?, :boolean` / `filter :severity, :select` / `filter :search, :text`.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   require Ash.Query
 
   alias MishkaCmsCore.Notify
