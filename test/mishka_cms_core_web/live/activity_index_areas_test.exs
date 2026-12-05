@@ -9,13 +9,13 @@ defmodule MishkaCmsCoreWeb.Live.ActivityIndexAreasTest do
   its areas alone. The broadcasts are asked of the socket the page's own mount builds for the
   viewer; the totals of the page itself, opened through the admin session.
   """
-  use MishkaCmsCore.ConnCase
+  use MishkaCmsCore.ConnCase, async: true
 
   import Phoenix.LiveViewTest
   import MishkaCmsCore.Test.Factory
+  import MishkaCmsCore.Test.Admin, only: [build_conn_for_host: 1]
 
   alias MishkaCmsCore.Activity.ActivityEntry
-  alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Activity.Index
 
   @path "/admin/dashboard/runtime/activity"
@@ -42,26 +42,9 @@ defmodule MishkaCmsCoreWeb.Live.ActivityIndexAreasTest do
     }
   end
 
-  setup %{conn: conn} do
-    SiteState.clear()
-    site = create_site!(name: "localhost", host: "localhost", active: true, master: true)
-
-    SiteState.save(%{
-      id: site.id,
-      name: site.name,
-      host: site.host,
-      priority: site.priority,
-      active: site.active,
-      master: site.master
-    })
-
-    :persistent_term.put(:mishka_installed, true)
-    on_exit(fn -> :persistent_term.erase(:mishka_installed) end)
-
-    conn =
-      conn
-      |> Map.put(:host, "localhost")
-      |> Map.update!(:req_headers, &[{"host", "localhost"} | List.keydelete(&1, "host", 0)])
+  setup do
+    site = create_site!(active: true)
+    conn = build_conn_for_host(site.host)
 
     media = create_media!(site_id: site.id)
     page = create_page!(site_id: site.id)

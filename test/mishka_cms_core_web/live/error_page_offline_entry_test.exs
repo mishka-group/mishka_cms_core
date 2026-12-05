@@ -9,41 +9,23 @@ defmodule MishkaCmsCoreWeb.Test.ErrorPageOfflineEntryTest do
 
   Its own file: nothing else drives the Error Pages index as a LiveView.
   """
-  use MishkaCmsCore.ConnCase
+  use MishkaCmsCore.ConnCase, async: true
 
   import Phoenix.LiveViewTest
   import MishkaCmsCore.Test.Factory
+  import MishkaCmsCore.Test.Admin, only: [build_conn_for_host: 1, create_admin: 2, log_in: 2]
 
-  alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
   alias MishkaCmsCore.Runtime.{ErrorAddress, ErrorPage, ErrorPageDraft}
-  alias MishkaCmsCore.Runtime.States.SiteState
 
-  require Ash.Query
-
-  @password "Password123!"
   @path "/admin/dashboard/runtime/error-pages"
 
-  setup %{conn: conn} do
-    SiteState.clear()
-    site = create_site!(name: "localhost", host: "localhost", active: true, master: true)
-
-    SiteState.save(%{
-      id: site.id,
-      name: site.name,
-      host: site.host,
-      priority: site.priority,
-      active: site.active,
-      master: site.master
-    })
-
-    :persistent_term.put(:mishka_installed, true)
-    on_exit(fn -> :persistent_term.erase(:mishka_installed) end)
+  setup do
+    site = create_site!(active: true)
 
     conn =
-      conn
-      |> Map.put(:host, "localhost")
-      |> Map.update!(:req_headers, &[{"host", "localhost"} | List.keydelete(&1, "host", 0)])
-      |> log_in(create_admin("tenant@example.com", site.id))
+      site.host
+      |> build_conn_for_host()
+      |> log_in(create_admin(unique_email("tenant"), site.id))
 
     row =
       ErrorPage
@@ -63,43 +45,6 @@ defmodule MishkaCmsCoreWeb.Test.ErrorPageOfflineEntryTest do
       |> Ash.create!()
 
     {:ok, conn: conn, site: site, row: row}
-  end
-
-  defp star_permission do
-    Permission
-    |> Ash.Query.filter(name == "*")
-    |> Ash.read_one!(authorize?: false)
-    |> case do
-      nil -> named_permission!("*")
-      permission -> permission
-    end
-  end
-
-  defp create_admin(email, site_id) do
-    {:ok, user} =
-      User
-      |> Ash.Changeset.for_create(
-        :register_with_password,
-        %{email: email, password: @password, password_confirmation: @password},
-        authorize?: false
-      )
-      |> Ash.Changeset.set_tenant(site_id)
-      |> Ash.create()
-
-    UserPermission
-    |> Ash.Changeset.for_create(:assign, %{}, authorize?: false)
-    |> Ash.Changeset.force_change_attribute(:user_id, user.id)
-    |> Ash.Changeset.force_change_attribute(:permission_id, star_permission().id)
-    |> Ash.create!(authorize?: false)
-
-    user
-  end
-
-  defp log_in(conn, user) do
-    conn
-    |> Plug.Test.init_test_session(%{})
-    |> Plug.Conn.put_session(:master_mode, true)
-    |> AshAuthentication.Plug.Helpers.store_in_session(user)
   end
 
   # The row's pencil, which opens the inspector on its Configuration form.
