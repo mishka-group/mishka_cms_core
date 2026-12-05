@@ -41,7 +41,7 @@ defmodule MishkaCmsCore.Builder.Events do
   | `builder:studio:tabs` | `%{tabs: [Tab]}` | Studio |
   | `builder:canvas:toolbar` | `%{actions: [Action]}` | the canvas toolbar — pressed, it announces `builder:canvas:toolbar:invoked` |
   | `builder:commands` | `%{commands: [Command]}` | the command palette |
-  | `builder:audit:checks` | `%{checks: [Check]}` | the Audit rail |
+  | `builder:audit:checks` | `%{checks: [Check]}`; for an editor kind also `editor`, `document` and `ctx` (`audit_checks/2`) | the Audit rail |
   | `builder:audit:fixes` | `%{fixes: [Descriptor]}` | the Fix buttons of the Audit's rows — each a `kind: :audit_fix` descriptor that adds a fix to the findings of the rules its `config.rules` names, such as "Fix with AI" on any row |
   | `builder:audit:insights` | `%{panels: [Descriptor]}` | the cards over the Audit's findings — each a `kind: :audit_insight` descriptor whose `render` draws an analysis; no card is drawn when nobody adds one |
   | `builder:page_starters` | `%{structures: [Starter]}` | the empty-page picker |
@@ -124,7 +124,7 @@ defmodule MishkaCmsCore.Builder.Events do
   | Event | Payload |
   |---|---|
   | `builder:session:after_open` / `after_close` | `%{token, section, resource_id, site_id, actor_id}` |
-  | `builder:node:after_<op>` | `%{token, section, resource_id, site_id, actor_id, kind, node_id}` |
+  | `builder:node:after_<op>` | `%{token, section, resource_id, site_id, actor_id, kind, node_id, op}`; each op of a run also carries `run: %{ref, label}` |
   | `builder:save:after` / `builder:publish:after` | `%{record_id, section, stage}` |
   | `builder:draft:after_save` | `%{section, resource_id, draft_id, label, serialized, site_id, actor_id}`; a kind: `document` in place of `serialized` |
   | `builder:review:after_comment` | `%{id, body, type, node_id, reply?, section, source_id, site_id, actor_id}` |
@@ -211,15 +211,41 @@ defmodule MishkaCmsCore.Builder.Events do
   editor — a broken extension must not be able to take a rail or the palette down.
   """
   @spec collect(atom(), list()) :: list()
-  def collect(registry, seed) when is_map_key(@registries, registry) do
+  def collect(registry, seed) when is_map_key(@registries, registry),
+    do: collect(registry, seed, %{})
+
+  defp collect(registry, seed, context) do
     {event, key} = Map.fetch!(@registries, registry)
 
     event
-    |> MishkaInstaller.Event.Hook.call(Map.put(%{}, key, seed))
+    |> MishkaInstaller.Event.Hook.call(Map.put(context, key, seed))
     |> contributed(key, seed, event)
     |> kept(seed, event, &Descriptor.key/1)
     |> Enum.sort_by(&{Descriptor.priority(&1), Descriptor.key(&1)})
   end
+
+  @doc """
+  Collects the Audit checks of an editor kind (`MishkaCmsCore.Builder.Kind`): fires
+  `builder:audit:checks` with the kind's own findings as `checks`, and what a check needs to look at
+  the document:
+
+    * `editor` — the kind's key;
+    * `document` — the document as plain data, the shape the kind's `load/1` answered;
+    * `ctx` — `%{actor, site_id, id, params, token}`, the kind callbacks' context.
+
+  A plugin answers the payload with its own checks added to `checks`, as for `collect/2`, and the
+  list comes back the same way: the kind's own first under a clash, sorted by `priority`.
+
+      def call(%{checks: checks, editor: "my_extension.workflow", document: document} = payload) do
+        {:reply, %{payload | checks: checks ++ MyChecks.found(document)}}
+      end
+
+      def call(payload), do: {:reply, payload}
+  """
+  @spec audit_checks(list(), %{editor: String.t(), document: term(), ctx: map()}) :: list()
+  def audit_checks(seed, %{editor: editor, document: document, ctx: ctx})
+      when is_binary(editor) and is_map(ctx),
+      do: collect(:audit_checks, seed, %{editor: editor, document: document, ctx: ctx})
 
   # THE SEED GOES BACK IN FRONT BEFORE ANYTHING IS DROPPED.
   #

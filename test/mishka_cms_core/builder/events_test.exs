@@ -16,6 +16,22 @@ defmodule MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin do
   def call(payload), do: {:reply, payload}
 end
 
+defmodule MishkaCmsCore.Builder.EventsTest.DocumentCheckPlugin do
+  @moduledoc false
+  use MishkaInstaller.Event.Hook, event: "builder:audit:checks"
+
+  @impl MishkaInstaller.Event.Hook
+  def call(%{checks: checks, editor: "test.flow", document: %{steps: steps}, ctx: ctx} = payload) do
+    found =
+      for %{id: id, prompt: ""} <- steps,
+          do: %{key: "empty-#{id}", message: "#{id} has no prompt in #{ctx.site_id}.", node: id}
+
+    {:reply, %{payload | checks: checks ++ found}}
+  end
+
+  def call(payload), do: {:reply, payload}
+end
+
 defmodule MishkaCmsCore.Builder.EventsTest do
   @moduledoc """
   The builder's plugin surface: ten registries, the lifecycle announcements, the node transform
@@ -30,6 +46,7 @@ defmodule MishkaCmsCore.Builder.EventsTest do
 
   alias MishkaCmsCore.Builder.Descriptor
   alias MishkaCmsCore.Builder.Events
+  alias MishkaCmsCore.Builder.EventsTest.DocumentCheckPlugin
   alias MishkaCmsCore.Builder.EventsTest.PreviewGatePlugin
   alias MishkaCmsCore.Runtime.Authoring.Icons.Bundled
   alias MishkaCmsCore.Runtime.Authoring.Strict
@@ -182,6 +199,26 @@ defmodule MishkaCmsCore.Builder.EventsTest do
 
     test "with no plugin there is no insight card at all" do
       assert Events.collect(:audit_insights, []) == []
+    end
+  end
+
+  describe "audit_checks/2, an editor kind's checks" do
+    test "a plugin reads the document and the context it is handed, after the kind's own" do
+      register!(DocumentCheckPlugin, "builder:audit:checks")
+      own = Map.put(seed("own", 0), :message, "The kind's own.")
+      document = %{steps: [%{id: "ask", prompt: ""}, %{id: "send", prompt: "Hi"}]}
+
+      checks =
+        Events.audit_checks([own], %{
+          editor: "test.flow",
+          document: document,
+          ctx: %{site_id: "site-1", actor: nil, id: "w1", params: %{}, token: nil}
+        })
+
+      assert Enum.map(checks, & &1.message) == ["The kind's own.", "ask has no prompt in site-1."]
+
+      assert Events.audit_checks([own], %{editor: "other", document: document, ctx: %{}}) ==
+               [own]
     end
   end
 
