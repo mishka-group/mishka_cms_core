@@ -1774,7 +1774,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       group = class_list(html, "#site-nav-dev-button")
       language = class_list(html, "#site-language-button")
 
-      for token <- ~w(h-[38px] cursor-pointer rounded-[11px] border border-edge bg-surface) do
+      for token <- ~w(h-11 cursor-pointer rounded-[11px] border border-edge bg-surface) do
         assert token in group, token
         assert token in language, token
       end
@@ -1888,7 +1888,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
                ["/home", "/last", @docs, @github]
 
       for class <- attribute(html, "#site-menu > div:first-child > a[href^='/']", "class"),
-          do: assert(class == "text-dim dark:text-dim-dark")
+          do: assert(class == "inline-flex min-h-11 items-center text-dim dark:text-dim-dark")
 
       # HOME, THE GROUP, LAST: where the caller put it.
       assert [home, group, last] =
@@ -1961,6 +1961,62 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
 
       assert template =~ ~s(id="site-nav-group-0-button")
       assert template =~ ~s(id="site-nav-docs-guides-menu")
+    end
+  end
+
+  # A TAP TARGET IS AT LEAST 44 CSS PX TALL (WCAG 2.5.5). `min-h-11`, `h-11` and `size-11` are
+  # 2.75rem, which is 44 px at the browser's default size; a class behind a variant (`lg:h-11`,
+  # `max-lg:min-h-11`) does not count, since the other widths would be left short.
+  describe "the header's and the footer's tap targets" do
+    @tap_classes ~w(min-h-11 h-11 size-11)
+    @interactive "a, button, summary, input:not([type=hidden]), select, textarea, [role=menuitem]"
+
+    setup %{site: site} do
+      forget_settings(~w(site.languages site.language_urls), [site.id])
+      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      :ok = Translations.put_site(site.id)
+
+      StarterContent.seed!(site,
+        nav: [{"Home", "/home"}, %{label: "Dev", children: [{"About", "/about"}]}]
+      )
+
+      :ok
+    end
+
+    defp short_targets(html) do
+      for element <- query(html, @interactive),
+          classes = element |> LazyHTML.attribute("class") |> List.first("") |> String.split(),
+          Enum.all?(@tap_classes, &(&1 not in classes)),
+          do: LazyHTML.to_html(element)
+    end
+
+    test "every link and button of the header is at least 44 px tall, signed out", %{site: site} do
+      html = header_with_nav(site, "en")
+
+      assert query(html, @interactive) |> Enum.count() > 10
+      assert short_targets(html) == []
+    end
+
+    test "every link and button of the header is at least 44 px tall, signed in", %{site: site} do
+      admin = create_user_with_permissions!(["admin:dashboard:*"])
+
+      html =
+        header_html(site, %{
+          current_user: admin,
+          editions: [%{language: "en", path: "/"}, %{language: "fa", path: "/fa"}]
+        })
+
+      assert query(html, "#site-admin-console, #site-account-settings, #site-sign-out")
+             |> Enum.count() == 3
+
+      assert short_targets(html) == []
+    end
+
+    test "every link of the footer is at least 44 px tall", %{site: site} do
+      html = footer_html(site)
+
+      assert query(html, "a") |> Enum.count() == 4
+      assert short_targets(html) == []
     end
   end
 
