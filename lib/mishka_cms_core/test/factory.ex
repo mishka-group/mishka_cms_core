@@ -38,11 +38,7 @@ defmodule MishkaCmsCore.Test.Factory do
       other = create_site!(mode: :api_only)
   """
   def create_site!(overrides \\ []) do
-    unique =
-      [:positive, :monotonic]
-      |> System.unique_integer()
-      |> Integer.to_string()
-      |> String.pad_leading(8, "0")
+    unique = unique()
 
     site =
       overrides
@@ -55,18 +51,27 @@ defmodule MishkaCmsCore.Test.Factory do
     site
   end
 
-  # Component factory
-  #
-  # THE ROW GOES WITH THE TEST, THE MODULE BUILT FROM IT DOES NOT. A module is named from the
-  # component's name and its site's name, so the next test to make a site and a component of the
-  # same names would be handed this one, built for a site that no longer exists — which
-  # `MishkaCmsCore.Runtime.LiveViewHelpers` refuses to draw. The module, and a failure remembered
-  # for it, go when the test does.
+  defp unique do
+    [:positive, :monotonic]
+    |> System.unique_integer()
+    |> Integer.to_string()
+    |> String.pad_leading(8, "0")
+  end
+
+  @doc """
+  A component, named uniquely on the node unless `overrides` name it, on the site `:site_id` names
+  (`nil` for a global one).
+
+  The row goes with the test, the module built from it does not: a module is named from the
+  component's name and its site's name, and a global component's from its name alone. The module,
+  and a failure remembered for it, go when the test does.
+  """
   def create_component!(overrides \\ []) do
     {site_id, overrides} = Keyword.pop(overrides, :site_id)
 
     component =
       overrides
+      |> Keyword.put_new(:name, "Test Component #{unique()}")
       |> component(site_id)
       |> generate()
 
@@ -231,13 +236,18 @@ defmodule MishkaCmsCore.Test.Factory do
 
   defp optional_for(attr), do: attr
 
-  # Layout factory
+  @doc """
+  A layout on the site `:site_id` names (`nil` for a global one), its name and path unique on the
+  node unless `overrides` give them, since a global layout's are unique across every test.
+  """
   def create_layout!(overrides \\ []) do
     {site_id, overrides} = Keyword.pop(overrides, :site_id)
-    tenant = site_id
+    unique = unique()
 
     overrides
-    |> layout(tenant)
+    |> Keyword.put_new(:name, "Test Layout #{unique}")
+    |> Keyword.put_new(:path, "/test-path-#{unique}")
+    |> layout(site_id)
     |> generate()
   end
 
@@ -254,13 +264,16 @@ defmodule MishkaCmsCore.Test.Factory do
     |> generate()
   end
 
-  # JsHook factory
+  @doc """
+  A JS hook on the site `:site_id` names (`nil` for a global one), named uniquely on the node unless
+  `overrides` name it.
+  """
   def create_js_hook!(overrides \\ []) do
     {site_id, overrides} = Keyword.pop(overrides, :site_id)
-    tenant = site_id
 
     overrides
-    |> js_hook(tenant)
+    |> Keyword.put_new(:name, "Test Hook #{unique()}")
+    |> js_hook(site_id)
     |> generate()
   end
 
@@ -276,20 +289,27 @@ defmodule MishkaCmsCore.Test.Factory do
     |> generate()
   end
 
-  # User factory
+  @doc """
+  A user of the site `:site_id` names, or a master user when it is `nil`, with an email unique on
+  the node unless `overrides` give one: an email is unique across every site, so two async tests
+  that made the same one would wait on each other's insert.
+  """
   def create_user!(overrides \\ []) do
     {site_id, overrides} = Keyword.pop(overrides, :site_id)
-    # User can be global (nil) or site-specific
-    tenant = site_id
 
     overrides
-    |> user(tenant)
+    |> Keyword.put_new(:email, "user#{unique()}@example.com")
+    |> user(site_id)
     |> generate()
   end
 
-  # Permission factory
+  @doc """
+  A permission, named uniquely on the node unless `overrides` name it, since a permission's name is
+  unique across the whole catalogue.
+  """
   def create_permission!(overrides \\ []) do
     overrides
+    |> Keyword.put_new(:name, "permission:#{unique()}")
     |> permission()
     |> generate()
   end
