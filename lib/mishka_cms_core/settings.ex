@@ -1304,21 +1304,46 @@ defmodule MishkaCmsCore.Settings do
     end
   end
 
+  # Every missing global default in one upsert, written as `put/3` writes one: the cache holds each
+  # row before its broadcast goes out. A row at a time was a write, a read and a call for each of
+  # some seventy defaults on a fresh database.
   defp seed_defaults(definitions) do
     existing = all_global()
 
     definitions
-    |> Enum.filter(&(&1.scope in [:global, :both, :master]))
-    |> Enum.each(fn definition ->
-      if !Map.has_key?(existing, definition.key) do
-        put(definition.key, definition.default,
+    |> Enum.filter(
+      &(&1.scope in [:global, :both, :master] and not Map.has_key?(existing, &1.key))
+    )
+    |> Enum.map(fn definition ->
+      params(
+        definition.key,
+        definition.default,
+        [
           category: definition.category,
           source: definition.source,
           description: definition.description,
           editable?: definition.editable?
-        )
-      end
+        ],
+        nil
+      )
     end)
+    |> seed()
+  end
+
+  defp seed([]), do: :ok
+
+  defp seed(inputs) do
+    %Ash.BulkResult{records: records, notifications: notifications} =
+      Ash.bulk_create(inputs, Setting, :master_set,
+        authorize?: false,
+        return_records?: true,
+        return_notifications?: true,
+        return_errors?: true
+      )
+
+    Enum.each(records || [], &SettingsState.put(&1.site_id, &1.key, &1.value))
+    Ash.Notifier.notify(notifications || [])
+    :ok
   end
 
   defp store, do: :persistent_term.get(@definitions_key, {%{}, [], []})
