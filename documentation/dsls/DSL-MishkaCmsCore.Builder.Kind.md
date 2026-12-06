@@ -333,7 +333,7 @@ action name
 ```
 
 
-One control of the top bar: a button in the bar, a chip on the title block's status line, or the press of the title itself.
+One control of the top bar: a button in the bar, a chip on the title block's status line, the press of the title itself, or an entry of the bar's More menu.
 
 
 
@@ -348,6 +348,10 @@ action :level, label: {MyExtensionWeb.Builder.Level, :chip}, place: :status, ton
 
 ```
 action :rename, label: "Rename", place: :title, run: {:window, MyExtensionWeb.Builder.Rename}
+```
+
+```
+action :export, label: "Export", icon: "hero-arrow-down-tray", place: :more, shown: {MyExtensionWeb.Builder.Export, :may_export?}, run: {:window, MyExtensionWeb.Builder.Export}
 ```
 
 
@@ -365,7 +369,8 @@ action :rename, label: "Rename", place: :title, run: {:window, MyExtensionWeb.Bu
 | [`label`](#topbar-action-label){: #topbar-action-label } | `String.t \| {atom, atom}` |  | The button's label, or a `{module, function}` called with the editor's state. |
 | [`icon`](#topbar-action-icon){: #topbar-action-icon } | `String.t` |  | The button's icon name. |
 | [`primary`](#topbar-action-primary){: #topbar-action-primary } | `boolean` | `false` | Whether the button is drawn as the main one. |
-| [`place`](#topbar-action-place){: #topbar-action-place } | `:bar \| :status \| :title` | `:bar` | Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover. |
+| [`place`](#topbar-action-place){: #topbar-action-place } | `:bar \| :status \| :title \| :more` | `:bar` | Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover, `:more` an entry of the bar's More (•••) menu alone, with its icon and label. |
+| [`shown`](#topbar-action-shown){: #topbar-action-shown } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. Always shown when left out. |
 | [`tone`](#topbar-action-tone){: #topbar-action-tone } | `{atom, atom}` |  | For a `:status` chip: `{module, function}` called with the editor's ctx that answers the chip's tint, one of `:neutral`, `:info`, `:ok`, `:warning` and `:error`. `:neutral` when left out. |
 
 

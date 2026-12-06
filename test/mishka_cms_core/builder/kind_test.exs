@@ -466,6 +466,69 @@ defmodule MishkaCmsCore.Builder.KindTest do
       end
     end
 
+    test "puts an action in the More menu alone and keeps who sees it" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.More do
+          use MishkaCmsCore.Builder.Kind
+
+          alias MishkaCmsCore.Builder.KindTest.Full
+          alias MishkaCmsCore.Builder.KindTest.Window
+
+          editor do
+            key "test.more"
+            label "More"
+            document(Full)
+          end
+
+          topbar do
+            action(:history, label: "History", shown: {Full, :may?}, run: {:drawer, Window})
+
+            action(:export,
+              label: "Export",
+              icon: "hero-arrow-down-tray",
+              place: :more,
+              shown: {Full, :may?},
+              run: {:window, Window}
+            )
+          end
+        end
+      end
+
+      kind = MishkaCmsCore.Builder.KindTest.More
+
+      assert [%Action{name: :export, icon: "hero-arrow-down-tray", shown: {_, :may?}}] =
+               Info.topbar_at(kind, :more)
+
+      assert [%Action{name: :history, shown: {_, :may?}}] = Info.topbar_at(kind, :bar)
+      assert Info.topbar_at(kind, :status) == []
+      assert Enum.all?(Info.topbar(TestKind), &is_nil(&1.shown))
+    end
+
+    test "refuses a shown that names no function of one argument" do
+      error =
+        assert_dsl_error %DslError{path: [:topbar, :action, :export, :shown]} do
+          defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoShown do
+            use MishkaCmsCore.Builder.Kind
+
+            editor do
+              key "test.no_shown"
+              label "No shown"
+              document(MishkaCmsCore.Builder.KindTest.NoCode)
+            end
+
+            topbar do
+              action(:export,
+                place: :more,
+                shown: {MishkaCmsCore.Builder.KindTest.Full, :publish},
+                run: {:window, MishkaCmsCore.Builder.KindTest.Window}
+              )
+            end
+          end
+        end
+
+      assert error.message =~ "Full.publish/1 does not exist"
+    end
+
     test "refuses two actions in the title's place" do
       error =
         assert_dsl_error %DslError{path: [:topbar, :action]} do

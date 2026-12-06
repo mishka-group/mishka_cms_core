@@ -29,8 +29,9 @@ end
 
 defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
   @moduledoc """
-  A button of an editor kind's toolbar or top bar: an `action` of either section. `place` and
-  `tone` are read for a top bar action alone; a toolbar action keeps `place: :bar` and no tone.
+  A button of an editor kind's toolbar or top bar: an `action` of either section. `place`, `tone`
+  and `shown` are read for a top bar action alone; a toolbar action keeps `place: :bar`, no tone
+  and is always shown.
   """
   defstruct [
     :name,
@@ -38,6 +39,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
     :run,
     :icon,
     :tone,
+    :shown,
     :__identifier__,
     primary: false,
     place: :bar,
@@ -60,8 +62,9 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
           run: run(),
           icon: String.t() | nil,
           primary: boolean(),
-          place: :bar | :status | :title,
-          tone: {module(), atom()} | nil
+          place: :bar | :status | :title | :more,
+          tone: {module(), atom()} | nil,
+          shown: {module(), atom()} | nil
         }
 end
 
@@ -554,11 +557,12 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   @topbar_action %Spark.Dsl.Entity{
     name: :action,
     describe:
-      "One control of the top bar: a button in the bar, a chip on the title block's status line, or the press of the title itself.",
+      "One control of the top bar: a button in the bar, a chip on the title block's status line, the press of the title itself, or an entry of the bar's More menu.",
     examples: [
       "action :history, label: \"History\", icon: \"hero-clock\", run: {:drawer, MyExtensionWeb.Builder.History}",
       "action :level, label: {MyExtensionWeb.Builder.Level, :chip}, place: :status, tone: {MyExtensionWeb.Builder.Level, :tone}, run: {:drawer, MyExtensionWeb.Builder.Level}",
-      "action :rename, label: \"Rename\", place: :title, run: {:window, MyExtensionWeb.Builder.Rename}"
+      "action :rename, label: \"Rename\", place: :title, run: {:window, MyExtensionWeb.Builder.Rename}",
+      "action :export, label: \"Export\", icon: \"hero-arrow-down-tray\", place: :more, shown: {MyExtensionWeb.Builder.Export, :may_export?}, run: {:window, MyExtensionWeb.Builder.Export}"
     ],
     target: Dsl.Action,
     args: [:name],
@@ -567,10 +571,15 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       @action_schema ++
         [
           place: [
-            type: {:in, [:bar, :status, :title]},
+            type: {:in, [:bar, :status, :title, :more]},
             default: :bar,
             doc:
-              "Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover."
+              "Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover, `:more` an entry of the bar's More (•••) menu alone, with its icon and label."
+          ],
+          shown: [
+            type: @mf,
+            doc:
+              "`{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. Always shown when left out."
           ],
           tone: [
             type: @mf,

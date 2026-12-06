@@ -4,9 +4,9 @@
 
 defmodule MishkaCmsCore.Builder.Kind.Verifiers.Topbar do
   @moduledoc """
-  At most one `topbar action` takes `place: :title`, since the title is one press, and a `tone` an
-  action names is a function of one argument (the editor's ctx), so the builder can always tint
-  the chip it draws.
+  At most one `topbar action` takes `place: :title`, since the title is one press, and a `tone` or
+  a `shown` an action names is a function of one argument (the editor's ctx), so the builder can
+  always tint the chip it draws and ask whether a person sees the action.
   """
   use Spark.Dsl.Verifier
 
@@ -19,15 +19,12 @@ defmodule MishkaCmsCore.Builder.Kind.Verifiers.Topbar do
     actions = Verifier.get_entities(dsl, [:topbar])
 
     with :ok <- one_title(module, actions) do
-      Enum.find_value(actions, :ok, &tone_error(module, &1))
+      Enum.find_value(actions, :ok, &answerer_error(module, &1))
     end
   end
 
-  defp tone_error(module, action) do
-    case tone(module, action) do
-      :ok -> nil
-      error -> error
-    end
+  defp answerer_error(module, %{name: name} = action) do
+    Enum.find_value([:tone, :shown], &one_argument(module, name, &1, Map.fetch!(action, &1)))
   end
 
   defp one_title(module, actions) do
@@ -46,18 +43,18 @@ defmodule MishkaCmsCore.Builder.Kind.Verifiers.Topbar do
     end
   end
 
-  defp tone(_module, %{tone: nil}), do: :ok
+  defp one_argument(_module, _name, _option, nil), do: nil
 
-  defp tone(module, %{name: name, tone: {answerer, function}}) do
+  defp one_argument(module, name, option, {answerer, function}) do
     case Code.ensure_compiled(answerer) == {:module, answerer} and
            function_exported?(answerer, function, 1) do
       true ->
-        :ok
+        nil
 
       false ->
         error(
           module,
-          [:topbar, :action, name, :tone],
+          [:topbar, :action, name, option],
           "#{inspect(answerer)}.#{function}/1 does not exist; it is called with the editor's ctx"
         )
     end
