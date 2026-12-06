@@ -3,20 +3,19 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case
+  use MishkaCmsCore.DataCase, async: true
   import ExUnitProperties
   import StreamData
   alias MishkaCmsCore.Runtime.MediaCategory
   @moduletag :property
 
   property "accepts all valid input combinations" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             description <- one_of([nil, valid_description_generator()])
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           MediaCategory,
@@ -34,9 +33,9 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "accepts minimal valid inputs" do
-    check all(name <- valid_name_generator()) do
-      site = create_test_site!()
+    site = create_site!()
 
+    check all(name <- valid_name_generator()) do
       changeset =
         Ash.Changeset.for_create(
           MediaCategory,
@@ -53,6 +52,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "accepts maximal valid inputs" do
+    site = create_site!()
+
     check all(
             name <-
               string([?A..?Z], length: 1)
@@ -65,8 +66,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
             description <-
               string([?\s, ?a..?z, ?A..?Z, ?0..?9], min_length: 1000, max_length: 1000)
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           MediaCategory,
@@ -84,9 +83,9 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "rejects invalid names" do
-    check all(invalid_name <- invalid_name_generator()) do
-      site = create_test_site!()
+    site = create_site!()
 
+    check all(invalid_name <- invalid_name_generator()) do
       changeset =
         Ash.Changeset.for_create(
           MediaCategory,
@@ -103,12 +102,12 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "rejects invalid descriptions" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             invalid_description <- invalid_description_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           MediaCategory,
@@ -126,12 +125,12 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "rejects missing required fields" do
+    site = create_site!()
+
     check all(
             include_name <- boolean(),
             name <- valid_name_generator()
           ) do
-      site = create_test_site!()
-
       attrs = %{}
       attrs = if include_name, do: Map.put(attrs, :name, name), else: attrs
 
@@ -149,12 +148,12 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "handles boundary values correctly" do
+    site = create_site!()
+
     check all(
             name_length <- member_of([2, 200]),
             description_length <- member_of([0, 1, 1000])
           ) do
-      site = create_test_site!()
-
       name = "A" <> String.duplicate("b", name_length - 1)
 
       description =
@@ -179,13 +178,13 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "handles whitespace trimming correctly" do
+    site = create_site!()
+
     check all(
             base_name <- string([?a..?z, ?A..?Z, ?0..?9], min_length: 2, max_length: 190),
             leading_spaces <- integer(1..5),
             trailing_spaces <- integer(1..5)
           ) do
-      site = create_test_site!()
-
       padded_name =
         "#{String.duplicate(" ", leading_spaces)}#{base_name}#{String.duplicate(" ", trailing_spaces)}"
 
@@ -205,14 +204,10 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "allows same name across different sites" do
+    site1 = create_site!()
+    site2 = create_site!()
+
     check all(name <- valid_name_generator()) do
-      # Generate unique site names and hosts to avoid conflicts
-      unique_id1 = System.unique_integer([:positive])
-      unique_id2 = System.unique_integer([:positive])
-
-      site1 = create_test_site!(name: "Site#{unique_id1}", host: "site#{unique_id1}.com")
-      site2 = create_test_site!(name: "Site#{unique_id2}", host: "site#{unique_id2}.com")
-
       changeset1 =
         Ash.Changeset.for_create(
           MediaCategory,
@@ -254,13 +249,13 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "update action accepts valid changes on non-archived categories" do
+    site = create_site!()
+
     check all(
             original_name <- valid_name_generator(),
             new_name <- valid_name_generator(),
             new_description <- one_of([nil, valid_description_generator()])
           ) do
-      site = create_test_site!()
-
       category = %MediaCategory{
         id: Ash.UUID.generate(),
         name: original_name,
@@ -285,12 +280,12 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "update action rejects changes on archived categories" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             new_name <- valid_name_generator()
           ) do
-      site = create_test_site!()
-
       archived_category = %MediaCategory{
         id: Ash.UUID.generate(),
         name: name,
@@ -314,9 +309,9 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "unarchive action works on archived categories" do
-    check all(name <- valid_name_generator()) do
-      site = create_test_site!()
+    site = create_site!()
 
+    check all(name <- valid_name_generator()) do
       archived_category = %MediaCategory{
         id: Ash.UUID.generate(),
         name: name,
@@ -331,9 +326,9 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "applies default values correctly" do
-    check all(name <- valid_name_generator()) do
-      site = create_test_site!()
+    site = create_site!()
 
+    check all(name <- valid_name_generator()) do
       changeset =
         Ash.Changeset.for_create(
           MediaCategory,
@@ -352,12 +347,12 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "applies slugification to name" do
+    site = create_site!()
+
     check all(
             base_name <- string([?a..?z, ?A..?Z, ?0..?9], min_length: 2, max_length: 50),
             special_chars <- member_of(["!", "@", "#", "$", "%", "  ", "-"])
           ) do
-      site = create_test_site!()
-
       name_with_special = base_name <> special_chars
 
       changeset =
@@ -377,12 +372,12 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "archive -> unarchive -> update workflow" do
+    site = create_site!()
+
     check all(
             original_name <- valid_name_generator(),
             new_name <- valid_name_generator()
           ) do
-      site = create_test_site!()
-
       category = %MediaCategory{
         id: Ash.UUID.generate(),
         name: original_name,
@@ -416,6 +411,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   end
 
   property "handles description with various content" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             description <-
@@ -428,8 +425,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
                 )
               ])
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           MediaCategory,
@@ -485,22 +480,5 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryPropertyTest do
   defp invalid_description_generator do
     # Description too long (more than 1000 characters)
     string([?a..?z, ?A..?Z, ?0..?9], min_length: 1001, max_length: 1500)
-  end
-
-  # Helper function to create a site for testing
-  defp create_test_site!(attrs \\ []) do
-    default_attrs = [
-      name: "Test Site #{System.unique_integer([:positive])}",
-      host: "test#{System.unique_integer([:positive])}.com"
-    ]
-
-    attrs = Keyword.merge(default_attrs, attrs)
-
-    {:ok, site} =
-      MishkaCmsCore.Runtime.Site
-      |> Ash.Changeset.for_create(:create, Map.new(attrs), authorize?: false)
-      |> Ash.create(authorize?: false)
-
-    site
   end
 end

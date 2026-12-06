@@ -34,6 +34,24 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
                              caught here by name, because the message a reader needs is not the
                              one the runtime would eventually give them
 
+  ## Telemetry
+
+    * `[:mishka_cms, :runtime, :code_checked]` — one check has finished. Measurements: none.
+      Metadata: `:kind` (`:page`, `:error_page` or `:template`) and `:outcome` (`:ok` or `:error`).
+      A test waits on it, and it shows the compile cost an operator pays per write.
+    * `[:mishka_cms, :runtime, :code_recalled]` — before each module compile, whether the same
+      module already compiled and nothing it consulted has changed (`:result` is `:hit`, and
+      nothing is compiled), or not (`:miss`). See `MishkaCmsCore.Runtime.Authoring.CodeCheckMemo`.
+
+  ## The same code is compiled once
+
+  A form checks at each change and again on submit, and a seed or a new site's provisioning writes
+  the same pages many times. A module that compiled without a fault is remembered with every module
+  its compile consulted, and while all of them are the same code the check answers `:ok` without
+  compiling: `MishkaCmsCore.Runtime.Authoring.CodeCheckMemo`. The stages still run on every check,
+  so a fault in a fragment or in the template is found as before, and a refusal is never
+  remembered.
+
   ## The budget
 
   Compiling a page means expanding `use MishkaCmsWeb, :live_view`, which is about a second of work,
@@ -55,6 +73,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
 
   use Gettext, backend: MishkaCmsCore.Gettext
 
+  alias MishkaCmsCore.Runtime.Authoring.CodeCheckMemo
   alias MishkaCmsCore.Runtime.Authoring.Containment
   alias MishkaCmsCore.Runtime.Authoring.HtmlTokenizer
   alias MishkaCmsCore.Runtime.Authoring.Tree
@@ -72,6 +91,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   # Named the way the runtime's own compilers name theirs, so `trim_file/1` strips it from a message
   # by the same rule.
   @template_file "mishka_cms_runtime_template_check"
+
+  @checked [:mishka_cms, :runtime, :code_checked]
 
   @typedoc """
   One thing wrong. `tab` is the group it belongs to, `index` and `name` locate it within that group,
@@ -105,10 +126,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   def check(page) when is_map(page) do
     params = params(page)
 
-    case fragment_faults(params) do
-      [] -> module_faults(params)
-      faults -> {:error, faults}
-    end
+    result =
+      case fragment_faults(params) do
+        [] -> module_faults(params)
+        faults -> {:error, faults}
+      end
+
+    announce(result, :page)
   end
 
   @doc """
@@ -131,10 +155,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
       helpers: listed(error_page, :helpers)
     }
 
-    case params.helpers |> Enum.with_index() |> Enum.flat_map(&helper_fault/1) do
-      [] -> error_page_fault(params)
-      [fault | _rest] -> {:error, {:helpers, fault}}
-    end
+    result =
+      case params.helpers |> Enum.with_index() |> Enum.flat_map(&helper_fault/1) do
+        [] -> error_page_fault(params)
+        [fault | _rest] -> {:error, {:helpers, fault}}
+      end
+
+    announce(result, :error_page)
   end
 
   @doc """
@@ -159,6 +186,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   def template(nil), do: :ok
 
   def template(heex) when is_binary(heex) do
+    heex |> read_template() |> announce(:template)
+  end
+
+  def template(_heex), do: :ok
+
+  defp read_template(heex) do
     _ast =
       Phoenix.LiveView.TagEngine.compile(heex,
         line: 1,
@@ -174,7 +207,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
     error -> {:error, fault(:template, nil, nil, error_line(error), describe(error))}
   end
 
-  def template(_heex), do: :ok
+  defp announce(result, kind) do
+    outcome = if result == :ok, do: :ok, else: :error
+    :telemetry.execute(@checked, %{}, %{kind: kind, outcome: outcome})
+    result
+  end
 
   @doc """
   Whether a template nests only what the placement rules allow, asked of the markup an author typed
@@ -517,7 +554,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
     |> stage(:state, &LiveViewCompiler.build_page_state/1)
     |> stage(:template, &LiveViewCompiler.build_renders/1)
     |> stage(:helpers, &LiveViewCompiler.build_helpers/1)
-    |> load(params.page_module, &LiveViewCompiler.create_module_ast/1)
+    |> load(params.page_module, :page, &LiveViewCompiler.create_module_ast/1)
   end
 
   defp compile_error_page(params) do
@@ -526,7 +563,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
     |> stage(:template, &ErrorCompiler.build_layout_functions/1)
     |> stage(:template, &ErrorCompiler.build_render_functions/1)
     |> stage(:helpers, &ErrorCompiler.build_helpers/1)
-    |> load(params.error_module, &ErrorCompiler.create_module_ast/1)
+    |> load(params.error_module, :error_page, &ErrorCompiler.create_module_ast/1)
   end
 
   defp stage({:error, _fault} = error, _tab, _fun), do: error
@@ -558,7 +595,20 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
     |> String.replace(~r/mishka_cms_runtime_[a-z_]*\d*/, gettext("the template"))
   end
 
-  defp load({:error, _fault} = error, _module, _create_ast), do: error
+  defp load({:error, _fault} = error, _module, _kind, _create_ast), do: error
+
+  # THE SAME CODE IS COMPILED ONCE. A module that compiled before, while nothing it consulted has
+  # changed, compiles again to the same answer, so `CodeCheckMemo` answers instead. See there for
+  # what an entry stands on.
+  defp load(built, module, kind, create_ast) do
+    ast = create_ast.(built)
+    key = CodeCheckMemo.key(ast, module)
+
+    case CodeCheckMemo.recall(key, kind) do
+      :hit -> :ok
+      _miss_or_off -> compiled(ast, key, module)
+    end
+  end
 
   # `Code.compile_quoted/2` reports a semantic error as "cannot compile module … (errors have been
   # logged)" and puts the sentence the author needs on the logger instead. `with_diagnostics/1` hands
@@ -566,20 +616,22 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   # the server console.
   # Compiling the admin's own code is what this check is for.
   # sobelow_skip ["RCE.Compile"]
-  defp load(built, module, create_ast) do
-    ast = create_ast.(built)
+  defp compiled(ast, key, module) do
     purge(module)
+    :ok = CodeCheckMemo.reset()
+    watched = CodeCheckMemo.watched(ast)
 
     {result, diagnostics} =
       Code.with_diagnostics(fn ->
         try do
-          Code.compile_quoted(ast, "code_check")
+          Code.compile_quoted(watched, "code_check")
           :ok
         rescue
           error -> {:raised, error}
         end
       end)
 
+    if result == :ok, do: CodeCheckMemo.keep(key, module)
     outcome(result, diagnostics, module)
   after
     purge(module)

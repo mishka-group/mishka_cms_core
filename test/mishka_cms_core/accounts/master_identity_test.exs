@@ -11,8 +11,7 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
   master's actions ask who the actor is when they RUN, so an input built with no actor, or with
   somebody else's, gets a site user nowhere. A master admin keeps every account in reach.
   """
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
 
   require Ash.Query
@@ -124,7 +123,7 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
     test "no master's account", ctx do
       assert {:error, %Ash.Error.Forbidden{}} =
                ctx.master
-               |> Ash.Changeset.for_update(:update, %{email: "taken@example.com"},
+               |> Ash.Changeset.for_update(:update, %{email: unique_email("taken")},
                  actor: ctx.star_a
                )
                |> Ash.update()
@@ -135,7 +134,7 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
     test "no other site's account", ctx do
       assert {:error, %Ash.Error.Forbidden{}} =
                ctx.user_b
-               |> Ash.Changeset.for_update(:update, %{email: "taken@example.com"},
+               |> Ash.Changeset.for_update(:update, %{email: unique_email("taken")},
                  actor: ctx.star_a
                )
                |> Ash.update()
@@ -193,12 +192,14 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
     end
 
     test "through master_create", ctx do
+      email = unique_email("new-master")
+
       assert {:error, %Ash.Error.Forbidden{}} =
                User
                |> Ash.Changeset.for_create(
                  :master_create,
                  %{
-                   email: "new-master@example.com",
+                   email: email,
                    password: @password,
                    password_confirmation: @password
                  },
@@ -208,7 +209,7 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
 
       assert {:ok, nil} =
                User
-               |> Ash.Query.filter(email == "new-master@example.com")
+               |> Ash.Query.filter(email == ^email)
                |> Ash.read_one(authorize?: false)
     end
   end
@@ -275,18 +276,19 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
 
   describe "a site admin runs its own site's accounts" do
     test "reads, updates and deletes them", ctx do
+      email = unique_email("renamed-a")
       assert {:ok, users} = Ash.read(User, actor: ctx.star_a, tenant: ctx.site_a.id)
       assert ctx.colleague_a.id in ids(users)
 
       assert {:ok, updated} =
                ctx.colleague_a
-               |> Ash.Changeset.for_update(:update, %{email: "renamed-a@example.com"},
+               |> Ash.Changeset.for_update(:update, %{email: email},
                  actor: ctx.star_a,
                  tenant: ctx.site_a.id
                )
                |> Ash.update()
 
-      assert to_string(updated.email) == "renamed-a@example.com"
+      assert to_string(updated.email) == email
 
       assert :ok =
                Ash.destroy(ctx.colleague_a,
@@ -302,7 +304,7 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
                |> Ash.Changeset.for_create(
                  :tenant_create,
                  %{
-                   email: "made-by-site-a@example.com",
+                   email: unique_email("made-by-site-a"),
                    password: @password,
                    password_confirmation: @password
                  },
@@ -315,7 +317,7 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
 
       assert {:ok, _} =
                created
-               |> Ash.Changeset.for_update(:tenant_update, %{email: "edited-a@example.com"},
+               |> Ash.Changeset.for_update(:tenant_update, %{email: unique_email("edited-a")},
                  actor: ctx.star_a,
                  tenant: ctx.site_a.id
                )
@@ -360,7 +362,7 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
     test "changes, moves and deletes any account", ctx do
       assert {:ok, _} =
                ctx.user_b
-               |> Ash.Changeset.for_update(:update, %{email: "renamed-b@example.com"},
+               |> Ash.Changeset.for_update(:update, %{email: unique_email("renamed-b")},
                  actor: ctx.master
                )
                |> Ash.update()
@@ -390,7 +392,7 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
              User
              |> Ash.ActionInput.for_action(
                :master_update,
-               %{id: ctx.user_b.id, email: "by-plain@example.com"},
+               %{id: ctx.user_b.id, email: unique_email("by-plain")},
                actor: plain_master
              )
              |> Ash.run_action()
@@ -416,16 +418,18 @@ defmodule MishkaCmsCore.Accounts.MasterIdentityTest do
     end
 
     test "an email alone leaves the site", ctx do
+      email = unique_email("only-email")
+
       assert {:ok, updated} =
                User
                |> Ash.ActionInput.for_action(
                  :master_update,
-                 %{id: ctx.user_b.id, email: "only-email@example.com"},
+                 %{id: ctx.user_b.id, email: email},
                  actor: ctx.master
                )
                |> Ash.run_action()
 
-      assert to_string(updated.email) == "only-email@example.com"
+      assert to_string(updated.email) == email
       assert updated.site_id == ctx.site_b.id
     end
 

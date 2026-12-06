@@ -71,14 +71,15 @@ defmodule MishkaCmsCore.Runtime.ContentBlocksTest do
 
   defp blocks(entries), do: ContentBlocks.available(entries, nil, nil)
 
+  # The shipped kit is some 13 MB of JSON, and the palette it makes is read, never written: both
+  # are made once for the module.
+  setup_all do
+    kit = kit()
+    %{kit: kit, kit_blocks: blocks(kit)}
+  end
+
   describe "the shipped kit's examples" do
-    setup do
-      {:ok, kit: kit()}
-    end
-
-    test "are blocks, each marker reading back as its block", %{kit: kit} do
-      blocks = blocks(kit)
-
+    test "are blocks, each marker reading back as its block", %{kit_blocks: blocks} do
       assert length(blocks) > 50
       assert blocks |> Enum.map(& &1.id) |> MapSet.new() |> MapSet.size() == length(blocks)
 
@@ -90,8 +91,11 @@ defmodule MishkaCmsCore.Runtime.ContentBlocksTest do
       end
     end
 
-    test "keep a component's components and the attributes they declare", %{kit: kit} do
-      tracking = Enum.find(blocks(kit), &(&1.id == "chelekom-timeline-example-1"))
+    test "keep a component's components and the attributes they declare", %{
+      kit: kit,
+      kit_blocks: blocks
+    } do
+      tracking = Enum.find(blocks, &(&1.id == "chelekom-timeline-example-1"))
 
       assert tracking.title == "Order tracking"
       assert tracking.category == Enum.find(kit, &(&1.name == "chelekom-timeline")).category
@@ -105,8 +109,9 @@ defmodule MishkaCmsCore.Runtime.ContentBlocksTest do
       refute Map.has_key?(hd(sections).attrs, "site")
     end
 
-    test "and their furnishings are the plain blocks, named after their components", %{kit: kit} do
-      blocks = blocks(kit)
+    test "and their furnishings are the plain blocks, named after their components", %{
+      kit_blocks: blocks
+    } do
       plain = Enum.find(blocks, &(&1.id == "chelekom-timeline-plain"))
 
       assert plain.title == nil
@@ -122,8 +127,8 @@ defmodule MishkaCmsCore.Runtime.ContentBlocksTest do
       assert "chelekom-timeline-example-1" in timeline
     end
 
-    test "carry none of the template's indentation as text", %{kit: kit} do
-      for block <- blocks(kit) do
+    test "carry none of the template's indentation as text", %{kit_blocks: blocks} do
+      for block <- blocks do
         texts = texts(block.tree)
         refute Enum.any?(texts, &(&1 =~ "\n")), block.id
 

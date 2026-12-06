@@ -24,6 +24,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   @moduletag :property
 
   property "accepts all valid input combinations" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
@@ -44,8 +46,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
                 max_length: 10
               )
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -78,13 +78,13 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "accepts minimal valid inputs" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -105,6 +105,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "accepts maximal valid inputs" do
+    site = create_test_site!()
+
     check all(
             name <-
               string([?A..?Z], length: 1)
@@ -124,8 +126,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
               string([?\s, ?a..?z, ?A..?Z, ?0..?9], min_length: 500, max_length: 500),
             priority <- constant(100)
           ) do
-      site = create_test_site!()
-
       # Ensure path starts with /
       valid_path = "/" <> path_part
 
@@ -151,13 +151,13 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "rejects invalid names" do
+    site = create_test_site!()
+
     check all(
             invalid_name <- invalid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -178,13 +178,13 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "rejects invalid paths" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             invalid_path <- invalid_path_generator(),
             template <- valid_template_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -205,13 +205,13 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "rejects invalid templates" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             invalid_template <- invalid_template_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -232,14 +232,14 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "rejects invalid priority values" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator(),
             invalid_priority <- invalid_priority_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -261,14 +261,14 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "rejects invalid format values" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator(),
             invalid_format <- member_of([:invalid, :html, :jsx, :vue])
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -290,6 +290,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "rejects missing required fields" do
+    site = create_test_site!()
+
     check all(
             include_title <- boolean(),
             include_path <- boolean(),
@@ -299,8 +301,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
             template <- valid_template_generator(),
             priority <- integer(0..100)
           ) do
-      site = create_test_site!()
-
       attrs = %{}
       attrs = if include_title, do: Map.put(attrs, :title, title), else: attrs
       attrs = if include_path, do: Map.put(attrs, :path, path), else: attrs
@@ -327,6 +327,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "handles boundary values correctly" do
+    site = create_test_site!()
+
     check all(
             name_length <- member_of([3, 200]),
             # 2 because we need "/" + 1 char minimum
@@ -334,8 +336,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
             template_length <- member_of([3, 200]),
             priority <- member_of([0, 100])
           ) do
-      site = create_test_site!()
-
       name = "a" <> String.duplicate("b", name_length - 1)
       path = "/" <> String.duplicate("p", path_length - 1)
       # Text, not `<ttt>`: an unclosed tag is not a template of any length, and the property is
@@ -363,6 +363,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "handles whitespace trimming correctly" do
+    site = create_test_site!()
+
     check all(
             base_name <- string([?a..?z, ?A..?Z, ?0..?9], min_length: 3, max_length: 190),
             base_path <- string([?a..?z, ?A..?Z, ?0..?9, ?/], min_length: 2, max_length: 245),
@@ -374,8 +376,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
             leading_spaces <- integer(1..5),
             trailing_spaces <- integer(1..5)
           ) do
-      site = create_test_site!()
-
       padded_name =
         "#{String.duplicate(" ", leading_spaces)}#{base_name}#{String.duplicate(" ", trailing_spaces)}"
 
@@ -407,14 +407,14 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "validates seo_tags structure correctly" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator(),
             seo_tags <- seo_tags_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -436,14 +436,14 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "validates events structure correctly" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator(),
             events <- events_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -465,14 +465,14 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "validates infos structure correctly" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator(),
             infos <- infos_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -494,14 +494,14 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "validates resource_links structure correctly" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator(),
             resource_links <- resource_links_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -523,18 +523,14 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "allows same name and path across different sites" do
+    site1 = create_test_site!()
+    site2 = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator()
           ) do
-      # Generate unique site names and hosts to avoid conflicts
-      unique_id1 = System.unique_integer([:positive])
-      unique_id2 = System.unique_integer([:positive])
-
-      site1 = create_test_site!(name: "Site#{unique_id1}", host: "site#{unique_id1}.com")
-      site2 = create_test_site!(name: "Site#{unique_id2}", host: "site#{unique_id2}.com")
-
       changeset1 =
         Ash.Changeset.for_create(
           Page,
@@ -720,13 +716,13 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
   end
 
   property "applies default values correctly" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
             template <- valid_template_generator()
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,
@@ -751,6 +747,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
 
   @tag :slow
   property "handles complex page configurations" do
+    site = create_test_site!()
+
     check all(
             name <- valid_name_generator(),
             path <- valid_path_generator(),
@@ -767,8 +765,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
               ),
             max_runs: 10
           ) do
-      site = create_test_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Page,

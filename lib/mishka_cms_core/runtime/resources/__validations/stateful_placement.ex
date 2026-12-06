@@ -416,10 +416,15 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.StatefulPlacement do
 
   defp eex(_template), do: []
 
+  # NO PARSE FOR CODE THAT CANNOT PLACE ONE. `called/1` finds a `component` call and a `~H` sigil,
+  # and the source of either holds one of these words, so code without them is answered unread. A
+  # kit component's dozens of helpers mostly only pick a class, and each was parsed on every save.
   defp elixir(code) when is_binary(code) do
-    case Code.string_to_quoted(code) do
-      {:ok, quoted} -> called(quoted)
-      {:error, _unparseable} -> []
+    with true <- String.contains?(code, ["component", "~H", "sigil_H"]),
+         {:ok, quoted} <- Code.string_to_quoted(code) do
+      called(quoted)
+    else
+      _cannot_place_one -> []
     end
   end
 

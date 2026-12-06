@@ -27,7 +27,16 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
 
   require Ash.Query
 
-  setup do
+  @own_about ~S|<article id="its-own-about">Ours</article>|
+
+  # WRITTEN ONCE, read by every test: the dev site, seeded as `MishkaCmsCore.Dev.Seeds` seeds one,
+  # with the three pages, the header's links to them, and two languages; a site seeded with nothing
+  # else, for the home; one handed its own about; and one more dev site whose URL mode a test
+  # switches. The dev site is the master, because the logo lives in the master's media library; the
+  # others draw its logo. The files go to a folder of this module's own.
+  setup_all do
+    context = module_sandbox()
+
     dir = Path.join(System.tmp_dir!(), "starter_pages_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
     Application.put_env(:mishka_cms_core, :media_static_dir, dir)
@@ -39,16 +48,38 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
 
     name = "devpages#{System.unique_integer([:positive])}"
     site = create_site!(name: name, host: "#{name}.test", active: true, master: true)
+    pages = StarterPages.pages(name)
+    bilingual!(site)
+    report = StarterContent.seed!(site, extra_pages: pages, nav: StarterPages.nav())
 
-    %{site: site, pages: StarterPages.pages(name)}
+    plain = create_site!(name: "plain#{System.unique_integer([:positive])}", active: true)
+    StarterContent.seed!(plain)
+
+    other = create_site!(name: "other#{System.unique_integer([:positive])}", active: true)
+    StarterContent.seed!(other, extra_pages: StarterPages.pages(other.name, @own_about))
+
+    switched = create_site!(name: "switched#{System.unique_integer([:positive])}", active: true)
+    bilingual!(switched)
+    StarterContent.seed!(switched, extra_pages: StarterPages.pages(switched.name))
+
+    Map.merge(context, %{
+      site: site,
+      pages: pages,
+      report: report,
+      plain: plain,
+      other: other,
+      switched: switched
+    })
+  end
+
+  defp bilingual!(site) do
+    forget_settings(~w(site.languages site.language_urls), [site.id])
+    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
   end
 
   test "writes the installer's home, then the three, in the order a first install used to", %{
-    site: site,
-    pages: pages
+    report: report
   } do
-    report = StarterContent.seed!(site, extra_pages: pages)
-
     assert report.pages == ["/:lang", "/:lang/about", "/:lang/contact", "/:lang/privacy"]
     assert report.renamed_pages == []
     assert report.skipped_pages == []
@@ -57,9 +88,7 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
   # THE SAME ROWS THE INSTALLER'S OWN PAGE IS: a section of their own, the package's stamp, and an
   # answer in every language the site publishes in. The home is one of the four, so a dev site's `/`
   # is stamped as the installer's is.
-  test "writes them as starter pages that answer every language", %{site: site, pages: pages} do
-    StarterContent.seed!(site, extra_pages: pages)
-
+  test "writes them as starter pages that answer every language", %{site: site} do
     stored = rows(Page, site)
     assert match?([_, _, _, _], stored)
 
@@ -75,13 +104,8 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
   # gets, written by the same run.
   test "the home is exactly the one a site seeded with nothing else gets", %{
     site: site,
-    pages: pages
+    plain: plain
   } do
-    StarterContent.seed!(site, extra_pages: pages)
-
-    plain = create_site!(name: "plain#{System.unique_integer([:positive])}", active: true)
-    StarterContent.seed!(plain)
-
     dev_home = page(site, "/:lang")
     production_home = page(plain, "/:lang")
 
@@ -95,16 +119,9 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
     assert PageProvision.provisioned_by(dev_home) == PageProvision.provisioned_by(production_home)
   end
 
-  test "the about is the plain one unless it hands one in", %{site: site, pages: pages} do
-    StarterContent.seed!(site, extra_pages: pages)
-
+  test "the about is the plain one unless it hands one in", %{site: site, other: other} do
     assert page(site, "/:lang/about").template =~ "About #{site.name}"
-
-    other = create_site!(name: "other#{System.unique_integer([:positive])}", active: true)
-    about = ~S|<article id="its-own-about">Ours</article>|
-    StarterContent.seed!(other, extra_pages: StarterPages.pages(other.name, about))
-
-    assert page(other, "/:lang/about").template == about
+    assert page(other, "/:lang/about").template == @own_about
     assert page(other, "/:lang").template == page(site, "/:lang").template
   end
 
@@ -113,9 +130,7 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
   end
 
   # Pages saved before tokens keep `contact_submit`; a page written today is tagged (spec 0.8).
-  test "the contact form carries a token in both event names", %{site: site, pages: pages} do
-    StarterContent.seed!(site, extra_pages: pages)
-
+  test "the contact form carries a token in both event names", %{site: site} do
     forms =
       for page <- rows(Page, site),
           tree = Tree.parse!(page.template),
@@ -131,12 +146,7 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
     end
   end
 
-  test "nothing of the three needs the kit, an inline style or a script", %{
-    site: site,
-    pages: pages
-  } do
-    StarterContent.seed!(site, extra_pages: pages)
-
+  test "nothing of the three needs the kit, an inline style or a script", %{site: site} do
     for page <- rows(Page, site), page.path != "/:lang" do
       refute page.template =~ "chelekom-"
       refute page.template =~ "<.input"
@@ -146,11 +156,8 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
   end
 
   test "the header links to the about and contact pages, as the first install's did", %{
-    site: site,
-    pages: pages
+    site: site
   } do
-    StarterContent.seed!(site, extra_pages: pages, nav: StarterPages.nav())
-
     template = layout(site).template
 
     assert template =~ ~s|navigate={site_path("/:lang/about", lang(assigns))}|
@@ -162,12 +169,8 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
   # ONE LINK, BOTH MODES: every link between them is written as the stored path and the page's
   # language, so it follows the site's `site.language_urls`.
   describe "the links between them" do
-    setup %{site: site, pages: pages} do
-      forget_settings(~w(site.languages site.language_urls), [site.id])
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    setup %{site: site} do
       :ok = Translations.put_site(site.id)
-      StarterContent.seed!(site, extra_pages: pages)
-      :ok
     end
 
     defp page_links(site, path, language) do
@@ -190,7 +193,11 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
       assert page_links(site, "/:lang/privacy", "en") == ["/"]
     end
 
-    test "prefix every language in prefix_all", %{site: site} do
+    # The site this test switches is its own, so the others keep the default.
+    test "prefix every language in prefix_all", %{switched: site} do
+      :ok = Translations.put_site(site.id)
+      assert page_links(site, "/:lang/about", "en") == ["/"]
+
       {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
 
       assert page_links(site, "/:lang/about", "en") == ["/en"]

@@ -73,13 +73,21 @@ defmodule MishkaCmsCore.Dev.GeneratorNamesEveryAttributeTest do
              Enum.join(unnamed, "\n")
   end
 
-  # THE REPORTED CASE, asserted on what the generator actually produces.
+  # THE REPORTED CASE, asserted on what the generator actually produces. Each draw builds a whole
+  # changeset, a millisecond of CPU and nothing shared, so the draws run on every scheduler.
   test "a seeded layout's example is never invented" do
     tenant = Ecto.UUID.generate()
 
-    for generator <- [Generator.dev_layout_with_tenant([], tenant), Generator.dev_layout_global()],
-        _draw <- 1..300 do
-      assert generator |> Enum.at(0) |> Ash.Changeset.get_attribute(:example) == nil
-    end
+    generators = [Generator.dev_layout_with_tenant([], tenant), Generator.dev_layout_global()]
+
+    drawn =
+      for(generator <- generators, _draw <- 1..300, do: generator)
+      |> Task.async_stream(&(&1 |> Enum.at(0) |> Ash.Changeset.get_attribute(:example)),
+        ordered: false
+      )
+      |> Enum.map(fn {:ok, example} -> example end)
+
+    assert length(drawn) == 600
+    assert Enum.uniq(drawn) == [nil]
   end
 end

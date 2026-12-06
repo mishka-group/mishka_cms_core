@@ -3,8 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Runtime.ErrorPageDraftTest do
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
   require Ash.Query
   @moduletag :integration

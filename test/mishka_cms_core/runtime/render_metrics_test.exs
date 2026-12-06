@@ -1,17 +1,3 @@
-defmodule MishkaCmsCore.Runtime.RenderMetricsTest.Busy do
-  @moduledoc false
-  # Burns exactly `us` microseconds of wall time, so every expected number is known.
-  def spin(us) do
-    deadline = System.monotonic_time(:microsecond) + us
-    loop(deadline)
-    us
-  end
-
-  defp loop(deadline) do
-    if System.monotonic_time(:microsecond) < deadline, do: loop(deadline), else: :ok
-  end
-end
-
 defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
   use MishkaCmsCore.DataCase, async: false
 
@@ -20,18 +6,20 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
   alias MishkaCmsCore.Runtime.{Component, LiveViewHelpers, RenderMetrics, Translations}
   alias MishkaCmsCore.Runtime.Compilers.Helpers, as: CompilerHelpers
   alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
+  alias MishkaCmsCore.Test.FakeClock
   alias MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers
 
   @moduletag :integration
   @endpoint MishkaCmsCore.TestEndpoint
-  @spin "MishkaCmsCore.Runtime.RenderMetricsTest.Busy.spin"
+  @spin "MishkaCmsCore.Test.FakeClock.spin"
 
   defmodule Host do
     use Phoenix.LiveView
     alias MishkaCmsCore.Runtime.LiveViewHelpers
 
     def mount(_params, session, socket) do
+      :ok = MishkaCmsCore.Test.FakeClock.install()
       :ok = MishkaCmsCore.Runtime.Translations.put_site(session["site_id"])
 
       {:ok,
@@ -59,7 +47,10 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
 
   @switch "runtime.render_metrics"
 
+  # Time is the fake clock's: a template's `spin(n)` moves it by exactly n µs, so every number the
+  # tests read is the sum of the spins counted against that module, whatever the machine is doing.
   setup do
+    :ok = FakeClock.setup()
     :ok = SettingsState.put(nil, @switch, %{"value" => true})
     on_exit(fn -> SettingsState.delete(nil, @switch) end)
     n = System.unique_integer([:positive])
@@ -117,11 +108,6 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
 
   defp module_of(name, site), do: CompilerHelpers.module_name(name, site.name, "Component")
 
-  # The spin's deadline is in whole µs, so a run can land a µs or two short of it; the ceiling
-  # leaves room for HEEx's own work and a busy machine.
-  defp about?(measured, expected),
-    do: measured >= expected - 10 and measured <= expected * 1.5 + 500
-
   test "a page's renders are timed per component: full renders and updates apart", %{
     site: site,
     names: names
@@ -136,11 +122,11 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
       )
 
     # The HTTP render and the connected one, both full. The lazy build that happened inside the
-    # first one is not in the number (it takes milliseconds; the work is 3 ms).
+    # first one is not in the number: the fake clock moved on by the build's real duration too.
     stats = RenderMetrics.stats(work)
     assert stats.full.count == 2
     assert stats.update.count == 0
-    assert about?(stats.full.avg_us, 500 + 2000 + 500)
+    assert stats.full.avg_us == 500 + 2000 + 2 * 250
 
     # The build of each module is recorded, with the disk cache off (not configured in tests).
     assert %{cache: :off, us: built_us, at: %DateTime{}} = RenderMetrics.build(work)
@@ -148,7 +134,7 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
 
     # A live component is timed through its compiled `render/1`.
     assert %{full: %{count: 2, avg_us: live_us}} = RenderMetrics.stats(live)
-    assert about?(live_us, 1000)
+    assert live_us == 1000
 
     # An assign no component reads: nothing renders again.
     send(view.pid, {:set, :other, 1})
@@ -159,13 +145,13 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
     send(view.pid, {:set, :title, "b"})
     _ = render(view)
     assert %{update: %{count: 1, avg_us: title_us}} = RenderMetrics.stats(work)
-    assert title_us < 2000
+    assert title_us == 500
     assert RenderMetrics.stats(live).update.count == 0
 
     # `us` changes: the expression that reads it runs again, and costs it again.
     send(view.pid, {:set, :us, 3000})
     _ = render(view)
-    assert %{update: %{count: 2}} = RenderMetrics.stats(work)
+    assert %{update: %{count: 2, avg_us: 2000}} = RenderMetrics.stats(work)
   end
 
   test "with the setting off, nothing is timed", %{site: site, names: names} do
@@ -180,6 +166,18 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
 
     :ok = SettingsState.put(nil, @switch, %{"value" => true})
     assert RenderMetrics.on?()
+  end
+
+  test "without a replaced clock the system clock times the render", %{site: site, names: names} do
+    :ok = RenderMetrics.put_clock(nil)
+    work = module_of(names.work, site)
+
+    %{component_name: names.work, site: site.name, title: "x", us: 10, __changed__: nil}
+    |> LiveViewHelpers.component()
+    |> Phoenix.HTML.Safe.to_iodata()
+
+    assert %{full: %{count: 1, avg_us: avg_us}} = RenderMetrics.stats(work)
+    assert avg_us >= 0
   end
 
   test "an author's preview is not counted", %{site: site, names: names} do
@@ -285,10 +283,9 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
     assert_received {:built, _meta, native}
     built_us = System.convert_time_unit(native, :native, :microsecond)
     assert %{full: %{count: 1, avg_us: parent_us}} = RenderMetrics.stats(module_of(parent, site))
-    assert about?(parent_us, 500)
+    assert parent_us == 500
 
-    assert built_us > parent_us,
-           "the child's build (#{built_us} µs) is not in the parent's #{parent_us} µs"
+    assert built_us > 0, "the child was really built while the parent drew"
   end
 
   describe "the component card" do

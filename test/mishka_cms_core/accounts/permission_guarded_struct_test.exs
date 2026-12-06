@@ -20,8 +20,7 @@ defmodule MishkaCmsCore.Accounts.PermissionGuardedStructTest do
       whitespace clean; nil passes through.
   """
 
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Accounts.Permission
   @moduletag :unit
 
@@ -128,14 +127,14 @@ defmodule MishkaCmsCore.Accounts.PermissionGuardedStructTest do
     test "valid permission persists with normalised name" do
       assert {:ok,
               %Permission{
-                name: "admin:dashboard:runtime:page",
+                name: "admin:dashboard:probe:page",
                 description: "Lets users edit blog posts."
               }} =
                Permission
                |> Ash.Changeset.for_create(
                  :create,
                  %{
-                   name: "  ADMIN:Dashboard:Runtime:Page  ",
+                   name: "  ADMIN:Dashboard:Probe:Page  ",
                    description: "  Lets users edit blog posts.  "
                  },
                  authorize?: false

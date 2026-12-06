@@ -17,8 +17,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaGuardedStructTest do
   predictable lowercase alphanumeric token before storage.
   """
 
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.Media
   @moduletag :unit
 

@@ -14,8 +14,7 @@ defmodule MishkaCmsCore.Runtime.Resources.UnarchiveFlashTest do
   `State.init/3` reads the database (a table's relationship filters load their options), so each
   test owns a sandboxed connection instead of reaching whichever one the previous test shared.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaGervaz.Table.Web.{Events, State}
 
   @resources [

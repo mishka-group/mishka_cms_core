@@ -24,6 +24,10 @@ defmodule MishkaCmsCore.UiKit.HookNamespaceTest do
   bundle names what it replaces, in `extra.replaces`, so the purge is bounded by what the kit itself
   claims — never by stripping a prefix and deleting whatever matches, which would take a site's own
   `carousel` with it on a first install.
+
+  The shipped bundle is read once for the module; it is some 13 MB of JSON. The installs here write
+  its hooks and stylesheets and none of its components (`selection: %{components: []}`), since the
+  rename and the purge are the hooks' alone.
   """
   use MishkaCmsCore.DataCase, async: false
 
@@ -37,7 +41,11 @@ defmodule MishkaCmsCore.UiKit.HookNamespaceTest do
 
   @bundle MishkaCmsCore.Runtime.Handlers.UiKitHandler.default_bundle_path()
 
-  defp bundle, do: @bundle |> File.read!() |> Jason.decode!()
+  @hooks_only %{components: []}
+
+  setup_all do
+    %{bundle: @bundle |> File.read!() |> Jason.decode!()}
+  end
 
   defp hook_rows do
     JsHook
@@ -46,9 +54,9 @@ defmodule MishkaCmsCore.UiKit.HookNamespaceTest do
   end
 
   describe "the shipped bundle" do
-    test "every hook it installs is named after the kit, like every component and the theme" do
-      %{"name" => kit, "js_hooks" => hooks, "components" => components} = bundle()
-
+    test "every hook it installs is named after the kit, like every component and the theme", %{
+      bundle: %{"name" => kit, "js_hooks" => hooks, "components" => components}
+    } do
       for hook <- hooks do
         assert String.starts_with?(hook["name"], kit <> "-"),
                "#{hook["name"]} is not namespaced by #{kit}"
@@ -59,21 +67,23 @@ defmodule MishkaCmsCore.UiKit.HookNamespaceTest do
       end
     end
 
-    test "each hook says which bare name it replaces, so an upgrade can remove it" do
-      for hook <- bundle()["js_hooks"] do
+    test "each hook says which bare name it replaces, so an upgrade can remove it", %{
+      bundle: bundle
+    } do
+      for hook <- bundle["js_hooks"] do
         replaced = get_in(hook, ["extra", "replaces"])
 
         assert is_binary(replaced) and replaced != ""
-        assert hook["name"] == bundle()["name"] <> "-" <> replaced
+        assert hook["name"] == bundle["name"] <> "-" <> replaced
       end
     end
 
     # THE REWRITE HAS TO AGREE WITH THE RUNTIME, not merely be consistent with itself. The live key
     # is rebuilt from the ROW NAME by `format_hook_name/2`, so a template naming anything else finds
     # no hook at all — and a hook that does not mount is a component that silently does nothing.
-    test "every phx-hook a component writes is the key the runtime will build from its row" do
-      %{"js_hooks" => hooks, "components" => components} = bundle()
-
+    test "every phx-hook a component writes is the key the runtime will build from its row", %{
+      bundle: %{"js_hooks" => hooks, "components" => components}
+    } do
       keys =
         MapSet.new(hooks, fn hook ->
           JavaScriptCompiler.browser_name(%{name: hook["name"], is_global: true}, nil)
@@ -104,9 +114,11 @@ defmodule MishkaCmsCore.UiKit.HookNamespaceTest do
       :ok
     end
 
-    test "the bare rows the kit used to ship are gone, and the namespaced ones are there" do
+    test "the bare rows the kit used to ship are gone, and the namespaced ones are there", %{
+      bundle: bundle
+    } do
       # The state an older Chelekom left behind: one hook per bare name.
-      for hook <- bundle()["js_hooks"] do
+      for hook <- bundle["js_hooks"] do
         JsHook
         |> Ash.Changeset.for_create(
           :master_create,
@@ -124,11 +136,11 @@ defmodule MishkaCmsCore.UiKit.HookNamespaceTest do
       before = hook_rows() |> Enum.map(& &1.name)
       assert "floating" in before
 
-      {:ok, _installed} = Installer.install_kit!(@bundle)
+      {:ok, _installed} = Installer.install_kit!(@bundle, selection: @hooks_only)
 
       after_names = hook_rows() |> Enum.map(& &1.name)
 
-      for hook <- bundle()["js_hooks"] do
+      for hook <- bundle["js_hooks"] do
         assert hook["name"] in after_names
         refute get_in(hook, ["extra", "replaces"]) in after_names
       end
@@ -150,7 +162,7 @@ defmodule MishkaCmsCore.UiKit.HookNamespaceTest do
 
       logged =
         ExUnit.CaptureLog.capture_log(fn ->
-          {:ok, _installed} = Installer.install_kit!(@bundle)
+          {:ok, _installed} = Installer.install_kit!(@bundle, selection: @hooks_only)
         end)
 
       assert logged =~ "renamed the js_hook clipboard"
@@ -177,7 +189,7 @@ defmodule MishkaCmsCore.UiKit.HookNamespaceTest do
       )
       |> Ash.create!()
 
-      {:ok, _installed} = Installer.install_kit!(@bundle)
+      {:ok, _installed} = Installer.install_kit!(@bundle, selection: @hooks_only)
 
       mine =
         JsHook

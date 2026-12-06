@@ -12,6 +12,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.TemplateCompiles do
   into `MishkaCmsCore.Runtime.States.CompileFailureState`, and the site went on serving the module it
   already had. The author is told nothing at any point in that.
 
+  It stays live: an admin form asks it at each change, so the author sees the fault under the right
+  box while typing and never saves a mistake. That is affordable because it builds no module (see
+  below), so it is not held back until the actor is authorized as `PageCodeCompiles` is.
+
   ## Why this is the syntax half and not the whole compile
 
   `PageCodeCompiles` builds the whole LiveView, which is about a second of work and the right price

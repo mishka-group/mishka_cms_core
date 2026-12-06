@@ -16,15 +16,14 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
   Nothing here names the identities it expects to be honoured. They are read off
   `MishkaCmsCore.Runtime.Page`, which is what makes the answer survive one being added.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.Page
   alias MishkaCmsCore.Runtime.PageProvision
 
   require Ash.Query
 
   setup do
-    {:ok, site: create_site!(name: "provision#{System.unique_integer([:positive])}")}
+    {:ok, site: create_site!()}
   end
 
   defp definitions(site_id) do
@@ -112,7 +111,7 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
     end
 
     test "is not given one because another site has it", %{site: site} do
-      other = create_site!(name: "elsewhere#{System.unique_integer([:positive])}")
+      other = create_site!()
       run(other.id)
 
       assert created(run(site.id)) == paths(site.id)
@@ -266,14 +265,20 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
     test "is left alone when nothing it offers is free either", %{site: site} do
       [wanted_path | rest] = paths(site.id)
 
-      for step <- 1..20 do
-        create_page!(
-          site_id: site.id,
-          name: (step == 1 && "Manual home") || "Manual home #{step}",
-          path: "/taken-#{step}",
-          template: ~S(<div>mine</div>)
-        )
-      end
+      # Twenty rows that only hold names, in one bulk write.
+      create_many!(
+        Page,
+        for step <- 1..20 do
+          %{
+            name: (step == 1 && "Manual home") || "Manual home #{step}",
+            title: "Taken #{step}",
+            path: "/taken-#{step}",
+            template: ~S(<div>mine</div>),
+            format: :heex
+          }
+        end,
+        site.id
+      )
 
       report = run(site.id)
 

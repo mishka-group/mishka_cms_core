@@ -1,17 +1,3 @@
-defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest.Busy do
-  @moduledoc false
-  # Burns exactly `us` microseconds of wall time, so every expected number is known.
-  def spin(us) do
-    deadline = System.monotonic_time(:microsecond) + us
-    loop(deadline)
-    us
-  end
-
-  defp loop(deadline) do
-    if System.monotonic_time(:microsecond) < deadline, do: loop(deadline), else: :ok
-  end
-end
-
 defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
   # Pages, layouts, error pages, stylesheets and JS hooks on the Performance Metrics card. The
   # component's own cases are in `MishkaCmsCore.Runtime.RenderMetricsTest`.
@@ -25,15 +11,18 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
   alias MishkaCmsCore.Runtime.Compilers.Helpers, as: CompilerHelpers
   alias MishkaCmsCore.Runtime.Handlers.ModuleCompilerHandler
   alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
-  alias MishkaCmsCore.Test.RuntimePageHostLive
+  alias MishkaCmsCore.Test.{FakeClock, RuntimePageHostLive}
   alias MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers
 
   @moduletag :integration
   @endpoint MishkaCmsCore.TestEndpoint
-  @spin "MishkaCmsCore.Runtime.RenderMetricsResourcesTest.Busy.spin"
+  @spin "MishkaCmsCore.Test.FakeClock.spin"
   @switch "runtime.render_metrics"
 
+  # Time is the fake clock's: a template's `spin(n)` moves it by exactly n µs, so every number the
+  # tests read is the sum of the spins counted against that module, whatever the machine is doing.
+  #
   # A TEST NODE LOADS EACH MODULE FROM DISK ON ITS FIRST CALL, which adds about a millisecond to the
   # first render that reaches it; a release preloads every module at boot. Loaded here once, so a
   # single render measures the template and not the code loader.
@@ -46,6 +35,7 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
   end
 
   setup do
+    :ok = FakeClock.setup()
     :ok = SettingsState.put(nil, @switch, %{"value" => true})
     on_exit(fn -> SettingsState.delete(nil, @switch) end)
 
@@ -59,11 +49,6 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
     :ok = Translations.put_site(site.id)
     {:ok, site: site, n: n}
   end
-
-  # The spin's deadline is in whole µs, so a run can land a µs or two short of it; the ceiling
-  # leaves room for HEEx's own work and a busy machine.
-  defp about?(measured, expected),
-    do: measured >= expected - 10 and measured <= expected * 1.5 + 500
 
   defp component!(site, name, template, extra \\ []) do
     c =
@@ -130,7 +115,11 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
   end
 
   defp mount_page(module, site) do
-    session = %{"page_module" => Atom.to_string(module), "site_id" => site.id}
+    session = %{
+      "page_module" => Atom.to_string(module),
+      "site_id" => site.id,
+      "fake_clock" => true
+    }
 
     {:ok, view, _html} =
       live_isolated(Phoenix.ConnTest.build_conn(), RuntimePageHostLive, session: session)
@@ -188,9 +177,9 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
 
       # the HTTP render and the connected one; the component's build is in neither
       assert %{full: %{count: 2, avg_us: page_us}} = RenderMetrics.stats(module)
-      assert about?(page_us, 1000)
+      assert page_us == 1000
       assert %{full: %{count: 2, avg_us: inner_us}} = RenderMetrics.stats(inner_module)
-      assert about?(inner_us, 400)
+      assert inner_us == 400
     end
 
     test "a draft preview's module is built with no clock" do
@@ -233,9 +222,9 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
       assert draw_in_layout(layout_module, page_module) =~ "the-page"
 
       assert %{full: %{count: 1, avg_us: layout_us}} = RenderMetrics.stats(layout_module)
-      assert about?(layout_us, 300)
+      assert layout_us == 300
       assert %{full: %{count: 1, avg_us: page_us}} = RenderMetrics.stats(page_module)
-      assert about?(page_us, 600)
+      assert page_us == 600
     end
 
     test "a component that draws @inner_content in its slot does not count the page either", %{
@@ -262,11 +251,11 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
 
       wrap_module = CompilerHelpers.module_name(wrap.name, site.name, "Component")
       assert %{full: %{avg_us: wrap_us}} = RenderMetrics.stats(wrap_module)
-      assert about?(wrap_us, 200)
+      assert wrap_us == 200
       assert %{full: %{avg_us: layout_us}} = RenderMetrics.stats(layout_module)
-      assert about?(layout_us, 500), "the layout holds its component, not the page"
+      assert layout_us == 500, "the layout holds its component, not the page"
       assert %{full: %{avg_us: page_us}} = RenderMetrics.stats(page_module)
-      assert about?(page_us, 600)
+      assert page_us == 600
     end
 
     test "the card says a layout's re-renders are its page's updates" do
@@ -328,9 +317,9 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
       show(module, 500)
 
       assert %{full: %{count: 2, avg_us: us_404}} = RenderMetrics.stats({module, 404})
-      assert about?(us_404, 300)
+      assert us_404 == 300
       assert %{full: %{count: 1, avg_us: us_500}} = RenderMetrics.stats({module, 500})
-      assert about?(us_500, 100)
+      assert us_500 == 100
 
       # a new build starts its counts again, every status of it
       RenderMetrics.handle_build(
@@ -367,12 +356,10 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
           error_pages: [%{status: 404, template: ~s|<h1>{#{@spin}(300)}</h1>|}]
         )
 
-      # the first draw of a HEEx root fills what it caches; the second is the template's own time
       assert show(module, 404) =~ "300"
-      %{full: %{count: 1, avg_us: first}} = RenderMetrics.stats({module, 404})
+      assert %{full: %{count: 1, avg_us: 300}} = RenderMetrics.stats({module, 404})
       show(module, 404)
-      assert %{full: %{count: 2, avg_us: avg}} = RenderMetrics.stats({module, 404})
-      assert about?(avg * 2 - first, 300)
+      assert %{full: %{count: 2, avg_us: 300}} = RenderMetrics.stats({module, 404})
     end
 
     test "the card's fourth box is how often it was shown, per status" do

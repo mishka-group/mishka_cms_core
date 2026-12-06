@@ -13,6 +13,14 @@ defmodule MishkaCmsCore.DataCase do
   end; `async: false` (the default here) shares that connection with any process the test spawns,
   which the async data loaders behind the dashboard widgets rely on.
 
+  `use MishkaCmsCore.DataCase, async: true` runs the module beside the other async ones, each test
+  on a connection of its own. Such a module works only on the sites it makes (`create_site!/1`
+  names them uniquely and takes them out of `SiteState` when the test ends), reaches every process
+  it starts through `$callers` (a `Task`) or `Ecto.Adapters.SQL.Sandbox.allow/3`, and changes no
+  state of the node: application env, `:persistent_term`, a supervised child, a plugin, the master
+  site, a global (`site_id: nil`) record. A test that must is kept in a small module that is not
+  async, tagged `:global_state`.
+
   See `MishkaCmsCore.ConnCase` for tests that go through the JSON API instead.
   """
 
@@ -125,10 +133,14 @@ defmodule MishkaCmsCore.DataCase do
   end
 
   # Each loaded module whose name has the shape `Helpers.module_name/3` gives a runtime module,
-  # with the checksum of the code it was built with.
+  # with the checksum of the code it was built with. `:erlang.loaded/0` lists the module names alone,
+  # where `:code.all_loaded/0` also looks up every module's file, some 13 ms on a node of 4,000
+  # modules, twice for every test that is not async; it lists a module whose current code was
+  # deleted too, which `:erlang.module_loaded/1` leaves out.
   defp runtime_modules do
-    for {module, _file} <- :code.all_loaded(),
+    for module <- :erlang.loaded(),
         runtime_module?(Atom.to_string(module)),
+        :erlang.module_loaded(module),
         into: %{},
         do: {module, module.module_info(:md5)}
   end

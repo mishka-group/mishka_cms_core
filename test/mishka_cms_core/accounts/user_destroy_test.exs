@@ -16,8 +16,7 @@ defmodule MishkaCmsCore.Accounts.UserDestroyTest do
   resources known today, so a table added later that points at an account without saying what
   happens to it fails here, by name.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.User

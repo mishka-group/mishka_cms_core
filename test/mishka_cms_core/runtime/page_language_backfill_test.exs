@@ -16,8 +16,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfillTest do
   it over rather than failing on it and grouping nothing, and the restore gives it its group. A live
   page the boot did not group gets its group from its first translation.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.LanguageEditions
   alias MishkaCmsCore.Runtime.{Page, PageEditions, PageLanguageBackfill}
 

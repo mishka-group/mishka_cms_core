@@ -19,8 +19,7 @@ defmodule MishkaCmsCore.Builder.RailPluginTest do
   So this asserts the whole path rather than any one link: the descriptor is collected, the tab is
   drawn, the click is accepted, and the body appears on screen.
   """
-  use ExUnit.Case, async: false
-
+  use ExUnit.Case, async: true
   import Phoenix.LiveViewTest
 
   alias MishkaCmsCore.Builder.Descriptor

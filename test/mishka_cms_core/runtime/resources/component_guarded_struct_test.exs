@@ -20,8 +20,7 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentGuardedStructTest do
   both layers with full-output assertions.
   """
 
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.Component
   @moduletag :unit
 

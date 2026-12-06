@@ -3,11 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   # Raw SQL here needs the same repo the resources write through.
   @repo Application.compile_env!(:mishka_cms_core, :repo)
-  use ExUnit.Case, async: false
   import Ash.Test
   import MishkaCmsCore.Test.VersionHelpers
   alias MishkaCmsCore.Runtime.Media
@@ -565,8 +563,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
 
   describe "read actions with multitenancy" do
     setup do
-      site1 = create_site!(name: "site1", host: "site1.com")
-      site2 = create_site!(name: "site2", host: "site2.com")
+      site1 = create_site!()
+      site2 = create_site!()
 
       %{site1: site1, site2: site2}
     end

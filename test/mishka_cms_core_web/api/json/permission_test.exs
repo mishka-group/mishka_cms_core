@@ -35,7 +35,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.PermissionTest do
     })
 
     # Create admin permission
-    admin_permission = create_permission!(name: "admin:api:*")
+    admin_permission = named_permission!("admin:api:*")
 
     # Create master user with admin permissions
     master_user =
@@ -89,10 +89,10 @@ defmodule MishkaCmsCoreWeb.Api.Json.PermissionTest do
     } do
       # Create additional test permissions
       perm1 =
-        create_permission!(name: "admin:dashboard:blog:post", description: "Create blog posts")
+        named_permission!("admin:dashboard:blog:post")
 
       perm2 =
-        create_permission!(name: "admin:dashboard:blog:comment", description: "Edit blog posts")
+        named_permission!("admin:dashboard:blog:comment")
 
       perm3 = create_permission!(name: "pages:view", description: "View pages")
 

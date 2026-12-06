@@ -16,8 +16,7 @@ defmodule MishkaCmsCore.Accounts.GrantScopeTest do
   and `require_master` still shuts it out of master actions, because that gate reads `site_id`, not
   permissions.
   """
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
 
@@ -430,10 +429,12 @@ defmodule MishkaCmsCore.Accounts.GrantScopeTest do
     end
 
     test "tenant_update still changes its own email", ctx do
-      assert {:ok, updated} =
-               tenant_update(ctx.admin, ctx.admin, %{email: "own-email@example.com"})
+      email = "own-#{System.unique_integer([:positive])}@example.com"
 
-      assert to_string(updated.email) == "own-email@example.com"
+      assert {:ok, updated} =
+               tenant_update(ctx.admin, ctx.admin, %{email: email})
+
+      assert to_string(updated.email) == email
       assert names_of(updated) == ["admin:dashboard:*", "admin:dashboard:blog:*"]
     end
 

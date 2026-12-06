@@ -14,8 +14,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
   The rest of this file is what must not change: signing in, the actor read back from a token, and
   the internal loads made on that actor all keep the whole account.
   """
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Accounts.User
 
@@ -26,8 +25,8 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
   @api %{shared: %{admin_surface: :api}}
 
   setup do
-    site = create_site!(name: "localhost", host: "localhost", active: true, priority: 50)
-    user = create_user!(email: "account.owner@example.com", site_id: site.id)
+    site = create_site!(active: true, priority: 50)
+    user = create_user!(site_id: site.id)
 
     {:ok, site: site, user: user}
   end
@@ -79,7 +78,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
     test "the owner gets their own", %{user: user} do
       seen = through_relationship(user, user)
 
-      assert to_string(seen.email) == "account.owner@example.com"
+      assert to_string(seen.email) == to_string(user.email)
       assert seen.site_id == user.site_id
       assert seen.permission_values == []
     end
@@ -99,7 +98,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
         admin = create_user_with_permissions!([unquote(permission)], site_id: site.id)
         seen = through_relationship(user, admin, unquote(surface))
 
-        assert to_string(seen.email) == "account.owner@example.com"
+        assert to_string(seen.email) == to_string(user.email)
         assert seen.site_id == user.site_id
         assert seen.permission_values == []
       end
@@ -144,7 +143,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
     end
 
     test "a site's admin gets no field of a master's account", %{site: site} do
-      master = create_user!(email: "a.master@example.com")
+      master = create_user!()
       admin = create_user_with_permissions!(["*"], site_id: site.id)
       seen = through_relationship(master, admin)
 
@@ -157,7 +156,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
       master = create_user_with_permissions!(["admin:dashboard:*"])
       seen = through_relationship(user, master)
 
-      assert to_string(seen.email) == "account.owner@example.com"
+      assert to_string(seen.email) == to_string(user.email)
       assert seen.site_id == user.site_id
     end
 
@@ -189,7 +188,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
       )
       |> Ash.update!()
 
-      recipient = create_user!(email: "recipient@example.com", site_id: site.id)
+      recipient = create_user!(site_id: site.id)
 
       notification =
         MishkaCmsCore.Notify.Notification
@@ -224,14 +223,14 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
       assert %Ash.ForbiddenField{} = seen.email
     end
 
-    test "an admin gets both", %{notification: notification, site: site} do
+    test "an admin gets both", %{notification: notification, site: site, user: user} do
       admin = create_user_with_permissions!(["admin:dashboard:*"], site_id: site.id)
       seen = load_actor(notification, admin, site)
 
       assert seen.site.id == site.id
       assert Enum.map(seen.permissions, & &1.name) == ["secret:role:x"]
       assert seen.permission_values == ["secret:role:x"]
-      assert to_string(seen.email) == "account.owner@example.com"
+      assert to_string(seen.email) == to_string(user.email)
     end
 
     test "code that reads without authorization keeps both", %{
@@ -255,9 +254,9 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
     # arrive without what they hold, since their permissions and site are not that site's to see.
     setup %{site: site} do
       secret = create_permission!(name: "secret:role:held")
-      master = create_user!(email: "held.master@example.com")
-      stranger = create_user!(email: "held.stranger@example.com", site_id: create_site!().id)
-      colleague = create_user!(email: "held.colleague@example.com", site_id: site.id)
+      master = create_user!()
+      stranger = create_user!(site_id: create_site!().id)
+      colleague = create_user!(site_id: site.id)
 
       for account <- [master, stranger, colleague] do
         account
@@ -422,12 +421,12 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
     # that confirmed from one that did not, or a master account from a site's.
     defp confirmed_and_not(site) do
       confirmed =
-        create_user!(email: "confirmed.one@example.com", site_id: site.id)
+        create_user!(site_id: site.id)
         |> Ash.Changeset.for_update(:update, %{}, authorize?: false, tenant: site.id)
         |> Ash.Changeset.force_change_attribute(:confirmed_at, DateTime.utc_now())
         |> Ash.update!()
 
-      unconfirmed = create_user!(email: "unconfirmed.one@example.com", site_id: site.id)
+      unconfirmed = create_user!(site_id: site.id)
       refute unconfirmed.confirmed_at
 
       {confirmed, unconfirmed}
@@ -555,17 +554,14 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
                  tenant: site.id
                )
 
-      assert to_string(signed_in.email) == "account.owner@example.com"
+      assert to_string(signed_in.email) == to_string(user.email)
       assert signed_in.site_id == site.id
       assert [_header, _claims, _signature] = String.split(signed_in.__metadata__.token, ".")
     end
 
     test "the actor read back from a token is whole, permissions included", %{site: site} do
       holder =
-        create_user_with_permissions!(["admin:api:*"],
-          email: "token.holder@example.com",
-          site_id: site.id
-        )
+        create_user_with_permissions!(["admin:api:*"], site_id: site.id)
 
       assert {:ok, actor} =
                AshAuthentication.subject_to_user(
@@ -574,7 +570,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
                  tenant: site.id
                )
 
-      assert to_string(actor.email) == "token.holder@example.com"
+      assert actor.email == holder.email
       assert actor.site_id == site.id
       assert actor.permission_values == ["admin:api:*"]
       assert AccessPermissions.match?(actor, @api, permissions: ["admin:api:*"])
@@ -592,7 +588,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
       loaded = Ash.load!(actor, :site)
 
       assert loaded.site.id == site.id
-      assert to_string(loaded.email) == "account.owner@example.com"
+      assert to_string(loaded.email) == to_string(user.email)
       assert loaded.site_id == site.id
     end
 

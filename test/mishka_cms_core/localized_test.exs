@@ -7,17 +7,15 @@ defmodule MishkaCmsCore.LocalizedTest do
   `MishkaCmsCore.Localized`: each kind of value in the reader's language, English when the
   language's data is not there, and `""` for what none of them can write.
 
-  English ships with `Localize`, so these read no downloaded data. `async: false` — the Gettext
-  locale the reader's language comes from is the test process's own, but a test sets it.
+  English ships with `Localize`, so these read no downloaded data. The Gettext locale the reader's
+  language comes from is the test process's own, so each test sets it and the module runs async.
   """
-  use ExUnit.Case, async: false
-
+  use ExUnit.Case, async: true
   alias MishkaCmsCore.Localized
 
   setup do
-    previous = Gettext.get_locale(MishkaCmsCore.Gettext)
     Gettext.put_locale(MishkaCmsCore.Gettext, "en")
-    on_exit(fn -> Gettext.put_locale(MishkaCmsCore.Gettext, previous) end)
+    :ok
   end
 
   test "dates, times and both in a CLDR format" do

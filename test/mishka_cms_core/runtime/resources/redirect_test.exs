@@ -8,8 +8,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RedirectTest do
   to — a well-formed address and target, one live rule per address on a site, no rule that sends an
   address to itself or round a loop — and who reads and writes a site's rules.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.{Redirect, Redirects}
   alias MishkaCmsCore.Runtime.States.SiteState
 

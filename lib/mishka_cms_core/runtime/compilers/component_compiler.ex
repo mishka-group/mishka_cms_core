@@ -962,18 +962,24 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompiler do
   This generates a helper function that can be called within the component template.
   """
   def build_helpers({params, functions_ast}) do
-    helpers = params[:helpers] || []
-    groups = Enum.group_by(helpers, &helper_signature/1)
-
-    last_index =
-      helpers
+    # ONE PARSE OF EACH HELPER'S ARGUMENTS. The signature is read by parsing them, and a parse costs
+    # about as much as the helper's whole clause does; asked three times, it was most of the work.
+    signed =
+      (params[:helpers] || [])
+      |> Enum.map(&{&1, helper_signature(&1)})
       |> Enum.with_index()
-      |> Map.new(fn {helper, index} -> {helper_signature(helper), index} end)
+
+    groups =
+      Enum.group_by(
+        signed,
+        fn {{_helper, signature}, _index} -> signature end,
+        fn {{helper, _signature}, _index} -> helper end
+      )
+
+    last_index = Map.new(signed, fn {{_helper, signature}, index} -> {signature, index} end)
 
     helpers_ast =
-      helpers
-      |> Enum.with_index()
-      |> Enum.flat_map(fn {helper, index} ->
+      Enum.flat_map(signed, fn {{helper, signature}, index} ->
         # If the helper carries its own attrs/slots (Chelekom convention:
         # `attr :size, :string, default: "small" ; defp toast_dismiss
         # (assigns) do ~H""" ... """; end`), emit them as `attr.()` /
@@ -983,8 +989,6 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompiler do
         # `@size` access in the helper template works.
         helper_decls = build_helper_attr_decls(helper)
         clause = [build_helper_def(helper) | helper_decls] |> Enum.reverse()
-
-        signature = helper_signature(helper)
 
         clause ++
           maybe_total_catch_all(signature, groups[signature], index == last_index[signature])

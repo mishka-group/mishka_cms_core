@@ -8,8 +8,7 @@ defmodule MishkaCmsCore.Runtime.ErrorStatusTest do
   stored, read back, drafted, compiled and previewed as `:offline` and `:default`, whichever way they
   were spelled on the way in.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   doctest MishkaCmsCore.Runtime.ErrorStatus
 
   import MishkaCmsCore.Test.Factory

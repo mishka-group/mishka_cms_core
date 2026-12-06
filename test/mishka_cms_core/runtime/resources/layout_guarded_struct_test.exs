@@ -12,8 +12,7 @@ defmodule MishkaCmsCore.Runtime.Resources.LayoutGuardedStructTest do
       validate(list)`.
   """
 
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.Layout
   @moduletag :unit
 

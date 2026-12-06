@@ -95,7 +95,7 @@ defmodule MishkaCmsCore.Test.Notify.DeliveryTest do
 
     test "a permission audience streams and reaches only permission-holders" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:blog:comment")
+      perm = named_permission!("admin:dashboard:blog:comment")
 
       holders = for _ <- 1..3, do: with_permission(create_user!(site_id: site.id), perm)
       others = for _ <- 1..2, do: create_user!(site_id: site.id)
@@ -111,7 +111,7 @@ defmodule MishkaCmsCore.Test.Notify.DeliveryTest do
 
     test "except: drops a matching recipient (the actor) so they aren't notified of their own action" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:blog:comment")
+      perm = named_permission!("admin:dashboard:blog:comment")
 
       actor = with_permission(create_user!(site_id: site.id), perm)
       other = with_permission(create_user!(site_id: site.id), perm)
@@ -144,7 +144,7 @@ defmodule MishkaCmsCore.Test.Notify.DeliveryTest do
 
     test "a combined [site_admins, masters] audience reaches both" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:*")
+      perm = named_permission!("admin:dashboard:*")
       admin = with_permission(create_user!(site_id: site.id), perm)
       master = create_user!()
 
@@ -162,11 +162,11 @@ defmodule MishkaCmsCore.Test.Notify.DeliveryTest do
       area_admin =
         with_permission(
           create_user!(site_id: site.id),
-          create_permission!(name: "admin:dashboard:runtime:media")
+          named_permission!("admin:dashboard:runtime:media")
         )
 
       api_admin =
-        with_permission(create_user!(site_id: site.id), create_permission!(name: "admin:api:*"))
+        with_permission(create_user!(site_id: site.id), named_permission!("admin:api:*"))
 
       plain = create_user!(site_id: site.id)
 
@@ -191,9 +191,9 @@ defmodule MishkaCmsCore.Test.Notify.DeliveryTest do
 
     test "the plugin-friendly form (attrs first, named audience opts) reaches the same recipients" do
       site = create_site!()
-      perm = create_permission!(name: "admin:dashboard:*")
+      perm = named_permission!("admin:dashboard:*")
       tenant_admin = with_permission(create_user!(site_id: site.id), perm)
-      master_admin = with_permission(create_user!(), create_permission!(name: "*"))
+      master_admin = with_permission(create_user!(), named_permission!("*"))
       plain = create_user!(site_id: site.id)
 
       assert {:ok, %{delivered: 2}} =

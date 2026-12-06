@@ -7,8 +7,7 @@ defmodule MishkaCmsCore.Accounts.WhoLabelTest do
   What a screen calls whoever did something: the email the reader may read, "Master" for a master
   it may not, and the screen's own word for a record with no account.
   """
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Accounts.Helper
 
   describe "who/4" do

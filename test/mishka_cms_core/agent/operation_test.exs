@@ -7,8 +7,7 @@ defmodule MishkaCmsCore.Agent.OperationTest do
   A declaration says what "it worked" means, so one that cannot say it is refused when it is built,
   and the installed declarations are the ones the `agent:operations` event answers with.
   """
-  use ExUnit.Case, async: false
-
+  use ExUnit.Case, async: true
   alias MishkaCmsCore.Agent.Operation
 
   @valid %{

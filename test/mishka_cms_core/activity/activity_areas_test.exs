@@ -8,8 +8,7 @@ defmodule MishkaCmsCore.Activity.ActivityAreasTest do
   a resource's area is the one its own policies ask for. A full dashboard admin sees every entry;
   an entry of a resource that names no area is a full admin's alone.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Activity.{ActivityEntry, Discovery, Helpers, Query}
   alias MishkaCmsCore.Dashboard.Widgets.RecentActivity
 

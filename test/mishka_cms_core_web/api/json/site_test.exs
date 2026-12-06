@@ -21,7 +21,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.SiteTest do
     Application.put_env(:ash_json_api, MishkaCmsCore.Runtime, router: MishkaCmsCore.TestRouter)
 
     # Create admin permission
-    admin_permission = create_permission!(name: "admin:api:*")
+    admin_permission = named_permission!("admin:api:*")
 
     # Create master user (no site_id) with admin permissions
     master_user =

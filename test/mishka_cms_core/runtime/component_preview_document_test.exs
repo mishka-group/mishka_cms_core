@@ -20,8 +20,7 @@ defmodule MishkaCmsCore.Runtime.ComponentPreviewDocumentTest do
   See `MishkaCmsCore.Runtime.Compilers.SharedBaseContentsTest` for the other side of that bargain —
   that a component's classes stay out of the shared base every visitor downloads.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.{Component, ErrorPage, Layout, Page, RuntimePreview}
   alias MishkaCmsCore.Runtime.States.AssetsState
 
@@ -58,7 +57,7 @@ defmodule MishkaCmsCore.Runtime.ComponentPreviewDocumentTest do
     end
 
     test "borrows no site's compiled stylesheet" do
-      site = create_site!(name: "doc-#{unique()}", host: "doc-#{unique()}.test")
+      site = create_site!()
 
       :ok =
         AssetsState.save(%{
@@ -82,7 +81,7 @@ defmodule MishkaCmsCore.Runtime.ComponentPreviewDocumentTest do
     # token that site declares, so the theme it ships must be that site's, not just the global rows.
     test "ships the OWNING site's theme, not only the global one" do
       n = unique()
-      site = create_site!(name: "doc-t-#{n}", host: "doc-t-#{n}.test")
+      site = create_site!()
 
       MishkaCmsCore.Runtime.Stylesheet
       |> Ash.Changeset.for_create(
@@ -179,7 +178,7 @@ defmodule MishkaCmsCore.Runtime.ComponentPreviewDocumentTest do
     # A page, a layout and an error page each belong to one site, so that site's compiled bundle is
     # exactly right for them — and their frames stay fully sandboxed.
     test "a layout preview still inlines its own site's bundle and no generator" do
-      site = create_site!(name: "doc-l-#{unique()}", host: "doc-l-#{unique()}.test")
+      site = create_site!()
 
       :ok =
         AssetsState.save(%{

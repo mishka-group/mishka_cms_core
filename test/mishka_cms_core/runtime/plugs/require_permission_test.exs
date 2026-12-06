@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
-  use MishkaCmsCore.ConnCase, async: false
+  use MishkaCmsCore.ConnCase, async: true
   import Plug.Test
   import Phoenix.ConnTest
   import MishkaCmsCore.Test.Factory
@@ -98,7 +98,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
     end
 
     test "still lets in a user who holds it", %{conn: conn} do
-      perm = create_permission!(name: "admin:dashboard:runtime:page")
+      perm = named_permission!("admin:dashboard:runtime:page")
 
       user =
         create_user!()
@@ -188,7 +188,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
   describe "call/2 when user has permissions" do
     test "allows access when user has exact matching permission", %{conn: conn} do
       # Create permissions
-      perm = create_permission!(name: "admin:dashboard:runtime:page")
+      perm = named_permission!("admin:dashboard:runtime:page")
 
       # Create user and assign permissions
       user =
@@ -211,7 +211,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
 
     test "allows access when user has wildcard permission admin:*", %{conn: conn} do
       # Create wildcard permission
-      perm = create_permission!(name: "admin:*")
+      perm = named_permission!("admin:*")
 
       # Create user and assign permissions
       user =
@@ -266,7 +266,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
 
     test "allows access with super admin permission *", %{conn: conn} do
       # Create super admin with * permission
-      perm = create_permission!(name: "*")
+      perm = named_permission!("*")
 
       user =
         create_user!()
@@ -294,8 +294,8 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
     end
 
     test "allows access when user has one of multiple required permissions", %{conn: conn} do
-      perm1 = create_permission!(name: "admin:dashboard:blog:post")
-      perm2 = create_permission!(name: "admin:dashboard:blog:comment")
+      perm1 = named_permission!("admin:dashboard:blog:post")
+      perm2 = named_permission!("admin:dashboard:blog:comment")
 
       user =
         create_user!()
@@ -318,7 +318,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.RequirePermissionTest do
 
     test "demonstrates nested wildcard permissions", %{conn: conn} do
       # User has admin:dashboard:blog:* - can do anything with blog
-      perm = create_permission!(name: "admin:dashboard:blog:*")
+      perm = named_permission!("admin:dashboard:blog:*")
 
       user =
         create_user!()

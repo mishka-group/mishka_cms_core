@@ -4,11 +4,16 @@
 
 defmodule MishkaCmsCore.Install.StarterContentTest do
   @moduledoc """
-  The content a first install answers with, asked of the module itself.
+  The content a first install answers with, asked of the module itself: what
+  `MishkaCmsCore.Install.StarterContent.seed!/2` writes on a site and how its layout, header, footer,
+  home page, error page and theme draw.
 
   `MishkaCmsCore.Install.BootstrapTest` in the host application asserts that the installer runs this
-  and what a fresh site ends up holding; what is here is the module's own contract — the report it
-  answers, the options a caller steers it with, and the rule that it never writes over anything.
+  and what a fresh site ends up holding. The sites here are seeded once, in `setup_all`
+  (`module_sandbox/0`), one for each set of languages, URL mode and links the tests draw them with,
+  and every test reads them. What a seed writes under other conditions, a second run, a held row,
+  another option, is in `MishkaCmsCore.Install.StarterContentWritesTest`, on a site of each test's
+  own.
   """
   use MishkaCmsCore.DataCase, async: false
 
@@ -28,19 +33,25 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     Media,
     Page,
     PageProvision,
-    Seo,
     Stylesheet,
     Translations
   }
 
-  alias MishkaCmsCore.Runtime.States.SettingsState
   alias MishkaCmsCore.Settings
 
   require Ash.Query
 
-  # THE SITE IS THE MASTER, because the logo lives in the master's media library and a first install
-  # has no other kind. The files go to a folder of this test's own, never to `priv/static`.
-  setup do
+  @dev [{"About", "/about"}, {"Pricing", "/pricing"}, %{label: "Blog", path: "/blog"}]
+  @grouped [{"Home", "/home"}, %{label: "Dev", children: @dev}, %{label: "Last", path: "/last"}]
+  @bilingual [{"site.languages", ["en", "fa"]}]
+  @prefixed [{"site.languages", ["en", "fa"]}, {"site.language_urls", "prefix_all"}]
+
+  # THE FIRST SITE IS THE MASTER, because the logo lives in the master's media library and a first
+  # install has no other kind; the others draw its logo. The files go to a folder of this module's
+  # own, never to `priv/static`.
+  setup_all do
+    context = module_sandbox()
+
     dir = Path.join(System.tmp_dir!(), "starter_media_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
     Application.put_env(:mishka_cms_core, :media_static_dir, dir)
@@ -50,13 +61,60 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       File.rm_rf(dir)
     end)
 
-    name = "starter#{System.unique_integer([:positive])}"
-    %{site: create_site!(name: name, host: "#{name}.test", active: true, master: true)}
+    {site, report} = seeded!([master: true], [], [])
+    {trilingual, _report} = seeded!([], [{"site.languages", ["en", "fa", "ar"]}], [])
+
+    sites = %{
+      priced: seeded_site!([], nav: [{"Pricing", "/pricing"}]),
+      bilingual: seeded_site!(@bilingual, []),
+      bilingual_prefixed: seeded_site!(@prefixed, []),
+      trilingual: trilingual,
+      grouped: seeded_site!(@bilingual, nav: @grouped),
+      grouped_prefixed: seeded_site!(@prefixed, nav: @grouped),
+      tapped:
+        seeded_site!(@bilingual,
+          nav: [{"Home", "/home"}, %{label: "Dev", children: [{"About", "/about"}]}]
+        )
+    }
+
+    trilingual_layout = compiled!(one(Layout, trilingual), trilingual, "Layout")
+
+    Map.merge(context, %{
+      site: site,
+      report: report,
+      sites: sites,
+      trilingual_layout: trilingual_layout
+    })
   end
 
-  test "writes the whole starter site and says what it wrote", %{site: site} do
-    report = StarterContent.seed!(site)
+  # A site with `settings` written before it is seeded with `opts`, as a caller does.
+  defp seeded!(attrs, settings, opts) do
+    name = "starter#{System.unique_integer([:positive])}"
+    site = create_site!([name: name, host: "#{name}.test", active: true] ++ attrs)
+    forget_settings(Enum.map(settings, &elem(&1, 0)), [site.id])
 
+    for {key, value} <- settings do
+      {:ok, _} = Settings.put(key, value, site_id: site.id)
+    end
+
+    {site, StarterContent.seed!(site, opts)}
+  end
+
+  defp seeded_site!(settings, opts) do
+    {site, _report} = seeded!([], settings, opts)
+    site
+  end
+
+  # The users of every test share the module's sandbox, and the factory's email sequence starts again
+  # in each test's process, so each is named uniquely here.
+  defp user!, do: create_user!(email: unique_email())
+
+  defp admin!,
+    do: create_user_with_permissions!(["admin:dashboard:*"], email: unique_email())
+
+  defp unique_email, do: "starter#{System.unique_integer([:positive])}@example.com"
+
+  test "writes the whole starter site and says what it wrote", %{site: site, report: report} do
     assert report.stylesheets == ["site-theme"]
     assert report.media == ["mishka-logo"]
     assert Enum.sort(report.components) == ["site-footer", "site-header"]
@@ -71,71 +129,9 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     assert report.layout_id == one(Layout, site).id
   end
 
-  describe "the tagline" do
-    setup do
-      snapshot = SettingsState.snapshot()
-      on_exit(fn -> SettingsState.restore(snapshot) end)
-    end
-
-    test "a new site gets a sample tagline, and its home titles and describes itself with it", %{
-      site: site
-    } do
-      {:ok, _} = Settings.put("site.title", "Acme", site_id: site.id)
-      StarterContent.seed!(site)
-
-      tagline = Settings.get("site.tagline", nil, site.id)
-      assert is_binary(tagline) and tagline != ""
-
-      head = home_head(site)
-      assert head.title == "Acme · " <> tagline
-      assert head.description == tagline
-    end
-
-    test "a site's own tagline is kept, and with none the home leaves no dangling separator", %{
-      site: site
-    } do
-      {:ok, _} = Settings.put("site.title", "Acme", site_id: site.id)
-      {:ok, _} = Settings.put("site.tagline", "Hand-made bread", site_id: site.id)
-      StarterContent.seed!(site)
-
-      assert Settings.get("site.tagline", nil, site.id) == "Hand-made bread"
-      assert home_head(site).title == "Acme · Hand-made bread"
-
-      {:ok, _} = Settings.put("site.tagline", "", site_id: site.id)
-      head = home_head(site)
-
-      assert head.title == "Home · Acme"
-      assert head.description == nil
-    end
-  end
-
-  defp home_head(site) do
-    home = one(Page, site)
-    layout = one(Layout, site)
-
-    Seo.head(
-      %{
-        title: home.title,
-        description: home.description,
-        image: nil,
-        type: "website",
-        url: "https://starter.test/en",
-        language: "en",
-        tags: [],
-        schema: [],
-        vars: %{},
-        site_id: site.id
-      },
-      base: "https://starter.test",
-      layers: [layout.seo_tags, home.seo_tags]
-    )
-  end
-
   # A FIRST INSTALL ANSWERS ONE PAGE. About, Contact and Privacy were the installer's and are the dev
   # seeds' now (`MishkaCmsCore.Dev.StarterPages`), so a site nobody seeded further holds only `/`.
   test "writes no about, contact or privacy page", %{site: site} do
-    StarterContent.seed!(site)
-
     assert [%{name: "home", path: "/:lang"}] = rows(Page, site)
   end
 
@@ -144,8 +140,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   test "the layout draws the header and the footer, and the home page draws neither", %{
     site: site
   } do
-    StarterContent.seed!(site)
-
     layout = one(Layout, site).template
     assert layout =~ ~s(component_name="site-header")
     assert layout =~ ~s(component_name="site-footer")
@@ -160,8 +154,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
 
   # THE DESIGN'S OWN WORDS, dashes included: the page is the designer's copy, not ours to reword.
   test "the home page says what the design says", %{site: site} do
-    StarterContent.seed!(site)
-
     template = page(site, "/:lang").template
 
     for text <- [
@@ -187,8 +179,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   test "the logo is a file of the master site's media library, and every template draws it", %{
     site: site
   } do
-    StarterContent.seed!(site)
-
     assert [logo] = rows(Media, site)
     assert logo.name == "mishka-logo"
     assert logo.type == :images
@@ -213,84 +203,22 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     assert page(site, "/:lang").template =~ ~s(src="#{logo.relative_path}")
   end
 
-  # THE MASTER'S PICTURE, whichever site draws it: a dev site is not the master, and a second logo in
-  # its own library would be a file nobody asked for.
-  test "a site that is not the master draws the master's logo and stores none of its own", %{
-    site: master
-  } do
-    StarterContent.seed!(master)
-    [logo] = rows(Media, master)
-
-    name = "other#{System.unique_integer([:positive])}"
-    other = create_site!(name: name, host: "#{name}.test", active: true)
-
-    report = StarterContent.seed!(other)
-
-    assert report.media == []
-    assert rows(Media, other) == []
-    assert [^logo] = rows(Media, master)
-
-    attr = Enum.find(component(other, "site-header").attrs, &(&1.name == "logo"))
-    assert attr.opts["default"] == logo.relative_path
-    assert page(other, "/:lang").template =~ ~s(src="#{logo.relative_path}")
-  end
-
-  test "raises for a site that is not the master when there is no master", %{site: site} do
-    Ecto.Adapters.SQL.query!(
-      MishkaCmsCore.Repo,
-      "UPDATE sites SET master = false WHERE id = $1",
-      [
-        Ecto.UUID.dump!(site.id)
-      ]
-    )
-
-    assert_raise ArgumentError, ~r/no master site/, fn -> StarterContent.seed!(site.id) end
-    assert rows(Media, site) == []
-  end
-
   # A site switched offline shows this page; its admin rewords it like the 404 and the 500, and
   # the gate draws its built-in page only when it is gone.
   test "the site's Error Page holds its offline page beside the 404 and the 500", %{site: site} do
-    StarterContent.seed!(site)
-
     entries = one(ErrorPage, site).error_pages
 
     assert Enum.map(entries, & &1.status) == [404, 500, :offline]
     assert Enum.find(entries, &(&1.status == :offline)).template =~ "Down for maintenance"
   end
 
-  # For the dev seeds: an Error Page seeded before the entry existed gets it, after its own.
-  test "ensure_offline_entry adds the offline page to an Error Page without one, once", %{
-    site: site
-  } do
-    assert StarterContent.ensure_offline_entry(site) == :no_error_page
-
-    StarterContent.seed!(site)
-    page = one(ErrorPage, site)
-    kept = Enum.reject(page.error_pages, &(&1.status == :offline))
-
-    page
-    |> Ash.Changeset.for_update(:update, %{error_pages: kept}, tenant: site.id, authorize?: false)
-    |> Ash.update!()
-
-    assert StarterContent.ensure_offline_entry(site.id) == :added
-    assert Enum.map(one(ErrorPage, site).error_pages, & &1.status) == [404, 500, :offline]
-
-    assert StarterContent.ensure_offline_entry(site) == :held
-    assert Enum.map(one(ErrorPage, site).error_pages, & &1.status) == [404, 500, :offline]
-  end
-
-  test "the home page hangs on the site's own layout", %{site: site} do
-    report = StarterContent.seed!(site)
-
+  test "the home page hangs on the site's own layout", %{site: site, report: report} do
     for page <- rows(Page, site), do: assert(page.layout_id == report.layout_id)
   end
 
   test "the layout titles every page the same way, after the page and then the site", %{
     site: site
   } do
-    StarterContent.seed!(site)
-
     assert [%{tag: "title", content: "{{page.title}} · {{site.name}}"}] =
              one(Layout, site).seo_tags
              |> MishkaCmsCore.Runtime.Seo.stored_tags()
@@ -300,60 +228,14 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # `/fa` answers with the starter's home page on a site publishing in Persian, rather than a 404
   # until somebody writes a Persian edition.
   test "the home page answers every language the site publishes in", %{site: site} do
-    StarterContent.seed!(site)
-
     assert [home] = rows(Page, site)
     assert PageProvision.serves_all_languages?(home)
   end
 
-  # RUN AGAIN, IT WRITES NOTHING. The dev seeds run this on every reseed and the installer may be
-  # pressed twice; a row found by its name is left exactly as it is, edits and all.
-  test "a second run adds nothing and keeps an edited row", %{site: site} do
-    StarterContent.seed!(site)
-
-    header = component(site, "site-header")
-
-    header
-    |> Ash.Changeset.for_update(:update, %{description: "Rewritten by the admin"},
-      tenant: site.id,
-      authorize?: false
-    )
-    |> Ash.update!()
-
-    report = StarterContent.seed!(site)
-
-    assert report.pages == []
-    assert report.media == []
-    assert report.components == []
-    assert report.layouts == []
-    assert report.stylesheets == []
-    assert report.error_pages == []
-
-    assert length(rows(Page, site)) == 1
-    assert length(rows(Media, site)) == 1
-    assert length(rows(Component, site)) == 2
-
-    assert component(site, "site-header").description == "Rewritten by the admin"
-  end
-
-  # A HELD ADDRESS IS NOT AN ERROR. A site already answering at `/:lang` keeps whatever it answers
-  # with, and the rest of the starter content is still written — left to `Ash.create!` that was a
-  # raise in the middle of the run and a half-provisioned site for good.
-  test "a page the site already has at the home address is left alone", %{site: site} do
-    create_page!(site_id: site.id, name: "Ours", path: "/:lang")
-
-    report = StarterContent.seed!(site)
-
-    assert report.pages == []
-    assert [%{path: "/:lang"}] = report.skipped_pages
-    assert Enum.sort(report.components) == ["site-footer", "site-header"]
-    assert [%{name: "ours"}] = rows(Page, site)
-  end
-
   # THE NAV IS A THING A CALLER CHANGES, because the pages it points at are the caller's own.
-  test "extra nav links are written into the layout, in the page's language", %{site: site} do
-    StarterContent.seed!(site, nav: [{"Pricing", "/pricing"}])
-
+  test "extra nav links are written into the layout, in the page's language", %{
+    sites: %{priced: site}
+  } do
     template = one(Layout, site).template
 
     assert template =~ ~s|navigate={site_path("/:lang/pricing", lang(assigns))}|
@@ -368,16 +250,12 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     test "is the layout's: 1160 px, 32 px gutters and the room under the last section", %{
       site: site
     } do
-      StarterContent.seed!(site)
-
       assert one(Layout, site).template =~ @column
     end
 
     # WHOEVER CALLS, whatever links they bring, the layout's `<main>` is the same, so a page drawn in
     # the design's column is drawn in one in dev and in one in production.
-    test "is the same for every caller, the dev seeds' included", %{site: site} do
-      StarterContent.seed!(site, nav: [{"Pricing", "/pricing"}])
-
+    test "is the same for every caller, the dev seeds' included", %{sites: %{priced: site}} do
       template = one(Layout, site).template
 
       assert template =~ @column
@@ -387,8 +265,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     test "is the only container: the home page draws its sections straight into it", %{
       site: site
     } do
-      StarterContent.seed!(site)
-
       home = page(site, "/:lang").template
 
       refute home =~ "max-w-[1160px]"
@@ -404,8 +280,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     test "the frame clips what a band runs past the window, so no page scrolls sideways", %{
       site: site
     } do
-      StarterContent.seed!(site)
-
       assert one(Layout, site).template =~
                ~r/\A<div class="flex min-h-screen flex-col overflow-x-clip /
     end
@@ -415,8 +289,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     test "is drawn by the layout under the header and above the messages, from the page", %{
       site: site
     } do
-      StarterContent.seed!(site)
-
       template = one(Layout, site).template
 
       call =
@@ -440,12 +312,9 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # page's language, so it follows the site's `site.language_urls`. The links that leave the site
   # are the same in every mode and in every language.
   describe "the links of the starter" do
-    setup %{site: site} do
-      forget_settings(~w(site.languages site.language_urls), [site.id])
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    setup %{sites: %{bilingual: site}} do
       :ok = Translations.put_site(site.id)
-      StarterContent.seed!(site)
-      :ok
+      %{site: site}
     end
 
     @docs "https://mishka.tools/docs"
@@ -511,7 +380,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
 
     # The sign-in page sends a signed-in visitor back to `/`, so pointing an admin there is a loop.
     test "the console button opens the console for a signed-in admin", %{site: site} do
-      admin = create_user_with_permissions!(["admin:dashboard:*"])
+      admin = admin!()
 
       links =
         hrefs(page(site, "/:lang").template, %{
@@ -528,7 +397,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
         hrefs(page(site, "/:lang").template, %{
           page: %{language: "en"},
           current_site: %{host: "acme.test"},
-          current_user: create_user!()
+          current_user: user!()
         })
 
       assert links == ["https://mishka.tools/cms/docs"]
@@ -554,8 +423,8 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       refute component(site, "site-footer").template =~ ~r/©\s*\d{4}/
     end
 
-    test "prefix every language in prefix_all", %{site: site} do
-      {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
+    test "prefix every language in prefix_all", %{sites: %{bilingual_prefixed: site}} do
+      :ok = Translations.put_site(site.id)
 
       assert hd(home_links(site, "en")) == "/en/auth"
       assert [home, _docs, _github, sign_in] = header_links(site, "en")
@@ -585,7 +454,8 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
 
     test "the error page's Back home is the visitor's language's home, else the first one's", %{
-      site: site
+      site: site,
+      sites: %{bilingual_prefixed: prefixed}
     } do
       [not_found | _] = one(ErrorPage, site).error_pages
       home = &hrefs(not_found.template, %{conn: %{assigns: %{site_language: &1}}})
@@ -593,13 +463,15 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert home.("fa") == ["/fa"]
       assert home.(nil) == ["/"]
 
-      {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
+      [not_found | _] = one(ErrorPage, prefixed).error_pages
+      :ok = Translations.put_site(prefixed.id)
 
-      assert home.(nil) == ["/en"]
+      assert hrefs(not_found.template, %{conn: %{assigns: %{site_language: nil}}}) == ["/en"]
     end
 
     test "the offline page's sign-in is in the visitor's language, else the first one's", %{
-      site: site
+      site: site,
+      sites: %{bilingual_prefixed: prefixed}
     } do
       offline = Enum.find(one(ErrorPage, site).error_pages, &(&1.status == :offline))
       sign_in = &hrefs(offline.template, %{conn: %{assigns: %{site_language: &1}}})
@@ -607,167 +479,12 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert sign_in.("fa") == ["/fa/auth?master_user=false"]
       assert sign_in.(nil) == ["/auth?master_user=false"]
 
-      {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
+      offline = Enum.find(one(ErrorPage, prefixed).error_pages, &(&1.status == :offline))
+      :ok = Translations.put_site(prefixed.id)
 
-      assert sign_in.(nil) == ["/en/auth?master_user=false"]
+      assert hrefs(offline.template, %{conn: %{assigns: %{site_language: nil}}}) ==
+               ["/en/auth?master_user=false"]
     end
-
-    test "the sign-in pages link to each other in the language they answer in", %{site: site} do
-      StarterContent.ensure_auth!(site)
-      sign_in = Enum.find(rows(Page, site), &(&1.path == "/:lang/auth/register"))
-
-      assert sign_in.template =~
-               ~s|navigate={returning(assigns, site_path("/:lang/auth", @page.language))}|
-
-      assert Enum.any?(sign_in.helpers, &(&1.name == "returning"))
-      refute Enum.any?(sign_in.helpers, &(&1.name == "flow_path"))
-    end
-  end
-
-  # A SITE AN ADMIN ADDS LATER IS DRAWN IN THE SAME FRAME as the first one: its `"provision"` job
-  # writes the starter beside the sign-in pages, and a job that runs twice writes nothing twice.
-  describe "a site created in the admin" do
-    setup do
-      name = "admin-made#{System.unique_integer([:positive])}"
-
-      site =
-        MishkaCmsCore.Runtime.Site
-        |> Ash.Changeset.for_create(:create, %{name: name, host: "#{name}.test"},
-          authorize?: false
-        )
-        |> Ash.create!()
-
-      on_exit(fn -> MishkaCmsCore.Runtime.States.SiteState.delete(site.id) end)
-
-      %{made: site}
-    end
-
-    defp provision!(site) do
-      assert :ok =
-               MishkaCmsCore.Runtime.Workers.SiteRuntimeWorker.perform(%Oban.Job{
-                 args: %{
-                   "transition" => "provision",
-                   "site_id" => site.id,
-                   "site_name" => site.name,
-                   "old_name" => site.name
-                 }
-               })
-    end
-
-    test "gets the theme, the header, the footer, the layout and the home page", %{
-      made: made
-    } do
-      provision!(made)
-
-      assert names(Stylesheet, made) == ["site-theme"]
-      assert names(Component, made) == ["site-footer", "site-header"]
-      assert names(Layout, made) == ["auth", "site-main"]
-
-      home = page(made, "/:lang")
-      assert home.section == "starter"
-      assert home.layout_id == MishkaCmsCore.Runtime.SiteLayout.layout_id(made.id)
-      assert home.template =~ "up and running"
-
-      # BESIDE THE SIGN-IN PAGES THE JOB HAS ALWAYS WRITTEN.
-      assert Enum.count(rows(Page, made), &(&1.section == "auth")) == 8
-    end
-
-    test "draws the master's logo and stores none of its own", %{site: master, made: made} do
-      provision!(made)
-
-      assert rows(Media, made) == []
-      [logo] = rows(Media, master)
-
-      attr = Enum.find(component(made, "site-header").attrs, &(&1.name == "logo"))
-      assert attr.opts["default"] == logo.relative_path
-    end
-
-    test "writes nothing twice when the job runs again", %{made: made} do
-      provision!(made)
-      before = Enum.map([Stylesheet, Component, Layout, Page, ErrorPage], &names(&1, made))
-
-      provision!(made)
-
-      assert Enum.map([Stylesheet, Component, Layout, Page, ErrorPage], &names(&1, made)) ==
-               before
-    end
-
-    test "gets its sign-in pages even with no master site to keep the logo in", %{
-      site: master,
-      made: made
-    } do
-      Ecto.Adapters.SQL.query!(
-        MishkaCmsCore.Repo,
-        "UPDATE sites SET master = false WHERE id = $1",
-        [Ecto.UUID.dump!(master.id)]
-      )
-
-      assert {:error, :no_master_site} = StarterContent.seed(made.id)
-
-      ExUnit.CaptureLog.capture_log(fn -> provision!(made) end)
-
-      assert Enum.count(rows(Page, made), &(&1.section == "auth")) == 8
-      assert names(Layout, made) == ["auth"]
-    end
-
-    test "seed/2 answers a site that is not there" do
-      assert StarterContent.seed(Ash.UUID.generate()) == {:error, :site_not_found}
-    end
-  end
-
-  # THE NAME THE USER TYPED, not the one the database kept: `Site :create` slugifies `:name`, so a
-  # site installed as "Acme Docs" is stored as `acme-docs` — a tenant key, not a masthead.
-  test "the brand a caller names is what the header prints", %{site: site} do
-    StarterContent.seed!(site, brand: "Acme Docs")
-
-    header = component(site, "site-header")
-
-    assert Enum.find(header.attrs, &(&1.name == "brand")).opts["default"] == "Acme Docs"
-    assert header.template =~ "{@brand}"
-
-    for component <- rows(Component, site), template <- [component.template] do
-      refute template =~ site.name
-    end
-  end
-
-  # THE DEV SEEDS' WAY, and the reason a dev site's `/` is production's: the pages come AFTER the
-  # installer's home, so nothing a caller brings can stand in its place.
-  test "extra pages a caller hands it are written after the installer's home, not instead", %{
-    site: site
-  } do
-    plain = create_site!(name: "plain#{System.unique_integer([:positive])}", active: true)
-    StarterContent.seed!(plain)
-
-    report =
-      StarterContent.seed!(site,
-        extra_pages: [
-          %{
-            name: "About",
-            title: "About",
-            path: "/:lang/about",
-            description: "Us.",
-            template: ~S|<p id="about">Us</p>|
-          }
-        ]
-      )
-
-    assert report.pages == ["/:lang", "/:lang/about"]
-
-    pages = rows(Page, site)
-    assert Enum.find(pages, &(&1.path == "/:lang")).template == page(plain, "/:lang").template
-    assert Enum.find(pages, &(&1.path == "/:lang/about")).template == ~S|<p id="about">Us</p>|
-
-    for page <- pages do
-      assert page.section == "starter"
-      assert PageProvision.provisioned_by(page) == "mishka_cms_core"
-      assert PageProvision.serves_all_languages?(page)
-    end
-  end
-
-  test "the error page takes the root layout a caller hands it", %{site: site} do
-    StarterContent.seed!(site, root_layout_template: "<html><body>mine</body></html>")
-
-    assert one(ErrorPage, site).root_layout_template == "<html><body>mine</body></html>"
   end
 
   # The page is drawn by a controller, so nothing of the app's own root layout is on it: it sets the
@@ -775,7 +492,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # is there for an error raised before the policy was set.
   describe "the error page" do
     setup %{site: site} do
-      StarterContent.seed!(site)
       error_page = one(ErrorPage, site)
       module = Module.concat(__MODULE__, "Errors#{System.unique_integer([:positive])}")
 
@@ -833,14 +549,10 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
 
   # THE ERROR PAGES AND THE DEV SEEDS ARE WRITTEN IN THE FIRST BLOCK, the home page in the second.
   test "theme_css/0 is the stylesheet a new site's theme holds", %{site: site} do
-    StarterContent.seed!(site)
-
     assert one(Stylesheet, site).content == StarterContent.theme_css()
   end
 
   test "the theme declares the tokens the starter markup is written in", %{site: site} do
-    StarterContent.seed!(site)
-
     sheet = one(Stylesheet, site)
 
     assert sheet.kind == :theme
@@ -855,8 +567,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   end
 
   test "the theme gives every colour of the home page a light and a dark value", %{site: site} do
-    StarterContent.seed!(site)
-
     sheet = one(Stylesheet, site)
 
     for name <- @paired,
@@ -888,8 +598,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   test "the theme holds the colours the extensions' pages share, each with its dark twin", %{
     site: site
   } do
-    StarterContent.seed!(site)
-
     sheet = one(Stylesheet, site).content
 
     for {name, {light, dark}} <- @shared do
@@ -905,18 +613,13 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   end
 
   test "the theme holds the utility a band runs edge to edge with", %{site: site} do
-    StarterContent.seed!(site)
-
     assert one(Stylesheet, site).content =~
              ~r/@utility site-bleed \{\s*margin-inline: calc\(50% - 50vw\);\s*padding-inline: calc\(50vw - 50%\);\s*\}/
   end
 
   describe "the header's languages, as the layout hands them" do
     setup %{site: site} do
-      forget_settings(~w(site.languages site.language_urls), [site.id])
       :ok = Translations.put_site(site.id)
-      StarterContent.seed!(site)
-      :ok
     end
 
     # WHAT `MishkaCmsCore.Runtime.SiteLayout` HANDS IT FOR A RECORD: each translation at its own
@@ -961,8 +664,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # `bg-`, `text-` and `border-` utility of a themed colour has to travel with its `dark:` twin in
   # the same list of classes, which is how the design's `var(--ink)` changes with the theme.
   test "every themed colour in the starter's markup is paired with its dark twin", %{site: site} do
-    StarterContent.seed!(site)
-
     templates = [
       page(site, "/:lang").template,
       component(site, "site-header").template,
@@ -997,8 +698,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   test "the header's toggle sets the theme through the host's event, one button for each", %{
     site: site
   } do
-    StarterContent.seed!(site)
-
     template = component(site, "site-header").template
 
     assert length(Regex.scan(~r/JS\.dispatch\("phx:set-theme"\)/, template)) == 2
@@ -1013,10 +712,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # the entry is the form the sign-out page itself posts.
   describe "the header's visitor" do
     setup %{site: site} do
-      forget_settings(~w(site.languages site.language_urls), [site.id])
       :ok = Translations.put_site(site.id)
-      StarterContent.seed!(site)
-      :ok
     end
 
     defp signed_in(site, user), do: header_html(site, %{current_user: user})
@@ -1055,7 +751,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
 
     test "a signed-in visitor sees their email, and Sign in is gone", %{site: site} do
-      user = create_user!()
+      user = user!()
       html = signed_in(site, user)
 
       assert html =~ "site-user-button"
@@ -1068,7 +764,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     test "Sign out is a DELETE of the sign-out route, with the token a form carries", %{
       site: site
     } do
-      html = signed_in(site, create_user!())
+      html = signed_in(site, user!())
 
       assert [form] = Regex.run(~r/<form[^>]*id="site-sign-out-form"[^>]*>.*?<\/form>/s, html)
       assert form =~ ~s(action="/auth/sign-out")
@@ -1082,7 +778,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     # SIGNING OUT STAYS ON THE PAGE: the page being viewed rides on the form, signed, and home
     # carries nothing.
     test "Sign out carries the page being viewed, signed", %{site: site} do
-      user = create_user!()
+      user = user!()
 
       html = header_html(site, %{current_user: user, current_path: "/buy/x"})
       [form] = Regex.run(~r/<form[^>]*id="site-sign-out-form"[^>]*>/, html)
@@ -1102,7 +798,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
          %{
            site: site
          } do
-      html = signed_in(site, create_user!())
+      html = signed_in(site, user!())
 
       assert html =~ ~r/id="site-user-menu"[^>]*class="[^"]*\bhidden\b/
       assert html =~ ~s(aria-expanded="false")
@@ -1111,7 +807,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
 
     test "an admin is offered the console and their account settings", %{site: site} do
-      admin = create_user_with_permissions!(["admin:dashboard:*"])
+      admin = admin!()
       html = signed_in(site, admin)
 
       assert html =~ ~s(id="site-admin-console")
@@ -1121,7 +817,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
 
     test "a visitor who may not open the console is offered neither", %{site: site} do
-      html = signed_in(site, create_user!())
+      html = signed_in(site, user!())
 
       refute html =~ "site-admin-console"
       refute html =~ "site-account-settings"
@@ -1154,9 +850,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # page's own `@page_languages` says (a page that is in one language has none), each at the address
   # `Languages.url/3` gave it, with its flag and its name, and marks the one the visitor is reading.
   describe "the header's language switcher" do
-    setup %{site: site} do
-      StarterContent.seed!(site)
-
+    setup do
       %{
         both: [
           %{language: "en", path: "/"},
@@ -1261,13 +955,9 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # on the wire), no hook and no script. The real layout is compiled and drawn here, as a request
   # draws it.
   describe "the layout's <html lang dir>" do
-    setup %{site: site} do
-      forget_settings(~w(site.languages site.language_urls), [site.id])
-      {:ok, _} = Settings.put("site.languages", ["en", "fa", "ar"], site_id: site.id)
+    setup %{sites: %{trilingual: site}, trilingual_layout: layout} do
       :ok = Translations.put_site(site.id)
-      StarterContent.seed!(site)
-
-      %{layout: compiled!(one(Layout, site), site, "Layout")}
+      %{site: site, layout: layout}
     end
 
     test "sets the page's language and its direction on the document when it mounts", %{
@@ -1351,9 +1041,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # because a site that adds six links of its own and has two languages is wider than 768 px.
   describe "the header's phone menu" do
     setup %{site: site} do
-      forget_settings(~w(site.languages site.language_urls), [site.id])
       :ok = Translations.put_site(site.id)
-      StarterContent.seed!(site)
 
       %{both: [%{language: "en", path: "/"}, %{language: "fa", path: "/fa"}]}
     end
@@ -1449,7 +1137,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       for {html, menu, button} <- [
             {header_html(site, %{editions: both}), "#site-language-menu",
              "#site-language-button"},
-            {signed_in(site, create_user!()), "#site-user-menu", "#site-user-button"}
+            {signed_in(site, user!()), "#site-user-menu", "#site-user-button"}
           ] do
         close = [
           ["hide", %{"to" => menu}],
@@ -1486,7 +1174,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
 
     test "holds the visitor's menu for a signed-in visitor", %{site: site} do
-      html = signed_in(site, create_user!())
+      html = signed_in(site, user!())
       inside = attribute(html, "#site-menu [id]", "id")
 
       for id <-
@@ -1552,7 +1240,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert ids != []
       assert ids == Enum.uniq(ids)
 
-      signed = signed_in(site, create_user!())
+      signed = signed_in(site, user!())
 
       signed_ids =
         for [id] <- Regex.scan(~r/ id="([^"]+)"/, signed, capture: :all_but_first), do: id
@@ -1577,20 +1265,11 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # one button on the bar and a labelled list in the phone's panel. It is written into the layout,
   # beside the plain links, so the `site-header` component is the one it always was.
   describe "a group of links in the header" do
-    @dev [{"About", "/about"}, {"Pricing", "/pricing"}, %{label: "Blog", path: "/blog"}]
-
-    setup %{site: site} do
-      forget_settings(~w(site.languages site.language_urls), [site.id])
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    # A PLAIN LINK AS A TUPLE AND AS A MAP, a group's link the same two ways: whatever the caller
+    # writes, the links come out alike (`@grouped`, the nav the site was seeded with).
+    setup %{sites: %{grouped: site}} do
       :ok = Translations.put_site(site.id)
-
-      # A PLAIN LINK AS A TUPLE AND AS A MAP, a group's link the same two ways: whatever the
-      # caller writes, the links come out alike.
-      StarterContent.seed!(site,
-        nav: [{"Home", "/home"}, %{label: "Dev", children: @dev}, %{label: "Last", path: "/last"}]
-      )
-
-      :ok
+      %{site: site}
     end
 
     # WHAT THE LAYOUT WRITES BETWEEN THE HEADER'S TAGS, drawn: `lang(assigns)` is a helper of the
@@ -1911,7 +1590,8 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
 
     test "follows the site's URL mode and the page's language, as the plain links do", %{
-      site: site
+      site: site,
+      sites: %{grouped_prefixed: prefixed}
     } do
       assert site |> layout_nav_html("en") |> links() |> Enum.uniq() ==
                ["/home", "/about", "/pricing", "/blog", "/last"]
@@ -1919,9 +1599,9 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert site |> layout_nav_html("fa") |> links() |> Enum.uniq() ==
                ["/fa/home", "/fa/about", "/fa/pricing", "/fa/blog", "/fa/last"]
 
-      {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
+      :ok = Translations.put_site(prefixed.id)
 
-      assert site |> layout_nav_html("en") |> links() |> Enum.uniq() ==
+      assert prefixed |> layout_nav_html("en") |> links() |> Enum.uniq() ==
                ["/en/home", "/en/about", "/en/pricing", "/en/blog", "/en/last"]
     end
 
@@ -1940,30 +1620,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
   end
 
-  describe "a group that is not worth a button" do
-    test "with no link draws nothing, and the rest of the nav is as given", %{site: site} do
-      StarterContent.seed!(site, nav: [{"Home", "/home"}, %{label: "Dev", children: []}])
-      template = one(Layout, site).template
-
-      refute template =~ "site-nav-"
-      assert template =~ ~s|navigate={site_path("/:lang/home", lang(assigns))}|
-    end
-
-    test "labelled in a script with no letter or digit in it is named by its place", %{site: site} do
-      StarterContent.seed!(site,
-        nav: [
-          %{label: "ابزار", children: [{"A", "/a"}]},
-          %{label: "Docs & guides", children: [{"B", "/b"}]}
-        ]
-      )
-
-      template = one(Layout, site).template
-
-      assert template =~ ~s(id="site-nav-group-0-button")
-      assert template =~ ~s(id="site-nav-docs-guides-menu")
-    end
-  end
-
   # A TAP TARGET IS AT LEAST 44 CSS PX TALL (WCAG 2.5.5). `min-h-11`, `h-11` and `size-11` are
   # 2.75rem, which is 44 px at the browser's default size; a class behind a variant (`lg:h-11`,
   # `max-lg:min-h-11`) does not count, since the other widths would be left short.
@@ -1971,16 +1627,9 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     @tap_classes ~w(min-h-11 h-11 size-11)
     @interactive "a, button, summary, input:not([type=hidden]), select, textarea, [role=menuitem]"
 
-    setup %{site: site} do
-      forget_settings(~w(site.languages site.language_urls), [site.id])
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    setup %{sites: %{tapped: site}} do
       :ok = Translations.put_site(site.id)
-
-      StarterContent.seed!(site,
-        nav: [{"Home", "/home"}, %{label: "Dev", children: [{"About", "/about"}]}]
-      )
-
-      :ok
+      %{site: site}
     end
 
     defp short_targets(html) do
@@ -1998,7 +1647,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
 
     test "every link and button of the header is at least 44 px tall, signed in", %{site: site} do
-      admin = create_user_with_permissions!(["admin:dashboard:*"])
+      admin = admin!()
 
       html =
         header_html(site, %{
@@ -2024,8 +1673,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # version nobody bumps: it said `v1.0.0` on a build that is `0.0.1`.
   describe "the version the home page shows" do
     test "is the host application's, as the header of a page reads it", %{site: site} do
-      StarterContent.seed!(site)
-
       template = page(site, "/:lang").template
 
       assert template =~ "v{MishkaCmsCore.Helpers.host_version()}"
@@ -2045,8 +1692,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
 
     test "is written nowhere else in the starter", %{site: site} do
-      StarterContent.seed!(site)
-
       templates =
         Enum.map(rows(Page, site), & &1.template) ++
           Enum.map(rows(Component, site), & &1.template) ++ [one(Layout, site).template]
@@ -2059,8 +1704,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # one origin besides its own that the public Content-Security-Policy names for fonts, from the
   # head, which is where a layout's `seo_tags` are drawn.
   test "the layout's head links the two typefaces the theme does not ship", %{site: site} do
-    StarterContent.seed!(site)
-
     links =
       for %{tag: "link", attrs: attrs} <-
             MishkaCmsCore.Runtime.Seo.stored_tags(one(Layout, site).seo_tags),
@@ -2080,8 +1723,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   # NOTHING A PRODUCTION INSTALL MAY NOT HAVE. The user can deselect every UI component, and the
   # host's own `<.input>` styles itself with class names no bundle here ships.
   test "no starter markup needs the kit, an inline style or a script", %{site: site} do
-    StarterContent.seed!(site)
-
     templates =
       Enum.map(rows(Page, site), & &1.template) ++
         Enum.map(rows(Component, site), & &1.template) ++ [one(Layout, site).template]
@@ -2094,133 +1735,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end
   end
 
-  # A SITE MADE BEFORE A RELEASE CHANGED THE SIGN-IN CONTENT takes the current one on demand: the
-  # rows the starter gave it are written over in place, and nothing an admin wrote is touched.
-  describe "rewriting a site's sign-in content" do
-    defp stale!(row, changes) do
-      row
-      |> Ash.Changeset.for_update(:update, changes,
-        tenant: row.site_id,
-        authorize?: false,
-        context: %{page_code: :package}
-      )
-      |> Ash.update!()
-    end
-
-    defp auth_layout(site),
-      do: site |> then(&rows(Layout, &1)) |> Enum.find(&(&1.path == "/layouts/auth"))
-
-    test "writes the current templates over the starter's rows, in place", %{site: site} do
-      StarterContent.seed!(site)
-      StarterContent.ensure_auth!(site)
-
-      reset = page(site, "/:lang/auth/password-reset/:token")
-      layout = auth_layout(site)
-      header = component(site, "site-header")
-      current = {reset.template, layout.template, header.template}
-
-      stale!(reset, %{template: "<p>an older sign-in page</p>", events: [], helpers: []})
-      stale!(layout, %{template: "<main>{@inner_content}</main>", helpers: []})
-      stale!(header, %{template: "<header>an older header</header>"})
-
-      report = StarterContent.ensure_auth!(site, rewrite: true)
-
-      assert "/:lang/auth/password-reset/:token" in report.rewritten
-      assert layout.name in report.rewritten
-      assert "site-header" in report.rewritten
-      assert report.pages == []
-
-      rewritten = page(site, "/:lang/auth/password-reset/:token")
-      assert rewritten.id == reset.id
-      assert PageProvision.ours?(rewritten, :mishka_cms_core)
-      assert rewritten.extra["auth_role"] == "password_reset"
-      assert Enum.any?(rewritten.events, &(&1[:name] == "set_password"))
-
-      assert {rewritten.template, auth_layout(site).template,
-              component(site, "site-header").template} == current
-
-      assert component(site, "site-header").attrs == header.attrs
-    end
-
-    test "leaves a sign-in page an admin wrote, and writes over nothing without the option", %{
-      site: site
-    } do
-      StarterContent.ensure_auth!(site)
-
-      starter = page(site, "/:lang/auth/register")
-
-      starter
-      |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id, authorize?: false)
-      |> Ash.destroy!()
-
-      admins =
-        create_page!(site_id: site.id, name: "Our own register", path: "/:lang/auth/register")
-
-      magic = page(site, "/:lang/auth/magic-link")
-
-      stale!(magic, %{
-        template: "<p>an older magic link page</p>",
-        events: [],
-        infos: [],
-        helpers: []
-      })
-
-      assert StarterContent.ensure_auth!(site).rewritten == []
-      assert page(site, "/:lang/auth/magic-link").template == "<p>an older magic link page</p>"
-
-      report = StarterContent.ensure_auth!(site, rewrite: true)
-
-      refute "/:lang/auth/register" in report.rewritten
-      assert "/:lang/auth/magic-link" in report.rewritten
-      assert page(site, "/:lang/auth/register").template == admins.template
-      refute page(site, "/:lang/auth/magic-link").template =~ "an older"
-    end
-  end
-
-  describe "mix mishka.auth_pages.rewrite" do
-    setup do
-      Mix.shell(Mix.Shell.Process)
-      on_exit(fn -> Mix.shell(Mix.Shell.IO) end)
-    end
-
-    test "rewrites the sign-in content of the site with that host", %{site: site} do
-      StarterContent.ensure_auth!(site)
-      sign_in = page(site, "/:lang/auth")
-
-      sign_in
-      |> Ash.Changeset.for_update(:update, %{template: "<p>older</p>", events: [], helpers: []},
-        tenant: site.id,
-        authorize?: false,
-        context: %{page_code: :package}
-      )
-      |> Ash.update!()
-
-      Mix.Tasks.Mishka.AuthPages.Rewrite.run(["--site", site.host])
-
-      assert_received {:mix_shell, :info, [said]}
-      assert said =~ "/:lang/auth"
-      assert page(site, "/:lang/auth").template == sign_in.template
-    end
-
-    test "names no site it cannot find" do
-      assert_raise Mix.Error, ~r/No site has the host/, fn ->
-        Mix.Tasks.Mishka.AuthPages.Rewrite.run(["--site", "nowhere.test"])
-      end
-
-      assert_raise Mix.Error, ~r/Name the site/, fn ->
-        Mix.Tasks.Mishka.AuthPages.Rewrite.run([])
-      end
-    end
-  end
-
-  test "takes a site id as well as a record", %{site: site} do
-    assert StarterContent.seed!(site.id).pages != []
-  end
-
-  test "raises for a site that is not there" do
-    assert_raise ArgumentError, fn -> StarterContent.seed!(Ash.UUID.generate()) end
-  end
-
   defp rows(resource, site) do
     resource
     |> Ash.Query.for_read(:read_any)
@@ -2230,8 +1744,6 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
   end
 
   defp one(resource, site), do: resource |> rows(site) |> hd()
-
-  defp names(resource, site), do: resource |> rows(site) |> Enum.map(& &1.name) |> Enum.sort()
 
   defp page(site, path), do: site |> then(&rows(Page, &1)) |> Enum.find(&(&1.path == path))
 

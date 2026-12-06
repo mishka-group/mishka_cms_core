@@ -11,10 +11,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageStarterTest do
   was to type it. Each half is tested where it lives — the default in the Ash action so every caller
   gets it (form, API, seed), the structures in the vocabulary so the chooser and the tests agree.
 
-  `async: false` — these go through the real create actions against the sandbox.
+  These go through the real create actions, each test on a site of its own.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Runtime.Authoring.PageStarter

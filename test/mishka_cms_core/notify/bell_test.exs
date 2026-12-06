@@ -7,8 +7,7 @@ defmodule MishkaCmsCore.Test.Notify.BellTest do
   The topbar bell's data source (`LiveHooks`): the unseen count and the dropdown's recent list, which
   prioritises unread notifications over already-read ones.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Notify
   alias MishkaCmsCore.Notify.{LiveHooks, Notification}
 

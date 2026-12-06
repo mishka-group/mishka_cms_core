@@ -13,8 +13,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageGuardedStructTest do
     * `:language` — `sanitize(trim, downcase) validate(language_code)`.
   """
 
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.Page
   @moduletag :unit
 

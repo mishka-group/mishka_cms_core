@@ -21,7 +21,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
 
   import Phoenix.LiveViewTest
 
-  alias MishkaCmsCore.Runtime.{ContentComponents, ContentEditorStyles, Translations}
+  alias MishkaCmsCore.Runtime.{ContentComponents, ContentEditorStyles, Site, Translations}
   alias MishkaCmsCore.Runtime.States.{AssetsState, SiteState}
   alias MishkaCmsCore.Test.Plugins.{ContentEditorBlocks, ContentEditorPalette}
   alias MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker
@@ -78,10 +78,30 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
     end
   end
 
-  setup do
+  # THE SAME SITE, WITH THE SAME COMPONENTS, IN EVERY TEST. The palette's preview stylesheet is a
+  # Tailwind run kept in `AssetsState` under the site's id and rebuilt only when the palette's
+  # components change (`ContentEditorStyles.ensure/2`), so a test that opens the palette of the site
+  # an earlier one opened finds it built, as an author does on their second visit, and a test that
+  # adds a component builds it again. Each test still writes its own rows, rolled back after it; the
+  # build itself is `ContentEditorStylesTest`'s, and "tells the editor the stylesheet…" below starts
+  # from none.
+  setup_all do
+    site_id = Ecto.UUID.generate()
+    on_exit(fn -> AssetsState.delete(ContentEditorStyles.key(site_id), "css") end)
+    %{probe_site_id: site_id}
+  end
+
+  # A test that adds components to the site is given a site of its own (`@tag :own_site`): the
+  # stylesheet it builds is for its palette alone, and the next test's is left as it was.
+  setup ctx do
     n = System.unique_integer([:positive])
-    site = site!("editor-#{n}")
-    other = site!("editor-other-#{n}")
+
+    site =
+      if ctx[:own_site],
+        do: site!("content-editor-#{n}"),
+        else: site!("content-editor-probe", id: ctx.probe_site_id)
+
+    other = site!("content-editor-other-#{n}")
     :ok = Translations.put_site(site.id)
 
     user = create_user_with_permissions!(["admin:dashboard:*"], site_id: site.id)
@@ -90,13 +110,25 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
      n: n,
      site: site,
      user: user,
-     own: callout!(site, "callout-#{n}"),
-     shared: callout!(nil, "shared-#{n}"),
+     own: callout!(site, "callout-probe"),
+     shared: callout!(nil, "shared-probe"),
      theirs: callout!(other, "theirs-#{n}")}
   end
 
-  defp site!(name) do
-    site = create_site!(name: name, host: "#{name}.test")
+  defp site!(name, opts \\ []) do
+    site =
+      case Keyword.fetch(opts, :id) do
+        {:ok, id} ->
+          Site
+          |> Ash.Changeset.for_create(:create, %{name: name, host: "#{name}.test", active: true},
+            authorize?: false
+          )
+          |> Ash.Changeset.force_change_attribute(:id, id)
+          |> Ash.create!()
+
+        :error ->
+          create_site!(name: name, host: "#{name}.test")
+      end
 
     :ok =
       SiteState.save(%{id: site.id, name: site.name, host: site.host, priority: 0, active: true})
@@ -320,6 +352,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       refute has_element?(view, "#{@components}-pick-#{ctx.own.name}")
     end
 
+    @tag :own_site
     test "is what a plugin answering runtime:content:editor_palette leaves of it", ctx do
       register_plugin(ContentEditorPalette, "runtime:content:editor_palette")
       Process.register(self(), :__content_editor_palette_probe__)
@@ -414,6 +447,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
 
     # The admin's stylesheet holds none of a kit's colours or variants, so a blockquote turned
     # `secondary` previewed as it was; the previews are drawn with this instead.
+    @tag :own_site
     test "tells the editor the stylesheet its previews are drawn with, once it is built", ctx do
       view = open(ctx)
       ask(view, "segments", %{"html" => "<p>[[component #{ctx.own.name} /]]</p>"})
@@ -438,6 +472,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       on_exit(fn -> AssetsState.delete(key, "css") end)
     end
 
+    @tag :own_site
     test "a preview never carries a script, an event attribute or a LiveView binding", ctx do
       danger =
         create_component!(
@@ -465,6 +500,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
 
     # A button's own element carries every setting of it, and a definition list's terms are its
     # list's: the previews kept their text and dropped the elements around it.
+    @tag :own_site
     test "a preview keeps every element a component draws, a button and a form among them", ctx do
       drawn =
         create_component!(
@@ -491,6 +527,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
           do: assert(doc |> LazyHTML.query(selector) |> Enum.count() == 1, selector)
     end
 
+    @tag :own_site
     test "a component that raises as it is drawn previews as a notice, the others still drawn",
          ctx do
       broken =
@@ -573,6 +610,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert_push_event(view, "mishka:content_editor", %{previews: [%{marker: ^marker}]}, @await)
     end
 
+    @tag :own_site
     test "a component that says how it arrives arrives so, placed, dropped in or added", ctx do
       callout!(ctx.site, "furnished-#{ctx.n}",
         extra: %{"furnishing" => %{"body" => "Sample", "attrs" => %{"tone" => "warn"}}}
@@ -616,6 +654,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert in_drawer?(view, "#{@components}-drawer")
     end
 
+    @tag :own_site
     test "a component that requires a slot is written with an empty entry for it", ctx do
       player = player!(ctx.site, "player-#{ctx.n}")
       view = ctx |> open() |> open_palette(ctx)
@@ -680,6 +719,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
   end
 
   describe "the palette's headings" do
+    @tag :own_site
     test "are text first, a kit's own after the known ones, and Other last", ctx do
       callout!(ctx.site, "words-#{ctx.n}", type: "typography")
       callout!(ctx.site, "hero-#{ctx.n}", type: "marketing")
@@ -692,6 +732,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert section_titles(view) == ["Text", "Marketing", "Other"]
     end
 
+    @tag :own_site
     test "narrow the list to one heading", ctx do
       callout!(ctx.site, "words-#{ctx.n}", type: "typography")
       view = ctx |> open() |> open_palette(ctx)
@@ -702,6 +743,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       refute has_element?(view, "#{@components}-pick-#{ctx.own.name}")
     end
 
+    @tag :own_site
     test "are searched by their name", ctx do
       callout!(ctx.site, "words-#{ctx.n}", type: "typography")
       view = ctx |> open() |> open_palette(ctx)
@@ -785,6 +827,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert_push_event(view, "mishka:content_editor", %{previews: [%{marker: ^marker}]}, @await)
     end
 
+    @tag :own_site
     test "are the examples the site's components carry", ctx do
       callout!(ctx.site, "framed-#{ctx.n}",
         examples: [
@@ -806,6 +849,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert_reply(view, %{marker: ^marker})
     end
 
+    @tag :own_site
     test "a component's plain drop is a block, named after the component", ctx do
       callout!(ctx.site, "plain-#{ctx.n}", extra: %{"furnishing" => %{"body" => "Fill me in"}})
       view = ctx |> open() |> open_palette(ctx)
@@ -918,6 +962,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert in_drawer?(view, "#{@components}-node-r-1[data-name=#{ctx.shared.name}]")
     end
 
+    @tag :own_site
     test "the editor is told which components take others, once the palette is read", ctx do
       flat = callout!(ctx.site, "flat-#{ctx.n}", slots: [])
       view = ctx |> open() |> open_palette(ctx)
@@ -927,6 +972,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       refute flat.name in holders
     end
 
+    @tag :own_site
     test "is refused where the component holds nothing, or either is not listed", ctx do
       flat = callout!(ctx.site, "flat-#{ctx.n}", slots: [])
       view = ctx |> open() |> open_palette(ctx)
@@ -944,6 +990,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
   end
 
   describe "a preview's parts" do
+    @tag :own_site
     test "are marked where the component draws them, a slot entry with content at its start",
          ctx do
       tabs =
@@ -1190,6 +1237,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert applied(view) == "[[component #{ctx.own.name} /]]"
     end
 
+    @tag :own_site
     test "add text, a component and a slot entry inside, remove one and move one", ctx do
       player = player!(ctx.site, "player-#{ctx.n}")
 
@@ -1230,6 +1278,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
                ~s([[component #{player.name}]][[component #{ctx.shared.name} /]][[slot source src="/a.mp4" /]]After[[/component]])
     end
 
+    @tag :own_site
     test "a part dragged beside another goes there, and an arrow passes over spacing", ctx do
       player = player!(ctx.site, "player-#{ctx.n}")
       entries = Enum.map_join(~w(a b c), &~s(\n  [[slot source src="/#{&1}.mp4" /]]))
@@ -1267,6 +1316,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
              )
     end
 
+    @tag :own_site
     test "fold each part inside, saying what a folded one holds", ctx do
       player = player!(ctx.site, "player-#{ctx.n}")
 
@@ -1290,6 +1340,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       refute in_drawer?(view, "#{@components}-node-r > [data-part=head]")
     end
 
+    @tag :own_site
     test "show a text box added beside the slots at once", ctx do
       player = player!(ctx.site, "player-#{ctx.n}")
 
@@ -1304,6 +1355,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert in_drawer?(view, "#{@components}-text-r-1")
     end
 
+    @tag :own_site
     test "give a component or a slot entry added inside a box for its text at once", ctx do
       tabs =
         callout!(ctx.site, "tabs-#{ctx.n}",
@@ -1345,6 +1397,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert drawer_html(view, "#{@components}-text-r-0") =~ "One\nTwo\nThree"
     end
 
+    @tag :own_site
     test "say when a setting draws nothing with the others as they are", ctx do
       helper = fn args, code, discriminators ->
         %{
@@ -1396,6 +1449,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       refute in_drawer?(view, "#{@components}-f-r-tone-inert")
     end
 
+    @tag :own_site
     test "say when a change drew what was drawn before", ctx do
       quiet =
         callout!(ctx.site, "quiet-#{ctx.n}",
@@ -1441,6 +1495,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       refute_push_event(view, "mishka:content_editor", %{applied: _})
     end
 
+    @tag :own_site
     test "a slot entry's attributes are its own", ctx do
       player = player!(ctx.site, "player-#{ctx.n}")
 
@@ -1470,6 +1525,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
       assert_push_event(view, "mishka:content_editor", %{id: @editor, done: true})
     end
 
+    @tag :own_site
     test "say so for a component this site may not place", ctx do
       view = ctx |> open() |> open_palette(ctx)
       ask(view, "edit", %{"marker" => "[[component #{ctx.theirs.name} /]]"})
@@ -1481,6 +1537,8 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
   end
 
   describe "a picture from the media library" do
+    @describetag :own_site
+
     setup ctx do
       picture =
         callout!(ctx.site, "picture-#{ctx.n}",

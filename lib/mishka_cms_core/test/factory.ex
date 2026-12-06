@@ -20,28 +20,58 @@ defmodule MishkaCmsCore.Test.Factory do
   import Ash.Generator, only: [generate: 1]
 
   alias MishkaCmsCore.Runtime.Compilers.{Helpers, ModuleCompiler}
-  alias MishkaCmsCore.Runtime.States.CompileFailureState
+  alias MishkaCmsCore.Runtime.States.{CompileFailureState, SiteState}
 
   require Ash.Query
 
+  @doc """
+  A site, named and hosted uniquely on the node unless `overrides` name them, and taken out of
+  `MishkaCmsCore.Runtime.States.SiteState` when the test ends.
+
+  A site's name and host are unique across the whole table and in `SiteState`, so two async tests
+  that each made the default first site of their own sequence would wait on each other's insert and
+  be refused by the cache. The rollback takes the row away; the cache entry goes with the test, so
+  an async test, which does not snapshot the cache, leaves nothing behind for the next one. The
+  number is padded and counts up, so the sites of one test sort by name in the order they were made.
+
+      site = create_site!()
+      other = create_site!(mode: :api_only)
+  """
   def create_site!(overrides \\ []) do
-    overrides
-    |> site()
-    |> generate()
+    unique = unique()
+
+    site =
+      overrides
+      |> Keyword.put_new(:name, "Test Site #{unique}")
+      |> Keyword.put_new(:host, "test#{unique}.com")
+      |> site()
+      |> generate()
+
+    ExUnit.Callbacks.on_exit({__MODULE__, {:site, site.id}}, fn -> SiteState.delete(site.id) end)
+    site
   end
 
-  # Component factory
-  #
-  # THE ROW GOES WITH THE TEST, THE MODULE BUILT FROM IT DOES NOT. A module is named from the
-  # component's name and its site's name, so the next test to make a site and a component of the
-  # same names would be handed this one, built for a site that no longer exists — which
-  # `MishkaCmsCore.Runtime.LiveViewHelpers` refuses to draw. The module, and a failure remembered
-  # for it, go when the test does.
+  defp unique do
+    [:positive, :monotonic]
+    |> System.unique_integer()
+    |> Integer.to_string()
+    |> String.pad_leading(8, "0")
+  end
+
+  @doc """
+  A component, named uniquely on the node unless `overrides` name it, on the site `:site_id` names
+  (`nil` for a global one).
+
+  The row goes with the test, the module built from it does not: a module is named from the
+  component's name and its site's name, and a global component's from its name alone. The module,
+  and a failure remembered for it, go when the test does.
+  """
   def create_component!(overrides \\ []) do
     {site_id, overrides} = Keyword.pop(overrides, :site_id)
 
     component =
       overrides
+      |> Keyword.put_new(:name, "Test Component #{unique()}")
       |> component(site_id)
       |> generate()
 
@@ -160,16 +190,13 @@ defmodule MishkaCmsCore.Test.Factory do
 
   @doc """
   The named rows of the Chelekom kit this library ships, as palette entries (`name`, `attrs`,
-  `slots`, `template`), in the order asked. The bundle is 12 MB, so call it from `setup_all`.
+  `slots`, `template`), in the order asked. The 12 MB bundle is decoded once per test run, by
+  `MishkaCmsCore.Test.KitBundles`.
   """
-  # sobelow_skip ["Traversal.FileModule"]
-  # The path is the bundle `UiKitHandler.default_bundle_path/0` names, never one from a request.
   def chelekom_rows(names) do
     rows =
       @chelekom
-      |> File.read!()
-      |> Jason.decode!()
-      |> Map.fetch!("components")
+      |> MishkaCmsCore.Test.KitBundles.components()
       |> Map.new(&{&1["name"], &1})
 
     Enum.map(names, &palette_row(Map.fetch!(rows, &1)))
@@ -206,13 +233,18 @@ defmodule MishkaCmsCore.Test.Factory do
 
   defp optional_for(attr), do: attr
 
-  # Layout factory
+  @doc """
+  A layout on the site `:site_id` names (`nil` for a global one), its name and path unique on the
+  node unless `overrides` give them, since a global layout's are unique across every test.
+  """
   def create_layout!(overrides \\ []) do
     {site_id, overrides} = Keyword.pop(overrides, :site_id)
-    tenant = site_id
+    unique = unique()
 
     overrides
-    |> layout(tenant)
+    |> Keyword.put_new(:name, "Test Layout #{unique}")
+    |> Keyword.put_new(:path, "/test-path-#{unique}")
+    |> layout(site_id)
     |> generate()
   end
 
@@ -229,13 +261,16 @@ defmodule MishkaCmsCore.Test.Factory do
     |> generate()
   end
 
-  # JsHook factory
+  @doc """
+  A JS hook on the site `:site_id` names (`nil` for a global one), named uniquely on the node unless
+  `overrides` name it.
+  """
   def create_js_hook!(overrides \\ []) do
     {site_id, overrides} = Keyword.pop(overrides, :site_id)
-    tenant = site_id
 
     overrides
-    |> js_hook(tenant)
+    |> Keyword.put_new(:name, "Test Hook #{unique()}")
+    |> js_hook(site_id)
     |> generate()
   end
 
@@ -251,20 +286,34 @@ defmodule MishkaCmsCore.Test.Factory do
     |> generate()
   end
 
-  # User factory
+  @doc """
+  A user of the site `:site_id` names, or a master user when it is `nil`, with an email unique on
+  the node unless `overrides` give one: an email is unique across every site, so two async tests
+  that made the same one would wait on each other's insert.
+  """
   def create_user!(overrides \\ []) do
     {site_id, overrides} = Keyword.pop(overrides, :site_id)
-    # User can be global (nil) or site-specific
-    tenant = site_id
 
     overrides
-    |> user(tenant)
+    |> Keyword.put_new(:email, unique_email("user"))
+    |> user(site_id)
     |> generate()
   end
 
-  # Permission factory
+  @doc """
+  An email no other test on the node uses, starting `label`: `unique_email("taken")` is
+  `taken00000042@example.com`. A test that writes an email of its own, through any action, takes it
+  from here, since an email is unique across every site.
+  """
+  def unique_email(label), do: "#{label}#{unique()}@example.com"
+
+  @doc """
+  A permission, named uniquely on the node unless `overrides` name it, since a permission's name is
+  unique across the whole catalogue.
+  """
   def create_permission!(overrides \\ []) do
     overrides
+    |> Keyword.put_new(:name, "permission:#{unique()}")
     |> permission()
     |> generate()
   end
@@ -284,7 +333,7 @@ defmodule MishkaCmsCore.Test.Factory do
   """
   def create_user_with_permissions!(permission_names, overrides \\ []) do
     user = create_user!(overrides)
-    permission_ids = Enum.map(permission_names, &find_or_create_permission!(&1).id)
+    permission_ids = Enum.map(permission_names, &named_permission!(&1).id)
 
     user
     |> Ash.Changeset.for_update(:assign_permissions, %{permission_ids: permission_ids},
@@ -295,7 +344,16 @@ defmodule MishkaCmsCore.Test.Factory do
     |> Ash.load!([:permissions], authorize?: false, tenant: user.site_id)
   end
 
-  defp find_or_create_permission!(name) do
+  @doc """
+  The permission named `name`: the stored row when there is one, else one created in the test's own
+  transaction.
+
+  The core's catalogue (`MishkaCmsCore.Install.Bootstrap.permissions/0`) is stored before the first
+  test (`MishkaCmsCore.Test.Boot`), so `"*"` and every other name of it is only read. A name is
+  unique across the whole table, so a test that would create one of those names itself fails on
+  the stored row: it asks here instead of calling `create_permission!/1`.
+  """
+  def named_permission!(name) do
     MishkaCmsCore.Accounts.Permission
     |> Ash.Query.filter(name == ^name)
     |> Ash.read_one(authorize?: false)

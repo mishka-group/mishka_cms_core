@@ -15,8 +15,7 @@ defmodule MishkaCmsCore.Accounts.PasswordChangeLogOutTest do
   link before the write, inside the write's transaction; these tests hold both halves: the reset
   works once, and every other session is signed out.
   """
-  use MishkaCmsCore.DataCase, async: false
-
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
 
   alias AshAuthentication.{Info, Jwt, Strategy}
@@ -28,7 +27,11 @@ defmodule MishkaCmsCore.Accounts.PasswordChangeLogOutTest do
 
   setup do
     site = create_site!(active: true)
-    %{site: site, user: register!("owner@example.com", site.id)}
+
+    %{
+      site: site,
+      user: register!("owner-#{System.unique_integer([:positive])}@example.com", site.id)
+    }
   end
 
   test "the library's own log-out on a password change stays off" do
@@ -123,7 +126,10 @@ defmodule MishkaCmsCore.Accounts.PasswordChangeLogOutTest do
       admin = create_user_with_permissions!(["*"], site_id: site.id)
       session = signed_in!(user, @password)
 
-      assert {:ok, %User{}} = admin_update(user, admin, %{email: "renamed@example.com"})
+      assert {:ok, %User{}} =
+               admin_update(user, admin, %{
+                 email: "renamed-#{System.unique_integer([:positive])}@example.com"
+               })
 
       refute revoked?(session)
     end

@@ -33,6 +33,21 @@ A flaky test gets a deterministic fix, and sometimes the race is in the library 
 
 Test against the real thing: for example a real WordPress in Docker, seeded with realistic data. Unit tests replay responses recorded from it, and integration tests tagged for the live service are excluded by default. Never hand-write mock JSON that the real system wouldn't send. Scrub secrets from recordings.
 
+## Fast and reliable
+
+Every test module follows these:
+
+- **Async by default.** `use MishkaCmsCore.DataCase, async: true`, and every test makes its own sites (`create_site!/1` names them uniquely and drops them from `SiteState` when the test ends). A read of "all pages" filters to the test's own sites.
+- **Processes reach the sandbox** through `$callers` (a `Task`) or `Ecto.Adapters.SQL.Sandbox.allow/3`, never through shared mode.
+- **Global state only behind a tag**, in a small module that is not async and is tagged `:global_state`: application env, `:persistent_term`, stopping a supervised child, a plugin, the master site, a global record (`site_id: nil`).
+- **Nothing an async test writes may be unique across tests.** A fixed name in a unique column (a permission's name, a site's host, a user's email) makes a second async test wait on the first one's whole transaction, and two such names taken in opposite orders deadlock. Factory defaults are unique on the node, and an email a test writes comes from `unique_email/1`. The permission catalogue (`Bootstrap.permissions/0`, plus any name the suite grants) is stored once by `Test.Boot` before the sandbox starts, so `named_permission!/1` only reads it; a test that counts permissions counts its own.
+- **A site admin signs in on its own site's host** (`build_conn_for_host(site.host)`), not on a master `localhost` site: only a master needs the master site, and there is one per database, so a master's page stays sync.
+- **Sites come from `create_site!/1`.** A site made through the action itself lands in `SiteState` and stays there after an async test. DDL in a test (`ALTER TABLE`, a rename) locks the table for every other test, and a setting written then read back goes through the cache's listener process: both stay sync.
+- **No wall clock in an assertion.** Inject the clock or the limit as an option and assert on what the code decided.
+- **No sleeps, retries or long timeouts** (see "Waiting without timeouts"). A wait that really is long passes its own timeout, and the test's name says what it waits for.
+- **Properties for rules, examples for named edge cases.** A rule checked by many look-alike examples becomes one StreamData property (`ExUnitProperties`) plus the few cases that have a name.
+- **Watch the time.** CI prints the slowest modules and tests (`MishkaCmsCore.Test.SlowestFormatter`; `--slowest` runs one module at a time, so it is not used there). A module over about 3 s or a test over about 200 ms is a finding.
+
 ## Running
 
 - While working, run only the tests of the files you changed.

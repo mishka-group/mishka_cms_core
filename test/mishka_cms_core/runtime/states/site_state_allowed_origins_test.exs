@@ -11,6 +11,7 @@ defmodule MishkaCmsCore.Runtime.States.SiteStateAllowedOriginsTest do
   use ExUnit.Case, async: false
   alias MishkaCmsCore.Runtime.OriginValidator
   alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Test.Work
   @moduletag :unit
 
   setup_all do
@@ -586,7 +587,6 @@ defmodule MishkaCmsCore.Runtime.States.SiteStateAllowedOriginsTest do
   end
 
   describe "performance with allowed_origins" do
-    @tag :performance
     test "handles large number of allowed_origins efficiently" do
       allowed_origins = for i <- 1..100, do: "https://origin#{i}.com"
 
@@ -601,18 +601,16 @@ defmodule MishkaCmsCore.Runtime.States.SiteStateAllowedOriginsTest do
         allowed_origins: allowed_origins
       }
 
-      {save_time, :ok} = :timer.tc(fn -> SiteState.save(attrs) end)
-      assert save_time < 10_000
+      :ok = SiteState.save(attrs)
 
       {:ok, origin} = OriginValidator.request_origin("https://origin50.com")
-      {lookup_time, true} = :timer.tc(fn -> SiteState.allows_origin?("many_origins", origin) end)
-      assert lookup_time < 1000
+      {work, true} = Work.reductions(fn -> SiteState.allows_origin?("many_origins", origin) end)
+      assert work < 1000
 
       for i <- [1, 100], do: assert(allows?("many_origins", "https://origin#{i}.com"))
       refute allows?("many_origins", "https://origin101.com")
     end
 
-    @tag :performance
     test "batch save with many sites having allowed_origins" do
       sites =
         for i <- 1..100 do
@@ -628,8 +626,7 @@ defmodule MishkaCmsCore.Runtime.States.SiteStateAllowedOriginsTest do
           }
         end
 
-      {time, :ok} = :timer.tc(fn -> SiteState.save_batch(sites) end)
-      assert time < 50_000
+      :ok = SiteState.save_batch(sites)
 
       assert allows?("site_50", "https://app50.com")
       assert allows?("site_75", "https://admin75.com")

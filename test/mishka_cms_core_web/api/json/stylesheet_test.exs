@@ -52,7 +52,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.StylesheetTest do
       |> Ash.create!(authorize?: false, tenant: nil)
       |> Ash.Changeset.for_update(
         :assign_permissions,
-        %{permission_ids: [create_permission!(name: "admin:api:*").id]},
+        %{permission_ids: [named_permission!("admin:api:*").id]},
         authorize?: false
       )
       |> Ash.update!()

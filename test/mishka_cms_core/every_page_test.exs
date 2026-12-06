@@ -7,8 +7,7 @@ defmodule MishkaCmsCore.EveryPageTest do
   A read that pages answers one page, and one asked for more than its `max_page_size` is cut down to
   it. `EveryPage` answers every row, whichever way the action pages.
   """
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
   @moduletag :integration
 

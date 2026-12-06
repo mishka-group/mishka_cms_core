@@ -12,8 +12,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaCategoryGuardedStructTest do
       strips zero-width unicode.
   """
 
-  use MishkaCmsCore.DataCase
-  use ExUnit.Case, async: false
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.MediaCategory
   @moduletag :unit
 

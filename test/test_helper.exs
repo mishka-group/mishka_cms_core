@@ -21,6 +21,17 @@ if Mix.Project.config()[:app] == :mishka_cms_core do
       endpoint: MishkaCmsCore.TestEndpoint,
       plugins: MishkaCmsCore.Application.plugins(),
       sweep: ["Elixir.MishkaCmsCore.Test.Plugins."],
+      # The core's catalogue, and the names this suite grants as if Blog and Document were
+      # installed, stored before the first test so no test creates a shared name itself.
+      permissions:
+        MishkaCmsCore.Install.Bootstrap.permissions() ++
+          [
+            {"admin:dashboard:blog:*", "Everything in the blog."},
+            {"admin:dashboard:blog:post", "Blog posts."},
+            {"admin:dashboard:blog:comment", "Blog comments."},
+            {"admin:dashboard:document:section", "Document sections."},
+            {"probe:role", "A role no area asks for."}
+          ],
       js_assets: Application.app_dir(:mishka_cms_core, "priv/static/temp/js_assets/node_modules")
     )
 
@@ -35,9 +46,10 @@ if Mix.Project.config()[:app] == :mishka_cms_core do
   # every future `render_async` without anyone remembering, and it costs nothing on a passing run —
   # a longer timeout only delays FAILURES, never successes.
   #
-  # The bound covers the slowest of those tasks, a module compile (the preview modal's Force compile).
-  # One second failed such a wait while a second suite shared the machine.
-  ExUnit.configure(assert_receive_timeout: :timer.seconds(30))
+  # Two seconds covers a database load and a module compile on a busy machine (one second failed the
+  # preview modal's Force compile while a second suite shared it), and a failing wait says so in two
+  # seconds rather than thirty. A test that waits on something longer passes its own timeout.
+  ExUnit.configure(assert_receive_timeout: :timer.seconds(2))
 
   # The `:node` tests run browser JavaScript in Node.js. Without it they are left out, and the run
   # says so.
@@ -46,9 +58,12 @@ if Mix.Project.config()[:app] == :mishka_cms_core do
     ExUnit.configure(exclude: [:node | ExUnit.configuration()[:exclude] || []])
   end
 
-  # The `:performance` tests time the ETS states against a wall-clock limit, which a shared CI
-  # machine misses now and then. They run on demand: `mix test --include performance`.
-  ExUnit.configure(exclude: [:performance | ExUnit.configuration()[:exclude] || []])
+  # On CI (GitHub Actions sets `CI`) a run ends with its slowest modules and tests, without the trace
+  # mode `--slowest` turns on. See `MishkaCmsCore.Test.SlowestFormatter`.
+  if System.get_env("CI") do
+    formatters = ExUnit.configuration()[:formatters] || [ExUnit.CLIFormatter]
+    ExUnit.configure(formatters: formatters ++ [MishkaCmsCore.Test.SlowestFormatter])
+  end
 
   ExUnit.start()
   Ecto.Adapters.SQL.Sandbox.mode(MishkaCmsCore.Repo, :manual)

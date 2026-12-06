@@ -12,8 +12,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RuntimeAreasTest do
   `admin:dashboard:runtime:translation`. Each gate is asked as a holder of that one area and as a holder of
   another.
   """
-  use MishkaCmsCore.DataCase
-
+  use MishkaCmsCore.DataCase, async: true
   alias MishkaCmsCore.Runtime.{Media, MediaCategory, Site, Translation}
 
   require Ash.Query

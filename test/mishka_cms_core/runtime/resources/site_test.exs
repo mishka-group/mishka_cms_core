@@ -803,7 +803,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteTest do
   describe "tenant write restrictions - authorization enforcement" do
     setup do
       # Create admin permission
-      admin_permission = create_permission!(name: "admin:*")
+      admin_permission = named_permission!("admin:*")
 
       # Create site
       site = create_site!()

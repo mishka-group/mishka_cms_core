@@ -21,6 +21,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
   alias MishkaCmsCore.Runtime.Component
   alias MishkaCmsCore.Runtime.Handlers.UiKitHandler
   alias MishkaCmsCore.Runtime.Handlers.UiKitUpgrade
+  alias MishkaCmsCore.Test.KitBundles
 
   require Ash.Query
 
@@ -232,7 +233,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       install!(@chelekom, site)
 
       rows = rows(site, :read_any)
-      shipped = @chelekom |> File.read!() |> Jason.decode!() |> Map.fetch!("components")
+      shipped = KitBundles.components(@chelekom)
 
       assert length(rows) == length(shipped), "not every component of the kit was read back"
 

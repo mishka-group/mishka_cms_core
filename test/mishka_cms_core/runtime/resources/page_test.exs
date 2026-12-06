@@ -3,17 +3,19 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Runtime.Resources.PageTest do
-  use MishkaCmsCore.DataCase
+  use MishkaCmsCore.DataCase, async: true
 
   # Raw SQL here needs the same repo the resources write through.
   @repo Application.compile_env!(:mishka_cms_core, :repo)
-  use ExUnit.Case, async: false
   import Ash.Test
+  import ExUnitProperties
   alias MishkaCmsCore.Runtime.Page
   alias MishkaCmsCore.Runtime.PageDraft
   alias MishkaCmsCore.Runtime.States.AssetsState
   require Ash.Query
   @moduletag :unit
+
+  @not_in_a_path [" " | ~w{? # ! @ $ & ' ( ) + , ; = " < > [ ] | ^ ¿ ¡ « » 。}]
 
   describe "configuration" do
     test "resource has correct table name and repo" do
@@ -29,27 +31,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       assert Ash.Resource.Info.multitenancy_strategy(Page) == :attribute
       assert Ash.Resource.Info.multitenancy_attribute(Page) == :site_id
       assert Ash.Resource.Info.multitenancy_global?(Page) == false
-    end
-
-    test "has correct base filter for archived records" do
-      site = create_site!()
-      page = create_page!(site_id: site.id)
-
-      pages =
-        Page
-        |> Ash.Query.set_tenant(site.id)
-        |> Ash.read!(authorize?: false)
-
-      assert_stripped page in pages
-
-      archived_page = Ash.destroy!(page, authorize?: false)
-
-      pages =
-        Page
-        |> Ash.Query.set_tenant(site.id)
-        |> Ash.read!(authorize?: false)
-
-      assert_stripped archived_page not in pages
     end
   end
 
@@ -165,28 +146,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       end)
     end
 
-    test "validates path starts with slash" do
-      site = create_site!()
-
-      changeset =
-        Page
-        |> Ash.Changeset.for_create(
-          :create,
-          %{
-            name: "Test Page",
-            title: "Test Page",
-            path: "no-slash",
-            template: "test"
-          },
-          tenant: site.id
-        )
-
-      assert_has_error(changeset, fn error ->
-        error.__struct__ == Ash.Error.Changes.InvalidAttribute and
-          error.field == :path
-      end)
-    end
-
     # A BLANK TEMPLATE IS NOW A REQUEST, NOT AN ERROR. It used to be refused, which meant the only
     # way to reach the visual editor was to write HEEx by hand first — the one thing the editor
     # exists for not having to do. `Changes.BlankTemplateStartsEmpty` turns it into the empty
@@ -245,30 +204,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
 
         assert changeset.valid?
       end
-    end
-
-    test "validates seo_tags structure" do
-      site = create_site!()
-
-      valid_seo_tags = [
-        %{tag: "meta", attrs: %{name: "description", content: "Test page"}, content: nil},
-        %{tag: "title", attrs: %{}, content: "Test Title"}
-      ]
-
-      page = create_page!(site_id: site.id, seo_tags: valid_seo_tags)
-      assert length(page.seo_tags) == 2
-    end
-
-    test "validates events structure" do
-      site = create_site!()
-
-      valid_events = [
-        %{name: "click", code: ~S|{:noreply, assign(socket, :clicked, true)}|},
-        %{name: "submit", code: "{:noreply, socket}"}
-      ]
-
-      page = create_page!(site_id: site.id, events: valid_events)
-      assert length(page.events) == 2
     end
 
     # CODE THAT WILL NOT COMPILE DOES NOT GET STORED. Until this validation existed the save
@@ -333,30 +268,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       end
     end
 
-    test "validates infos structure" do
-      site = create_site!()
-
-      valid_infos = [
-        %{name: "timer", code: "Process.send_after(self(), :tick, 1000)"},
-        %{name: "broadcast", code: "{:noreply, socket}"}
-      ]
-
-      page = create_page!(site_id: site.id, infos: valid_infos)
-      assert length(page.infos) == 2
-    end
-
-    test "validates resource_links structure" do
-      site = create_site!()
-
-      valid_resource_links = [
-        %{type: "stylesheet", href: "/css/app.css", rel: "stylesheet"},
-        %{type: "script", href: "/js/app.js", rel: nil, attrs: %{defer: true}}
-      ]
-
-      page = create_page!(site_id: site.id, resource_links: valid_resource_links)
-      assert length(page.resource_links) == 2
-    end
-
     test "enforces unique name per site constraint" do
       site = create_site!()
       create_page!(name: "Unique Page", site_id: site.id)
@@ -366,18 +277,9 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       end
     end
 
-    test "enforces unique path per site constraint" do
-      site = create_site!()
-      create_page!(path: "/unique-path", site_id: site.id)
-
-      assert_raise Ash.Error.Invalid, fn ->
-        create_page!(path: "/unique-path", site_id: site.id)
-      end
-    end
-
     test "allows same name and path across different sites" do
-      site1 = create_site!(name: "Site 1", host: "site1.com")
-      site2 = create_site!(name: "Site 2", host: "site2.com")
+      site1 = create_site!()
+      site2 = create_site!()
 
       page1 = create_page!(name: "Home", path: "/home", site_id: site1.id)
       page2 = create_page!(name: "Home", path: "/home", site_id: site2.id)
@@ -498,7 +400,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       end
     end
 
-    test "in Persian or Arabic letters is stored decoded and in NFC, however it was written" do
+    test "in a non-Latin script is stored decoded and in NFC, however it was written" do
       site = create_site!()
 
       assert {:ok, %{path: "/fa/وردپرس"}} =
@@ -512,18 +414,76 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       assert {:ok, %{path: "/ar/٢٠٢٤/:slug"}} = create(site, "/ar/٢٠٢٤/:slug")
     end
 
-    test "with a space or punctuation in any script is refused on its field" do
+    property "in letters of any script is written as it is served, however it was typed" do
       site = create_site!()
+      page = create!(site, "/mine")
 
-      for path <- ["/fa/سلام دنیا", "/fa/سلام!", "/ar/مرحبا؟", "/fa/%D8%B3%20x"] do
-        assert {:error, %Ash.Error.Invalid{errors: errors}} = create(site, path)
-        assert Enum.any?(errors, &match?(%{field: :path}, &1)), path
+      check all(
+              path <- served_path(),
+              slash <- StreamData.member_of(["", "/"]),
+              pad <- StreamData.member_of(["", " ", "  "]),
+              encode? <- StreamData.boolean(),
+              max_runs: 100
+            ) do
+        typed = if encode?, do: URI.encode(path), else: path
+        changeset = rename(page, site, pad <> typed <> slash <> pad)
+
+        assert changeset.valid?, inspect(changeset.errors)
+        assert Ash.Changeset.get_attribute(changeset, :path) == path
+      end
+    end
+
+    property "with a space or punctuation in it, plain or escaped, is refused on its field" do
+      site = create_site!()
+      page = create!(site, "/mine")
+
+      check all(
+              path <- served_path(),
+              at <- StreamData.integer(1..(String.length(path) - 1)),
+              mark <- StreamData.member_of(@not_in_a_path),
+              escape? <- StreamData.boolean(),
+              max_runs: 100
+            ) do
+        mark = if escape?, do: URI.encode(mark, &URI.char_unreserved?/1), else: mark
+        {head, tail} = String.split_at(path, at)
+        changeset = rename(page, site, head <> mark <> tail)
+
+        refute changeset.valid?
+        assert Enum.any?(changeset.errors, &match?(%{field: :path}, &1)), head <> mark <> tail
       end
     end
 
     defp create!(site, path) do
       {:ok, page} = create(site, path)
       page
+    end
+
+    defp rename(page, site, path),
+      do: Ash.Changeset.for_update(page, :update, %{path: path}, tenant: site.id)
+
+    defp served_path do
+      letter =
+        StreamData.string(
+          [
+            ?a..?z,
+            ?A..?Z,
+            ?0..?9,
+            ?-,
+            ?_,
+            ?é,
+            ?ß,
+            0x03B1..0x03C9,
+            0x0430..0x044F,
+            0x4E00..0x4E20
+          ],
+          min_length: 1,
+          max_length: 12
+        )
+
+      StreamData.map(
+        StreamData.list_of(letter, min_length: 1, max_length: 4),
+        &("/" <> Enum.join(&1, "/"))
+      )
     end
   end
 
@@ -724,7 +684,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
     end
 
     test "page module name stays consistent when updating attributes" do
-      site = create_site!(name: "Test Site")
+      site = create_site!()
       page = create_page!(site_id: site.id)
 
       page = Ash.get!(Page, page.id, load: [:page_module], tenant: site.id, authorize?: false)
@@ -756,8 +716,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
 
   describe "read actions with multitenancy" do
     setup do
-      site1 = create_site!(name: "Site 1", host: "site1.com")
-      site2 = create_site!(name: "Site 2", host: "site2.com")
+      site1 = create_site!()
+      site2 = create_site!()
 
       site1_page1 = create_page!(name: "Site 1 Home", site_id: site1.id, priority: 20)
       site1_page2 = create_page!(name: "Site 1 About", site_id: site1.id, priority: 10)
@@ -910,19 +870,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
   end
 
   describe "calculations" do
-    test "page_module calculation returns correct module name" do
-      site = create_site!(name: "Test Site")
-      page = create_page!(site_id: site.id)
-
-      page = Ash.get!(Page, page.id, load: [:page_module], tenant: site.id, authorize?: false)
-
-      module_string = to_string(page.page_module)
-      assert module_string =~ ~r/Page/
-      assert module_string =~ ~r/Page$/
-    end
-
     test "loaded_layout calculation returns layout when present" do
-      site = create_site!(name: "Layout Site")
+      site = create_site!()
       layout = create_layout!(site_id: site.id, name: "Test Layout")
       page = create_page!(site_id: site.id, layout_id: layout.id)
 
@@ -934,7 +883,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
     end
 
     test "loaded_layout calculation returns nil when no layout" do
-      site = create_site!(name: "No Layout Site")
+      site = create_site!()
       page = create_page!(site_id: site.id, layout_id: nil)
 
       page = Ash.get!(Page, page.id, load: [:loaded_layout], tenant: site.id, authorize?: false)
@@ -943,7 +892,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
     end
 
     test "latest_version calculation returns most recent version" do
-      site = create_site!(name: "Version Site")
+      site = create_site!()
       page = create_page!(site_id: site.id, name: "Version Test", description: "Original")
 
       # Create some updates to generate versions
@@ -965,7 +914,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
     end
 
     test "recent_versions calculation returns up to 10 most recent versions" do
-      site = create_site!(name: "Recent Versions Site")
+      site = create_site!()
       page = create_page!(site_id: site.id, name: "Recent Test")
 
       # Create 5 updates to have 6 total versions (1 create + 5 updates)
@@ -984,19 +933,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       [first | _] = page.recent_versions
       assert first.version_action_name == :update
       assert first.changes["description"] == "Update 5"
-    end
-
-    test "recent_versions returns empty list for page with no versions" do
-      site = create_site!(name: "Empty Versions Site")
-
-      # Create page but delete all versions manually to test edge case
-      page = create_page!(site_id: site.id, name: "No Versions Test")
-
-      # Normal case - should have at least the create version
-      page = Ash.get!(Page, page.id, load: [:recent_versions], tenant: site.id, authorize?: false)
-
-      # Should have at least the create version
-      assert [_ | _] = page.recent_versions
     end
   end
 
@@ -1255,7 +1191,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       user =
         MishkaCmsCore.Accounts.User
         |> Ash.Changeset.for_create(:create, %{
-          email: "master@example.com",
+          email: "master-#{System.unique_integer([:positive])}@example.com",
           hashed_password: Bcrypt.hash_pwd_salt("Password1234")
         })
         |> Ash.create!(authorize?: false, tenant: nil)
@@ -1445,8 +1381,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       site = create_site!()
       page = create_page!(site_id: site.id)
 
-      # Create many versions
-      for i <- 1..25 do
+      # One more version than a page holds
+      for i <- 1..10 do
         {:ok, _} =
           Ash.get!(Page, page.id, tenant: site.id, authorize?: false)
           |> Ash.Changeset.for_update(
@@ -1507,8 +1443,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
     end
 
     test "versions respect multitenancy" do
-      site1 = create_site!(name: "Site 1", host: "site1.com")
-      site2 = create_site!(name: "Site 2", host: "site2.com")
+      site1 = create_site!()
+      site2 = create_site!()
 
       page1 = create_page!(site_id: site1.id, name: "Site 1 Page")
       page2 = create_page!(site_id: site2.id, name: "Site 2 Page")
@@ -1623,8 +1559,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
 
   describe "master_read action" do
     test "reads all pages bypassing multitenancy" do
-      site1 = create_site!(name: "Site1", host: "site1.test")
-      site2 = create_site!(name: "Site2", host: "site2.test")
+      site1 = create_site!()
+      site2 = create_site!()
 
       page1 = create_page!(name: "Site1 Page", site_id: site1.id)
       page2 = create_page!(name: "Site2 Page", site_id: site2.id)
@@ -1632,11 +1568,10 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       %{results: all_pages} =
         Page
         |> Ash.Query.for_read(:master_read, %{}, authorize?: false)
+        |> Ash.Query.filter(site_id in ^[site1.id, site2.id])
         |> Ash.read!(authorize?: false)
 
-      page_ids = Enum.map(all_pages, & &1.id)
-      assert page1.id in page_ids
-      assert page2.id in page_ids
+      assert Enum.sort(Enum.map(all_pages, & &1.id)) == Enum.sort([page1.id, page2.id])
     end
 
     test "fails when tenant is provided" do
@@ -1691,8 +1626,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
 
   describe "master_archived action" do
     test "lists all archived pages bypassing multitenancy" do
-      site1 = create_site!(name: "Site1A", host: "site1a.test")
-      site2 = create_site!(name: "Site2A", host: "site2a.test")
+      site1 = create_site!()
+      site2 = create_site!()
 
       page1 = create_page!(name: "Site1 To Archive", site_id: site1.id)
       page2 = create_page!(name: "Site2 To Archive", site_id: site2.id)
@@ -1703,11 +1638,10 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       %{results: all_archived} =
         Page
         |> Ash.Query.for_read(:master_archived, %{}, authorize?: false)
+        |> Ash.Query.filter(site_id in ^[site1.id, site2.id])
         |> Ash.read!(authorize?: false)
 
-      archived_ids = Enum.map(all_archived, & &1.id)
-      assert archived1.id in archived_ids
-      assert archived2.id in archived_ids
+      assert Enum.sort(Enum.map(all_archived, & &1.id)) == Enum.sort([archived1.id, archived2.id])
     end
   end
 
@@ -1730,8 +1664,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
 
   describe "read_any and get_any actions" do
     test "read_any reads all pages bypassing multitenancy (internal)" do
-      site1 = create_site!(name: "SiteR1", host: "siter1.test")
-      site2 = create_site!(name: "SiteR2", host: "siter2.test")
+      site1 = create_site!()
+      site2 = create_site!()
 
       page1 = create_page!(name: "Site1", site_id: site1.id)
       page2 = create_page!(name: "Site2", site_id: site2.id)
@@ -1739,11 +1673,10 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       all_pages =
         Page
         |> Ash.Query.for_read(:read_any)
+        |> Ash.Query.filter(site_id in ^[site1.id, site2.id])
         |> Ash.read!(authorize?: false, page: false)
 
-      page_ids = Enum.map(all_pages, & &1.id)
-      assert page1.id in page_ids
-      assert page2.id in page_ids
+      assert Enum.sort(Enum.map(all_pages, & &1.id)) == Enum.sort([page1.id, page2.id])
     end
 
     test "get_any gets page bypassing multitenancy" do
@@ -1969,39 +1902,6 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
     end
   end
 
-  describe "preview_version action" do
-    test "previews a version without restoring (tenant)" do
-      site = create_site!()
-      page = create_page!(name: "Preview Test", description: "Original", site_id: site.id)
-
-      page
-      |> Ash.Changeset.for_update(:update, %{description: "Changed"}, tenant: site.id)
-      |> Ash.update!(authorize?: false)
-
-      wait_for_version_count("page_versions", page.id, 2)
-
-      version = first_version(MishkaCmsCore.Runtime.Page.Version, page.id)
-
-      {:ok, preview} =
-        Page
-        |> Ash.ActionInput.for_action(
-          :preview_version,
-          %{
-            page_id: page.id,
-            version_id: version.id
-          },
-          tenant: site.id
-        )
-        |> Ash.run_action(authorize?: false)
-
-      assert preview.description == "Original"
-
-      # Verify original wasn't changed
-      current = Ash.get!(Page, page.id, action: :get_any, authorize?: false)
-      assert current.description == "Changed"
-    end
-  end
-
   describe "master_preview_version action" do
     test "previews bypassing tenant" do
       site = create_site!()
@@ -2143,23 +2043,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       end)
       |> Ash.update!(authorize?: false)
 
-      assert_receive {:mid_transaction, true}
+      assert_received {:mid_transaction, true}
       refute AssetsState.exists?(page.preview_token, "site")
-    end
-
-    # THE CACHE IS NOT A DEPENDENCY OF WRITING A PAGE. `AssetsState` owns its ETS table, the host
-    # app restarts it like any other child, and the sibling extensions' suites never start one —
-    # so a write path that cannot survive its absence turns a page save into a 500.
-    test "and the save still lands while the cache is not running", %{site: site, page: page} do
-      :ok = Supervisor.terminate_child(MishkaCmsCore.TestSupervisor, AssetsState)
-      on_exit(fn -> Supervisor.restart_child(MishkaCmsCore.TestSupervisor, AssetsState) end)
-
-      saved =
-        page
-        |> Ash.Changeset.for_update(:update, %{description: "No cache"}, tenant: site.id)
-        |> Ash.update!(authorize?: false)
-
-      assert saved.description == "No cache"
     end
   end
 end

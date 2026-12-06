@@ -40,6 +40,10 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
 
   @password "Password123!"
 
+  # The context a builder's own stylesheet rows are written with: `StylesheetCompiles` leaves their
+  # CSS to the builder, so a fixture whose CSS no test reads costs no Tailwind run.
+  @builder %{page_code: :builder}
+
   # The modal's open load is a record read plus its drafts and a page of versions; the 100ms default
   # is a statement about nothing.
   @await 5_000
@@ -1009,7 +1013,8 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
         |> Ash.Changeset.for_create(
           :master_create,
           %{name: "dup-s-#{n}", kind: :theme, content: ":root {}", site_id: nil, active: true},
-          authorize?: false
+          authorize?: false,
+          context: @builder
         )
         |> Ash.create()
 
@@ -1240,13 +1245,16 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
     setup %{site: site} do
       n = unique()
 
+      # Written as the builder writes its rows: the row the list draws is the same, and
+      # `StylesheetCompiles` runs no Tailwind build for CSS no test here reads.
       sheet =
         Ash.create!(
           Stylesheet,
           %{name: "list-s-#{n}", content: ".a{}", format: :css},
           action: :create,
           tenant: site.id,
-          authorize?: false
+          authorize?: false,
+          context: @builder
         )
 
       %{

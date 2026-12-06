@@ -51,13 +51,21 @@ defmodule MishkaCmsCore.RefusalMsgidsTest do
              Enum.map_join(missing, "\n", &("  " <> &1))
   end
 
+  # Each file is read on its own, so a share of them is parsed on each scheduler, in their order.
   defp refusals do
-    for file <- Path.wildcard(Path.join(@root, "lib/**/*.ex")),
-        source = File.read!(file),
-        value <- source |> Code.string_to_quoted!() |> collect() |> Enum.reverse(),
-        text <- texts(value) do
-      {Path.relative_to(file, @root), line_of(source, text), text}
-    end
+    @root
+    |> Path.join("lib/**/*.ex")
+    |> Path.wildcard()
+    |> Task.async_stream(&refusals/1, timeout: :infinity)
+    |> Enum.flat_map(fn {:ok, refusals} -> refusals end)
+  end
+
+  defp refusals(file) do
+    source = File.read!(file)
+
+    for value <- source |> Code.string_to_quoted!() |> collect() |> Enum.reverse(),
+        text <- texts(value),
+        do: {Path.relative_to(file, @root), line_of(source, text), text}
   end
 
   defp line_of(source, {:interpolated, "", last}), do: line_of(source, last)

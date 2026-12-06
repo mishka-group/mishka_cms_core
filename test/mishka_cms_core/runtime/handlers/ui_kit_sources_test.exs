@@ -33,6 +33,8 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
       Application.delete_env(:mishka_cms_core, :ui_kit_req_options)
     end)
 
+    req_options!([])
+
     # THE PACKAGES THE LIBRARY SHIPS, not the offline list `config/test.exs` narrows them to. The
     # shape assertions below are about what a host gets without configuring anything.
     Application.delete_env(:mishka_cms_core, :official_ui_kits)
@@ -49,6 +51,12 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
 
     %{original: original, shipped: shipped, dir: dir}
   end
+
+  # NO BACKOFF BEFORE THE ONE RETRY. A download still retries once, as it does in production, but
+  # without Req's backoff of about a second: a test about a failing download waited that second
+  # each time it failed, and nothing here is about how long the retry waits.
+  defp req_options!(options),
+    do: Application.put_env(:mishka_cms_core, :ui_kit_req_options, options ++ [retry_delay: 0])
 
   defp restore_official_kits(nil), do: Application.delete_env(:mishka_cms_core, :official_ui_kits)
 
@@ -138,7 +146,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     defp github!(releases) do
       test = self()
 
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+      req_options!(
         plug: fn conn ->
           case conn.host do
             "api.github.com" ->
@@ -218,7 +226,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
 
     # MASTER IS THE LAST PLACE, so a package missing there too is reported, never silently skipped.
     test "a package master does not hold is reported as missing", %{dir: dir} do
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+      req_options!(
         plug: fn conn ->
           case conn.host do
             "api.github.com" -> Req.Test.json(conn, [release("v1", files: [])])
@@ -284,9 +292,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     end
 
     test "download_missing names what it could not have", %{dir: dir} do
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
-        plug: fn conn -> Plug.Conn.send_resp(conn, 403, "rate limited") end
-      )
+      req_options!(plug: fn conn -> Plug.Conn.send_resp(conn, 403, "rate limited") end)
 
       assert [%{key: :release, reason: "GitHub answered HTTP 403"}] =
                UiKitHandler.download_missing(kits_dir: dir)
@@ -298,9 +304,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     test "a lookup that fails is named, and the kits on disk are still offered", %{dir: dir} do
       place!(dir, "chelekom.json", bundle("from-disk"))
 
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
-        plug: fn conn -> Plug.Conn.send_resp(conn, 403, "rate limited") end
-      )
+      req_options!(plug: fn conn -> Plug.Conn.send_resp(conn, 403, "rate limited") end)
 
       assert %{
                bundles: [%{"name" => "from-disk"}],
@@ -336,7 +340,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
   # BOTH SOURCES SUCCEED, so only the precedence can decide which bundle comes back. Asserting on a
   # failing download would prove nothing about ordering — a fallback reaches the file either way.
   defp serve!(name) do
-    Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+    req_options!(
       plug: fn conn ->
         Req.Test.json(conn, %{
           "$schema" => "mishka.ui_kit.bundle.v3",
@@ -433,9 +437,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
       place!(dir, "fallback.json", bundle("from-disk"))
       Application.put_env(:mishka_cms_core, :prefer_local_ui_kits, false)
 
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
-        plug: fn conn -> Plug.Conn.send_resp(conn, 503, "nope") end
-      )
+      req_options!(plug: fn conn -> Plug.Conn.send_resp(conn, 503, "nope") end)
 
       assert %{bundles: [%{"name" => "from-disk"}], failures: []} =
                UiKitHandler.resolve_kits(kits_dir: dir)
@@ -447,7 +449,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
       size = byte_size(body)
       test = self()
 
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+      req_options!(
         plug: fn conn ->
           conn
           |> Plug.Conn.put_resp_header("content-length", Integer.to_string(size))
@@ -480,9 +482,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     test "a package with no source reports why the download failed", %{dir: dir} do
       Application.put_env(:mishka_cms_core, :prefer_local_ui_kits, true)
 
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
-        plug: fn conn -> Plug.Conn.send_resp(conn, 404, "") end
-      )
+      req_options!(plug: fn conn -> Plug.Conn.send_resp(conn, 404, "") end)
 
       assert %{bundles: [], failures: [%{reason: "HTTP 404"}]} =
                UiKitHandler.resolve_kits(kits_dir: dir)
@@ -496,9 +496,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     end
 
     defp serve_body!(status, body) do
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
-        plug: fn conn -> Plug.Conn.send_resp(conn, status, body) end
-      )
+      req_options!(plug: fn conn -> Plug.Conn.send_resp(conn, status, body) end)
     end
 
     test "a valid bundle is cached beside the official ones and joins the catalogue", %{dir: dir} do
@@ -641,7 +639,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     end
 
     test "a transport failure is reported, not raised", %{dir: dir} do
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options, plug: {Req.Test, :kits})
+      req_options!(plug: {Req.Test, :kits})
       Req.Test.stub(:kits, &Req.Test.transport_error(&1, :econnrefused))
 
       assert {:error, reason} =
@@ -656,7 +654,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     test "an address on a private network is never requested", %{dir: dir} do
       test = self()
 
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+      req_options!(
         plug: fn conn ->
           send(test, {:requested, conn.host})
           Plug.Conn.send_resp(conn, 200, Jason.encode!(bundle("acme")))
@@ -701,7 +699,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     end
 
     test "a redirect is followed when it leads to a public host", %{dir: dir} do
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+      req_options!(
         plug: fn conn ->
           case conn.host do
             "example.test" ->
@@ -720,7 +718,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     end
 
     test "a relative redirect stays on the host it came from", %{dir: dir} do
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+      req_options!(
         plug: fn conn ->
           case conn.request_path do
             "/kit.json" ->
@@ -741,7 +739,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     test "a redirect to a private network is refused before it is requested", %{dir: dir} do
       test = self()
 
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+      req_options!(
         plug: fn conn ->
           send(test, {:requested, conn.host})
 
@@ -761,7 +759,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     end
 
     test "redirects that never end stop", %{dir: dir} do
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+      req_options!(
         plug: fn conn ->
           conn
           |> Plug.Conn.put_resp_header("location", "https://example.test/again.json")
@@ -777,7 +775,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
 
     # The packages we name are served from release assets on another host, and still are.
     test "an official package still follows a redirect", %{dir: dir} do
-      Application.put_env(:mishka_cms_core, :ui_kit_req_options,
+      req_options!(
         plug: fn conn ->
           case conn.host do
             "github.test" ->

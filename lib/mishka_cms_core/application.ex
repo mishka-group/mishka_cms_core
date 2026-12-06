@@ -191,15 +191,17 @@ defmodule MishkaCmsCore.Application do
     #
     # `RenderMetrics` is started here rather than by the host, like the other runtime states, because
     # nothing outside the core reads or writes it: a host that never lists it still gets the
-    # component preview's render times. `Sidebar.Counts`, the sidebar status row's short-lived counts
-    # (`Layouts.SidebarStatus`) and the agent receipts' store likewise need
-    # nothing of the host's.
+    # component preview's render times. `Authoring.CodeCheckMemo`, what the page and error page code
+    # check already compiled, is the same. `Sidebar.Counts`, the sidebar status row's short-lived
+    # counts (`Layouts.SidebarStatus`) and the agent receipts' store likewise need nothing of the
+    # host's.
     children =
       [{Phoenix.PubSub, name: MishkaCmsCore.PubSub}] ++
         installer_children() ++
         [
           {AshAuthentication.Supervisor, [otp_app: :mishka_cms_core]},
           MishkaCmsCore.Runtime.RenderMetrics,
+          MishkaCmsCore.Runtime.Authoring.CodeCheckMemo,
           MishkaCmsCore.Sidebar.Counts,
           MishkaCmsCore.Layouts.SidebarStatus,
           MishkaCmsCore.Agent.ReceiptStore
