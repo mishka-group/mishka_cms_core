@@ -171,6 +171,9 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   document as one undo step named `label`, through `check/3` like any other change. Such an entry
   says `pick: false` in its map, so a press makes it at once rather than picking it to be put in a
   container.
+
+  Its `ctx` also carries `:selection`, what the page has chosen (`{type, id}`, or `nil`), so an
+  entry that sets the chosen part knows which one.
   """
   @callback new_node(palette_entry :: map(), document :: map(), ctx()) ::
               {:ok, map()} | {:ops, [map()], String.t()} | {:error, String.t()}
