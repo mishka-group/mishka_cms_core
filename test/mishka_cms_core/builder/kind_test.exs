@@ -63,6 +63,8 @@ defmodule MishkaCmsCore.Builder.KindTest do
     def preview(_how, _params, _document, _ctx), do: {:ok, %{topics: [], said: "Started."}}
     @impl true
     def splice(_entry, _edge, _document, _ctx), do: {:error, "Not on this edge."}
+    @impl true
+    def marks(_document, _ctx), do: %{"step_5" => ["Lines meet"]}
 
     def entries(_ctx), do: []
     def label(_ctx), do: "Publish v3"
@@ -144,6 +146,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.tree?(kind)
       refute Info.stage?(kind)
       refute Info.preview?(kind)
+      refute Info.marks?(kind)
       assert Info.stage_label(kind) == :error
       assert Info.preview_label!(kind) == "Preview"
       assert Enum.all?(Info.rail(TestKind), &is_nil(&1.icon))
@@ -201,6 +204,7 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.stage_may!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :may?}
       assert Info.stage_locked!(kind) == {MishkaCmsCore.Builder.KindTest.Full, :locked}
       assert Info.preview?(kind)
+      assert Info.marks?(kind)
       assert Info.preview_form!(kind) == {:window, MishkaCmsCore.Builder.KindTest.Window}
       assert Info.preview_label!(kind) == "Try it"
     end
