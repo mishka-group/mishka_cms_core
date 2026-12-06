@@ -11,6 +11,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   @moduletag :property
 
   property "accepts all valid input combinations" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator(),
@@ -30,8 +32,6 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
                 max_length: 10
               )
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -58,12 +58,12 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "accepts minimal valid inputs" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator()
           ) do
-      site = create_site!()
-
       # Hardcoded examples for testing
       examples = [
         "<.component_example arg=\"value1\" />",
@@ -90,6 +90,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "accepts maximal valid inputs" do
+    site = create_site!()
+
     check all(
             name <-
               string([?A..?Z], length: 1)
@@ -107,8 +109,6 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
             description <- string([?a..?z, ?A..?Z, ?\s], length: 500),
             priority <- constant(100)
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -156,12 +156,12 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "rejects invalid names" do
+    site = create_site!()
+
     check all(
             invalid_name <- invalid_name_generator(),
             template <- valid_template_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -180,12 +180,12 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "rejects invalid templates" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             invalid_template <- invalid_template_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -204,13 +204,13 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "rejects invalid priority values" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator(),
             invalid_priority <- invalid_priority_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -230,13 +230,13 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "rejects invalid format values" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator(),
             invalid_format <- member_of([:invalid, :html, :jsx, :vue])
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -256,6 +256,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "rejects missing required fields" do
+    site = create_site!()
+
     check all(
             include_name <- boolean(),
             include_template <- boolean(),
@@ -263,8 +265,6 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
             template <- valid_template_generator(),
             priority <- integer(0..100)
           ) do
-      site = create_site!()
-
       attrs = %{}
       attrs = if include_name, do: Map.put(attrs, :name, name), else: attrs
       attrs = if include_template, do: Map.put(attrs, :template, template), else: attrs
@@ -286,13 +286,13 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "handles boundary values correctly" do
+    site = create_site!()
+
     check all(
             name_length <- member_of([3, 100]),
             template_length <- member_of([3, 200]),
             priority <- member_of([0, 100])
           ) do
-      site = create_site!()
-
       name = "a" <> String.duplicate("b", name_length - 1)
       # PLAIN TEXT IS A TEMPLATE, and `<ttt>` is not: an unclosed tag of the requested length was
       # never markup, it was a string that happened to start with an angle bracket. The length under
@@ -318,6 +318,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "handles whitespace trimming correctly" do
+    site = create_site!()
+
     check all(
             base_name <- string([?a..?z, ?A..?Z, ?0..?9], min_length: 3, max_length: 90),
             # Without `?<` and `?>`: this property is about TRIMMING, and a random soup of angle
@@ -327,8 +329,6 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
             leading_spaces <- integer(1..5),
             trailing_spaces <- integer(1..5)
           ) do
-      site = create_site!()
-
       padded_name =
         "#{String.duplicate(" ", leading_spaces)}#{base_name}#{String.duplicate(" ", trailing_spaces)}"
 
@@ -353,13 +353,13 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "validates attrs structure correctly" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator(),
             attrs <- component_attrs_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -379,13 +379,13 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "validates slots structure correctly" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator(),
             slots <- component_slots_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -405,13 +405,13 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "allows same name across different sites" do
+    site1 = create_site!()
+    site2 = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator()
           ) do
-      site1 = create_site!()
-      site2 = create_site!()
-
       changeset1 =
         Ash.Changeset.for_create(
           Component,
@@ -444,12 +444,12 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "allows same name for global and site-specific components" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator()
           ) do
-      site = create_site!()
-
       # Global components must use master_create action
       global_changeset =
         Ash.Changeset.for_create(
@@ -481,6 +481,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "update action accepts valid changes on non-archived components" do
+    site = create_site!()
+
     check all(
             original_name <- valid_name_generator(),
             original_template <- valid_template_generator(),
@@ -488,8 +490,6 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
             new_priority <- integer(0..100),
             new_format <- member_of([:heex, :eex, :markdown])
           ) do
-      site = create_site!()
-
       component = %Component{
         id: Ecto.UUID.generate(),
         name: original_name,
@@ -523,13 +523,13 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "update action rejects changes on archived components" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator(),
             new_name <- valid_name_generator()
           ) do
-      site = create_site!()
-
       archived_component = %Component{
         id: Ecto.UUID.generate(),
         name: name,
@@ -561,13 +561,13 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "unarchive action works on archived components" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator(),
             priority <- integer(0..100)
           ) do
-      site = create_site!()
-
       archived_component = %Component{
         id: Ecto.UUID.generate(),
         name: name,
@@ -648,14 +648,14 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "permanent_destroy action works on any component" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator(),
             priority <- integer(0..100),
             is_archived <- boolean()
           ) do
-      site = create_site!()
-
       archived_at = if is_archived, do: ~U[2024-01-01 00:00:00Z], else: nil
 
       component = %Component{
@@ -687,12 +687,12 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "applies default values correctly" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -715,6 +715,8 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
 
   @tag :slow
   property "handles complex component configurations" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             template <- valid_template_generator(),
@@ -753,8 +755,6 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
               ),
             max_runs: 10
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Component,
@@ -777,13 +777,13 @@ defmodule MishkaCmsCore.Runtime.Resources.ComponentPropertyTest do
   end
 
   property "archive -> unarchive -> update workflow" do
+    site = create_site!()
+
     check all(
             original_name <- valid_name_generator(),
             template <- valid_template_generator(),
             new_name <- valid_name_generator()
           ) do
-      site = create_site!()
-
       component = %Component{
         id: Ecto.UUID.generate(),
         name: original_name,

@@ -10,6 +10,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   @moduletag :property
 
   property "accepts all valid input combinations" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
@@ -20,8 +22,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             featured <- boolean(),
             dimensions <- one_of([nil, valid_dimensions_generator()])
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -45,6 +45,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "accepts minimal valid inputs" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
@@ -52,8 +54,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             format <- valid_format_generator(),
             relative_path <- valid_path_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -74,6 +74,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "accepts maximal valid inputs" do
+    site = create_site!()
+
     check all(
             name <-
               string([?A..?Z], length: 1)
@@ -89,8 +91,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
               string([?\s, ?a..?z, ?A..?Z, ?0..?9], min_length: 1000, max_length: 1000),
             dimensions <- valid_dimensions_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -113,6 +113,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "rejects invalid names" do
+    site = create_site!()
+
     check all(
             invalid_name <- invalid_name_generator(),
             type <- valid_type_generator(),
@@ -120,8 +122,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             format <- valid_format_generator(),
             relative_path <- valid_path_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -142,6 +142,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "rejects invalid sizes" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
@@ -149,8 +151,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             format <- valid_format_generator(),
             relative_path <- valid_path_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -171,6 +171,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "rejects invalid descriptions" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
@@ -179,8 +181,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             relative_path <- valid_path_generator(),
             invalid_description <- invalid_description_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -202,6 +202,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "rejects missing required fields" do
+    site = create_site!()
+
     check all(
             include_name <- boolean(),
             include_type <- boolean(),
@@ -214,8 +216,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             format <- valid_format_generator(),
             relative_path <- valid_path_generator()
           ) do
-      site = create_site!()
-
       attrs = %{}
       attrs = if include_name, do: Map.put(attrs, :name, name), else: attrs
       attrs = if include_type, do: Map.put(attrs, :type, type), else: attrs
@@ -241,14 +241,14 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "handles boundary values correctly" do
+    site = create_site!()
+
     check all(
             name_length <- member_of([1, 255]),
             description_length <- member_of([0, 1, 1000]),
             size <- member_of([1, 1000, 1_000_000]),
             type <- valid_type_generator()
           ) do
-      site = create_site!()
-
       name = "A" <> String.duplicate("b", name_length - 1)
 
       description =
@@ -277,6 +277,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "handles whitespace trimming correctly" do
+    site = create_site!()
+
     check all(
             base_name <- string([?a..?z, ?A..?Z, ?0..?9], min_length: 1, max_length: 245),
             leading_spaces <- integer(1..5),
@@ -284,8 +286,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_site!()
-
       padded_name =
         "#{String.duplicate(" ", leading_spaces)}#{base_name}#{String.duplicate(" ", trailing_spaces)}"
 
@@ -309,14 +309,14 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "allows same name across different sites" do
+    site1 = create_site!()
+    site2 = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site1 = create_site!()
-      site2 = create_site!()
-
       changeset1 =
         Ash.Changeset.for_create(
           Media,
@@ -377,6 +377,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "update action accepts valid changes on non-archived media" do
+    site = create_site!()
+
     check all(
             original_name <- valid_name_generator(),
             new_name <- valid_name_generator(),
@@ -384,8 +386,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_site!()
-
       media = %Media{
         id: Ash.UUID.generate(),
         name: original_name,
@@ -414,14 +414,14 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "update action rejects changes on archived media" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             new_name <- valid_name_generator(),
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_site!()
-
       archived_media = %Media{
         id: Ash.UUID.generate(),
         name: name,
@@ -449,13 +449,13 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "unarchive action works on archived media" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_site!()
-
       archived_media = %Media{
         id: Ash.UUID.generate(),
         name: name,
@@ -474,13 +474,13 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "applies default values correctly" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -504,14 +504,14 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "applies slugification to name" do
+    site = create_site!()
+
     check all(
             base_name <- string([?a..?z, ?A..?Z, ?0..?9], min_length: 1, max_length: 50),
             special_chars <- member_of(["!", "@", "#", "$", "%", "  ", "-"]),
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_site!()
-
       name_with_special = base_name <> special_chars
 
       changeset =
@@ -535,14 +535,14 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "archive -> unarchive -> update workflow" do
+    site = create_site!()
+
     check all(
             original_name <- valid_name_generator(),
             new_name <- valid_name_generator(),
             type <- valid_type_generator(),
             size <- valid_size_generator()
           ) do
-      site = create_site!()
-
       media = %Media{
         id: Ash.UUID.generate(),
         name: original_name,
@@ -580,6 +580,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "handles description with various content" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
@@ -594,8 +596,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
                 )
               ])
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -617,13 +617,13 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "validates media type is restricted to allowed values" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             size <- valid_size_generator(),
             type <- valid_type_generator()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -644,14 +644,14 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "handles dimensions with valid structure" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
             size <- valid_size_generator(),
             dimensions <- one_of([nil, valid_dimensions_generator()])
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,
@@ -673,14 +673,14 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   property "featured flag works correctly" do
+    site = create_site!()
+
     check all(
             name <- valid_name_generator(),
             type <- valid_type_generator(),
             size <- valid_size_generator(),
             featured <- boolean()
           ) do
-      site = create_site!()
-
       changeset =
         Ash.Changeset.for_create(
           Media,

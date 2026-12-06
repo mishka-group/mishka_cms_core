@@ -10,6 +10,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   @moduletag :property
 
   property "accepts all valid input combinations" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 100),
             content <- realistic_js_content_generator(1, 1000),
@@ -21,8 +23,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
             permissions <-
               list_of(string(:alphanumeric, min_length: 1, max_length: 20), max_length: 5)
           ) do
-      site = create_site!()
-
       attrs = %{
         name: name,
         content: content,
@@ -44,12 +44,12 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "accepts minimal valid inputs" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 3),
             content <- realistic_js_content_generator(1, 10)
           ) do
-      site = create_site!()
-
       changeset =
         JsHook
         |> Ash.Changeset.for_create(:create, %{name: name, content: content}, tenant: site.id)
@@ -59,13 +59,13 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "accepts maximal valid inputs" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 100, max_length: 100),
             content <- realistic_js_content_generator(500, 1000),
             description <- string(:ascii, min_length: 500, max_length: 500)
           ) do
-      site = create_site!()
-
       changeset =
         JsHook
         |> Ash.Changeset.for_create(
@@ -87,6 +87,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "accepts complex valid JavaScript/TypeScript formats" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 20),
             content_type <-
@@ -98,8 +100,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
                 :class_definition
               ])
           ) do
-      site = create_site!()
-
       content =
         case content_type do
           :simple_js ->
@@ -133,12 +133,12 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "rejects invalid names" do
+    site = create_site!()
+
     check all(
             invalid_name <- invalid_name_generator(),
             content <- realistic_js_content_generator(1, 100)
           ) do
-      site = create_site!()
-
       changeset =
         JsHook
         |> Ash.Changeset.for_create(:create, %{name: invalid_name, content: content},
@@ -150,12 +150,12 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "rejects invalid content" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 20),
             invalid_content <- invalid_content_generator()
           ) do
-      site = create_site!()
-
       changeset =
         JsHook
         |> Ash.Changeset.for_create(:create, %{name: name, content: invalid_content},
@@ -168,13 +168,13 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "rejects invalid priority values" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 20),
             content <- realistic_js_content_generator(1, 100),
             invalid_priority <- invalid_priority_generator()
           ) do
-      site = create_site!()
-
       changeset =
         JsHook
         |> Ash.Changeset.for_create(
@@ -188,13 +188,13 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "rejects invalid format values" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 20),
             content <- realistic_js_content_generator(1, 100),
             invalid_format <- invalid_format_generator()
           ) do
-      site = create_site!()
-
       changeset =
         JsHook
         |> Ash.Changeset.for_create(
@@ -208,6 +208,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "rejects missing required fields" do
+    site = create_site!()
+
     check all(
             include_name <- boolean(),
             include_content <- boolean(),
@@ -215,8 +217,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
             content <- realistic_js_content_generator(1, 100),
             priority <- integer(0..100)
           ) do
-      site = create_site!()
-
       attrs = %{}
       attrs = if include_name, do: Map.put(attrs, :name, name), else: attrs
       attrs = if include_content, do: Map.put(attrs, :content, content), else: attrs
@@ -235,14 +235,14 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "handles boundary values correctly" do
+    site = create_site!()
+
     check all(
             name_length <- member_of([3, 100]),
             content_length <- member_of([1, 50]),
             priority <- member_of([0, 100]),
             description_length <- one_of([constant(nil), member_of([1, 500])])
           ) do
-      site = create_site!()
-
       name = String.duplicate("a", name_length)
       content = "console.log('#{String.duplicate("t", content_length)}');"
 
@@ -268,6 +268,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "handles whitespace trimming correctly" do
+    site = create_site!()
+
     check all(
             base_name <- string(:alphanumeric, min_length: 3, max_length: 90),
             base_content <- string(:ascii, min_length: 3, max_length: 490),
@@ -275,8 +277,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
             leading_spaces <- integer(1..5),
             trailing_spaces <- integer(1..5)
           ) do
-      site = create_site!()
-
       padded_name =
         "#{String.duplicate(" ", leading_spaces)}#{base_name}#{String.duplicate(" ", trailing_spaces)}"
 
@@ -321,6 +321,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "valid updates preserve data integrity" do
+    site = create_site!()
+
     check all(
             original_name <- string(:alphanumeric, min_length: 3, max_length: 20),
             original_content <- realistic_js_content_generator(1, 100),
@@ -328,8 +330,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
             new_priority <- integer(0..100),
             new_active <- boolean()
           ) do
-      site = create_site!()
-
       hook = %JsHook{
         id: Ecto.UUID.generate(),
         name: original_name,
@@ -356,13 +356,13 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "validates permissions structure correctly" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 15),
             content <- realistic_js_content_generator(1, 100),
             permissions <- valid_permissions_generator()
           ) do
-      site = create_site!()
-
       changeset =
         JsHook
         |> Ash.Changeset.for_create(
@@ -376,6 +376,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "update action accepts valid changes" do
+    site = create_site!()
+
     check all(
             original_name <- string(:alphanumeric, min_length: 3, max_length: 20),
             original_content <- realistic_js_content_generator(1, 100),
@@ -388,8 +390,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
             new_description <-
               one_of([constant(nil), string(:ascii, min_length: 1, max_length: 500)])
           ) do
-      site = create_site!()
-
       hook = %JsHook{
         id: Ecto.UUID.generate(),
         name: original_name,
@@ -420,13 +420,13 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "update action rejects archived hook updates" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 20),
             content <- realistic_js_content_generator(1, 100),
             new_name <- string(:alphanumeric, min_length: 3, max_length: 20)
           ) do
-      site = create_site!()
-
       archived_hook = %JsHook{
         id: Ecto.UUID.generate(),
         name: name,
@@ -448,13 +448,13 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "update action validates content on update" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 20),
             content <- realistic_js_content_generator(1, 100),
             invalid_content <- invalid_content_generator()
           ) do
-      site = create_site!()
-
       hook = %JsHook{
         id: Ecto.UUID.generate(),
         name: name,
@@ -476,14 +476,14 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "update action can toggle active state" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 20),
             content <- realistic_js_content_generator(1, 100),
             initial_active <- boolean(),
             new_active <- boolean()
           ) do
-      site = create_site!()
-
       hook = %JsHook{
         id: Ecto.UUID.generate(),
         name: name,
@@ -505,6 +505,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "unarchive action works on archived hooks" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 20),
             content <- realistic_js_content_generator(1, 100),
@@ -512,8 +514,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
             format <- member_of([:js, :ts]),
             active <- boolean()
           ) do
-      site = create_site!()
-
       archived_hook = %JsHook{
         id: Ecto.UUID.generate(),
         name: name,
@@ -592,6 +592,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "permanent_destroy action works on any hook" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 20),
             content <- realistic_js_content_generator(1, 100),
@@ -599,8 +601,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
             format <- member_of([:js, :ts]),
             active <- boolean()
           ) do
-      site = create_site!()
-
       hook = %JsHook{
         id: Ecto.UUID.generate(),
         name: name,
@@ -672,6 +672,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "master_create can create site-specific hooks with explicit site_id" do
+    site = create_site!()
+
     check all(
             name <- string(:alphanumeric, min_length: 3, max_length: 50),
             content <- realistic_js_content_generator(1, 500),
@@ -679,8 +681,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
             priority <- integer(0..100),
             active <- boolean()
           ) do
-      site = create_site!()
-
       # master_create with explicit site_id creates a site-specific hook
       attrs = %{
         name: name,
@@ -749,13 +749,13 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
   end
 
   property "archive -> unarchive -> update workflow" do
+    site = create_site!()
+
     check all(
             original_name <- string(:alphanumeric, min_length: 3, max_length: 20),
             content <- realistic_js_content_generator(1, 100),
             new_name <- string(:alphanumeric, min_length: 3, max_length: 20)
           ) do
-      site = create_site!()
-
       hook = %JsHook{
         id: Ecto.UUID.generate(),
         name: original_name,
@@ -790,6 +790,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
 
   @tag :slow
   property "handles large datasets efficiently" do
+    site = create_site!()
+
     check all(
             hooks <-
               list_of(
@@ -805,8 +807,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
               ),
             max_runs: 5
           ) do
-      site = create_site!()
-
       changesets =
         Enum.map(hooks, fn hook_attrs ->
           Ash.Changeset.for_create(JsHook, :create, hook_attrs, tenant: site.id)
@@ -818,6 +818,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
 
   @tag :slow
   property "mixed action workflows with large datasets" do
+    site = create_site!()
+
     check all(
             operations <-
               list_of(
@@ -843,8 +845,6 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookPropertyTest do
               ),
             max_runs: 3
           ) do
-      site = create_site!()
-
       results =
         Enum.map(operations, fn {action, attrs} ->
           case action do
