@@ -370,7 +370,7 @@ action :export, label: "Export", icon: "hero-arrow-down-tray", place: :more, sho
 | [`icon`](#topbar-action-icon){: #topbar-action-icon } | `String.t` |  | The button's icon name. |
 | [`primary`](#topbar-action-primary){: #topbar-action-primary } | `boolean` | `false` | Whether the button is drawn as the main one. |
 | [`place`](#topbar-action-place){: #topbar-action-place } | `:bar \| :status \| :title \| :more` | `:bar` | Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover, `:more` an entry of the bar's More (•••) menu alone, with its icon and label. |
-| [`shown`](#topbar-action-shown){: #topbar-action-shown } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. Always shown when left out. |
+| [`shown`](#topbar-action-shown){: #topbar-action-shown } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. It is asked each time the bar is drawn, so it answers from the ctx (such as the session's `meta` that `load/1` gave) rather than a read. Always shown when left out. |
 | [`tone`](#topbar-action-tone){: #topbar-action-tone } | `{atom, atom}` |  | For a `:status` chip: `{module, function}` called with the editor's ctx that answers the chip's tint, one of `:neutral`, `:info`, `:ok`, `:warning` and `:error`. `:neutral` when left out. |
 
 

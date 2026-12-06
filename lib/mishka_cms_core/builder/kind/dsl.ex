@@ -579,7 +579,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
           shown: [
             type: @mf,
             doc:
-              "`{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. Always shown when left out."
+              "`{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. It is asked each time the bar is drawn, so it answers from the ctx (such as the session's `meta` that `load/1` gave) rather than a read. Always shown when left out."
           ],
           tone: [
             type: @mf,
