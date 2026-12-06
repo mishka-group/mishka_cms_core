@@ -6,6 +6,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompilerTest do
   use ExUnit.Case, async: true
   alias MishkaCmsCore.Runtime.Compilers.ComponentCompiler
   alias MishkaCmsCore.Runtime.Handlers.UiKitHandler
+  alias MishkaCmsCore.Test.KitBundles
   @moduletag :unit
 
   # The name of a synthetic total catch-all (`def fn(_, …), do: ""`) that build_helpers injects, or nil.
@@ -420,7 +421,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompilerTest do
     test "a REAL component compiles via the full pipeline and tolerates unknown combos (all arities)" do
       # Strongest end-to-end check: real bundle component → build_module → compile_module (with the
       # proper `use Phoenix.Component` context) → call its dispatchers with combos that don't exist.
-      bundle = UiKitHandler.ensure_bundle!()
+      bundle = KitBundles.decoded(UiKitHandler.default_bundle_path())
       comp = Enum.find(bundle["components"], &(&1["name"] == "chelekom-card"))
       extra = comp["extra"] || %{}
 
@@ -492,7 +493,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompilerTest do
     end
 
     test "EVERY dispatcher family in the real Chelekom bundle gets a total catch-all (no type missed)" do
-      bundle = UiKitHandler.ensure_bundle!()
+      bundle = KitBundles.decoded(UiKitHandler.default_bundle_path())
 
       find = fn name -> Enum.find(bundle["components"], &(&1["name"] == name)) end
 
@@ -511,7 +512,12 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompilerTest do
       for fname <- ~w(direction_class justify_class align_class), do: assert(fname in flex)
 
       # Broadly: hundreds of dispatchers across the whole kit get a fallback — nothing slipped through.
-      total = bundle["components"] |> Enum.sum_by(&MapSet.size(catchall_names(&1)))
+      # Each component's helpers are built on their own, so they are built side by side.
+      total =
+        bundle["components"]
+        |> Task.async_stream(&MapSet.size(catchall_names(&1)), ordered: false, timeout: :infinity)
+        |> Enum.sum_by(fn {:ok, size} -> size end)
+
       assert total > 200
     end
 
