@@ -54,7 +54,7 @@
 
   # A last clause that matches anything, after clauses the current callers already cover. Kept on
   # purpose: it is the answer to a shape a plugin, a stored row or a later caller may send.
-  {"lib/mishka_cms_core/runtime/compilers/component_compiler.ex", :pattern_match_cov, 1845},
+  {"lib/mishka_cms_core/runtime/compilers/component_compiler.ex", :pattern_match_cov, 1849},
   {"lib/mishka_cms_core/runtime/compilers/tailwind_compiler.ex", :pattern_match_cov, 1774},
   {"lib/mishka_cms_core/runtime/authoring/tree/styles.ex", :pattern_match_cov, 1252},
   {"lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex", :pattern_match_cov,
