@@ -272,9 +272,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
     end
   end
 
+  # Each under an event name of its own: the same code twice is compiled once
+  # (`MishkaCmsCore.Runtime.Authoring.CodeCheckMemo`), and these tests watch the compile itself.
   defp telling(macro) do
     code = "require #{inspect(Compiling)}; #{inspect(Compiling)}.#{macro}(); {:noreply, socket}"
-    page(events: [%{name: "e", code: code}])
+    page(events: [%{name: "e#{System.unique_integer([:positive])}", code: code}])
   end
 
   defp compiling do
