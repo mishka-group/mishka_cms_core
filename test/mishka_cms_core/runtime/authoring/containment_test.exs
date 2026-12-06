@@ -37,15 +37,40 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
   alias MishkaCmsCore.Runtime.Authoring.Tree
   alias MishkaCmsCore.Runtime.Authoring.Tree.Node
   alias MishkaCmsCore.Test.Factory
+  alias MishkaCmsCore.Test.KitBundles
 
-  # The real Chelekom form rows, and a renamed pair only their markup marks as forms.
+  # The real Chelekom form rows, and a renamed pair only their markup marks as forms; and the rows
+  # two of the describes below draw with. One read of the bundle for the module, since the rows are
+  # only read.
   setup_all do
-    rows = Factory.chelekom_rows(~w(chelekom-card chelekom-form-wrapper chelekom-simple-form))
+    form = ~w(chelekom-card chelekom-form-wrapper chelekom-simple-form)
+    element = ~w(chelekom-navbar chelekom-h1 chelekom-card chelekom-footer)
+    table = ~w(chelekom-table chelekom-tr chelekom-td chelekom-card)
 
-    {:ok, kit: rows ++ Factory.renamed_form_pair(rows)}
+    by_name =
+      (form ++ element ++ table)
+      |> Enum.uniq()
+      |> Factory.chelekom_rows()
+      |> Map.new(&{&1.name, &1})
+
+    rows = fn names -> Enum.map(names, &Map.fetch!(by_name, &1)) end
+
+    {:ok,
+     kit: rows.(form) ++ Factory.renamed_form_pair(rows.(form)),
+     element_kit: rows.(element),
+     table_kit: rows.(table)}
   end
 
   defp tree_of(heex), do: Tree.parse!(heex)
+
+  # Each template and example of `rows` that `Containment.misplaced/2` refuses, by name and place.
+  defp refused(rows, palette) do
+    for row <- rows,
+        {source, at} <- Enum.with_index([row["template"] | row["examples"]]),
+        misplaced = Containment.misplaced(tree_of(source), components: palette),
+        do: {row["name"], at, misplaced}
+  end
+
   defp find(tree, tag), do: Enum.find(Tree.walk(tree), &(&1.tag == tag))
   defp block, do: Node.new(:tag, tag: "div")
   defp inline, do: Node.new(:tag, tag: "span")
@@ -351,9 +376,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
   # A KIT COMPONENT IS THE ELEMENT ITS MARKUP OPENS WITH. Chelekom's navbar is one `<nav>`, so the
   # footer clicked in while it was selected became the navbar's own content.
   describe "can_drop?/4 — a component read as the element it renders" do
-    setup do
-      %{kit: Factory.chelekom_rows(~w(chelekom-navbar chelekom-h1 chelekom-card chelekom-footer))}
-    end
+    setup %{element_kit: kit}, do: %{kit: kit}
 
     test "a navbar refuses a footer, in itself and in its slots", %{kit: kit} do
       tree = tree_of(component("chelekom-navbar", ~s(<:list><a href="/">Home</a></:list>)))
@@ -553,9 +576,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
   # on it are gone. Dropped on a page, a kit cell left a layers row with nothing on the canvas to
   # select and a raw `<td>` on the published page.
   describe "can_drop?/4 — a table's own parts" do
-    setup do
-      %{kit: Factory.chelekom_rows(~w(chelekom-table chelekom-tr chelekom-td chelekom-card))}
-    end
+    setup %{table_kit: kit}, do: %{kit: kit}
 
     defp kit_head(name, inner \\ "") do
       tree = tree_of(component(name, inner))
@@ -1248,12 +1269,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
     # refused, among them every kit field that wraps its `<input>` in a `<label>`.
     # The committed export (`test/fixtures/cms_ui_kits_export/`, copied from mishka_chelekom), since
     # `priv/cms_ui_kits/*.json` is downloaded at run time and not in the repository.
+    # Each template is read on its own, so a share of the rows is read on each scheduler.
     test "refuses none of the Chelekom templates and examples the library ships" do
       dir = Path.expand("../../../fixtures/cms_ui_kits_export", __DIR__)
 
       for file <- ~w(chelekom.json chelekom_headless.json) do
-        rows =
-          dir |> Path.join(file) |> File.read!() |> Jason.decode!() |> Map.fetch!("components")
+        rows = dir |> Path.join(file) |> KitBundles.components()
 
         palette =
           for row <- rows,
@@ -1264,10 +1285,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
                 template: row["template"] || ""
               }
 
-        for row <- rows, {source, at} <- Enum.with_index([row["template"] | row["examples"]]) do
-          assert Containment.misplaced(tree_of(source), components: palette) == nil,
-                 "#{file} #{row["name"]} #{at}"
-        end
+        refused =
+          rows
+          |> Enum.chunk_every(div(length(rows), System.schedulers_online()) + 1)
+          |> Task.async_stream(&refused(&1, palette), ordered: false, timeout: :infinity)
+          |> Enum.flat_map(fn {:ok, refused} -> refused end)
+
+        assert refused == [], "#{file}: #{inspect(refused)}"
       end
     end
   end
