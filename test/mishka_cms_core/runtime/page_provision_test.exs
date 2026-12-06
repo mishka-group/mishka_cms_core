@@ -265,14 +265,20 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
     test "is left alone when nothing it offers is free either", %{site: site} do
       [wanted_path | rest] = paths(site.id)
 
-      for step <- 1..20 do
-        create_page!(
-          site_id: site.id,
-          name: (step == 1 && "Manual home") || "Manual home #{step}",
-          path: "/taken-#{step}",
-          template: ~S(<div>mine</div>)
-        )
-      end
+      # Twenty rows that only hold names, in one bulk write.
+      create_many!(
+        Page,
+        for step <- 1..20 do
+          %{
+            name: (step == 1 && "Manual home") || "Manual home #{step}",
+            title: "Taken #{step}",
+            path: "/taken-#{step}",
+            template: ~S(<div>mine</div>),
+            format: :heex
+          }
+        end,
+        site.id
+      )
 
       report = run(site.id)
 
