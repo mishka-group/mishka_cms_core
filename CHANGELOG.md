@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.8
 
+- An editor kind's document may answer the optional `marks/2` (`MishkaCmsCore.Builder.Kind.Document`): small badges on its nodes and containers that only the whole document can tell, such as "Lines meet" on the step where two lines join, as `%{part_id => [words]}`; `MishkaCmsCore.Builder.Kind.Info.marks?/1` says whether a kind answers it
 - An extension set up from its dashboard's Not set up badge opens the dashboard when the run worked, with the flash saying what was added (`ExtensionInstallerPanel.installed/3`); a run that renamed or left a page alone keeps the installer open on its report. The installer's sentences carry no dashes
 - Every IANA time zone is known with no config of the host's: the core depends on `tz` and, at boot, makes `Tz.TimeZoneDatabase` Elixir's time zone database when the host set none (`MishkaCmsCore.Application.put_time_zone_database/0`), so `DateTime.shift_zone/2` moves a date into any zone
 - A page whose form sits inline on a tab (a record's Settings tab) asks "Discard your changes?" before it changes tab: `Windows.attach/2` takes `inline:` (prefixes of those forms' ids, counted by `Windows.inline_dirty?/1` and still heard by the page), and `RecordPage.frame/1` and `tabs/1` take `guard`, under which the tabs push `change_tab` for `Windows` to answer; with nothing typed they stay plain links

@@ -10,8 +10,9 @@ defmodule MishkaCmsCore.Builder.Kind.Info do
 
   A few answers are read from more than one option: `tree?/1` (whether the right rail offers the
   Layers tab), `stage?/1` (whether the top bar has the publish button), `preview?/1` (whether it
-  has the Preview button), `topbar_at/2` (the top bar actions of one place) and `edge_tones/1`
-  (every edge tone's four colours).
+  has the Preview button), `marks?/1` (whether its nodes and containers carry marks),
+  `topbar_at/2` (the top bar actions of one place) and `edge_tones/1` (every edge tone's four
+  colours).
   """
 
   alias MishkaCmsCore.Builder.Kind.Dsl.Action
@@ -47,6 +48,13 @@ defmodule MishkaCmsCore.Builder.Kind.Info do
   """
   @spec preview?(module()) :: boolean()
   def preview?(kind), do: answers?(kind, :preview, 4)
+
+  @doc """
+  Whether the canvas draws marks on the kind's nodes and containers: the kind's document answers
+  `marks/2` (`MishkaCmsCore.Builder.Kind.Document`). A kind without it is never asked.
+  """
+  @spec marks?(module()) :: boolean()
+  def marks?(kind), do: answers?(kind, :marks, 2)
 
   @doc """
   The kind's top bar actions drawn at `place`: `:bar` (buttons in the row), `:status` (chips on

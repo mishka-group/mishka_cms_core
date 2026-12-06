@@ -13,7 +13,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
 
   The document is plain data both ways. `load/1` answers it as plain maps and lists (for a `:graph`
   kind: `containers`, `nodes`, `edges` and `meta`, each item a map), and every callback that is
-  handed the document (`save/2`, `check/3`, `problems/2`, `code/2`, `new_node/3` and `new_edge/4`) gets it in
+  handed the document (`save/2`, `check/3`, `problems/2`, `marks/2`, `code/2`, `new_node/3` and `new_edge/4`) gets it in
   that same shape, never the builder's own structs. A kind therefore reads its document with plain
   map access and pattern matching, and needs no module of the builder's.
 
@@ -43,6 +43,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   | `fix/5` | the Fix buttons of the Audit's rows | a problem names `fixes` |
   | `new_node/3` | the palette | the kind has a palette |
   | `new_edge/4`, `topics/1`, `overlay/3` | dragging an edge, the live overlay | — |
+  | `marks/2` | small badges on nodes and containers, from the whole document | — |
 
   The kind's verifiers say what is missing when it compiles. An op handed back (`{:ops, ops,
   label}`) is a plain map the builder validates into its own op, as `new_node/3`'s are.
@@ -94,6 +95,12 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(:title) => String.t() | nil,
           optional(:tone) => :neutral | :info | :ok | :warning | :error
         }
+
+  @typedoc """
+  The badges `marks/2` puts on the canvas: the id of a node or a container, and the short words
+  drawn on it, each one pill (`%{"step_5" => ["Lines meet"]}`). A part left out has none.
+  """
+  @type marks :: %{optional(String.t()) => [String.t()]}
 
   @typedoc "A part of the document: a node, a container or an edge, by its id."
   @type target :: {:node | :container | :edge, String.t()}
@@ -193,6 +200,17 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   @callback problems(document :: map(), ctx()) :: [problem()]
 
   @doc """
+  Small badges on nodes and containers that only the whole document can tell, such as "Lines
+  meet" on the step where two lines join (`t:marks/0`). Node data is kept as it was written and
+  goes stale when another part changes; marks are asked again each time the document changes (a
+  change, a delete, undo, redo, another page's change), and never on a press that only chooses a
+  part, pans or zooms, so the work they do counts on every change. The builder draws them in its
+  own node and container chrome, and hands a node's and a container's to the kind's
+  `node_component` and `container_component` as `marks` (`[]` for a part with none).
+  """
+  @callback marks(document :: map(), ctx()) :: marks()
+
+  @doc """
   The text of the Code view, in the kind's `editor code language`. With `write: true` it is the
   text `from_code/3` reads back, so the same document comes out of it.
   """
@@ -289,5 +307,6 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
                       snapshot: 2,
                       publish: 3,
                       preview: 4,
-                      splice: 4
+                      splice: 4,
+                      marks: 2
 end
