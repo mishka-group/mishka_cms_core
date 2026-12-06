@@ -12,7 +12,8 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
   The content is installed and compiled once, in `setup_all` (`module_sandbox/0`), and every test
   reads it or presses the compiled pages with users of its own. A test of what an install writes
   under other conditions, a held page, another language, a second site, is in
-  `MishkaCmsCore.Install.AuthContentTest`, on a site of its own.
+  `MishkaCmsCore.Install.AuthContentTest` and `MishkaCmsCore.Install.AuthContentGlobalStateTest`, on
+  a site of its own.
 
   `async: false`: `SiteState`, the settings cache and the rate limit's application env are the
   node's.
@@ -26,7 +27,7 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
   alias MishkaCmsCore.Runtime.{Layout, Page, PageProvision}
   alias MishkaCmsCore.Runtime.Authoring.Tree
   alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
-  alias MishkaCmsCore.Runtime.States.SettingsState
+  alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
   alias MishkaCmsCore.Test.EventCannotRun
   alias MishkaCmsCoreWeb.ReturnTo
 
@@ -717,6 +718,85 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       refute html =~ "Passwords don't match yet."
     end
   end
+
+  # THE MASTER SIGN-IN LASTS FOR ITS OWN PAGE: a visitor who opened it and then opens the site's
+  # sign-in link page asks the site's accounts, and the link is mailed to the site's account.
+  describe "the sign-in link page after the master sign-in" do
+    setup %{site: site} do
+      :ok =
+        SiteState.save(%{
+          id: site.id,
+          name: site.name,
+          host: site.host,
+          priority: 0,
+          active: true,
+          master: true
+        })
+
+      snapshot = SettingsState.snapshot()
+      on_exit(fn -> SettingsState.restore(snapshot) end)
+      SettingsState.put(nil, "security.magic_link_per_ip", %{"value" => 1_000_000})
+      :ok
+    end
+
+    test "mails a site account its link", %{site: site, pages: pages} do
+      buyer = user!(site)
+
+      master_page = visit(site, "/auth?master_user=true", %{})
+      assert Ash.PlugHelpers.get_tenant(master_page) == nil
+
+      site_page = visit(site, "/auth/magic-link", Plug.Conn.get_session(master_page))
+      tenant = page_tenant(site_page)
+      assert tenant == site.id
+
+      email = to_string(buyer.email)
+
+      {:noreply, _socket} =
+        pages["/:lang/auth/magic-link"].handle_event(
+          "request_magic_link",
+          %{"user" => %{"email" => email}},
+          socket(site, %{}, tenant)
+        )
+
+      Swoosh.TestAssertions.assert_email_sent(to: email)
+    end
+
+    test "still mails a master its link when the page asks for the master accounts", %{
+      site: site,
+      pages: pages
+    } do
+      master = create_user!(email: "master#{System.unique_integer([:positive])}@example.com")
+
+      master_page = visit(site, "/auth/magic-link?master_user=true", %{})
+      tenant = page_tenant(master_page)
+      assert tenant == nil
+
+      email = to_string(master.email)
+
+      {:noreply, _socket} =
+        pages["/:lang/auth/magic-link"].handle_event(
+          "request_magic_link",
+          %{"user" => %{"email" => email}},
+          socket(site, %{}, tenant)
+        )
+
+      Swoosh.TestAssertions.assert_email_sent(to: email)
+    end
+  end
+
+  # A request for `path` on the site's host through `SiteLookupPlug`, with `session` from the last.
+  defp visit(site, path, session) do
+    :get
+    |> Plug.Test.conn(path)
+    |> Map.put(:req_headers, [{"host", site.host}])
+    |> Plug.Test.init_test_session(session)
+    |> Plug.Conn.fetch_query_params()
+    |> MishkaCmsCore.Runtime.Plugs.SiteLookupPlug.call(%{})
+  end
+
+  # The tenant the page's socket is opened with, as the CMS's live session hands it.
+  defp page_tenant(conn),
+    do: AshAuthentication.Phoenix.LiveSession.generate_session(conn, :mishka_cms_core)["tenant"]
 
   # The users of every test share the module's site, and the factory's email sequence starts again
   # in each test's process, so each is named uniquely here.
