@@ -39,7 +39,7 @@ defmodule MishkaCmsCore.IsolatedTest do
   end
 
   test "past the timeout the peer is stopped and the answer is a timeout" do
-    assert Isolated.run(Process, :sleep, [5_000], timeout: 500) == {:error, :timeout}
+    assert Isolated.run(Process, :sleep, [5_000], timeout: 100) == {:error, :timeout}
   end
 
   test "the peer has the environment it is given, and not what it is told to drop" do
