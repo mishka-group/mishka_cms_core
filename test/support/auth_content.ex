@@ -101,7 +101,6 @@ defmodule MishkaCmsCore.Test.AuthContent do
   The socket a page's events get on `site`, with `query` as its query params. `tenant` is the
   site's id unless given (`nil` for the master accounts).
   """
-  @spec socket(map(), map(), String.t() | nil | :site) :: %Phoenix.LiveView.Socket{}
   def socket(site, query \\ %{}, tenant \\ :site) do
     %Phoenix.LiveView.Socket{
       endpoint: MishkaCmsCore.TestEndpoint,
