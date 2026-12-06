@@ -190,16 +190,13 @@ defmodule MishkaCmsCore.Test.Factory do
 
   @doc """
   The named rows of the Chelekom kit this library ships, as palette entries (`name`, `attrs`,
-  `slots`, `template`), in the order asked. The bundle is 12 MB, so call it from `setup_all`.
+  `slots`, `template`), in the order asked. The 12 MB bundle is decoded once per test run, by
+  `MishkaCmsCore.Test.KitBundles`.
   """
-  # sobelow_skip ["Traversal.FileModule"]
-  # The path is the bundle `UiKitHandler.default_bundle_path/0` names, never one from a request.
   def chelekom_rows(names) do
     rows =
       @chelekom
-      |> File.read!()
-      |> Jason.decode!()
-      |> Map.fetch!("components")
+      |> MishkaCmsCore.Test.KitBundles.components()
       |> Map.new(&{&1["name"], &1})
 
     Enum.map(names, &palette_row(Map.fetch!(rows, &1)))
