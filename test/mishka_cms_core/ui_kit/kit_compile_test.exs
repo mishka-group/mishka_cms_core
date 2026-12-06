@@ -23,6 +23,7 @@ defmodule MishkaCmsCore.UiKit.KitCompileTest do
   alias MishkaCmsCore.Runtime.Compilers.ModuleCompiler
   alias MishkaCmsCore.Runtime.Handlers.{ModuleCompilerHandler, UiKitHandler}
   alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Test.KitBundles
 
   require Ash.Query
 
@@ -46,7 +47,7 @@ defmodule MishkaCmsCore.UiKit.KitCompileTest do
     Map.merge(context, %{kits: kits, rows: rows})
   end
 
-  defp bundled(kit), do: kit.path |> File.read!() |> Jason.decode!() |> Map.fetch!("components")
+  defp bundled(kit), do: KitBundles.components(kit.path)
 
   # `Component` slugifies the name it stores: `chelekom_headless-tree` is `chelekom-headless-tree`.
   defp installed_name(name), do: String.replace(name, "_", "-")
