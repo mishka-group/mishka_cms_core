@@ -15,22 +15,31 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
 
   | State | Words | Look |
   |---|---|---|
-  | `:done` | Done | green check |
+  | `:done` | Done | green, a white check |
   | `:kept` | Kept from before | pale green check (done in an earlier attempt) |
   | `:run` | Running | indigo, a ring turning around its stop |
-  | `:wait` | Waiting | amber, a person |
-  | `:fail` | Failed | red |
+  | `:wait` | Waiting | amber, a person, a soft amber halo |
+  | `:fail` | Failed | red, a white warning sign |
   | `:stopped` | Stopped here | grey pause |
   | `:skipped` | Skipped | dashed |
   | `:todo` | Not reached | plain |
 
-  The step whose record is open (`selected`) has a ring. With an `event`, a press on a stop sends
-  it with `phx-value-step` (and `target`, for a component); without one the stops are not
-  pressable. `orientation` is `:responsive` (a column on a phone, a row from a small screen up),
-  `:horizontal` or `:vertical`. `pill/1` is a state's pill alone, for a record's head.
+  The step whose record is open (`selected`) gets an indigo border and one soft indigo halo, a
+  box shadow centred on its stop whatever its state (it takes the place of a waiting step's amber
+  halo); the stop carries `data-halo` (`current`, `wait` or none). The lane pads its top and bottom
+  so the halo and the running ring are never cut by its scroll box.
 
-  Each stop carries `data-state`, and the testids `<testid>-step-<id>`, `<testid>-pick-<id>` and
-  `<testid>-meta-<id>`, so a page's tests find a step by its id.
+  Each step keeps its own column: a long name wraps onto at most two lines under its stop (the
+  whole name is its `title`), a column is never narrower than its pill, and when the columns do
+  not fit the lane scrolls sideways inside its box instead of letting names overlap.
+
+  With an `event`, a press on a stop sends it with `phx-value-step` (and `target`, for a
+  component); without one the stops are not pressable. `orientation` is `:responsive` (a column
+  on a phone, a row from a small screen up), `:horizontal` or `:vertical`. `pill/1` is a state's
+  pill alone, for a record's head; the lane draws it without its dot (`dot={false}`).
+
+  Each stop carries `data-state`, and the testids `<testid>-step-<id>`, `<testid>-pick-<id>`,
+  `<testid>-name-<id>` and `<testid>-meta-<id>`, so a page's tests find a step by its id.
   """
 
   use Phoenix.Component
@@ -55,6 +64,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
 
   @doc "The pill of a step's state."
   attr(:state, :atom, required: true)
+  attr(:dot, :boolean, default: true, doc: "a small dot of the state's tone before its words")
   attr(:testid, :string, default: nil)
 
   @spec pill(map()) :: Phoenix.LiveView.Rendered.t()
@@ -70,11 +80,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
       data-testid={@testid}
       data-state={@state}
     >
-      <span class={[
-        "h-1.5 w-1.5 flex-none rounded-full",
-        dot_class(@entry.tone),
-        @state in [:run, :wait] && "animate-pulse"
-      ]}></span>
+      <span
+        :if={@dot}
+        class={[
+          "h-1.5 w-1.5 flex-none rounded-full",
+          dot_class(@entry.tone),
+          @state in [:run, :wait] && "animate-pulse"
+        ]}
+      ></span>
       {@entry.label}
     </span>
     """
@@ -105,7 +118,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
     >
       <li
         :for={{step, index} <- Enum.with_index(@steps)}
-        class={["flex min-w-0", item_class(@orientation)]}
+        class={["flex", item_class(@orientation)]}
         data-testid={"#{@testid}-step-#{step.id}"}
         data-state={step.state}
       >
@@ -113,8 +126,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
           <span class={[
             "h-[3px] flex-1",
             line_shown(@orientation),
-            index == 0 && "bg-transparent",
-            index > 0 && line(step.state)
+            if(index == 0, do: "bg-transparent", else: left_line(step.state))
           ]} />
           <button
             type="button"
@@ -126,10 +138,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
             aria-label={gettext("Show the record of %{step}", step: step.name)}
             title={step.name}
             data-testid={"#{@testid}-pick-#{step.id}"}
+            data-halo={halo(step, @selected)}
             class={[
-              "relative flex size-11 flex-none items-center justify-center rounded-full border-2 p-0",
+              "relative flex size-11 flex-none items-center justify-center rounded-full border-2 p-0 transition-colors",
               stop(step.state),
-              step.id == @selected && "ring-2 ring-[#6d69e6] ring-offset-2",
+              halo_class(halo(step, @selected), step.state),
               @event && "cursor-pointer"
             ]}
           >
@@ -138,7 +151,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              stroke-width="2"
+              stroke-width="1.7"
               stroke-linecap="round"
               stroke-linejoin="round"
               aria-hidden="true"
@@ -153,16 +166,21 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
           <span class={[
             "h-[3px] flex-1",
             line_shown(@orientation),
-            index == @last && "bg-transparent",
-            index < @last && line(Enum.at(@steps, index + 1).state)
+            if(index == @last, do: "bg-transparent", else: right_line(step.state))
           ]} />
         </div>
         <div class={text_class(@orientation)}>
-          <div class="truncate text-[12px] font-bold text-[#17161a]">{step.name}</div>
-          <div class="mt-1"><.pill state={step.state} /></div>
+          <div
+            class="line-clamp-2 text-[12px] font-bold leading-[1.35] text-[#17161a] wrap-anywhere"
+            title={step.name}
+            data-testid={"#{@testid}-name-#{step.id}"}
+          >
+            {step.name}
+          </div>
+          <div class="mt-[5px]"><.pill state={step.state} dot={false} /></div>
           <div
             :if={step[:meta]}
-            class="mt-1 text-[11px] font-semibold text-[#6f6d68]"
+            class="mt-[5px] font-mono text-[10.5px] text-[#5c5a54]"
             data-testid={"#{@testid}-meta-#{step.id}"}
           >
             {step.meta}
@@ -173,17 +191,28 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
     """
   end
 
-  defp list_class(:responsive),
-    do: "flex-col gap-3 sm:flex-row sm:items-start sm:gap-0 sm:overflow-x-auto"
+  defp halo(%{id: id}, id), do: :current
+  defp halo(%{state: :wait}, _selected), do: :wait
+  defp halo(_step, _selected), do: nil
 
-  defp list_class(:horizontal), do: "flex-row items-start overflow-x-auto"
-  defp list_class(:vertical), do: "flex-col gap-3"
+  defp halo_class(:current, _state),
+    do: "border-[#5b57d6] shadow-[0_0_0_4px_rgba(109,105,230,0.26)]"
+
+  defp halo_class(:wait, state), do: [border(state), "shadow-[0_0_0_5px_rgba(224,162,58,0.18)]"]
+  defp halo_class(nil, state), do: border(state)
+
+  defp list_class(:responsive),
+    do: "flex-col gap-3 py-2 sm:flex-row sm:items-start sm:gap-0 sm:overflow-x-auto"
+
+  defp list_class(:horizontal), do: "flex-row items-start overflow-x-auto py-2"
+  defp list_class(:vertical), do: "flex-col gap-3 py-2"
 
   defp item_class(:responsive),
-    do: "items-center gap-3 sm:min-w-[110px] sm:flex-[1_1_0] sm:flex-col sm:gap-0 sm:text-center"
+    do:
+      "min-w-0 items-center gap-3 sm:min-w-auto sm:flex-[1_1_0] sm:flex-col sm:gap-0 sm:text-center"
 
-  defp item_class(:horizontal), do: "min-w-[110px] flex-[1_1_0] flex-col items-center text-center"
-  defp item_class(:vertical), do: "items-center gap-3"
+  defp item_class(:horizontal), do: "flex-[1_1_0] flex-col items-center text-center"
+  defp item_class(:vertical), do: "min-w-0 items-center gap-3"
 
   defp stop_row_class(:responsive), do: "sm:w-full"
   defp stop_row_class(:horizontal), do: "w-full"
@@ -193,23 +222,38 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
   defp line_shown(:horizontal), do: "block"
   defp line_shown(:vertical), do: "hidden"
 
-  defp text_class(:responsive), do: "min-w-0 sm:mt-2 sm:px-1"
-  defp text_class(:horizontal), do: "mt-2 min-w-0 px-1"
+  defp text_class(:responsive), do: "min-w-0 sm:mt-[9px] sm:w-full sm:min-w-28 sm:px-1.5"
+  defp text_class(:horizontal), do: "mt-[9px] w-full min-w-28 px-1.5"
   defp text_class(:vertical), do: "min-w-0"
 
-  defp line(state) when state in [:done, :kept, :run, :wait, :fail, :stopped], do: "bg-[#1f9d6b]"
-  defp line(_state), do: "bg-[#e4e2dc]"
+  defp left_line(:todo), do: "bg-[#e4e2dc]"
+  defp left_line(:run), do: "bg-[#6d69e6]"
+  defp left_line(:kept), do: "bg-[#cfe9db]"
+  defp left_line(_state), do: "bg-[#1f9d6b]"
 
-  defp stop(:done), do: "border-[#1f9d6b] bg-[#e9f6ef] text-[#1f7a55]"
-  defp stop(:kept), do: "border-[#bfe3cf] bg-[#f3faf6] text-[#5c8f75]"
-  defp stop(:run), do: "border-[#6d69e6] bg-[#f2f1fc] text-[#4f4bcc]"
-  defp stop(:wait), do: "border-[#e0a23a] bg-[#fdf3dc] text-[#8a5a00]"
-  defp stop(:fail), do: "border-[#c8546d] bg-[#fbeef1] text-[#a23a52]"
-  defp stop(:stopped), do: "border-[#a8a5a0] bg-[#f2f1ec] text-[#5c5a54]"
-  defp stop(:skipped), do: "border-dashed border-[#d6d3cb] bg-[#faf9f6] text-[#b2afa8]"
-  defp stop(_todo), do: "border-[#e4e2dc] bg-white text-[#9a978e]"
+  defp right_line(:done), do: "bg-[#1f9d6b]"
+  defp right_line(:kept), do: "bg-[#cfe9db]"
+  defp right_line(_state), do: "bg-[#e4e2dc]"
 
-  defp pill_class(:ok), do: "bg-[#e6f6ee] text-[#1f7a55]"
+  defp stop(:done), do: "bg-[#1f9d6b] text-white"
+  defp stop(:kept), do: "bg-[#cfe9db] text-[#177a53]"
+  defp stop(:run), do: "bg-[#f2f1fc] text-[#4f4bcc]"
+  defp stop(:wait), do: "bg-[#fdf3dc] text-[#8a5a00]"
+  defp stop(:fail), do: "bg-[#c8546d] text-white"
+  defp stop(:stopped), do: "bg-[#f2f1ec] text-[#5c5a54]"
+  defp stop(:skipped), do: "border-dashed bg-[#faf9f6] text-[#b2afa8]"
+  defp stop(_todo), do: "bg-white text-[#a8a5a0]"
+
+  defp border(:done), do: "border-[#1f9d6b]"
+  defp border(:kept), do: "border-[#cfe9db]"
+  defp border(:run), do: "border-[#6d69e6]"
+  defp border(:wait), do: "border-[#e0a23a]"
+  defp border(:fail), do: "border-[#c8546d]"
+  defp border(:stopped), do: "border-[#a8a5a0]"
+  defp border(:skipped), do: "border-[#d6d3cb]"
+  defp border(_todo), do: "border-[#e4e2dc]"
+
+  defp pill_class(:ok), do: "bg-[#edf7f1] text-[#177a53]"
   defp pill_class(:info), do: "bg-[#eeedfb] text-[#4f4bcc]"
   defp pill_class(:warn), do: "bg-[#fdf3dc] text-[#8a5a00]"
   defp pill_class(:bad), do: "bg-[#fbeef1] text-[#a23a52]"

@@ -88,6 +88,77 @@ defmodule MishkaCmsCoreWeb.Live.Admin.StepperTest do
              1
   end
 
+  test "a long name wraps under its own stop, and the lane scrolls instead of letting columns overlap" do
+    long = "Each comment: check each item against the site's rules before it is published"
+    steps = [%{id: "each", name: long, state: :done} | @steps]
+    assigns = %{steps: steps}
+
+    html =
+      rendered_to_string(~H"""
+      <Stepper.lane steps={@steps} orientation={:horizontal} testid="lane" />
+      """)
+
+    doc = LazyHTML.from_fragment(html)
+    lane = LazyHTML.query(doc, ~s([data-testid="lane"]))
+    assert classes(lane) |> MapSet.member?("overflow-x-auto")
+
+    name = LazyHTML.query(doc, ~s([data-testid="lane-name-each"]))
+    assert LazyHTML.text(name) =~ long
+    assert LazyHTML.attribute(name, "title") == [long]
+    name_classes = classes(name)
+    assert MapSet.member?(name_classes, "line-clamp-2")
+    refute MapSet.member?(name_classes, "truncate")
+    refute MapSet.member?(name_classes, "whitespace-nowrap")
+
+    for step <- steps do
+      column = LazyHTML.query(doc, ~s([data-testid="lane-step-#{step.id}"]))
+      refute column |> classes() |> MapSet.member?("min-w-0")
+
+      text = LazyHTML.query(column, "div.w-full.min-w-28")
+      assert Enum.count(text) == 1
+
+      assert text |> LazyHTML.query(~s([data-testid="lane-name-#{step.id}"])) |> Enum.count() ==
+               1
+    end
+  end
+
+  test "the open step has one indigo halo centred on its stop, in every state" do
+    for state <- [:done, :fail, :wait, :run, :kept, :todo] do
+      assigns = %{steps: [%{id: "one", name: "One", state: state}]}
+
+      html =
+        rendered_to_string(~H"""
+        <Stepper.lane steps={@steps} selected="one" testid="lane" />
+        """)
+
+      stop = html |> LazyHTML.from_fragment() |> LazyHTML.query(~s([data-testid="lane-pick-one"]))
+      stop_classes = classes(stop)
+
+      assert LazyHTML.attribute(stop, "data-halo") == ["current"]
+      assert MapSet.member?(stop_classes, "shadow-[0_0_0_4px_rgba(109,105,230,0.26)]")
+      assert MapSet.member?(stop_classes, "border-[#5b57d6]")
+      assert Enum.count(stop_classes, &String.starts_with?(&1, "border-[#")) == 1
+      assert Enum.count(stop_classes, &String.starts_with?(&1, "shadow-")) == 1
+      refute Enum.any?(stop_classes, &String.starts_with?(&1, "ring"))
+    end
+
+    assigns = %{steps: @steps}
+
+    html =
+      rendered_to_string(~H"""
+      <Stepper.lane steps={@steps} selected="fetch" testid="lane" />
+      """)
+
+    doc = LazyHTML.from_fragment(html)
+    ask = LazyHTML.query(doc, ~s([data-testid="lane-pick-ask"]))
+    assert LazyHTML.attribute(ask, "data-halo") == ["wait"]
+    assert ask |> classes() |> Enum.count(&String.starts_with?(&1, "shadow-")) == 1
+
+    assert doc
+           |> LazyHTML.query(~s([data-testid="lane-pick-send"]))
+           |> LazyHTML.attribute("data-halo") == []
+  end
+
   test "a pill says a state's words, with its own testid" do
     assigns = %{}
 
@@ -99,5 +170,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.StepperTest do
     pill = html |> LazyHTML.from_fragment() |> LazyHTML.query(~s([data-testid="record-state"]))
     assert LazyHTML.attribute(pill, "data-state") == ["fail"]
     assert LazyHTML.text(pill) =~ "Failed"
+  end
+
+  defp classes(node) do
+    node
+    |> LazyHTML.attribute("class")
+    |> Enum.flat_map(&String.split/1)
+    |> MapSet.new()
   end
 end
