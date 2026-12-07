@@ -521,7 +521,8 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       user = create_user_with_permissions!(permissions, site_id: site.id)
 
       socket = %Phoenix.LiveView.Socket{
-        assigns: %{__changed__: %{}, flash: %{}, current_user: user}
+        assigns: %{__changed__: %{}, flash: %{}, current_user: user},
+        private: %{lifecycle: %Phoenix.LiveView.Lifecycle{}, live_temp: %{}}
       }
 
       {:ok, socket} = Index.mount(%{}, %{}, socket)

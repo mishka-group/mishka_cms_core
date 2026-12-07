@@ -81,6 +81,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
         feed_id: "pages-activity"
       )
 
+    # The pages table and the head code modal's table place their own rows (`realtime`); the page
+    # hears them too, for the open row's status.
+    socket = MishkaGervaz.Table.Realtime.attach(socket, halt: false)
+
     new_socket =
       socket
       |> assign(:page_title, gettext("Listing Pages"))
@@ -136,22 +140,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
     end
   end
 
-  def handle_info(
-        %Phoenix.Socket.Broadcast{
-          topic: "head_code" <> _,
-          payload: %Ash.Notifier.Notification{} = notification
-        },
-        socket
-      ) do
-    if socket.assigns.head_code,
-      do:
-        send_update(MishkaGervaz.Table.Web.Live,
-          id: HeadCodeModal.table_id(),
-          pubsub_notification: notification
-        )
-
-    {:noreply, socket}
-  end
+  def handle_info(%Phoenix.Socket.Broadcast{topic: "head_code" <> _}, socket),
+    do: {:noreply, socket}
 
   # THE EDITOR IS ASKED AGAIN, NOT REMEMBERED from mount: it answers with the new record's own
   # address, and an editor gone since the menu was drawn leaves the plain create behind.
@@ -228,8 +218,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
         },
         socket
       ) do
-    send_update(MishkaGervaz.Table.Web.Live, id: "pages-table", pubsub_notification: notification)
-
     {:noreply, RuntimeStatusLive.refresh_if_match(socket, notification)}
   end
 

@@ -54,6 +54,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
       |> assign(:permission_modal, default_permission_modal())
       |> assign(:url_state, nil)
       |> Ask.attach()
+      |> MishkaGervaz.Table.Realtime.attach()
 
     {:ok, new_socket}
   end
@@ -67,22 +68,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
   @impl true
   def handle_info({:put_flash, kind, message}, socket) do
     {:noreply, put_flash(socket, kind, message)}
-  end
-
-  @impl true
-  def handle_info(
-        %Phoenix.Socket.Broadcast{
-          topic: "permission" <> _,
-          payload: %Ash.Notifier.Notification{} = notification
-        },
-        socket
-      ) do
-    send_update(MishkaGervaz.Table.Web.Live,
-      id: "permissions-table",
-      pubsub_notification: notification
-    )
-
-    {:noreply, socket}
   end
 
   @impl true

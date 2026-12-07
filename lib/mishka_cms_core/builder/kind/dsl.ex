@@ -29,8 +29,9 @@ end
 
 defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
   @moduledoc """
-  A button of an editor kind's toolbar or top bar: an `action` of either section. `place` and
-  `tone` are read for a top bar action alone; a toolbar action keeps `place: :bar` and no tone.
+  A button of an editor kind's toolbar or top bar: an `action` of either section. `place`, `tone`
+  and `shown` are read for a top bar action alone; a toolbar action keeps `place: :bar`, no tone
+  and is always shown.
   """
   defstruct [
     :name,
@@ -38,6 +39,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
     :run,
     :icon,
     :tone,
+    :shown,
     :__identifier__,
     primary: false,
     place: :bar,
@@ -60,8 +62,9 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
           run: run(),
           icon: String.t() | nil,
           primary: boolean(),
-          place: :bar | :status | :title,
-          tone: {module(), atom()} | nil
+          place: :bar | :status | :title | :more,
+          tone: {module(), atom()} | nil,
+          shown: {module(), atom()} | nil
         }
 end
 
@@ -75,6 +78,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs, buttons and chips
   to the builder's frame. `stage` turns on the publish button, its menu and the version pill, and
   `preview` the Preview button; each needs its document callback (`publish/3`, `preview/4`).
+  `audit` names the template and UI adapter the right rail's Audit is drawn with.
 
   A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
   a kind is read at run time from an installer event, the `MishkaCmsCore.Builder.Descriptor` rule.
@@ -554,11 +558,12 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
   @topbar_action %Spark.Dsl.Entity{
     name: :action,
     describe:
-      "One control of the top bar: a button in the bar, a chip on the title block's status line, or the press of the title itself.",
+      "One control of the top bar: a button in the bar, a chip on the title block's status line, the press of the title itself, or an entry of the bar's More menu.",
     examples: [
       "action :history, label: \"History\", icon: \"hero-clock\", run: {:drawer, MyExtensionWeb.Builder.History}",
       "action :level, label: {MyExtensionWeb.Builder.Level, :chip}, place: :status, tone: {MyExtensionWeb.Builder.Level, :tone}, run: {:drawer, MyExtensionWeb.Builder.Level}",
-      "action :rename, label: \"Rename\", place: :title, run: {:window, MyExtensionWeb.Builder.Rename}"
+      "action :rename, label: \"Rename\", place: :title, run: {:window, MyExtensionWeb.Builder.Rename}",
+      "action :export, label: \"Export\", icon: \"hero-arrow-down-tray\", place: :more, shown: {MyExtensionWeb.Builder.Export, :may_export?}, run: {:window, MyExtensionWeb.Builder.Export}"
     ],
     target: Dsl.Action,
     args: [:name],
@@ -567,10 +572,15 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       @action_schema ++
         [
           place: [
-            type: {:in, [:bar, :status, :title]},
+            type: {:in, [:bar, :status, :title, :more]},
             default: :bar,
             doc:
-              "Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover."
+              "Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover, `:more` an entry of the bar's More (•••) menu alone, with its icon and label."
+          ],
+          shown: [
+            type: @mf,
+            doc:
+              "`{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. It is asked each time the bar is drawn, so it answers from the ctx (such as the session's `meta` that `load/1` gave) rather than a read. Always shown when left out."
           ],
           tone: [
             type: @mf,
@@ -673,8 +683,45 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
     ]
   }
 
+  @audit %Spark.Dsl.Section{
+    name: :audit,
+    describe:
+      "How the right rail's Audit draws the kind's findings. The Audit is a MishkaGervaz table over `MishkaCmsBuilder.AuditFinding`: its template lays the panel out (the summary card, the insight cards, the filter chips, the groups and their rows) and its UI adapter paints each piece. The builder's own template and adapter draw it when left out, as they draw the page editor's.",
+    examples: [
+      """
+      audit do
+        template MyExtensionWeb.Templates.WorkflowAudit
+        ui_adapter MyExtensionWeb.AuditUIAdapter
+      end
+      """
+    ],
+    schema: [
+      template: [
+        type: :module,
+        doc:
+          "A `MishkaGervaz.Table.Behaviours.Template` that lays the Audit out in place of the builder's `MishkaCmsBuilderWeb.Templates.Audit`. It is handed what the builder's is: the rows the read returned and the Audit's context under `state.path_params`."
+      ],
+      ui_adapter: [
+        type: :module,
+        doc:
+          "A MishkaGervaz UI adapter the Audit is mounted with, in place of the builder's `MishkaCmsBuilderWeb.UIAdapters.Audit`. It falls back to the builder's (`use MishkaGervaz.Behaviours.UIAdapter, fallback: MishkaCmsBuilderWeb.UIAdapters.Audit`), which passes its pieces on (`audit_summary/1`, `audit_chip/1`, `audit_group_head/1`, `audit_row/1`, `audit_passed_row/1`, `audit_fix_button/1`, `audit_note/1`), so it overrides only the pieces it wants to look different."
+      ]
+    ]
+  }
+
   use Spark.Dsl.Extension,
-    sections: [@editor, @graph, @chrome, @palette, @rail, @toolbar, @topbar, @stage, @preview],
+    sections: [
+      @editor,
+      @graph,
+      @chrome,
+      @palette,
+      @rail,
+      @toolbar,
+      @topbar,
+      @stage,
+      @preview,
+      @audit
+    ],
     verifiers: [
       Verifiers.Editor,
       Verifiers.Document,

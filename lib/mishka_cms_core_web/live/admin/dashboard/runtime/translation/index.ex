@@ -41,6 +41,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
       |> assign(:unused_modal_id, @unused_modal_id)
       |> assign(:unused_table_id, @unused_table_id)
       |> assign(:unused_ids, nil)
+      |> MishkaGervaz.Table.Realtime.attach()
 
     {:ok, assign(socket, :writable?, writable?(socket))}
   end
@@ -49,29 +50,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
   def handle_params(params, uri, socket),
     do: {:noreply, assign(socket, :url_state, UrlSync.decode(params, uri, Translation))}
 
-  # EVERY CHANGE REACHES THE TABLE AS A NOTIFICATION — a save, a delete, and the rows Scan templates
-  # and Remove unused write or take away. Nothing here reloads it: a reload rewrites the address, and
-  # that took the flash the page had just shown down with it.
+  # EVERY CHANGE REACHES THE TABLES AS A NOTIFICATION — a save, a delete, and the rows Scan templates
+  # and Remove unused write or take away — handed to the list and, while it is open, the unused list
+  # by `MishkaGervaz.Table.Realtime.attach/1`. Nothing here reloads them: a reload rewrites the
+  # address, and that took the flash the page had just shown down with it.
   @impl true
-  def handle_info(
-        %Phoenix.Socket.Broadcast{
-          topic: "translation" <> _,
-          payload: %Ash.Notifier.Notification{} = notification
-        },
-        socket
-      ) do
-    send_update(MishkaGervaz.Table.Web.Live, id: @table_id, pubsub_notification: notification)
-
-    if socket.assigns.unused_ids,
-      do:
-        send_update(MishkaGervaz.Table.Web.Live,
-          id: @unused_table_id,
-          pubsub_notification: notification
-        )
-
-    {:noreply, socket}
-  end
-
   def handle_info({:row_action, "edit_translation", %{"id" => id}}, socket) do
     socket = TranslationGroup.open(socket, id)
 

@@ -11,6 +11,7 @@ document it edits and the editor around it.
 around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs, buttons and chips
 to the builder's frame. `stage` turns on the publish button, its menu and the version pill, and
 `preview` the Preview button; each needs its document callback (`publish/3`, `preview/4`).
+`audit` names the template and UI adapter the right rail's Audit is drawn with.
 
 A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
 a kind is read at run time from an installer event, the `MishkaCmsCore.Builder.Descriptor` rule.
@@ -333,7 +334,7 @@ action name
 ```
 
 
-One control of the top bar: a button in the bar, a chip on the title block's status line, or the press of the title itself.
+One control of the top bar: a button in the bar, a chip on the title block's status line, the press of the title itself, or an entry of the bar's More menu.
 
 
 
@@ -348,6 +349,10 @@ action :level, label: {MyExtensionWeb.Builder.Level, :chip}, place: :status, ton
 
 ```
 action :rename, label: "Rename", place: :title, run: {:window, MyExtensionWeb.Builder.Rename}
+```
+
+```
+action :export, label: "Export", icon: "hero-arrow-down-tray", place: :more, shown: {MyExtensionWeb.Builder.Export, :may_export?}, run: {:window, MyExtensionWeb.Builder.Export}
 ```
 
 
@@ -365,7 +370,8 @@ action :rename, label: "Rename", place: :title, run: {:window, MyExtensionWeb.Bu
 | [`label`](#topbar-action-label){: #topbar-action-label } | `String.t \| {atom, atom}` |  | The button's label, or a `{module, function}` called with the editor's state. |
 | [`icon`](#topbar-action-icon){: #topbar-action-icon } | `String.t` |  | The button's icon name. |
 | [`primary`](#topbar-action-primary){: #topbar-action-primary } | `boolean` | `false` | Whether the button is drawn as the main one. |
-| [`place`](#topbar-action-place){: #topbar-action-place } | `:bar \| :status \| :title` | `:bar` | Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover. |
+| [`place`](#topbar-action-place){: #topbar-action-place } | `:bar \| :status \| :title \| :more` | `:bar` | Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover, `:more` an entry of the bar's More (•••) menu alone, with its icon and label. |
+| [`shown`](#topbar-action-shown){: #topbar-action-shown } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. It is asked each time the bar is drawn, so it answers from the ctx (such as the session's `meta` that `load/1` gave) rather than a read. Always shown when left out. |
 | [`tone`](#topbar-action-tone){: #topbar-action-tone } | `{atom, atom}` |  | For a `:status` chip: `{module, function}` called with the editor's ctx that answers the chip's tint, one of `:neutral`, `:info`, `:ok`, `:warning` and `:error`. `:neutral` when left out. |
 
 
@@ -441,6 +447,35 @@ end
 |------|------|---------|------|
 | [`form`](#preview-form){: #preview-form } | `{:window, atom}` |  | `{:window, module}`: the form a press opens first, such as one that takes the sample input. Left out, a press starts the preview at once. |
 | [`label`](#preview-label){: #preview-label } | `String.t` | `"Preview"` | The button's words. |
+
+
+
+
+
+
+## audit
+How the right rail's Audit draws the kind's findings. The Audit is a MishkaGervaz table over `MishkaCmsBuilder.AuditFinding`: its template lays the panel out (the summary card, the insight cards, the filter chips, the groups and their rows) and its UI adapter paints each piece. The builder's own template and adapter draw it when left out, as they draw the page editor's.
+
+
+
+### Examples
+```
+audit do
+  template MyExtensionWeb.Templates.WorkflowAudit
+  ui_adapter MyExtensionWeb.AuditUIAdapter
+end
+
+```
+
+
+
+
+### Options
+
+| Name | Type | Default | Docs |
+|------|------|---------|------|
+| [`template`](#audit-template){: #audit-template } | `module` |  | A `MishkaGervaz.Table.Behaviours.Template` that lays the Audit out in place of the builder's `MishkaCmsBuilderWeb.Templates.Audit`. It is handed what the builder's is: the rows the read returned and the Audit's context under `state.path_params`. |
+| [`ui_adapter`](#audit-ui_adapter){: #audit-ui_adapter } | `module` |  | A MishkaGervaz UI adapter the Audit is mounted with, in place of the builder's `MishkaCmsBuilderWeb.UIAdapters.Audit`. It falls back to the builder's (`use MishkaGervaz.Behaviours.UIAdapter, fallback: MishkaCmsBuilderWeb.UIAdapters.Audit`), which passes its pieces on (`audit_summary/1`, `audit_chip/1`, `audit_group_head/1`, `audit_row/1`, `audit_passed_row/1`, `audit_fix_button/1`, `audit_note/1`), so it overrides only the pieces it wants to look different. |
 
 
 

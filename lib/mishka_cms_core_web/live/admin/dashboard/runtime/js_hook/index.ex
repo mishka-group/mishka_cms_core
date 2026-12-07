@@ -31,6 +31,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.JsHook.Index do
         feed_id: "js-hooks-activity"
       )
 
+    # The table places its own rows (`realtime`); the page hears them too, for the open row's status.
+    socket = MishkaGervaz.Table.Realtime.attach(socket, halt: false)
+
     new_socket =
       socket
       |> assign(:page_title, gettext("Listing JS Hooks"))
@@ -87,11 +90,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.JsHook.Index do
         },
         socket
       ) do
-    send_update(MishkaGervaz.Table.Web.Live,
-      id: "js-hooks-table",
-      pubsub_notification: notification
-    )
-
     {:noreply, RuntimeStatusLive.refresh_if_match(socket, notification)}
   end
 

@@ -15,11 +15,11 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
   The badge counts **unread** notifications (`read_at IS NULL`); reading (per row, all, or by opening)
   decrements it live.
 
-  The hook halts the account's broadcasts, so a page that shows its notifications in a gervaz table
-  names that table in the `:notification_table` assign, and the hook hands each broadcast on to it:
-  a row's change as the table's `pubsub_notification`, and "mark all read"
-  (`MishkaCmsCore.Notify.mark_all_read/1`, one broadcast for all its rows) as one reload of its first
-  page.
+  The hook halts the account's broadcasts, and hands each one on to the page's gervaz tables over
+  `MishkaCmsCore.Notify.Notification` (their `realtime` follows the `notification` prefix): a row's
+  change through `MishkaGervaz.Table.Realtime.forward/1`, which places that row alone, and "mark all
+  read" (`MishkaCmsCore.Notify.mark_all_read/1`, one broadcast for all its rows) as one reload of
+  their first page. A page names no table for it.
 
   Attached right after `MishkaCmsCore.Layouts.Nav` in
   `MishkaCmsCore.ExtensionLiveView`, so it overrides Nav's placeholder count. Subscribes on
@@ -42,6 +42,7 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
 
   alias MishkaCmsCore.Notify
   alias MishkaCmsCore.Notify.Notification
+  alias MishkaGervaz.Table.Realtime
 
   @recent_limit 6
 
@@ -74,15 +75,16 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
 
   defp handle_message(_msg, socket), do: {:cont, socket}
 
-  defp forward(%{assigns: %{notification_table: id}} = socket, %{
-         payload: %Ash.Notifier.Notification{} = notification
-       }) do
-    send_update(MishkaGervaz.Table.Web.Live, id: id, pubsub_notification: notification)
+  defp forward(socket, %{payload: %Ash.Notifier.Notification{}} = broadcast) do
+    Realtime.forward(broadcast)
     socket
   end
 
-  defp forward(%{assigns: %{notification_table: id}} = socket, %{event: "mark_all_read"}) do
-    send_update(MishkaGervaz.Table.Web.Live, id: id, gervaz_refresh: true)
+  defp forward(socket, %{event: "mark_all_read"}) do
+    for {id, %{prefixes: prefixes}} <- Realtime.tables(), "notification" in prefixes do
+      send_update(MishkaGervaz.Table.Web.Live, id: id, gervaz_refresh: true)
+    end
+
     socket
   end
 

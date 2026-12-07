@@ -44,6 +44,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.ErrorPage.Index do
         feed_id: "error-pages-activity"
       )
 
+    # The table places its own rows (`realtime`); the page hears them too, for the open row's status.
+    socket = MishkaGervaz.Table.Realtime.attach(socket, halt: false)
+
     new_socket =
       socket
       |> assign(:page_title, gettext("Listing Error Pages"))
@@ -124,11 +127,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.ErrorPage.Index do
         },
         socket
       ) do
-    send_update(MishkaGervaz.Table.Web.Live,
-      id: "error-pages-table",
-      pubsub_notification: notification
-    )
-
     {:noreply, RuntimeStatusLive.refresh_if_match(socket, notification)}
   end
 

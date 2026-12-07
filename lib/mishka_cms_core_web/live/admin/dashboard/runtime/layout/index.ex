@@ -41,6 +41,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Layout.Index do
         feed_id: "layouts-activity"
       )
 
+    # The table places its own rows (`realtime`); the page hears them too, for the open row's status.
+    socket = MishkaGervaz.Table.Realtime.attach(socket, halt: false)
+
     new_socket =
       socket
       |> assign(:page_title, gettext("Listing Layouts"))
@@ -121,11 +124,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Layout.Index do
         },
         socket
       ) do
-    send_update(MishkaGervaz.Table.Web.Live,
-      id: "layouts-table",
-      pubsub_notification: notification
-    )
-
     {:noreply, RuntimeStatusLive.refresh_if_match(socket, notification)}
   end
 

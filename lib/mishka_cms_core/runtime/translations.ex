@@ -579,9 +579,17 @@ defmodule MishkaCmsCore.Runtime.Translations do
   under the list's filters — read again, so its chips hold the change — and takes out the changed row
   when it is not that one, so a save never adds a second row for the same word. A word new to the list
   comes first, as a new row does in every other realtime list, and the list's total is read again.
+
+  The Remove unused list (its `path_params` name the rows' `id`s) takes no change: it holds the rows
+  a purge would delete as it opened, it is read again each time it opens, and the purge that empties
+  it closes it, so the purge's own changes, heard as it closes, cost no read.
   """
   @spec on_realtime(Ash.Notifier.Notification.t(), Phoenix.LiveView.Socket.t()) ::
           {:cont | :halt, Phoenix.LiveView.Socket.t()}
+  def on_realtime(_notification, %{assigns: %{table_state: %{path_params: %{id: ids}}}} = socket)
+      when is_list(ids),
+      do: {:halt, socket}
+
   def on_realtime(%{data: %Translation{} = row}, socket) do
     state = socket.assigns.table_state
 
