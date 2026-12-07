@@ -171,6 +171,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
   @doc """
   The underline tabs: each a link that patches the address, with its count when it has one.
 
+  The tabs wrap onto a second line on a narrow screen, so the row only scrolls sideways when one
+  tab alone is wider than it, and never up and down: the line under the row is an inset shadow
+  that the chosen tab's underline covers, so nothing hangs out of the row's box.
+
   With `guard` (a form of the tab holds changes, `MishkaCmsCoreWeb.Live.Admin.Windows.inline_dirty?/1`)
   each tab is a button that pushes `change_tab` with its address instead, which `Windows` answers
   with "Discard your changes?" before it changes the tab.
@@ -185,7 +189,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
     ~H"""
     <nav
       role="tablist"
-      class="flex flex-wrap gap-0.5 overflow-x-auto border-b border-[#ecebe6]"
+      class="flex flex-wrap gap-0.5 overflow-x-auto shadow-[inset_0_-1px_0_#ecebe6]"
       data-testid={@testid}
     >
       <.dynamic_tag
@@ -196,7 +200,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
         aria-selected={to_string(tab.key == @tab)}
         data-testid={"#{@testid}-#{tab.key}"}
         class={[
-          "-mb-px inline-flex items-center gap-[7px] whitespace-nowrap border-b-2 px-[13px] pt-2.5 pb-[11px] text-[13px] no-underline",
+          "inline-flex items-center gap-[7px] whitespace-nowrap border-b-2 px-[13px] pt-2.5 pb-[11px] text-[13px] no-underline",
           tab.key == @tab && "border-[#5b57d6] font-extrabold text-[#17161a]",
           tab.key != @tab && "border-transparent font-semibold text-[#6f6d68] hover:text-[#17161a]"
         ]}

@@ -90,6 +90,34 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPageTest do
     assert attribute(doc, "[data-testid=not-here-back]", "href") == "/admin/workflows"
   end
 
+  test "the tab row draws its line inside its box, so it never scrolls up and down" do
+    tabs = RecordPage.tab_links(@parts, %{runs: 12}, "/admin/w/1", %{})
+    assigns = %{tabs: tabs}
+
+    html =
+      rendered_to_string(~H"""
+      <RecordPage.tabs tabs={@tabs} tab="runs" />
+      """)
+
+    doc = LazyHTML.from_fragment(html)
+    row = classes(doc, "[data-testid=record-tabs]")
+
+    assert MapSet.member?(row, "shadow-[inset_0_-1px_0_#ecebe6]")
+    refute MapSet.member?(row, "border-b")
+
+    for key <- ["overview", "runs", "settings"] do
+      refute doc |> classes("[data-testid=record-tabs-#{key}]") |> MapSet.member?("-mb-px")
+    end
+  end
+
+  defp classes(doc, selector) do
+    doc
+    |> LazyHTML.query(selector)
+    |> LazyHTML.attribute("class")
+    |> Enum.flat_map(&String.split/1)
+    |> MapSet.new()
+  end
+
   defp text(doc, selector),
     do: doc |> LazyHTML.query(selector) |> LazyHTML.text() |> String.trim()
 
