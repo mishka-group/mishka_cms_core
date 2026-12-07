@@ -110,6 +110,43 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPageTest do
     end
   end
 
+  test "the More actions menu keeps its words by default, and an icon-only one names itself" do
+    assigns = %{}
+
+    words =
+      rendered_to_string(~H"""
+      <RecordPage.more id="w-more"><button>Duplicate</button></RecordPage.more>
+      """)
+      |> LazyHTML.from_fragment()
+
+    assert text(words, "[data-testid=record-more]") =~ "More actions"
+    assert attribute(words, "[data-testid=record-more]", "aria-label") == nil
+    assert words |> LazyHTML.query("[data-testid=record-more] svg") |> Enum.count() == 0
+
+    icon =
+      rendered_to_string(~H"""
+      <RecordPage.more id="w-more" icon_only><button>Duplicate</button></RecordPage.more>
+      """)
+      |> LazyHTML.from_fragment()
+
+    assert text(icon, "[data-testid=record-more]") == ""
+    assert attribute(icon, "[data-testid=record-more]", "aria-label") == "More actions"
+    assert attribute(icon, "[data-testid=record-more]", "title") == "More actions"
+    assert attribute(icon, "[data-testid=record-more]", "aria-controls") == "w-more-menu"
+    assert icon |> LazyHTML.query("[data-testid=record-more] svg") |> Enum.count() == 1
+    assert text(icon, "[data-testid=record-more-menu] button") == "Duplicate"
+
+    named =
+      rendered_to_string(~H"""
+      <RecordPage.more id="w-more" label="Workflow actions" icon_only>
+        <button>A</button>
+      </RecordPage.more>
+      """)
+      |> LazyHTML.from_fragment()
+
+    assert attribute(named, "[data-testid=record-more]", "aria-label") == "Workflow actions"
+  end
+
   defp classes(doc, selector) do
     doc
     |> LazyHTML.query(selector)
