@@ -249,14 +249,14 @@ defmodule MishkaCmsCore.Runtime.Compilers.CssClosureTest do
       global_component(root, "kit-alert", "<div></div>")
       write(root, "acme", "page", "home", ~s|<.component component_name={@name} site="acme" />|)
 
-      assert closure(root) == :unbounded
+      assert unbounded_naming(fn -> closure(root) end) =~ "home.template"
     end
 
     test "a dynamic reference inside a REACHED component also gives up", %{root: root} do
       global_component(root, "kit-alert", ~s|<.component component_name={@inner} site="acme" />|)
       write(root, "acme", "page", "home", reference("kit-alert"))
 
-      assert closure(root) == :unbounded
+      assert unbounded_naming(fn -> closure(root) end) =~ "kit-alert.template"
     end
   end
 
@@ -406,7 +406,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.CssClosureTest do
         named_through("card") <> "\n<%!-- css-closure attr=card --%>"
       )
 
-      assert closure(root) == :unbounded
+      assert unbounded_naming(fn -> closure(root) end) =~ "home.template"
     end
 
     test "any other expression in a component_name stays unbounded", %{root: root} do
@@ -428,7 +428,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.CssClosureTest do
     test "a tag that names nothing and spreads a map names an expression", %{root: root} do
       write(root, "acme", "page", "home", ~s|<.component {@attrs} />|)
 
-      assert closure(root) == :unbounded
+      assert unbounded_naming(fn -> closure(root) end) =~ "home.template"
     end
 
     # `:if={@total > 0}` holds a `>`, and a string in an expression may hold a brace.

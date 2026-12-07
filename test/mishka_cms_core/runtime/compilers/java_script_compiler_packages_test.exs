@@ -13,6 +13,8 @@ defmodule MishkaCmsCore.Runtime.Compilers.JavaScriptCompilerPackagesTest do
   """
   use MishkaCmsCore.DataCase, async: false
 
+  import ExUnit.CaptureLog
+
   alias MishkaCmsCore.Runtime.Compilers.JavaScriptCompiler
   alias MishkaCmsCore.Runtime.{JsHook, RuntimeStatus}
   alias MishkaCmsCore.Runtime.States.AssetsState
@@ -148,13 +150,22 @@ defmodule MishkaCmsCore.Runtime.Compilers.JavaScriptCompilerPackagesTest do
 
     hook!("toast", ~s|export default { mounted() { window.__toast = "TOAST_HOOK"; } };|, %{})
 
-    assert {:ok, %{js: js}} = JavaScriptCompiler.compile("packages_site", global_only: true)
+    {:ok, %{js: js}} = compile_leaving_out!()
     assert js =~ "TOAST_HOOK"
     refute js =~ "CHART_HOOK"
   end
 
+  # Compiles a site and asserts the one warning that names the hook left out, so the run prints none.
+  defp compile_leaving_out!(site \\ "packages_site") do
+    {result, log} =
+      with_log(fn -> JavaScriptCompiler.compile(site, global_only: true) end)
+
+    assert log =~ "[JavaScriptCompiler] chart is left out of #{site}'s JavaScript: "
+    result
+  end
+
   defp left_out!(site \\ "packages_site") do
-    assert {:ok, %{js: js}} = JavaScriptCompiler.compile(site, global_only: true)
+    assert {:ok, %{js: js}} = compile_leaving_out!(site)
     assert js =~ "TOAST_HOOK", "every other hook is still built"
     refute js =~ "CHART_HOOK"
     js
@@ -360,8 +371,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.JavaScriptCompilerPackagesTest do
       )
       |> Ash.update!(authorize?: false)
 
-      assert {:ok, %{js: js, lazy: []}} =
-               JavaScriptCompiler.compile("packages_site", global_only: true)
+      assert {:ok, %{js: js, lazy: []}} = compile_leaving_out!()
 
       assert js =~ "TOAST_HOOK"
       refute js =~ "GlobalChart"

@@ -753,13 +753,20 @@ defmodule MishkaCmsCore.Runtime.Compilers.PageFormCompileTest do
 
       assert [%{trigger: nil, as: "contact"}] = module.__page_forms__()
 
-      {:noreply, sent} =
-        module.handle_event(
-          "contact-k7m2q-submit",
-          %{"contact" => %{"email" => "sara@example.com"}},
-          %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}}}
-        )
+      logged =
+        ExUnit.CaptureLog.capture_log(fn ->
+          {:noreply, sent} =
+            module.handle_event(
+              "contact-k7m2q-submit",
+              %{"contact" => %{"email" => "sara@example.com"}},
+              %Phoenix.LiveView.Socket{assigns: %{__changed__: %{}, flash: %{}}}
+            )
 
+          send(self(), {:sent, sent})
+        end)
+
+      assert_received {:sent, sent}
+      assert logged =~ "page form contact was sent, and nothing receives it; fields: email"
       refute sent.assigns[:contact_send]
       assert sent.assigns.contact_form.params == %{}
       assert Phoenix.Flash.get(sent.assigns.flash, :success)
@@ -768,13 +775,20 @@ defmodule MishkaCmsCore.Runtime.Compilers.PageFormCompileTest do
     test "a form that does not send elsewhere is thanked and cleared as before" do
       {module, _ast} = compiled([])
 
-      {:noreply, sent} =
-        module.handle_event(
-          "contact_submit",
-          %{"contact" => %{"name" => "Ada", "email" => "ada@example.com"}},
-          flashed()
-        )
+      logged =
+        ExUnit.CaptureLog.capture_log(fn ->
+          {:noreply, sent} =
+            module.handle_event(
+              "contact_submit",
+              %{"contact" => %{"name" => "Ada", "email" => "ada@example.com"}},
+              flashed()
+            )
 
+          send(self(), {:sent, sent})
+        end)
+
+      assert_received {:sent, sent}
+      assert logged =~ "page form contact was sent, and nothing receives it; fields: name, email"
       assert [%{trigger: nil}] = module.__page_forms__()
       refute Map.has_key?(sent.assigns, :contact_send)
       assert sent.assigns.contact_form.params == %{}
