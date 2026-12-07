@@ -10,14 +10,16 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PublishErrorPageDraft do
   otherwise updating it.
 
   Scoped to the draft's site (`tenant: draft.site_id`, `authorize?: false`), in an `after_action`, so
-  a write failure rolls the whole publish transaction back. The ErrorPage analogue of
-  `MishkaCmsCore.Runtime.Resources.Changes.PublishPageDraft`.
+  a write failure rolls the whole publish transaction back. A new error page takes the draft's
+  helpers with the trust each holds on the draft, as a new page takes its code. The ErrorPage
+  analogue of `MishkaCmsCore.Runtime.Resources.Changes.PublishPageDraft`.
   """
   use Ash.Resource.Change
 
   alias MishkaCmsCore.Runtime.ErrorPage
   alias MishkaCmsCore.Runtime.Authoring.CodeAccess
   alias MishkaCmsCore.Runtime.Authoring.Drafts
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
 
   # A PUBLISH COPIES WHAT THE DRAFT HOLDS, templates included, and checks no code: the check ran
   # when a person wrote the draft. See `MishkaCmsCore.Runtime.Resources.Validations.CodeChange`.
@@ -51,7 +53,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PublishErrorPageDraft do
     |> Ash.Changeset.for_create(:create, error_page_attrs(draft),
       tenant: draft.site_id,
       authorize?: false,
-      context: @publish
+      context: Map.merge(@publish, SignCode.copying(draft))
     )
     |> Ash.create()
   end

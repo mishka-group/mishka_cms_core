@@ -350,6 +350,61 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
     end
   end
 
+  # THE ATTACK: code planted on a draft of a page that does not exist yet, published. The new page's
+  # code is the draft's, so it takes the trust each entry holds there, and the planted one runs inert.
+  describe "publishing a draft as a new page" do
+    test "keeps the author's code signed and the planted code inert", %{site: site} do
+      draft =
+        PageDraft
+        |> Ash.Changeset.for_create(
+          :master_create,
+          %{
+            name: "fresh",
+            title: "Fresh",
+            path: "/fresh",
+            section: "default",
+            format: :heex,
+            template: "<div>fresh</div>",
+            site_id: site.id,
+            helpers: [@planted]
+          },
+          authorize?: false,
+          context: @package
+        )
+        |> Ash.create!()
+
+      signing_on()
+
+      draft
+      |> Ash.Changeset.for_update(:update, %{helpers: [@planted, @written]},
+        tenant: site.id,
+        authorize?: false,
+        context: @package
+      )
+      |> Ash.update!()
+
+      draft
+      |> reread()
+      |> Ash.Changeset.for_update(:master_publish, %{}, authorize?: false)
+      |> Ash.update!()
+
+      page =
+        Page
+        |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
+        |> Ash.Query.filter(site_id == ^site.id and path == "/fresh")
+        |> Ash.read_one!(authorize?: false)
+
+      assert trust_of(page) == %{"shout" => false, "greet" => true}
+
+      {_params, helpers} = LiveViewCompiler.build_helpers({%{helpers: page.helpers}, []})
+      module = Module.concat(__MODULE__, "Published#{System.unique_integer([:positive])}")
+      Module.create(module, {:__block__, [], helpers}, Macro.Env.location(__ENV__))
+
+      assert module.greet("you") == "hello you"
+      assert module.shout("hi") == nil, "code planted on the draft ran on the published page"
+    end
+  end
+
   defp snapshot(%{changes: changes}) when is_binary(changes), do: Jason.decode!(changes)
   defp snapshot(%{changes: changes}), do: changes
 
