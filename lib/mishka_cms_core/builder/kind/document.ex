@@ -225,8 +225,13 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   @doc """
   Turns a message heard on one of `topics/1` into the live state drawn over the document (run
   dots, a status line). `:ignore` leaves the overlay as it is.
+
+  `{:ok, overlay, :audit}` also has the builder work the Audit out again, its findings and its
+  insight cards, for a message that changes what a check reads outside the document (a run that
+  ended, so "never tried" no longer holds). The document itself is untouched.
   """
-  @callback overlay(message :: term(), overlay :: map(), ctx()) :: {:ok, map()} | :ignore
+  @callback overlay(message :: term(), overlay :: map(), ctx()) ::
+              {:ok, map()} | {:ok, map(), :audit} | :ignore
 
   @doc """
   Turns the Code view's text back into a document, for Apply. `document` is the one the text was
