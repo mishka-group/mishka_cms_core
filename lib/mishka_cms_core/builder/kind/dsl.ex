@@ -691,7 +691,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       """
       audit do
         template MyExtensionWeb.Templates.WorkflowAudit
-        ui_adapter MyExtensionWeb.UIAdapter
+        ui_adapter MyExtensionWeb.AuditUIAdapter
       end
       """
     ],
@@ -704,7 +704,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
       ui_adapter: [
         type: :module,
         doc:
-          "A MishkaGervaz UI adapter that paints the Audit's pieces in place of the builder's `MishkaCmsBuilderWeb.UIAdapters.Audit`, such as the extension's own adapter. The builder's template draws each piece (`audit_summary/1`, `audit_chip/1`, `audit_group_head/1`, `audit_row/1`, `audit_passed_row/1`, `audit_fix_button/1`, `audit_note/1`) with this adapter when it defines that function, else with the builder's."
+          "A MishkaGervaz UI adapter the Audit is mounted with, in place of the builder's `MishkaCmsBuilderWeb.UIAdapters.Audit`. It falls back to the builder's (`use MishkaGervaz.Behaviours.UIAdapter, fallback: MishkaCmsBuilderWeb.UIAdapters.Audit`), which passes its pieces on (`audit_summary/1`, `audit_chip/1`, `audit_group_head/1`, `audit_row/1`, `audit_passed_row/1`, `audit_fix_button/1`, `audit_note/1`), so it overrides only the pieces it wants to look different."
       ]
     ]
   }

@@ -462,7 +462,7 @@ How the right rail's Audit draws the kind's findings. The Audit is a MishkaGerva
 ```
 audit do
   template MyExtensionWeb.Templates.WorkflowAudit
-  ui_adapter MyExtensionWeb.UIAdapter
+  ui_adapter MyExtensionWeb.AuditUIAdapter
 end
 
 ```
@@ -475,7 +475,7 @@ end
 | Name | Type | Default | Docs |
 |------|------|---------|------|
 | [`template`](#audit-template){: #audit-template } | `module` |  | A `MishkaGervaz.Table.Behaviours.Template` that lays the Audit out in place of the builder's `MishkaCmsBuilderWeb.Templates.Audit`. It is handed what the builder's is: the rows the read returned and the Audit's context under `state.path_params`. |
-| [`ui_adapter`](#audit-ui_adapter){: #audit-ui_adapter } | `module` |  | A MishkaGervaz UI adapter that paints the Audit's pieces in place of the builder's `MishkaCmsBuilderWeb.UIAdapters.Audit`, such as the extension's own adapter. The builder's template draws each piece (`audit_summary/1`, `audit_chip/1`, `audit_group_head/1`, `audit_row/1`, `audit_passed_row/1`, `audit_fix_button/1`, `audit_note/1`) with this adapter when it defines that function, else with the builder's. |
+| [`ui_adapter`](#audit-ui_adapter){: #audit-ui_adapter } | `module` |  | A MishkaGervaz UI adapter the Audit is mounted with, in place of the builder's `MishkaCmsBuilderWeb.UIAdapters.Audit`. It falls back to the builder's (`use MishkaGervaz.Behaviours.UIAdapter, fallback: MishkaCmsBuilderWeb.UIAdapters.Audit`), which passes its pieces on (`audit_summary/1`, `audit_chip/1`, `audit_group_head/1`, `audit_row/1`, `audit_passed_row/1`, `audit_fix_button/1`, `audit_note/1`), so it overrides only the pieces it wants to look different. |
 
 
 
