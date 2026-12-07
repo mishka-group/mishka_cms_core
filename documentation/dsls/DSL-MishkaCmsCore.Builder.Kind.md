@@ -124,6 +124,7 @@ chrome do
   window width: 620, radius: 20
   narrow_notice "The builder needs a wide screen. On a phone you can read a workflow and run it."
   footer {MyExtensionWeb.Builder.RunLog, :bar}
+  dark :tokens
   assistant_note "It will build or change a workflow from a sentence, and explain a run."
 end
 
@@ -140,6 +141,7 @@ end
 | [`window`](#chrome-window){: #chrome-window } | `keyword` | `[width: 640, radius: 16]` | The box a `{:window, module}` button opens: its width and its corners. It stands in the middle of the page and is never taller than the screen. |
 | [`narrow_notice`](#chrome-narrow_notice){: #chrome-narrow_notice } | `String.t` |  | What a phone shows in place of the editor, which needs a wider screen: the kind's own sentence, translated where it is drawn. Without one the builder says the editor needs a larger screen. |
 | [`footer`](#chrome-footer){: #chrome-footer } | `{atom, atom}` |  | A function component drawn along the foot of the canvas, `{module, function}`, such as a line on the last run. It is handed `session`, `kind`, `overlay` (the kind's live state) and `current_user`. Nothing is drawn there when left out. |
+| [`dark`](#chrome-dark){: #chrome-dark } | `:filter \| :tokens` | `:filter` | How the kind's own parts (its rail tabs, footer, windows and drawers, library tiles, and its graph's nodes and edges) go dark when the admin turns dark mode on. `:filter` keeps the light colours they draw and inverts them, which fits parts that type colours of their own. `:tokens` draws no such filter: the parts read only the builder's colour tokens (`var(--pb-*)`, in classes such as `bg-(--pb-float)` and in a graph's `edge_colours`), each of which holds a light and a dark value, so a part follows dark mode as the builder's own chrome does. |
 | [`assistant_note`](#chrome-assistant_note){: #chrome-assistant_note } | `String.t` |  | What the Assistant tab says it will do once an assistant is connected, in the kind's words, under "No assistant is connected". Translated where it is drawn. The builder's own line when left out; a `builder:rails` plugin with the key `assistant` draws the tab in place of this empty state. |
 
 

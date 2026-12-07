@@ -12,6 +12,7 @@ spark_locals_without_parens = [
   connect: 1,
   container_component: 1,
   container_width: 1,
+  dark: 1,
   default_options: 1,
   direction: 1,
   document: 1,

@@ -248,11 +248,14 @@ defmodule MishkaCmsCore.Builder.KindTest do
             window(width: 620, radius: 20)
             narrow_notice "Open it on a wide screen."
             footer({MishkaCmsCore.Builder.KindTest.NoCode, :foot})
+            dark(:tokens)
           end
         end
       end
 
       kind = MishkaCmsCore.Builder.KindTest.OwnLook
+      assert Info.chrome_dark!(kind) == :tokens
+      assert Info.chrome_dark!(TestKind) == :filter
       assert Info.chrome_left_width!(kind) == 292
       assert Info.chrome_assistant_note(kind) == {:ok, "It will build a test from a sentence."}
 
