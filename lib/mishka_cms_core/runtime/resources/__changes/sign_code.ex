@@ -16,8 +16,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.SignCode do
   fifth is the one an attacker would use. The action boundary is the only place all five pass
   through.
 
-  It runs on the same four resources as `Validations.CodeChange`, and after it: there is no point
-  signing a write that is about to be refused.
+  It runs on every write action that carries `Validations.CodeChange`, and after it: there is no
+  point signing a write that is about to be refused. That is the four resources that store code and
+  their three drafts, because a draft's code runs in its preview and becomes a new page's,
+  layout's or error page's code when the draft is published.
 
   ## Only what this write brings
 

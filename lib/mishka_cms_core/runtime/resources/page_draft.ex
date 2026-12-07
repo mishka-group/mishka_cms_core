@@ -485,6 +485,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
       change MishkaCmsCore.Runtime.Resources.Changes.SetRecordKind
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
       primary? true
       accept @editable_fields
@@ -531,6 +532,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
       change MishkaCmsCore.Runtime.Resources.Changes.SetRecordKind
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
       multitenancy :bypass
 
@@ -575,6 +577,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
       change MishkaCmsCore.Runtime.Resources.Changes.SetRecordKind
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
       primary? true
       require_atomic? false
@@ -609,6 +612,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
       change MishkaCmsCore.Runtime.Resources.Changes.SetRecordKind
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
       require_atomic? false
       multitenancy :bypass

@@ -20,8 +20,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeAudit do
   ## What it costs
 
   Nothing when signing is off, which is the default: `untrusted/0` answers `0` without reading
-  anything. With a key configured it is one streamed pass over the four resources that store code,
-  run once at boot.
+  anything. With a key configured it is one streamed pass over the resources that store code and
+  their drafts, run once at boot.
 
   ## Not a health check
 
@@ -34,19 +34,26 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeAudit do
 
   alias MishkaCmsCore.Runtime.Component
   alias MishkaCmsCore.Runtime.ErrorPage
+  alias MishkaCmsCore.Runtime.ErrorPageDraft
   alias MishkaCmsCore.Runtime.Layout
+  alias MishkaCmsCore.Runtime.LayoutDraft
   alias MishkaCmsCore.Runtime.Page
+  alias MishkaCmsCore.Runtime.PageDraft
   alias MishkaCmsCore.Runtime.Authoring.CodeSignature
 
   @sources [
     {Page, [:events, :infos, :state, :helpers]},
     {Layout, [:helpers]},
     {Component, [:helpers]},
-    {ErrorPage, [:helpers]}
+    {ErrorPage, [:helpers]},
+    {PageDraft, [:events, :infos, :state, :helpers]},
+    {LayoutDraft, [:helpers]},
+    {ErrorPageDraft, [:helpers]}
   ]
 
   @doc """
-  The resources that store Elixir, and which of their fields hold it.
+  The resources that store Elixir, and which of their fields hold it: the four that compile it and
+  their drafts, whose code runs in a preview and is published as a new record's.
 
   `resign/0` re-signs exactly what this counts, and reads the list from here so that a fifth
   resource gaining a code field cannot be audited and left unsigned, or the reverse.

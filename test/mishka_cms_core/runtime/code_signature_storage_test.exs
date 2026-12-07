@@ -16,11 +16,15 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
 
   alias MishkaCmsCore.Runtime.Authoring.CodeAudit
   alias MishkaCmsCore.Runtime.Authoring.CodeSignature
+  alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
   alias MishkaCmsCore.Runtime.Component
   alias MishkaCmsCore.Runtime.ComponentCopy
   alias MishkaCmsCore.Runtime.ErrorPage
+  alias MishkaCmsCore.Runtime.ErrorPageDraft
   alias MishkaCmsCore.Runtime.Layout
+  alias MishkaCmsCore.Runtime.LayoutDraft
   alias MishkaCmsCore.Runtime.Page
+  alias MishkaCmsCore.Runtime.PageDraft
   alias MishkaCmsCore.Runtime.PageEditions
 
   import ExUnit.CaptureLog
@@ -72,6 +76,44 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
   defp create_unsigned!(Layout, site), do: create_layout!(site_id: site.id)
   defp create_unsigned!(Component, site), do: create_component!(site_id: site.id)
   defp create_unsigned!(ErrorPage, site), do: create_error_page!(site_id: site.id)
+  defp create_unsigned!(PageDraft, site), do: draft_of!(PageDraft, create_page!(site_id: site.id))
+
+  defp create_unsigned!(LayoutDraft, site),
+    do: draft_of!(LayoutDraft, create_layout!(site_id: site.id))
+
+  defp create_unsigned!(ErrorPageDraft, site), do: draft_of!(ErrorPageDraft, error_page_of!(site))
+
+  # A site has one error page, so its draft is made of the one it has.
+  defp error_page_of!(site) do
+    ErrorPage
+    |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
+    |> Ash.Query.filter(site_id == ^site.id)
+    |> Ash.read_one!(authorize?: false)
+    |> Kernel.||(create_error_page!(site_id: site.id))
+  end
+
+  defp source_key(PageDraft), do: :source_page_id
+  defp source_key(LayoutDraft), do: :source_layout_id
+  defp source_key(ErrorPageDraft), do: :source_error_page_id
+
+  # A draft of `live` with every field its create accepts, written as a package so code is allowed.
+  defp draft_of!(draft, live, context \\ %{}) do
+    accepted = draft |> Ash.Resource.Info.action(:master_create) |> Map.fetch!(:accept)
+
+    attrs =
+      live
+      |> Map.take(accepted)
+      |> Map.reject(fn {_field, value} -> is_nil(value) end)
+      |> Map.put(:site_id, live.site_id)
+      |> Map.put(source_key(draft), live.id)
+
+    draft
+    |> Ash.Changeset.for_create(:master_create, attrs,
+      authorize?: false,
+      context: Map.merge(@package, context)
+    )
+    |> Ash.create!()
+  end
 
   describe "a page's events, infos and state" do
     test "keep their signatures through :create", %{site: site} do
@@ -250,6 +292,39 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
       |> Ash.update!(authorize?: false)
 
       assert trust_of(page) == %{"shout" => false, "greet" => true}
+    end
+  end
+
+  # A DRAFT'S CODE RUNS IN ITS PREVIEW and becomes a new record's code when it is published, so it
+  # is signed on the way in like the record's own, by the same rule.
+  describe "a draft's code" do
+    setup %{site: site} do
+      page = create_page!(site_id: site.id, helpers: [@planted])
+      draft = draft_of!(PageDraft, page)
+      signing_on()
+
+      draft
+      |> Ash.Changeset.for_update(:update, %{helpers: [@planted, @written]},
+        tenant: site.id,
+        authorize?: false,
+        context: @package
+      )
+      |> Ash.update!()
+
+      {:ok, draft: reread(draft)}
+    end
+
+    test "is signed when written, and an entry planted beside it stays unsigned", %{draft: draft} do
+      assert trust_of(draft) == %{"shout" => false, "greet" => true}
+    end
+
+    test "previews the author's helper and leaves the planted one inert", %{draft: draft} do
+      {_params, helpers} = LiveViewCompiler.build_helpers({%{helpers: draft.helpers}, []})
+      module = Module.concat(__MODULE__, "Preview#{System.unique_integer([:positive])}")
+      Module.create(module, {:__block__, [], helpers}, Macro.Env.location(__ENV__))
+
+      assert module.greet("you") == "hello you"
+      assert module.shout("hi") == nil
     end
   end
 
