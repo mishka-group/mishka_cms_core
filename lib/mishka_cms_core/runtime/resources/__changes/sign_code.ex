@@ -29,6 +29,13 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.SignCode do
   `MishkaCmsCore.Runtime.Authoring.CodeAudit.resign/0` is the one writer that signs stored code. It
   says so with `context: %{code_signing: :resign}`, a context that only code can set, and every
   entry is then signed with `CodeSignature.put/1`.
+
+  ## A copy carries its source's trust
+
+  A write that copies code from another row — a translation, a duplicate — names that row's code
+  fields as `context: %{code_source: %{helpers: [...], ...}}`. Its entries then go through
+  `CodeSignature.carry/2`: each keeps the trust of the source entry at its position, so a copy
+  neither signs what its source held unsigned nor loses what it held signed.
   """
 
   use Ash.Resource.Change
@@ -60,6 +67,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.SignCode do
 
   defp signed(%{context: %{code_signing: :resign}}, _field, entries),
     do: Enum.map(entries, &CodeSignature.put/1)
+
+  defp signed(%{context: %{code_source: %{} = source}}, field, entries),
+    do: CodeSignature.carry(entries, Map.get(source, field))
 
   defp signed(changeset, field, entries),
     do: CodeSignature.put_new(entries, Map.get(changeset.data, field))

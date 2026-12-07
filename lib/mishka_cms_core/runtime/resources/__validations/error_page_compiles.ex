@@ -37,7 +37,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.ErrorPageCompiles do
     with true <- Enum.any?(@fields, &Ash.Changeset.changing_attribute?(changeset, &1)),
          true <- PageCodeCompiles.authorized?(changeset, context),
          {:error, {part, fault}} <-
-           CodeCheck.error_page(error_page(changeset), stored: changeset.data) do
+           CodeCheck.error_page(error_page(changeset), PageCodeCompiles.signing(changeset)) do
       {:error, field: field(part), message: message(part, CodeCheck.message(fault))}
     else
       _unchanged_or_compiles -> :ok

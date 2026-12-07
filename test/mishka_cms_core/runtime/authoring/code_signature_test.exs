@@ -151,6 +151,28 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignatureTest do
     end
   end
 
+  describe "carry/2" do
+    test "gives each entry the trust of the source entry at its position, rewritten or not" do
+      signing_on()
+      source = [CodeSignature.put(%{name: "kept", code: "1"}), %{name: "planted", code: "2"}]
+
+      assert [kept, planted, extra] =
+               CodeSignature.carry(
+                 [%{name: "kept", code: "1 + 0"}, %{name: "planted", code: "2"}, %{code: "3"}],
+                 source
+               )
+
+      assert CodeSignature.trusted?(kept), "a rewrite of a signed entry lost its trust"
+      refute CodeSignature.trusted?(planted)
+      refute CodeSignature.trusted?(extra), "a copy signed an entry its source does not hold"
+    end
+
+    test "changes nothing with no key" do
+      signing_off()
+      assert CodeSignature.carry([%{code: "1"}], nil) == [%{code: "1"}]
+    end
+  end
+
   describe "a snippet that is a struct" do
     # `_name` because the INERT clause this compiles to under a key has an empty body, and a bound
     # argument nothing reads is a warning on the generated module rather than on this file.

@@ -17,9 +17,11 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
   alias MishkaCmsCore.Runtime.Authoring.CodeAudit
   alias MishkaCmsCore.Runtime.Authoring.CodeSignature
   alias MishkaCmsCore.Runtime.Component
+  alias MishkaCmsCore.Runtime.ComponentCopy
   alias MishkaCmsCore.Runtime.ErrorPage
   alias MishkaCmsCore.Runtime.Layout
   alias MishkaCmsCore.Runtime.Page
+  alias MishkaCmsCore.Runtime.PageEditions
 
   import ExUnit.CaptureLog
 
@@ -187,6 +189,72 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
              }
     end
   end
+
+  # A COPY BRINGS NO CODE OF ITS OWN. Every entry of a translation, a duplicate or a restored
+  # version is its source's, so each keeps the trust its source held: a signed one stays signed and a
+  # planted one stays planted, however the copy rewrites the text.
+  describe "a copy of a row beside a planted helper" do
+    setup %{site: site} do
+      page = planted_page!(site)
+
+      assert save_helpers!(page, site, [@planted, @written]) == %{
+               "shout" => false,
+               "greet" => true
+             }
+
+      {:ok, page: reread(page), master: create_user_with_permissions!(["*"])}
+    end
+
+    defp trust_of(row), do: Map.new(reread(row).helpers, &{&1.name, CodeSignature.trusted?(&1)})
+
+    test "a translation keeps each helper's trust", %{page: page, master: master} do
+      assert {:ok, translation} = PageEditions.translate(page, "fa", "/fa/planted", master)
+
+      assert trust_of(translation) == %{"shout" => false, "greet" => true}
+    end
+
+    test "a duplicated component keeps each helper's trust", %{site: site, master: master} do
+      Application.delete_env(:mishka_cms_core, :code_signing_key)
+      component = create_component!(site_id: site.id, helpers: [@planted])
+      signing_on()
+
+      component
+      |> Ash.Changeset.for_update(:update, %{helpers: [@planted, @written]},
+        tenant: site.id,
+        authorize?: false,
+        context: @package
+      )
+      |> Ash.update!()
+
+      assert trust_of(component) == %{"shout" => false, "greet" => true}
+
+      assert {:ok, copy} = ComponentCopy.duplicate(reread(component), master)
+      assert trust_of(copy) == %{"shout" => false, "greet" => true}
+    end
+
+    test "a restored version keeps each helper's trust", %{page: page, site: site} do
+      save_helpers!(page, site, [])
+
+      version =
+        Page.Version
+        |> Ash.Query.for_read(:read_any)
+        |> Ash.Query.filter(version_source_id == ^page.id)
+        |> Ash.read!(authorize?: false)
+        |> Enum.find(&(&1 |> snapshot() |> Map.get("helpers") |> List.wrap() |> length() == 2))
+
+      assert version, "no version holds both helpers"
+
+      page
+      |> reread()
+      |> Ash.Changeset.for_update(:restore_version, %{version_id: version.id}, tenant: site.id)
+      |> Ash.update!(authorize?: false)
+
+      assert trust_of(page) == %{"shout" => false, "greet" => true}
+    end
+  end
+
+  defp snapshot(%{changes: changes}) when is_binary(changes), do: Jason.decode!(changes)
+  defp snapshot(%{changes: changes}), do: changes
 
   test "every resource and field the audit reads keeps its signature through :update",
        %{site: site} do

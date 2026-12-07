@@ -65,7 +65,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   write will sign it (`MishkaCmsCore.Runtime.Resources.Changes.SignCode`), by
   `MishkaCmsCore.Runtime.Authoring.CodeSignature.put_new/2`: code new to the row is signed, and code
   the row already stores keeps that stored copy's trust. The row comes as the `:stored` option, the
-  record being edited; without it every entry is new, as on a create. So the check compiles the code
+  record being edited; without it every entry is new, as on a create. A copy of another row passes
+  that row's code fields as `:source` instead, and each entry carries the trust of the source entry
+  at its position (`CodeSignature.carry/2`). So the check compiles the code
   that will run after the save. Unsigned, every handler, info, state value and helper would compile
   to the compiler's inert clause: the check would miss an undefined function in them, and the trust
   gate would log a "not signed for this deployment" warning for code nobody tampered with. An entry
@@ -137,7 +139,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   `:helpers` — and fills in the rest, because none of it affects whether the code compiles.
 
   `opts` takes `:stored`, the record being edited (or a map with its code fields), so an entry it
-  already holds keeps its signature state; see "The code checked is a candidate" above.
+  already holds keeps its signature state, or `:source`, the code fields of the row a copy is made
+  from; see "The code checked is a candidate" above.
 
   Returns `:ok`, or every fault it can attribute. Fragment faults are reported together so an author
   fixing three typos is told about three typos; a module-level fault is reported alone, because
@@ -145,7 +148,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   """
   @spec check(map(), keyword()) :: :ok | {:error, [fault()]}
   def check(page, opts \\ []) when is_map(page) do
-    params = params(page, Keyword.get(opts, :stored))
+    params = params(page, signing(opts))
 
     result =
       case fragment_faults(params) do
@@ -165,7 +168,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   and `:error_pages` when no part fails on its own or the compile took too long. Code that compiles
   costs one compile. Code that does not is compiled again in parts, to find which one it was.
 
-  `opts` takes `:stored`, the error page being edited, as `check/2` does.
+  `opts` takes `:stored` or `:source`, as `check/2` does.
   """
   @spec error_page(map(), keyword()) :: :ok | {:error, {error_page_part(), fault()}}
   def error_page(error_page, opts \\ []) when is_map(error_page) do
@@ -175,7 +178,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
       error_module: nil,
       error_pages: Map.get(error_page, :error_pages) || [],
       root_layout_template: presence(Map.get(error_page, :root_layout_template)),
-      helpers: listed(error_page, :helpers, Keyword.get(opts, :stored))
+      helpers: listed(error_page, :helpers, signing(opts))
     }
 
     result =
@@ -343,30 +346,42 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
 
   def message(%{message: message}), do: message
 
-  defp params(page, stored) do
+  defp params(page, signing) do
     %{
       title: "code_check",
       page_module: nil,
       template: Map.get(page, :template) || "",
-      events: listed(page, :events, stored),
-      infos: listed(page, :infos, stored),
-      state: listed(page, :state, stored),
-      helpers: listed(page, :helpers, stored)
+      events: listed(page, :events, signing),
+      infos: listed(page, :infos, signing),
+      state: listed(page, :state, signing),
+      helpers: listed(page, :helpers, signing)
     }
   end
 
-  defp listed(page, key, stored) do
+  defp signing(opts) do
+    case Keyword.fetch(opts, :source) do
+      {:ok, %{} = source} -> {:source, source}
+      _not_a_copy -> {:stored, Keyword.get(opts, :stored)}
+    end
+  end
+
+  defp listed(page, key, signing) do
     page
     |> Map.get(key)
     |> case do
       list when is_list(list) -> Enum.map(list, &normalize/1)
       _other -> []
     end
-    |> CodeSignature.put_new(stored_entries(stored, key))
+    |> signed(key, signing)
   end
 
-  defp stored_entries(%{} = stored, key), do: Map.get(stored, key)
-  defp stored_entries(_stored, _key), do: nil
+  defp signed(entries, key, {:source, source}),
+    do: CodeSignature.carry(entries, Map.get(source, key))
+
+  defp signed(entries, key, {:stored, %{} = stored}),
+    do: CodeSignature.put_new(entries, Map.get(stored, key))
+
+  defp signed(entries, _key, {:stored, _none}), do: CodeSignature.put_new(entries, nil)
 
   defp normalize(%{} = entry) do
     %{

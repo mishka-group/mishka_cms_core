@@ -188,6 +188,44 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignature do
     end
   end
 
+  @doc """
+  The entries a copy of another row stores, each carrying the trust of the source entry at its
+  position — what `MishkaCmsCore.Runtime.Resources.Changes.SignCode` stores for a write that names
+  its source (a translation, a duplicate).
+
+  A copy brings no code of its own, so nothing in it is new: entry `i` is signed when the source's
+  entry `i` verifies, and unsigned, so inert, when it does not, and an entry with no source entry at
+  its position is unsigned. It goes by position rather than by code because a copy may rewrite the
+  text it carries (its element classes, its own name); that rewrite is this application's, so a
+  signed source entry stays signed through it and a planted one stays planted.
+
+  Returns `entries` unchanged when signing is off.
+  """
+  @spec carry([map()], [map()] | nil) :: [map()]
+  def carry(entries, source) when is_list(entries) do
+    case enabled?() do
+      false ->
+        entries
+
+      true ->
+        trust = source |> List.wrap() |> Enum.map(&trusted?/1)
+        padded = Stream.concat(trust, Stream.repeatedly(fn -> false end))
+
+        entries
+        |> Enum.zip(padded)
+        |> Enum.map(fn {entry, trusted} -> carried(entry, trusted) end)
+    end
+  end
+
+  defp carried(%{} = snippet, trusted) do
+    case {code_of(snippet), trusted} do
+      {code, true} when is_binary(code) -> place(snippet, sign(code))
+      {_code, _untrusted} -> place(snippet, nil)
+    end
+  end
+
+  defp carried(snippet, _trusted), do: snippet
+
   # Each stored code's digest, and whether any stored copy of it verifies.
   defp stored_trust(stored) when is_list(stored) do
     for %{} = snippet <- stored, code = code_of(snippet), is_binary(code), reduce: %{} do
