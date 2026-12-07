@@ -66,6 +66,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
 
     new_socket =
       socket
+      |> MishkaGervaz.Table.Realtime.attach()
       |> assign(:page_title, gettext("Listing Sites"))
       |> assign(:show_modal, false)
       |> assign(:selected_record, nil)
@@ -125,22 +126,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
     {:noreply, put_flash(socket, kind, message)}
   end
 
-  @impl true
-  def handle_info(
-        %Phoenix.Socket.Broadcast{
-          topic: "site" <> _,
-          payload: %Ash.Notifier.Notification{} = notification
-        },
-        socket
-      ) do
-    send_update(MishkaGervaz.Table.Web.Live,
-      id: "sites-table",
-      pubsub_notification: notification
-    )
-
-    {:noreply, socket}
-  end
-
+  # A site's own broadcasts are handed to the sites table by `MishkaGervaz.Table.Realtime.attach/1`.
   # Other broadcasts (other resources' notifications) are already forwarded to
   # the feed by the hook `ActivityFeed.setup/2` attached; swallow them here.
   @impl true

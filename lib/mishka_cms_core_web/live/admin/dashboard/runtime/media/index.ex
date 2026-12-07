@@ -90,7 +90,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
 
     socket = if connected?(socket), do: subscribe_to_pubsub(socket, user), else: socket
 
-    {:ok, socket}
+    # The media table places its own rows (`realtime`); the page hears them too, for its folders.
+    new_socket = MishkaGervaz.Table.Realtime.attach(socket, halt: false)
+
+    {:ok, new_socket}
   end
 
   @impl true
@@ -378,17 +381,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   def handle_info(
         %Phoenix.Socket.Broadcast{
           topic: "media" <> _,
-          payload: %Ash.Notifier.Notification{resource: Media} = notification
+          payload: %Ash.Notifier.Notification{resource: Media}
         },
         socket
-      ) do
-    send_update(MishkaGervaz.Table.Web.Live,
-      id: "media-table",
-      pubsub_notification: notification
-    )
-
-    {:noreply, refresh_categories_silently(socket)}
-  end
+      ),
+      do: {:noreply, refresh_categories_silently(socket)}
 
   # THE TWO CLAUSES THAT NAME AN ACTION NAME BOTH NAMES A WRITE CAN CARRY; the ones after them match
   # on action type and take whatever is left. A master's restore is `:master_unarchive` and their

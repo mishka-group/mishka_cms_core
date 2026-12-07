@@ -25,7 +25,8 @@ defmodule MishkaCmsCore.Mail.Delivery do
 
   Read by whoever may change the site's settings (`admin:dashboard:setting`): a site's admins see
   their own site's rows, a master (`site_id` nil) every site's and the installation's own. The
-  settings page's Email tab lists them.
+  settings page's Email tab lists them, live: a row is broadcast as it is written and as the
+  provider answers (`mail_delivery:created|updated`, and `mail_delivery:<site_id>:...` for a site's).
   """
 
   use Ash.Resource,
@@ -33,6 +34,7 @@ defmodule MishkaCmsCore.Mail.Delivery do
     domain: MishkaCmsCore.Mail,
     data_layer: AshPostgres.DataLayer,
     extensions: [MishkaGervaz.Resource],
+    notifiers: [Ash.Notifier.PubSub],
     authorizers: [Ash.Policy.Authorizer]
 
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
@@ -189,6 +191,15 @@ defmodule MishkaCmsCore.Mail.Delivery do
         end
       end
 
+      realtime do
+        pubsub MishkaCmsCore.PubSub
+        prefix "mail_delivery"
+
+        visible fn record, user ->
+          is_nil(user.site_id) or record.site_id == user.site_id
+        end
+      end
+
       empty_state message: dgettext_noop("mishka_gervaz", "No email has been sent yet."),
                   icon: "hero-envelope"
     end
@@ -265,6 +276,16 @@ defmodule MishkaCmsCore.Mail.Delivery do
     policy action_type([:create, :update, :destroy]) do
       forbid_if always()
     end
+  end
+
+  # An email handed over, and the provider's answer, reach the settings page's Email tab as they
+  # happen: a master hears the topics without a site, a site's admin its own site's.
+  pub_sub do
+    module Application.compile_env!(:mishka_cms_core, :endpoint)
+    prefix "mail_delivery"
+
+    publish :record, [[nil, :site_id], "created"]
+    publish :mark, [[nil, :site_id], "updated"]
   end
 
   multitenancy do

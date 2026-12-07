@@ -137,11 +137,15 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
             dgettext_noop("mishka_gervaz", "Delete the selected drafts? This cannot be undone.")
       end
 
-      # Every editor on the site would otherwise be subscribed to every draft write, including drafts
-      # of documents it is not showing. The list is reread when the editor says so, not when someone
-      # else saves.
+      # A draft saved, published or deleted in another tab reaches the list at once. The table
+      # follows the site's draft topics; `on_realtime` below drops a draft of another document
+      # before it costs a read.
       realtime do
-        enabled false
+        prefix "layout_draft"
+
+        visible fn record, user ->
+          is_nil(user.site_id) or record.site_id == user.site_id
+        end
       end
 
       # Open, copy, delete — declared here rather than hand-drawn in the template, so the visibility
@@ -212,6 +216,16 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
 
           query, _unscoped ->
             {:cont, Ash.Query.filter(query, false)}
+        end
+
+        on_realtime fn
+          %{data: %{source_layout_id: id}},
+          %{assigns: %{table_state: %{path_params: %{source_layout_id: id}}}} = socket
+          when not is_nil(id) ->
+            {:cont, socket}
+
+          _other_document, socket ->
+            {:halt, socket}
         end
       end
 

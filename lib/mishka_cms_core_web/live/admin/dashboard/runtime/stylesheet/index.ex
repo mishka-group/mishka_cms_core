@@ -36,6 +36,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Stylesheet.Index do
         feed_id: "stylesheets-activity"
       )
 
+    # The table places its own rows (`realtime`); the page hears them too, for the open row's status.
+    socket = MishkaGervaz.Table.Realtime.attach(socket, halt: false)
+
     new_socket =
       socket
       |> assign(:page_title, gettext("Listing Stylesheets"))
@@ -92,11 +95,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Stylesheet.Index do
         },
         socket
       ) do
-    send_update(MishkaGervaz.Table.Web.Live,
-      id: "stylesheets-table",
-      pubsub_notification: notification
-    )
-
     {:noreply, RuntimeStatusLive.refresh_if_match(socket, notification)}
   end
 

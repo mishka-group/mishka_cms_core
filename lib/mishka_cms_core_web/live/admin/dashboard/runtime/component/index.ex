@@ -68,6 +68,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Component.Index do
         feed_id: "components-activity"
       )
 
+    # The table places its own rows (`realtime`); the page hears them too, for the open row's status.
+    socket = MishkaGervaz.Table.Realtime.attach(socket, halt: false)
+
     new_socket =
       socket
       |> assign(:page_title, gettext("Listing Components"))
@@ -136,11 +139,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Component.Index do
         },
         socket
       ) do
-    send_update(MishkaGervaz.Table.Web.Live,
-      id: "components-table",
-      pubsub_notification: notification
-    )
-
     {:noreply, RuntimeStatusLive.refresh_if_match(socket, notification)}
   end
 

@@ -35,6 +35,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Redirect.Index do
       socket
       |> assign(:current_user, user)
       |> ActivityFeed.setup(resources: [Redirect], feed_id: "redirects-activity")
+      |> MishkaGervaz.Table.Realtime.attach()
 
     {:ok,
      socket
@@ -72,17 +73,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Redirect.Index do
 
   def handle_info({:put_flash, kind, message}, socket),
     do: {:noreply, put_flash(socket, kind, message)}
-
-  def handle_info(
-        %Phoenix.Socket.Broadcast{
-          topic: "redirect" <> _,
-          payload: %Ash.Notifier.Notification{} = notification
-        },
-        socket
-      ) do
-    send_update(MishkaGervaz.Table.Web.Live, id: @table_id, pubsub_notification: notification)
-    {:noreply, socket}
-  end
 
   def handle_info(_message, socket), do: {:noreply, socket}
 

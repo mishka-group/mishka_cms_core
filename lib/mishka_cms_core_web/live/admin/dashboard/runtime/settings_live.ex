@@ -46,7 +46,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   A `:secret` setting (a provider's API key) is never drawn back: its field is empty, says the
   last four characters of what is stored, and a save that leaves it empty keeps the stored one. The
   Email tab adds a test email to any address, through the scope's provider, and the email history
-  (`MishkaCmsCore.Mail.Delivery`).
+  (`MishkaCmsCore.Mail.Delivery`), whose rows come in and change as emails go out and providers
+  answer (the table's `realtime`, handed on by `MishkaGervaz.Table.Realtime.attach/1`).
 
   The SEO tab adds the Redraw share cards buttons (`MishkaCmsCoreWeb.Live.Admin.Components.ShareCardRedraw`)
   for whoever may change the site's logo: every share card of the scope — every active site in
@@ -119,15 +120,18 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     master? = master?(user)
     categories = categories(user)
 
-    {:ok,
-     socket
-     |> assign(page_title: gettext("Settings"))
-     |> assign(master?: master?, categories: categories, active_tab: nil, active_panel: nil)
-     |> assign(panels: SettingsPanels.collect(user, categories))
-     |> assign(security_cards: SecurityCards.collect())
-     |> assign(active_scope: first_scope(master?, user))
-     |> assign(can_redraw_cards?: can_redraw_cards?(user))
-     |> subscribe_settings()}
+    new_socket =
+      socket
+      |> assign(page_title: gettext("Settings"))
+      |> assign(master?: master?, categories: categories, active_tab: nil, active_panel: nil)
+      |> assign(panels: SettingsPanels.collect(user, categories))
+      |> assign(security_cards: SecurityCards.collect())
+      |> assign(active_scope: first_scope(master?, user))
+      |> assign(can_redraw_cards?: can_redraw_cards?(user))
+      |> subscribe_settings()
+      |> MishkaGervaz.Table.Realtime.attach()
+
+    {:ok, new_socket}
   end
 
   # A master opens on the site they picked in the top bar (`AdminSite`), else on Global, and may
@@ -243,11 +247,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     case can_mail?(socket) &&
            Mail.send_test(write_scope(socket), to, actor: socket.assigns.current_user) do
       {:ok, _message_id} ->
-        send_update(MishkaGervaz.Table.Web.Live, id: "mail-deliveries", gervaz_refresh: true)
         {:noreply, put_flash(socket, :success, gettext("Test email sent to %{to}.", to: to))}
 
       {:error, why} ->
-        send_update(MishkaGervaz.Table.Web.Live, id: "mail-deliveries", gervaz_refresh: true)
         {:noreply, put_flash(socket, :error, gettext("Not sent: %{why}", why: why))}
 
       false ->

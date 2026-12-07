@@ -2373,6 +2373,7 @@ defmodule MishkaCmsCore.Accounts.User do
     module Application.compile_env!(:mishka_cms_core, :endpoint)
     prefix "user"
 
+    publish :register_with_password, [[nil, :site_id], "created"]
     publish :tenant_create, [[nil, :site_id], "created"]
     publish :master_create, [[nil, :site_id], "created"]
     publish :tenant_update, [[nil, :site_id], "updated"]

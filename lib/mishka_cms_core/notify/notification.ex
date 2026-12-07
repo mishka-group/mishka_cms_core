@@ -283,6 +283,17 @@ defmodule MishkaCmsCore.Notify.Notification do
         prefix "notifs"
       end
 
+      # The account's own topics (`notification:<user_id>:...`, see `pub_sub` below) are not a
+      # site's, so the table cannot subscribe to them itself: `MishkaCmsCore.Notify.LiveHooks`
+      # subscribes every admin page to them for the bell, and hands each broadcast to the tables
+      # that follow this prefix (`MishkaGervaz.Table.Realtime.forward/1`).
+      realtime do
+        pubsub MishkaCmsCore.PubSub
+        prefix "notification"
+
+        visible fn record, user -> record.user_id == user.id end
+      end
+
       empty_state message: dgettext_noop("mishka_gervaz", "You have no notifications."),
                   icon: "hero-bell"
 

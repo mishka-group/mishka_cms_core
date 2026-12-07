@@ -166,6 +166,34 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     end
   end
 
+  # The account's own topics are the bell's, which hands each broadcast to the inbox table through
+  # gervaz's realtime (`MishkaGervaz.Table.Realtime.forward/1`): no page names its table.
+  test "a notification delivered elsewhere comes into the open inbox, and one read elsewhere reads",
+       %{conn: conn} do
+    admin = create_admin("boss@example.com")
+
+    conn = log_in(conn, admin)
+    {:ok, inbox, _html} = live(conn, "/admin/dashboard/notifications")
+    render_async(inbox)
+    refute has_element?(inbox, ~s([data-role="nrow"]), "Arrived live")
+
+    Notify.deliver({:user, admin.id}, %{type: "test:x", title: "Arrived live"})
+
+    settle(inbox)
+    assert has_element?(inbox, ~s([data-role="nrow"]), "Arrived live")
+    assert rows(inbox, "Mark read") == 1
+
+    Notification
+    |> Ash.Query.filter(title == "Arrived live")
+    |> Ash.read_one!(authorize?: false)
+    |> Ash.Changeset.for_update(:mark_read, %{}, actor: admin, tenant: admin.site_id)
+    |> Ash.update!()
+
+    settle(inbox)
+    assert rows(inbox, "Mark read") == 0
+    assert rows(inbox, "Read") == 1
+  end
+
   # The question is the browser's own confirm (`data-confirm`), so a browser that dismisses it sends
   # nothing; answered, the row leaves the inbox and stays gone after a reload.
   test "Delete on the inbox asks first, then removes only that row, for good", %{conn: conn} do
