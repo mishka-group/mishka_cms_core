@@ -159,6 +159,71 @@ defmodule MishkaCmsCoreWeb.Live.Admin.StepperTest do
            |> LazyHTML.attribute("data-halo") == []
   end
 
+  test "a stop draws its kind's icon in every state, and keeps the state's icon without one" do
+    plain_path = fn html, id ->
+      html
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query(~s([data-testid="lane-pick-#{id}"] path))
+      |> LazyHTML.attribute("d")
+    end
+
+    for icon <- Stepper.icons(), state <- Stepper.states() do
+      assigns = %{
+        steps: [
+          %{id: "a", name: "A", state: state, icon: icon},
+          %{id: "b", name: "B", state: state}
+        ]
+      }
+
+      html =
+        rendered_to_string(~H"""
+        <Stepper.lane steps={@steps} testid="lane" />
+        """)
+
+      doc = LazyHTML.from_fragment(html)
+      stop = LazyHTML.query(doc, ~s([data-testid="lane-pick-a"]))
+
+      assert LazyHTML.attribute(stop, "data-icon") == [icon]
+      assert plain_path.(html, "a") != plain_path.(html, "b")
+
+      assert doc
+             |> LazyHTML.query(~s([data-testid="lane-pick-b"]))
+             |> LazyHTML.attribute("data-icon") == []
+    end
+
+    paths =
+      for icon <- Stepper.icons() do
+        assigns = %{steps: [%{id: "a", name: "A", state: :done, icon: icon}]}
+
+        ~H"""
+        <Stepper.lane steps={@steps} testid="lane" />
+        """
+        |> rendered_to_string()
+        |> plain_path.("a")
+      end
+
+    assert paths |> Enum.uniq() |> length() == length(Stepper.icons())
+
+    assigns = %{
+      steps: [
+        %{id: "a", name: "A", state: :done, icon: "nope"},
+        %{id: "b", name: "B", state: :done}
+      ]
+    }
+
+    html =
+      rendered_to_string(~H"""
+      <Stepper.lane steps={@steps} testid="lane" />
+      """)
+
+    assert plain_path.(html, "a") == plain_path.(html, "b")
+
+    assert html
+           |> LazyHTML.from_fragment()
+           |> LazyHTML.query(~s([data-testid="lane-pick-a"]))
+           |> LazyHTML.attribute("data-icon") == []
+  end
+
   test "a pill says a state's words, with its own testid" do
     assigns = %{}
 

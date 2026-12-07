@@ -11,7 +11,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
       <Stepper.lane steps={@steps} selected={@step_id} event="pick_step" testid="run-lane" />
 
   A step is `%{id: "fetch", name: "Fetch", state: :done}`, with an optional `meta` ("1.2 s",
-  "7 of 10 branches"). Its `state` is one of `states/0`:
+  "7 of 10 branches"), and an optional `icon` for the kind of step, one of `icons/0`: `"bolt"`
+  (an automation), `"spark"` (AI), `"plug"` (a tool call), `"shield"` (a check), `"user"` (a
+  person decides), `"code"` (a coding agent), `"branch"` (a condition), `"clock"` (a wait) and
+  `"list"` (for each item). A stop with an icon draws it in its state's colours (pale for a kept
+  or not reached step) in place of the state's own icon below; a stop without one, or with a name
+  not in `icons/0`, keeps the state's icon. Its `state` is one of `states/0`:
 
   | State | Words | Look |
   |---|---|---|
@@ -38,14 +43,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
   on a phone, a row from a small screen up), `:horizontal` or `:vertical`. `pill/1` is a state's
   pill alone, for a record's head; the lane draws it without its dot (`dot={false}`).
 
-  Each stop carries `data-state`, and the testids `<testid>-step-<id>`, `<testid>-pick-<id>`,
-  `<testid>-name-<id>` and `<testid>-meta-<id>`, so a page's tests find a step by its id.
+  Each stop carries `data-state` (and `data-icon` when it draws one), and the testids
+  `<testid>-step-<id>`, `<testid>-pick-<id>`, `<testid>-name-<id>` and `<testid>-meta-<id>`, so a
+  page's tests find a step by its id.
   """
 
   use Phoenix.Component
   use Gettext, backend: MishkaCmsCore.Gettext
 
   @states [:done, :kept, :run, :wait, :fail, :stopped, :skipped, :todo]
+  @icons ~w(bolt spark plug shield user code branch clock list)
+
+  @doc "Every icon a step may carry for its kind (`:icon` on a step)."
+  @spec icons() :: [String.t()]
+  def icons, do: @icons
 
   @doc "Every state a step may be in, in the order a lane reads them."
   @spec states() :: [atom()]
@@ -108,7 +119,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
 
   @spec lane(map()) :: Phoenix.LiveView.Rendered.t()
   def lane(assigns) do
-    assigns = assign(assigns, :last, length(assigns.steps) - 1)
+    assigns =
+      assigns
+      |> assign(:last, length(assigns.steps) - 1)
+      |> assign(:icons, @icons)
 
     ~H"""
     <ol
@@ -139,6 +153,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
             title={step.name}
             data-testid={"#{@testid}-pick-#{step.id}"}
             data-halo={halo(step, @selected)}
+            data-icon={step[:icon] in @icons && step[:icon]}
             class={[
               "relative flex size-11 flex-none items-center justify-center rounded-full border-2 p-0 transition-colors",
               stop(step.state),
@@ -156,7 +171,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <path d={icon(step.state)} />
+              <path d={icon(step[:icon], step.state)} />
             </svg>
             <span
               :if={step.state == :run}
@@ -264,6 +279,21 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
   defp dot_class(:warn), do: "bg-[#e0a23a]"
   defp dot_class(:bad), do: "bg-[#c8546d]"
   defp dot_class(_mute), do: "bg-[#a8a5a0]"
+
+  defp icon("bolt", _state), do: "M13 2L4 14h7l-1 8 9-12h-7z"
+
+  defp icon("spark", _state),
+    do:
+      "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"
+
+  defp icon("plug", _state), do: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"
+  defp icon("shield", _state), do: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"
+  defp icon("user", _state), do: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"
+  defp icon("code", _state), do: "M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"
+  defp icon("branch", _state), do: "M6 3v18M18 21v-6a4 4 0 0 0-4-4H6"
+  defp icon("clock", _state), do: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"
+  defp icon("list", _state), do: "M4 6h16M4 12h16M4 18h16"
+  defp icon(_none, state), do: icon(state)
 
   defp icon(state) when state in [:done, :kept], do: "m4.5 12.75 6 6 9-13.5"
   defp icon(:run), do: "M7 5.5v13l11-6.5-11-6.5Z"
