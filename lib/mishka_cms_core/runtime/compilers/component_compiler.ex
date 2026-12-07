@@ -91,6 +91,8 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompiler do
 
   require Logger
 
+  alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
+
   @supported_attr_types ~w(any string atom boolean integer float list map global)
 
   ####################################################################################
@@ -1120,34 +1122,39 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompiler do
   defp build_helper_def(%{name: name, args: args, code: code} = helper) do
     {head_args, guard} = split_args_and_guard(args || "")
 
-    body = trusted_code(helper, name, head_args, code)
-
-    src =
-      case guard do
-        nil ->
-          "def #{name}(#{head_args}) do\n#{body}\nend"
-
-        g ->
-          "def #{name}(#{head_args}) when #{g} do\n#{body}\nend"
-      end
-
-    Code.string_to_quoted!(src)
-  end
-
-  defp trusted_code(helper, name, head_args, code) do
     case MishkaCmsCore.Runtime.Authoring.CodeSignature.trusted?(helper) do
       true ->
-        code
+        helper_source(name, head_args, guard, code)
 
       false ->
-        MishkaCmsCore.Runtime.Authoring.CodeSignature.warn_untrusted(
-          "component helper",
-          name
-        )
+        MishkaCmsCore.Runtime.Authoring.CodeSignature.warn_untrusted("component helper", name)
 
-        inert_for(name, head_args)
+        name
+        |> helper_source(head_args, guard, inert_for(name, head_args))
+        |> quiet_inert()
     end
   end
+
+  defp helper_source(name, head_args, nil, body),
+    do: Code.string_to_quoted!("def #{name}(#{head_args}) do\n#{body}\nend")
+
+  defp helper_source(name, head_args, guard, body),
+    do: Code.string_to_quoted!("def #{name}(#{head_args}) when #{guard} do\n#{body}\nend")
+
+  # The inert body reads at most the socket, so the arguments it does not read are written the way
+  # an unused argument is, and building the clause gives no warning.
+  defp quiet_inert(
+         {:def, meta, [{:when, when_meta, [{name, head_meta, args}, guard]}, [do: body]]}
+       )
+       when is_list(args) do
+    quiet_args = LiveViewCompiler.inert_args(args, [guard, body])
+    {:def, meta, [{:when, when_meta, [{name, head_meta, quiet_args}, guard]}, [do: body]]}
+  end
+
+  defp quiet_inert({:def, meta, [{name, head_meta, args}, [do: body]]}) when is_list(args),
+    do: {:def, meta, [{name, head_meta, LiveViewCompiler.inert_args(args, [body])}, [do: body]]}
+
+  defp quiet_inert(definition), do: definition
 
   # The shape each lifecycle callback must answer with, so an untrusted one declines to act rather
   # than taking down whatever is rendering the component. Keyed off the callbacks

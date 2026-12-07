@@ -602,11 +602,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
             |> LiveViewCompiler.build_helpers()
 
           module = Module.concat(__MODULE__, "Stored#{System.unique_integer([:positive])}")
-
-          {_module, _diagnostics} =
-            Code.with_diagnostics(fn ->
-              Module.create(module, {:__block__, [], ast}, Macro.Env.location(__ENV__))
-            end)
+          Module.create(module, {:__block__, [], ast}, Macro.Env.location(__ENV__))
 
           assert module.shout("hi") == nil
           assert module.handle_event("save", %{}, :socket) == {:noreply, :socket}

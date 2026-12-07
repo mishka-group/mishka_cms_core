@@ -226,6 +226,41 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignatureTest do
       assert module.handle_info(:bad, :state) == {:noreply, :state}
     end
 
+    # A BOOT OVER A RESTORED DUMP BUILDS ONE INERT CLAUSE PER UNSIGNED SNIPPET, and each must build
+    # without an "unused variable" warning while still matching what the stored one would have.
+    test "an inert handler, info and helper build without a compiler warning" do
+      signing_on()
+
+      {_params, ast} =
+        {%{
+           events: [%{name: "save", code: "{:ran, socket}"}],
+           infos: [%{name: "{:done, id}", code: "{:noreply, id}"}],
+           helpers: [
+             %{name: "pick", args: "word, {:ok, id}, size \\\\ 1", code: "{word, id, size}"},
+             %{name: "same", args: "{a, a}", code: "a"},
+             %{name: "head", args: "<<first::binary-size(1), rest::binary>>", code: "rest"}
+           ]
+         }, []}
+        |> LiveViewCompiler.build_event_handlers()
+        |> LiveViewCompiler.build_info_handlers()
+        |> LiveViewCompiler.build_helpers()
+
+      module = Module.concat(__MODULE__, "Q#{System.unique_integer([:positive])}")
+
+      {_module, diagnostics} =
+        Code.with_diagnostics(fn ->
+          Module.create(module, {:__block__, [], ast}, Macro.Env.location(__ENV__))
+        end)
+
+      assert diagnostics == []
+      assert module.handle_event("save", %{}, :state) == {:noreply, :state}
+      assert module.handle_info({:done, 1}, :state) == {:noreply, :state}
+      assert module.pick("w", {:ok, 1}) == nil
+      assert module.same({1, 1}) == nil
+      assert_raise FunctionClauseError, fn -> module.same({1, 2}) end
+      assert module.head("ab") == nil
+    end
+
     test "and it says so in the log, naming what to do about it" do
       signing_on()
 

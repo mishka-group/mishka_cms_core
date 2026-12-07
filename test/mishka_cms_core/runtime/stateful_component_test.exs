@@ -53,6 +53,11 @@ defmodule MishkaCmsCore.Runtime.StatefulComponentTest do
   """
 
   defp compile!(params) do
+    {module, _diagnostics} = compile_with_diagnostics!(params)
+    module
+  end
+
+  defp compile_with_diagnostics!(params) do
     module = Module.concat([__MODULE__, "C#{System.unique_integer([:positive])}"])
 
     ast =
@@ -88,8 +93,8 @@ defmodule MishkaCmsCore.Runtime.StatefulComponentTest do
         )
       )
 
-    {:ok, ^module, _diagnostics} = ModuleCompiler.compile_module(ast)
-    module
+    {:ok, ^module, diagnostics} = ModuleCompiler.compile_module(ast)
+    {module, diagnostics}
   end
 
   # `:tick` AND `@ticks` EARN THEIR KEEP. A `send/2` to a LiveView with no matching `handle_info/2`
@@ -662,6 +667,27 @@ defmodule MishkaCmsCore.Runtime.StatefulComponentTest do
         })
 
       assert module.shout("hi") == nil
+    end
+
+    # AN INERT CLAUSE READS NONE OF WHAT IT WAS HANDED, and a boot over a restored dump compiles one
+    # per unsigned callback. Each must build without an "unused variable" warning, guard and all.
+    test "unsigned callbacks and a guarded helper build without a compiler warning" do
+      signing_on()
+
+      {module, diagnostics} =
+        compile_with_diagnostics!(%{
+          helpers: [
+            %{name: "mount", args: "socket", code: "{:ok, socket}"},
+            %{name: "handle_event", args: "name, params, socket", code: "{:noreply, socket}"},
+            %{name: "shout", args: "word, times", code: "String.duplicate(word, times)"},
+            %{name: "only", args: "word, extra when is_binary(word)", code: "{word, extra}"}
+          ]
+        })
+
+      assert Enum.filter(diagnostics, &(&1.severity == :warning)) == []
+      assert module.shout("hi", 2) == nil
+      assert module.only("hi", 1) == nil
+      assert_raise FunctionClauseError, fn -> module.only(1, 1) end
     end
   end
 
