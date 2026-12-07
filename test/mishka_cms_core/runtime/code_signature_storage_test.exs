@@ -21,6 +21,8 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
   alias MishkaCmsCore.Runtime.Layout
   alias MishkaCmsCore.Runtime.Page
 
+  import ExUnit.CaptureLog
+
   require Ash.Query
 
   @moduletag :integration
@@ -107,6 +109,29 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
       |> Ash.update!()
 
       assert_signed(reread(page), [:events, :infos, :state])
+    end
+  end
+
+  # THE CHECK BEFORE THE SAVE IS NOT A TAMPERED ROW. `Validations.PageCodeCompiles` compiles the code
+  # being written before `Changes.SignCode` has signed it, and it must not read as a restored dump.
+  describe "saving a helper and a handler under a key" do
+    test "stores them signed and logs no trust warning", %{site: site} do
+      page = create_page!(site_id: site.id)
+      signing_on()
+
+      log =
+        capture_log(fn ->
+          page
+          |> Ash.Changeset.for_update(:update, code_for([:events, :helpers]),
+            tenant: site.id,
+            authorize?: false,
+            context: @package
+          )
+          |> Ash.update!()
+        end)
+
+      refute log =~ "[CodeSignature]"
+      assert_signed(reread(page), [:events, :helpers])
     end
   end
 

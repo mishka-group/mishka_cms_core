@@ -59,6 +59,21 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   machine. Checks do not wait for each other — each compiles under a name no other holds — so the
   deadline only ever covers one compile.
 
+  ## The code checked is a candidate, signed for the check only
+
+  What is handed to `check/1` is what an author is about to write, and a write signs every entry of
+  the lists it stores (`MishkaCmsCore.Runtime.Resources.Changes.SignCode`). So each entry is signed
+  with `MishkaCmsCore.Runtime.Authoring.CodeSignature.put/1` before it is compiled, and the check
+  compiles the code that will run after the save. Unsigned, every handler, info, state value and
+  helper would compile to the compiler's inert clause: the check would miss an undefined function in
+  them, and the trust gate would log a "not signed for this deployment" warning for code nobody
+  tampered with.
+
+  The signature lives only in the check's own copy of the entries, which is compiled into a module
+  that is never called and is purged afterwards. Nothing is stored and the compiler is unchanged, so
+  stored code that carries no valid signature is still compiled inert, with the warning, at runtime
+  and at boot. With no signing key configured, `put/1` changes nothing.
+
   ## Fidelity
 
   The stages are `LiveViewCompiler`'s own — `build_assigns/1`, `build_page_forms/1`,
@@ -74,6 +89,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.Runtime.Authoring.CodeCheckMemo
+  alias MishkaCmsCore.Runtime.Authoring.CodeSignature
   alias MishkaCmsCore.Runtime.Authoring.Containment
   alias MishkaCmsCore.Runtime.Authoring.HtmlTokenizer
   alias MishkaCmsCore.Runtime.Authoring.Tree
@@ -342,11 +358,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   end
 
   defp normalize(%{} = entry) do
-    %{
+    CodeSignature.put(%{
       name: field(entry, :name) || "",
       args: field(entry, :args) || "",
       code: field(entry, :code) || ""
-    }
+    })
   end
 
   defp field(entry, key), do: Map.get(entry, key) || Map.get(entry, Atom.to_string(key))
