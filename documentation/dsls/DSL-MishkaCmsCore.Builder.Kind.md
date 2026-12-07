@@ -11,6 +11,7 @@ document it edits and the editor around it.
 around it. `palette`, `rail`, `toolbar` and `topbar` add the kind's own tabs, buttons and chips
 to the builder's frame. `stage` turns on the publish button, its menu and the version pill, and
 `preview` the Preview button; each needs its document callback (`publish/3`, `preview/4`).
+`audit` names the template and UI adapter the right rail's Audit is drawn with.
 
 A `render`, `run`, `entries` or `shown` is a module or a `{module, function}`, never a closure:
 a kind is read at run time from an installer event, the `MishkaCmsCore.Builder.Descriptor` rule.
@@ -446,6 +447,35 @@ end
 |------|------|---------|------|
 | [`form`](#preview-form){: #preview-form } | `{:window, atom}` |  | `{:window, module}`: the form a press opens first, such as one that takes the sample input. Left out, a press starts the preview at once. |
 | [`label`](#preview-label){: #preview-label } | `String.t` | `"Preview"` | The button's words. |
+
+
+
+
+
+
+## audit
+How the right rail's Audit draws the kind's findings. The Audit is a MishkaGervaz table over `MishkaCmsBuilder.AuditFinding`: its template lays the panel out (the summary card, the insight cards, the filter chips, the groups and their rows) and its UI adapter paints each piece. The builder's own template and adapter draw it when left out, as they draw the page editor's.
+
+
+
+### Examples
+```
+audit do
+  template MyExtensionWeb.Templates.WorkflowAudit
+  ui_adapter MyExtensionWeb.UIAdapter
+end
+
+```
+
+
+
+
+### Options
+
+| Name | Type | Default | Docs |
+|------|------|---------|------|
+| [`template`](#audit-template){: #audit-template } | `module` |  | A `MishkaGervaz.Table.Behaviours.Template` that lays the Audit out in place of the builder's `MishkaCmsBuilderWeb.Templates.Audit`. It is handed what the builder's is: the rows the read returned and the Audit's context under `state.path_params`. |
+| [`ui_adapter`](#audit-ui_adapter){: #audit-ui_adapter } | `module` |  | A MishkaGervaz UI adapter that paints the Audit's pieces in place of the builder's `MishkaCmsBuilderWeb.UIAdapters.Audit`, such as the extension's own adapter. The builder's template draws each piece (`audit_summary/1`, `audit_chip/1`, `audit_group_head/1`, `audit_row/1`, `audit_passed_row/1`, `audit_fix_button/1`, `audit_note/1`) with this adapter when it defines that function, else with the builder's. |
 
 
 

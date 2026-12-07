@@ -5,7 +5,8 @@
 defmodule MishkaCmsCore.Builder.Kind.Info do
   @moduledoc """
   Reads an editor kind (`MishkaCmsCore.Builder.Kind`): one function per option of each section
-  (`editor_key/1`, `editor_document!/1`, `graph_zoom/1`, `stage_label/1`, `preview_form/1`…) and
+  (`editor_key/1`, `editor_document!/1`, `graph_zoom/1`, `stage_label/1`, `preview_form/1`,
+  `audit_template/1`…) and
   the entities of `palette/1`, `rail/1`, `toolbar/1` and `topbar/1`.
 
   A few answers are read from more than one option: `tree?/1` (whether the right rail offers the
@@ -21,7 +22,18 @@ defmodule MishkaCmsCore.Builder.Kind.Info do
   @type tone_colours :: %{line: String.t(), fill: String.t(), border: String.t(), ink: String.t()}
   use Spark.InfoGenerator,
     extension: MishkaCmsCore.Builder.Kind.Dsl,
-    sections: [:editor, :graph, :chrome, :palette, :rail, :toolbar, :topbar, :stage, :preview]
+    sections: [
+      :editor,
+      :graph,
+      :chrome,
+      :palette,
+      :rail,
+      :toolbar,
+      :topbar,
+      :stage,
+      :preview,
+      :audit
+    ]
 
   @doc """
   Whether the right rail offers a Layers tab: the kind's `palette tree` when it writes one, else

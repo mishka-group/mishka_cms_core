@@ -279,6 +279,31 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert Info.graph_words!(smallest)[:node] == "node"
     end
 
+    test "names its own Audit template and UI adapter, and leaves them to the builder when it says nothing" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.OwnAudit do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.own_audit"
+            label "Own audit"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+
+          audit do
+            template(MishkaCmsCore.Builder.KindTest.NoCode)
+            ui_adapter(MishkaCmsCore.Builder.KindTest.Full)
+          end
+        end
+      end
+
+      kind = MishkaCmsCore.Builder.KindTest.OwnAudit
+      assert Info.audit_template(kind) == {:ok, MishkaCmsCore.Builder.KindTest.NoCode}
+      assert Info.audit_ui_adapter(kind) == {:ok, MishkaCmsCore.Builder.KindTest.Full}
+      assert Info.audit_template(TestKind) == :error
+      assert Info.audit_ui_adapter(TestKind) == :error
+    end
+
     test "draws its arrows and lays out its cards the builder's way when it says nothing" do
       kind = TestKind
       assert Info.graph_router(kind) == :error
