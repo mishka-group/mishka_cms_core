@@ -51,7 +51,7 @@ defmodule MishkaCmsCore.Localized do
   """
   @spec cldr_locale(keyword()) :: atom()
   def cldr_locale(opts \\ []) do
-    with {:ok, %{cldr_locale_id: id}} when id not in [:und, nil] <-
+    with {:ok, %{matched_locale_id: id}} when id not in [:und, nil] <-
            opts |> locale() |> Localize.validate_locale(),
          :ok <- Localize.Locale.load_and_store(id),
          {:ok, ^id} <- Localize.Locale.get(id, [:name]) do
