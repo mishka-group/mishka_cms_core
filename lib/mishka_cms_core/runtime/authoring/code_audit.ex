@@ -154,7 +154,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeAudit do
     row
     |> Ash.Changeset.for_update(:master_update, changes,
       authorize?: false,
-      context: %{page_code: :package}
+      context: %{page_code: :package, code_signing: :resign}
     )
     |> Ash.update!()
 

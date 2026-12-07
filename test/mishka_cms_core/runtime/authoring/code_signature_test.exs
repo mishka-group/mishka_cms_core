@@ -124,6 +124,33 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignatureTest do
   # `%Embeddeds.Helper{}` — a struct, which does not implement Access. The bracket form this module
   # used raised on every one of them, so configuring a key made saving OR compiling anything that
   # carries a helper fail outright, on all four signed resources.
+  describe "put_new/2" do
+    test "signs new code and keeps the stored trust of code already stored" do
+      signing_on()
+      signed = CodeSignature.put(%{name: "kept", code: "1"})
+      planted = %{name: "planted", code: "2"}
+
+      assert [kept, still_planted, written] =
+               CodeSignature.put_new(
+                 [%{name: "kept", code: "1  "}, planted, %{name: "new", code: "3"}],
+                 [signed, planted]
+               )
+
+      assert CodeSignature.trusted?(kept), "trailing spaces made stored code new"
+      refute CodeSignature.trusted?(still_planted)
+      assert CodeSignature.trusted?(written)
+    end
+
+    test "signs everything for a new row, and nothing with no key" do
+      signing_on()
+      assert [signed] = CodeSignature.put_new([%{code: "1"}], nil)
+      assert CodeSignature.trusted?(signed)
+
+      signing_off()
+      assert CodeSignature.put_new([%{code: "1"}], []) == [%{code: "1"}]
+    end
+  end
+
   describe "a snippet that is a struct" do
     # `_name` because the INERT clause this compiles to under a key has an empty body, and a bound
     # argument nothing reads is a warning on the generated module rather than on this file.

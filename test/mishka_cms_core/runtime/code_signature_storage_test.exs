@@ -135,6 +135,59 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
     end
   end
 
+  # A SAVE IS NOT A RE-SIGN. The list a write carries holds every entry the row already has, so
+  # signing all of it would sign whatever somebody planted beside the one the author changed.
+  describe "a save beside a planted helper" do
+    @planted %{"name" => "shout", "args" => "word", "code" => "String.upcase(word)"}
+    @written %{"name" => "greet", "args" => "who", "code" => ~S|"hello " <> who|}
+
+    defp planted_page!(site) do
+      page = create_page!(site_id: site.id, helpers: [@planted])
+      signing_on()
+      refute Enum.any?(reread(page).helpers, &CodeSignature.trusted?/1)
+      page
+    end
+
+    defp save_helpers!(page, site, helpers) do
+      page
+      |> Ash.Changeset.for_update(:update, %{helpers: helpers},
+        tenant: site.id,
+        authorize?: false,
+        context: @package
+      )
+      |> Ash.update!()
+
+      Map.new(reread(page).helpers, &{&1.name, CodeSignature.trusted?(&1)})
+    end
+
+    test "leaves the planted one unsigned and signs only what was written", %{site: site} do
+      page = planted_page!(site)
+
+      log = capture_log(fn -> send(self(), save_helpers!(page, site, [@planted, @written])) end)
+
+      assert_received %{"shout" => false, "greet" => true}
+      assert log =~ ~s([CodeSignature] helper "shout")
+      refute log =~ ~s(helper "greet")
+    end
+
+    test "signs the planted one's code once the author rewrites it", %{site: site} do
+      page = planted_page!(site)
+      rewritten = %{@planted | "code" => "String.downcase(word)"}
+
+      assert save_helpers!(page, site, [rewritten]) == %{"shout" => true}
+    end
+
+    test "keeps a signed helper signed when another is added", %{site: site} do
+      signing_on()
+      page = create_page!(site_id: site.id, helpers: [@written])
+
+      assert save_helpers!(page, site, [@written, @planted]) == %{
+               "greet" => true,
+               "shout" => true
+             }
+    end
+  end
+
   test "every resource and field the audit reads keeps its signature through :update",
        %{site: site} do
     for {resource, fields} <- CodeAudit.sources() do

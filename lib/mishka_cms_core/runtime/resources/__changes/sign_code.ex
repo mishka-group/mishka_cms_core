@@ -18,6 +18,17 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.SignCode do
 
   It runs on the same four resources as `Validations.CodeChange`, and after it: there is no point
   signing a write that is about to be refused.
+
+  ## Only what this write brings
+
+  A write carries a whole list, and most of its entries are the ones already stored. Signing every
+  entry would let any save sign whatever somebody planted beside the entry the author changed, so
+  each entry goes through `CodeSignature.put_new/2` against the row as stored: code new to the row
+  is signed, and code already stored keeps its trust, so an unsigned entry stays unsigned and inert.
+
+  `MishkaCmsCore.Runtime.Authoring.CodeAudit.resign/0` is the one writer that signs stored code. It
+  says so with `context: %{code_signing: :resign}`, a context that only code can set, and every
+  entry is then signed with `CodeSignature.put/1`.
   """
 
   use Ash.Resource.Change
@@ -41,15 +52,17 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.SignCode do
     with true <- declared?(changeset.resource, field),
          true <- Ash.Changeset.changing_attribute?(changeset, field),
          entries when is_list(entries) <- Ash.Changeset.get_attribute(changeset, field) do
-      Ash.Changeset.force_change_attribute(
-        changeset,
-        field,
-        Enum.map(entries, &CodeSignature.put/1)
-      )
+      Ash.Changeset.force_change_attribute(changeset, field, signed(changeset, field, entries))
     else
       _unchanged_or_absent -> changeset
     end
   end
+
+  defp signed(%{context: %{code_signing: :resign}}, _field, entries),
+    do: Enum.map(entries, &CodeSignature.put/1)
+
+  defp signed(changeset, field, entries),
+    do: CodeSignature.put_new(entries, Map.get(changeset.data, field))
 
   defp declared?(resource, field), do: Ash.Resource.Info.attribute(resource, field) != nil
 

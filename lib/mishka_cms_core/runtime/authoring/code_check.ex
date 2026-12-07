@@ -61,18 +61,20 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
 
   ## The code checked is a candidate, signed for the check only
 
-  What is handed to `check/1` is what an author is about to write, and a write signs every entry of
-  the lists it stores (`MishkaCmsCore.Runtime.Resources.Changes.SignCode`). So each entry is signed
-  with `MishkaCmsCore.Runtime.Authoring.CodeSignature.put/1` before it is compiled, and the check
-  compiles the code that will run after the save. Unsigned, every handler, info, state value and
-  helper would compile to the compiler's inert clause: the check would miss an undefined function in
-  them, and the trust gate would log a "not signed for this deployment" warning for code nobody
-  tampered with.
+  What is handed to `check/2` is what an author is about to write, and it is signed the way the
+  write will sign it (`MishkaCmsCore.Runtime.Resources.Changes.SignCode`), by
+  `MishkaCmsCore.Runtime.Authoring.CodeSignature.put_new/2`: code new to the row is signed, and code
+  the row already stores keeps that stored copy's trust. The row comes as the `:stored` option, the
+  record being edited; without it every entry is new, as on a create. So the check compiles the code
+  that will run after the save. Unsigned, every handler, info, state value and helper would compile
+  to the compiler's inert clause: the check would miss an undefined function in them, and the trust
+  gate would log a "not signed for this deployment" warning for code nobody tampered with. An entry
+  the row stores unsigned is checked inert, with that warning, as it will run.
 
   The signature lives only in the check's own copy of the entries, which is compiled into a module
   that is never called and is purged afterwards. Nothing is stored and the compiler is unchanged, so
   stored code that carries no valid signature is still compiled inert, with the warning, at runtime
-  and at boot. With no signing key configured, `put/1` changes nothing.
+  and at boot. With no signing key configured, nothing is signed.
 
   ## Fidelity
 
@@ -134,13 +136,16 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   Takes the same shape `LiveViewCompiler` takes — `:template`, `:events`, `:infos`, `:state`,
   `:helpers` — and fills in the rest, because none of it affects whether the code compiles.
 
+  `opts` takes `:stored`, the record being edited (or a map with its code fields), so an entry it
+  already holds keeps its signature state; see "The code checked is a candidate" above.
+
   Returns `:ok`, or every fault it can attribute. Fragment faults are reported together so an author
   fixing three typos is told about three typos; a module-level fault is reported alone, because
   everything after the first one is noise.
   """
-  @spec check(map()) :: :ok | {:error, [fault()]}
-  def check(page) when is_map(page) do
-    params = params(page)
+  @spec check(map(), keyword()) :: :ok | {:error, [fault()]}
+  def check(page, opts \\ []) when is_map(page) do
+    params = params(page, Keyword.get(opts, :stored))
 
     result =
       case fragment_faults(params) do
@@ -153,22 +158,24 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
 
   @doc """
   Checks one Error Page's code: its `:error_pages` with their layouts, its `:root_layout_template` and
-  its `:helpers`, compiled into one module by `ErrorCompiler`'s own stages, as `check/1` compiles a
+  its `:helpers`, compiled into one module by `ErrorCompiler`'s own stages, as `check/2` compiles a
   page.
 
   The fault comes with where it is: the status of the entry, `:root_layout_template` or `:helpers`,
   and `:error_pages` when no part fails on its own or the compile took too long. Code that compiles
   costs one compile. Code that does not is compiled again in parts, to find which one it was.
+
+  `opts` takes `:stored`, the error page being edited, as `check/2` does.
   """
-  @spec error_page(map()) :: :ok | {:error, {error_page_part(), fault()}}
-  def error_page(error_page) when is_map(error_page) do
+  @spec error_page(map(), keyword()) :: :ok | {:error, {error_page_part(), fault()}}
+  def error_page(error_page, opts \\ []) when is_map(error_page) do
     params = %{
       title: "code_check",
       site: "code_check",
       error_module: nil,
       error_pages: Map.get(error_page, :error_pages) || [],
       root_layout_template: presence(Map.get(error_page, :root_layout_template)),
-      helpers: listed(error_page, :helpers)
+      helpers: listed(error_page, :helpers, Keyword.get(opts, :stored))
     }
 
     result =
@@ -189,13 +196,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   markup went into the document, into a draft and into the live record, and the failure surfaced
   later as a site that would not compile, in a log nobody was looking at.
 
-  This is `check/1`'s syntax half on its own: `Phoenix.LiveView.TagEngine.compile/2`, which is the
+  This is `check/2`'s syntax half on its own: `Phoenix.LiveView.TagEngine.compile/2`, which is the
   call every one of this runtime's compilers makes, with no module built around it. It costs
   milliseconds rather than the second a full page compile does, which is what lets it sit in front of
   every Apply in the code drawer rather than only in front of a publish.
 
   What it CANNOT catch is anything semantic — an undefined function, a component called with the
-  wrong attrs — because none of that is decided until the module is compiled. `check/1` is where
+  wrong attrs — because none of that is decided until the module is compiled. `check/2` is where
   those are caught, for a page; the class this catches is the class the tokenizer lets through.
   """
   @spec template(String.t() | nil) :: :ok | {:error, fault()}
@@ -243,7 +250,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   its own markup opens with, so Chelekom's Form Wrapper is a `<form>` only when its row is handed
   over; without it the CMS's own `<.form>` and `<.input>` are still read.
 
-  This is separate from `check/1`, which a page's save asks of markup that is already stored: a
+  This is separate from `check/2`, which a page's save asks of markup that is already stored: a
   stored page that nests wrongly must still save.
 
   Markup the tokenizer cannot read is `:ok` here, because `Tree.parse/1` reports it.
@@ -336,33 +343,37 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
 
   def message(%{message: message}), do: message
 
-  defp params(page) do
+  defp params(page, stored) do
     %{
       title: "code_check",
       page_module: nil,
       template: Map.get(page, :template) || "",
-      events: listed(page, :events),
-      infos: listed(page, :infos),
-      state: listed(page, :state),
-      helpers: listed(page, :helpers)
+      events: listed(page, :events, stored),
+      infos: listed(page, :infos, stored),
+      state: listed(page, :state, stored),
+      helpers: listed(page, :helpers, stored)
     }
   end
 
-  defp listed(page, key) do
+  defp listed(page, key, stored) do
     page
     |> Map.get(key)
     |> case do
       list when is_list(list) -> Enum.map(list, &normalize/1)
       _other -> []
     end
+    |> CodeSignature.put_new(stored_entries(stored, key))
   end
 
+  defp stored_entries(%{} = stored, key), do: Map.get(stored, key)
+  defp stored_entries(_stored, _key), do: nil
+
   defp normalize(%{} = entry) do
-    CodeSignature.put(%{
+    %{
       name: field(entry, :name) || "",
       args: field(entry, :args) || "",
       code: field(entry, :code) || ""
-    })
+    }
   end
 
   defp field(entry, key), do: Map.get(entry, key) || Map.get(entry, Atom.to_string(key))

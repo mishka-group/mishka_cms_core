@@ -582,6 +582,19 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
       refute log =~ "[CodeSignature]"
     end
 
+    test "an entry the row stores unsigned is checked as it will run: inert, and warned" do
+      planted = %{name: "planted", args: "", code: "no_such_helper_call()"}
+
+      log =
+        capture_log(fn ->
+          assert CodeCheck.check(page(helpers: [planted, @helper]), stored: %{helpers: [planted]}) ==
+                   :ok
+        end)
+
+      assert log =~ ~s([CodeSignature] helper "planted")
+      refute log =~ ~s(helper "shout")
+    end
+
     test "the code checked is the code written, not an inert clause" do
       assert [fault] = faults(events: [%{name: "e", code: "no_such_function_here(socket)"}])
       assert fault.message =~ "undefined function no_such_function_here/1"

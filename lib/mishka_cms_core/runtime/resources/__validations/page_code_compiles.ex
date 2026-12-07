@@ -24,6 +24,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles do
   `authorized?/2` whether the action's own policies let the actor write. An actor who will be refused
   costs no compile and is told `Forbidden` by the action as usual.
 
+  The row as stored goes with it, so an entry the row already holds is checked with its stored
+  signature state, as `Changes.SignCode` will store it.
+
   The error is attached to the attribute it came from, so a form puts it under the right box.
   `MishkaCmsCore.Runtime.Authoring.CodeCheck` explains what it can and cannot catch.
   """
@@ -63,7 +66,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles do
     do: Ash.can?(changeset, actor, run_queries?: false)
 
   defp check(changeset) do
-    case CodeCheck.check(page(changeset)) do
+    case CodeCheck.check(page(changeset), stored: changeset.data) do
       :ok ->
         :ok
 

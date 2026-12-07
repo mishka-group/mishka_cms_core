@@ -107,6 +107,31 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignature do
   def put(snippet), do: snippet
 
   @doc """
+  The entries a write stores, each signed only when its code is new to the row — what
+  `MishkaCmsCore.Runtime.Resources.Changes.SignCode` stores.
+
+  `stored` is the list the row holds now, `nil` or `[]` for a new row. An entry whose code is not in
+  it is what the author wrote, and is signed. An entry whose code is already stored keeps that
+  code's trust: signed when the stored copy verifies, and unsigned, so inert, when it does not. So a
+  save that adds one helper cannot sign a helper somebody planted beside it; only
+  `MishkaCmsCore.Runtime.Authoring.CodeAudit.resign/0` signs stored code. Code is compared after the
+  same normalization `sign/1` applies.
+
+  Returns `entries` unchanged when signing is off.
+  """
+  @spec put_new([map()], [map()] | nil) :: [map()]
+  def put_new(entries, stored) when is_list(entries) do
+    case enabled?() do
+      false ->
+        entries
+
+      true ->
+        known = stored_trust(stored)
+        Enum.map(entries, &sign_new(&1, known))
+    end
+  end
+
+  @doc """
   Whether a stored snippet carries a signature this deployment made — what the compiler asks before
   it turns the snippet into a clause.
   """
@@ -162,6 +187,32 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignature do
       false -> Map.put(snippet, :signature, signature)
     end
   end
+
+  # Each stored code's digest, and whether any stored copy of it verifies.
+  defp stored_trust(stored) when is_list(stored) do
+    for %{} = snippet <- stored, code = code_of(snippet), is_binary(code), reduce: %{} do
+      known -> Map.update(known, sign(code), trusted?(snippet), &(&1 or trusted?(snippet)))
+    end
+  end
+
+  defp stored_trust(_stored), do: %{}
+
+  defp sign_new(%{} = snippet, known) do
+    case code_of(snippet) do
+      code when is_binary(code) ->
+        signature = sign(code)
+
+        case Map.get(known, signature, true) do
+          true -> place(snippet, signature)
+          false -> place(snippet, nil)
+        end
+
+      _no_code ->
+        snippet
+    end
+  end
+
+  defp sign_new(snippet, _known), do: snippet
 
   defp key, do: Application.get_env(:mishka_cms_core, :code_signing_key)
 
