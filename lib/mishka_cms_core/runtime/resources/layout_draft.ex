@@ -293,6 +293,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
 
     create :create do
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
       primary? true
       accept @editable_fields
@@ -324,6 +325,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
 
     create :master_create do
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
       multitenancy :bypass
 
@@ -352,6 +354,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
 
     update :update do
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
       primary? true
       require_atomic? false
@@ -372,6 +375,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
 
     update :master_update do
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
       require_atomic? false
       multitenancy :bypass

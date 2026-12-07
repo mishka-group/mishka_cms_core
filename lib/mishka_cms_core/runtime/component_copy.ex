@@ -12,6 +12,10 @@ defmodule MishkaCmsCore.Runtime.ComponentCopy do
   like a component somebody typed in — and refused the same way: to an actor who may not write the
   component, and, for one carrying `helpers`, while the deployment's `:page_code` switch is off.
 
+  Its helpers carry their source's trust: a helper the source holds signed is signed in the copy,
+  and one it holds unsigned stays unsigned (`MishkaCmsCore.Runtime.Authoring.CodeSignature.carry/2`),
+  so duplicating a component never signs code somebody planted in it.
+
   ## What a copy keeps, and what it does not
 
   Every attribute the create action accepts is carried over, read from the action rather than listed
@@ -58,6 +62,7 @@ defmodule MishkaCmsCore.Runtime.ComponentCopy do
   alias MishkaCmsCore.Runtime.Component
   alias MishkaCmsCore.Runtime.Authoring.ElementScopes
   alias MishkaCmsCore.Runtime.Resources.Changes.InternalName
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
 
   @marker "-copy-"
   @suffix_length 4
@@ -146,7 +151,7 @@ defmodule MishkaCmsCore.Runtime.ComponentCopy do
       :master_create,
       Map.put(attributes, :site_id, source.site_id),
       actor: actor,
-      context: @copy
+      context: copying(source)
     )
     |> ElementScopes.carry_css(@section, source, scopes, actor)
     |> Ash.create(actor: actor)
@@ -160,13 +165,17 @@ defmodule MishkaCmsCore.Runtime.ComponentCopy do
     |> Ash.Changeset.for_create(:create, attributes,
       tenant: site_id,
       actor: actor,
-      context: @copy
+      context: copying(source)
     )
     |> ElementScopes.carry_css(@section, source, scopes, actor)
     |> Ash.create(actor: actor)
   end
 
   defp create(_source, _name, _actor), do: {:error, :out_of_scope}
+
+  # The source's helpers go with the write as its `code_source`, so `Changes.SignCode` signs each
+  # copied helper only when the source's helper at that position is signed.
+  defp copying(source), do: Map.merge(@copy, SignCode.copying(source))
 
   # THE NAME IS REWRITTEN BEFORE THE CLASSES ARE READ. A component may itself be called
   # `pb-deadbeef`, and its `component_name="pb-deadbeef"` is a name, not an element.

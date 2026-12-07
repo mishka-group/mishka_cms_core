@@ -687,23 +687,16 @@ defmodule MishkaCmsCore.Runtime.Compilers.LayoutCompiler do
   - Complex helpers should be optimized for template rendering performance
   - Consider caching expensive computations within helper implementations
 
+  ## Signed code only
+
+  Each helper is built by `LiveViewCompiler.helper_def/1`, so with a signing key configured a helper
+  whose signature is missing or wrong logs one `[CodeSignature]` warning and answers `nil` instead of
+  running. See `MishkaCmsCore.Runtime.Authoring.CodeSignature`.
+
   This function is called as the third stage in the compilation pipeline.
   """
-  # sobelow_skip ["DOS.StringToAtom"]
-  # Helper names of a stored layout, which only the layout or code permission can write.
   def build_helpers({params, functions_ast}) do
-    helpers_ast =
-      Enum.map(params[:helpers] || [], fn helper ->
-        args = LiveViewCompiler.helper_args(helper.args)
-
-        quote do
-          # sobelow_skip ["DOS.StringToAtom"]
-          # The stored helper's name becomes the function's, as in `build_helpers/1` above.
-          def unquote(String.to_atom(helper.name))(unquote_splicing(args)) do
-            unquote(Code.string_to_quoted!(helper.code))
-          end
-        end
-      end)
+    helpers_ast = Enum.map(params[:helpers] || [], &LiveViewCompiler.helper_def/1)
 
     {params, functions_ast ++ helpers_ast}
   end

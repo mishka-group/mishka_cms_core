@@ -16,6 +16,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PublishPageDraft do
 
   An existing page keeps its own code — `MishkaCmsCore.Runtime.Authoring.CodeAccess.fields/0`. The
   builder's code drawer writes it to the page directly, so a draft only holds the copy it forked.
+  A new page takes the draft's code with the trust each entry holds on the draft, named as the
+  write's `code_source` (`MishkaCmsCore.Runtime.Resources.Changes.SignCode.copying/1`): signed
+  code stays signed, and code planted on the draft stays unsigned and inert.
 
   The draft's `element_css` then goes into the page's element-CSS row, written as the publishing
   actor, in the same transaction (`MishkaCmsCore.Runtime.Authoring.Drafts.publish_element_css/3`).
@@ -26,6 +29,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PublishPageDraft do
   alias MishkaCmsCore.Runtime.Page
   alias MishkaCmsCore.Runtime.Authoring.CodeAccess
   alias MishkaCmsCore.Runtime.Authoring.Drafts
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
 
   # A PUBLISH COPIES WHAT THE DRAFT HOLDS, templates included, and checks no code: the check ran
   # when a person wrote the draft. See `MishkaCmsCore.Runtime.Resources.Validations.CodeChange`.
@@ -72,7 +76,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PublishPageDraft do
     |> Ash.Changeset.for_create(:create, page_attrs(draft),
       tenant: draft.site_id,
       authorize?: false,
-      context: @publish
+      context: Map.merge(@publish, SignCode.copying(draft))
     )
     |> Ash.create()
   end

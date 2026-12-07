@@ -21,6 +21,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignatureTest do
   @moduletag :unit
   @moduletag :capture_log
 
+  alias MishkaCmsCore.Runtime.Compilers.ErrorCompiler
+  alias MishkaCmsCore.Runtime.Compilers.LayoutCompiler
   alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
   alias MishkaCmsCore.Runtime.Authoring.CodeSignature
   alias MishkaCmsCore.Runtime.Resources.Embeddeds.Helper
@@ -122,6 +124,55 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignatureTest do
   # `%Embeddeds.Helper{}` — a struct, which does not implement Access. The bracket form this module
   # used raised on every one of them, so configuring a key made saving OR compiling anything that
   # carries a helper fail outright, on all four signed resources.
+  describe "put_new/2" do
+    test "signs new code and keeps the stored trust of code already stored" do
+      signing_on()
+      signed = CodeSignature.put(%{name: "kept", code: "1"})
+      planted = %{name: "planted", code: "2"}
+
+      assert [kept, still_planted, written] =
+               CodeSignature.put_new(
+                 [%{name: "kept", code: "1  "}, planted, %{name: "new", code: "3"}],
+                 [signed, planted]
+               )
+
+      assert CodeSignature.trusted?(kept), "trailing spaces made stored code new"
+      refute CodeSignature.trusted?(still_planted)
+      assert CodeSignature.trusted?(written)
+    end
+
+    test "signs everything for a new row, and nothing with no key" do
+      signing_on()
+      assert [signed] = CodeSignature.put_new([%{code: "1"}], nil)
+      assert CodeSignature.trusted?(signed)
+
+      signing_off()
+      assert CodeSignature.put_new([%{code: "1"}], []) == [%{code: "1"}]
+    end
+  end
+
+  describe "carry/2" do
+    test "gives each entry the trust of the source entry at its position, rewritten or not" do
+      signing_on()
+      source = [CodeSignature.put(%{name: "kept", code: "1"}), %{name: "planted", code: "2"}]
+
+      assert [kept, planted, extra] =
+               CodeSignature.carry(
+                 [%{name: "kept", code: "1 + 0"}, %{name: "planted", code: "2"}, %{code: "3"}],
+                 source
+               )
+
+      assert CodeSignature.trusted?(kept), "a rewrite of a signed entry lost its trust"
+      refute CodeSignature.trusted?(planted)
+      refute CodeSignature.trusted?(extra), "a copy signed an entry its source does not hold"
+    end
+
+    test "changes nothing with no key" do
+      signing_off()
+      assert CodeSignature.carry([%{code: "1"}], nil) == [%{code: "1"}]
+    end
+  end
+
   describe "a snippet that is a struct" do
     # `_name` because the INERT clause this compiles to under a key has an empty body, and a bound
     # argument nothing reads is a warning on the generated module rather than on this file.
@@ -226,6 +277,41 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignatureTest do
       assert module.handle_info(:bad, :state) == {:noreply, :state}
     end
 
+    # A BOOT OVER A RESTORED DUMP BUILDS ONE INERT CLAUSE PER UNSIGNED SNIPPET, and each must build
+    # without an "unused variable" warning while still matching what the stored one would have.
+    test "an inert handler, info and helper build without a compiler warning" do
+      signing_on()
+
+      {_params, ast} =
+        {%{
+           events: [%{name: "save", code: "{:ran, socket}"}],
+           infos: [%{name: "{:done, id}", code: "{:noreply, id}"}],
+           helpers: [
+             %{name: "pick", args: "word, {:ok, id}, size \\\\ 1", code: "{word, id, size}"},
+             %{name: "same", args: "{a, a}", code: "a"},
+             %{name: "head", args: "<<first::binary-size(1), rest::binary>>", code: "rest"}
+           ]
+         }, []}
+        |> LiveViewCompiler.build_event_handlers()
+        |> LiveViewCompiler.build_info_handlers()
+        |> LiveViewCompiler.build_helpers()
+
+      module = Module.concat(__MODULE__, "Q#{System.unique_integer([:positive])}")
+
+      {_module, diagnostics} =
+        Code.with_diagnostics(fn ->
+          Module.create(module, {:__block__, [], ast}, Macro.Env.location(__ENV__))
+        end)
+
+      assert diagnostics == []
+      assert module.handle_event("save", %{}, :state) == {:noreply, :state}
+      assert module.handle_info({:done, 1}, :state) == {:noreply, :state}
+      assert module.pick("w", {:ok, 1}) == nil
+      assert module.same({1, 1}) == nil
+      assert_raise FunctionClauseError, fn -> module.same({1, 2}) end
+      assert module.head("ab") == nil
+    end
+
     test "and it says so in the log, naming what to do about it" do
       signing_on()
 
@@ -236,6 +322,62 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignatureTest do
 
       assert log =~ "not signed for this deployment"
       assert log =~ "re-sign"
+    end
+  end
+
+  # AN ERROR PAGE AND A LAYOUT ARE COMPILED FROM STORED CODE TOO, and their helpers went into the
+  # module with no signature check at all: a row written straight into the database ran.
+  describe "an error page's and a layout's helpers" do
+    @signed_helper %{name: "greet", args: "who", code: ~S|"hello " <> who|}
+    @planted_helper %{name: "shout", args: "word", code: "String.upcase(word)"}
+
+    test "an error page runs a signed helper and makes an unsigned one inert, once warned" do
+      signing_on()
+      module = Module.concat(__MODULE__, "Errors#{System.unique_integer([:positive])}")
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          {{_result, _bindings}, diagnostics} =
+            Code.with_diagnostics(fn ->
+              %{
+                title: "signed_errors",
+                error_module: module,
+                site: "signed-site-#{System.unique_integer([:positive])}",
+                error_pages: [%{status: 404, template: "<h1>Not Found</h1>"}],
+                helpers: [CodeSignature.put(@signed_helper), @planted_helper]
+              }
+              |> ErrorCompiler.build_module()
+              |> Code.eval_quoted()
+            end)
+
+          assert Enum.filter(diagnostics, &(&1.severity == :warning)) == []
+        end)
+
+      assert module.greet("you") == "hello you"
+      assert module.shout("hi") == nil
+      assert log =~ ~s([CodeSignature] helper "shout" is not signed for this deployment)
+      refute log =~ ~s(helper "greet")
+    end
+
+    test "a layout runs a signed helper and makes an unsigned one inert, once warned" do
+      signing_on()
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          {_params, helpers} =
+            LayoutCompiler.build_helpers(
+              {%{helpers: [CodeSignature.put(@signed_helper), @planted_helper]}, []}
+            )
+
+          module = Module.concat(__MODULE__, "Layout#{System.unique_integer([:positive])}")
+          Module.create(module, {:__block__, [], helpers}, Macro.Env.location(__ENV__))
+
+          assert module.greet("you") == "hello you"
+          assert module.shout("hi") == nil
+        end)
+
+      assert log =~ ~s([CodeSignature] helper "shout" is not signed for this deployment)
+      refute log =~ ~s(helper "greet")
     end
   end
 end

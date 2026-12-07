@@ -24,6 +24,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
   """
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureLog
+
   @moduletag :unit
 
   alias MishkaCmsCore.Runtime.Authoring.CodeCheck
@@ -557,6 +559,81 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
 
       [empty] = faults(events: [%{name: "inc", code: ""}])
       assert CodeCheck.message(empty) =~ "inc:"
+    end
+  end
+
+  # A CHECK IS ASKED OF CODE BEFORE IT IS STORED, so before it is signed. It signs its own copy, and
+  # the compiler's trust gate is left as strict as it was for code that is stored.
+  describe "under a signing key" do
+    setup do
+      Application.put_env(:mishka_cms_core, :code_signing_key, "a-test-signing-key-long-enough")
+      on_exit(fn -> Application.delete_env(:mishka_cms_core, :code_signing_key) end)
+    end
+
+    @handler %{name: "save", code: "{:noreply, socket}"}
+    @helper %{name: "shout", args: "word", code: "String.upcase(word)"}
+
+    test "a helper and a handler check clean, with no trust warning" do
+      log =
+        capture_log(fn ->
+          assert CodeCheck.check(page(events: [@handler], helpers: [@helper])) == :ok
+        end)
+
+      refute log =~ "[CodeSignature]"
+    end
+
+    test "an entry the row stores unsigned is checked as it will run: inert, and warned" do
+      planted = %{name: "planted", args: "", code: "no_such_helper_call()"}
+
+      log =
+        capture_log(fn ->
+          assert CodeCheck.check(page(helpers: [planted, @helper]), stored: %{helpers: [planted]}) ==
+                   :ok
+        end)
+
+      assert log =~ ~s([CodeSignature] helper "planted")
+      refute log =~ ~s(helper "shout")
+    end
+
+    test "a copy is checked with its source's trust, by position" do
+      planted = %{name: "planted", args: "", code: "no_such_helper_call()"}
+
+      log =
+        capture_log(fn ->
+          assert CodeCheck.check(page(helpers: [planted]), source: %{helpers: [planted]}) == :ok
+        end)
+
+      assert log =~ ~s([CodeSignature] helper "planted")
+    end
+
+    test "the code checked is the code written, not an inert clause" do
+      assert [fault] = faults(events: [%{name: "e", code: "no_such_function_here(socket)"}])
+      assert fault.message =~ "undefined function no_such_function_here/1"
+
+      assert [fault] = faults(helpers: [%{name: "h", args: "", code: "no_such_helper_call()"}])
+      assert fault.message =~ "undefined function no_such_helper_call/0"
+    end
+
+    test "stored code with no signature is still inert at runtime, and warns" do
+      handler = %{name: "save", code: "{:ran, socket}"}
+      assert CodeCheck.check(page(events: [handler], helpers: [@helper])) == :ok
+
+      log =
+        capture_log(fn ->
+          {_params, ast} =
+            {%{events: [handler], helpers: [@helper]}, []}
+            |> LiveViewCompiler.build_event_handlers()
+            |> LiveViewCompiler.build_helpers()
+
+          module = Module.concat(__MODULE__, "Stored#{System.unique_integer([:positive])}")
+          Module.create(module, {:__block__, [], ast}, Macro.Env.location(__ENV__))
+
+          assert module.shout("hi") == nil
+          assert module.handle_event("save", %{}, :socket) == {:noreply, :socket}
+        end)
+
+      assert log =~ ~s([CodeSignature] handler "save" is not signed for this deployment)
+      assert log =~ ~s([CodeSignature] helper "shout" is not signed for this deployment)
     end
   end
 end

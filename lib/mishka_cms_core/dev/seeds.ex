@@ -87,6 +87,7 @@ defmodule MishkaCmsCore.Dev.Seeds do
   }
 
   alias MishkaCmsCore.Runtime.Handlers.UiKitHandler
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
   alias MishkaCmsCore.Settings
 
   # THREE SITES A BROWSER ON THIS MACHINE CAN REALLY OPEN. `mishka.tools` and `api.mishka.tools`
@@ -847,7 +848,10 @@ defmodule MishkaCmsCore.Dev.Seeds do
     with page when not is_nil(page) <- drafted_page(site_id),
          false <- has_draft?(page) do
       PageDraft
-      |> Ash.Changeset.for_create(:master_create, draft_attrs(page), authorize?: false)
+      |> Ash.Changeset.for_create(:master_create, draft_attrs(page),
+        authorize?: false,
+        context: SignCode.copying(page)
+      )
       |> Ash.create!()
     end
 

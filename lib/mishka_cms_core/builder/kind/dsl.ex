@@ -31,7 +31,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
   @moduledoc """
   A button of an editor kind's toolbar or top bar: an `action` of either section. `place`, `tone`
   and `shown` are read for a top bar action alone; a toolbar action keeps `place: :bar`, no tone
-  and is always shown.
+  and is always shown. `priority` says which button a narrow bar hands to its ••• menu first.
   """
   defstruct [
     :name,
@@ -40,6 +40,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
     :icon,
     :tone,
     :shown,
+    :priority,
     :__identifier__,
     primary: false,
     place: :bar,
@@ -62,6 +63,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
           run: run(),
           icon: String.t() | nil,
           primary: boolean(),
+          priority: 1..3 | nil,
           place: :bar | :status | :title | :more,
           tone: {module(), atom()} | nil,
           shown: {module(), atom()} | nil
@@ -412,6 +414,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         window width: 620, radius: 20
         narrow_notice "The builder needs a wide screen. On a phone you can read a workflow and run it."
         footer {MyExtensionWeb.Builder.RunLog, :bar}
+        dark :tokens
         assistant_note "It will build or change a workflow from a sentence, and explain a run."
       end
       """
@@ -442,6 +445,12 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
         type: @mf,
         doc:
           "A function component drawn along the foot of the canvas, `{module, function}`, such as a line on the last run. It is handed `session`, `kind`, `overlay` (the kind's live state) and `current_user`. Nothing is drawn there when left out."
+      ],
+      dark: [
+        type: {:in, [:filter, :tokens]},
+        default: :filter,
+        doc:
+          "How the kind's own parts (its rail tabs, footer, windows and drawers, library tiles, and its graph's nodes and edges) go dark when the admin turns dark mode on. `:filter` keeps the light colours they draw and inverts them, which fits parts that type colours of their own. `:tokens` draws no such filter: the parts read only the builder's colour tokens (`var(--pb-*)`, in classes such as `bg-(--pb-float)` and in a graph's `edge_colours`), each of which holds a light and a dark value, so a part follows dark mode as the builder's own chrome does."
       ],
       assistant_note: [
         type: :string,
@@ -534,6 +543,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
     ],
     icon: [type: :string, doc: "The button's icon name."],
     primary: [type: :boolean, default: false, doc: "Whether the button is drawn as the main one."],
+    priority: [
+      type: {:in, [1, 2, 3]},
+      doc:
+        "Which button a narrow bar hands to its ••• menu first: `1` never leaves, `3` leaves before every `2`, and within one number the rightmost leaves first. The main (`primary`) button is `1` and any other `2` when left out."
+    ],
     run: [
       type: @run_type,
       required: true,

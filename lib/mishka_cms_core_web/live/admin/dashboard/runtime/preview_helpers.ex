@@ -81,6 +81,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   alias MishkaCmsCore.Runtime.Handlers.ModuleCompilerHandler
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive
   alias MishkaCmsCore.Runtime.RenderMetrics
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
 
   # The host's endpoint, named by configuration rather than hardcoded — this library does not know
   # which application it is installed into. Applied rather than called so it stays a runtime
@@ -1277,33 +1278,48 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   # BUILT, so `Ash.create(actor: …)` alone reaches them too late. `TenantContext`'s master branch
   # is the one that asks who is writing, and it saw a nil actor on every draft write the preview
   # bar makes.
+  #
+  # THE CODE IN `attrs` IS THE RECORD'S, so each entry carries the trust the record's entry holds
+  # (`SignCode.copying/1`) rather than being signed as if the author had just written it.
   defp write_draft(nil, attrs, record, %{site_id: nil} = user, resource) do
     draft_module(resource)
     |> Ash.Changeset.for_create(
       :master_create,
       Map.put(attrs, :site_id, Map.get(record, :site_id)),
-      actor: user
+      actor: user,
+      context: SignCode.copying(record)
     )
     |> Ash.create(actor: user)
   end
 
-  defp write_draft(nil, attrs, _record, %{site_id: site_id} = user, resource)
+  defp write_draft(nil, attrs, record, %{site_id: site_id} = user, resource)
        when is_binary(site_id) do
     draft_module(resource)
-    |> Ash.Changeset.for_create(:create, attrs, tenant: site_id, actor: user)
+    |> Ash.Changeset.for_create(:create, attrs,
+      tenant: site_id,
+      actor: user,
+      context: SignCode.copying(record)
+    )
     |> Ash.create(actor: user)
   end
 
-  defp write_draft(draft, attrs, _record, %{site_id: nil} = user, _resource) do
+  defp write_draft(draft, attrs, record, %{site_id: nil} = user, _resource) do
     draft
-    |> Ash.Changeset.for_update(:master_update, attrs, actor: user)
+    |> Ash.Changeset.for_update(:master_update, attrs,
+      actor: user,
+      context: SignCode.copying(record)
+    )
     |> Ash.update(actor: user)
   end
 
-  defp write_draft(draft, attrs, _record, %{site_id: site_id} = user, _resource)
+  defp write_draft(draft, attrs, record, %{site_id: site_id} = user, _resource)
        when is_binary(site_id) do
     draft
-    |> Ash.Changeset.for_update(:update, attrs, tenant: site_id, actor: user)
+    |> Ash.Changeset.for_update(:update, attrs,
+      tenant: site_id,
+      actor: user,
+      context: SignCode.copying(record)
+    )
     |> Ash.update(actor: user)
   end
 

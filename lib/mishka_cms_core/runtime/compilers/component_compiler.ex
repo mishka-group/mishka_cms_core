@@ -91,6 +91,8 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompiler do
 
   require Logger
 
+  alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
+
   @supported_attr_types ~w(any string atom boolean integer float list map global)
 
   ####################################################################################
@@ -1120,72 +1122,75 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompiler do
   defp build_helper_def(%{name: name, args: args, code: code} = helper) do
     {head_args, guard} = split_args_and_guard(args || "")
 
-    body = trusted_code(helper, name, head_args, code)
-
-    src =
-      case guard do
-        nil ->
-          "def #{name}(#{head_args}) do\n#{body}\nend"
-
-        g ->
-          "def #{name}(#{head_args}) when #{g} do\n#{body}\nend"
-      end
-
-    Code.string_to_quoted!(src)
-  end
-
-  defp trusted_code(helper, name, head_args, code) do
     case MishkaCmsCore.Runtime.Authoring.CodeSignature.trusted?(helper) do
       true ->
-        code
+        helper_source(name, head_args, guard, code)
 
       false ->
-        MishkaCmsCore.Runtime.Authoring.CodeSignature.warn_untrusted(
-          "component helper",
-          name
-        )
+        MishkaCmsCore.Runtime.Authoring.CodeSignature.warn_untrusted("component helper", name)
 
-        inert_for(name, head_args)
+        name
+        |> helper_source(head_args, guard, "nil")
+        |> inert_def()
     end
   end
+
+  defp helper_source(name, head_args, nil, body),
+    do: Code.string_to_quoted!("def #{name}(#{head_args}) do\n#{body}\nend")
+
+  defp helper_source(name, head_args, guard, body),
+    do: Code.string_to_quoted!("def #{name}(#{head_args}) when #{guard} do\n#{body}\nend")
 
   # The shape each lifecycle callback must answer with, so an untrusted one declines to act rather
   # than taking down whatever is rendering the component. Keyed off the callbacks
   # `Phoenix.LiveComponent` actually declares; anything else is an ordinary helper and answers `nil`,
   # which is what `LiveViewCompiler` does for a page's.
   @inert_callbacks %{
-    {:mount, 1} => "{:ok, socket}",
-    {:update, 2} => "{:ok, socket}",
-    {:handle_event, 3} => "{:noreply, socket}",
-    {:handle_async, 3} => "{:noreply, socket}"
+    {:mount, 1} => :ok,
+    {:update, 2} => :ok,
+    {:handle_event, 3} => :noreply,
+    {:handle_async, 3} => :noreply
   }
 
-  # sobelow_skip ["DOS.StringToAtom"]
-  # A helper name of the stored component, looked up in a fixed map; `build_helper_def/1` defines it
-  # as a function anyway.
-  defp inert_for(name, head_args) do
-    arity = head_args |> String.trim() |> arity_of()
+  @socket {:socket, [], nil}
 
-    case Map.get(@inert_callbacks, {String.to_atom(name), arity}) do
-      nil -> "nil"
-      shape -> inert_socket(head_args) <> shape
+  # The inert body reads at most the socket, so the arguments it does not read are written the way
+  # an unused argument is (`LiveViewCompiler.inert_args/2`), and building the clause gives no
+  # warning. The guard keeps every variable it reads.
+  defp inert_def({:def, meta, [{:when, when_meta, [call, guard]}, [do: _body]]}) do
+    {call, body} = inert_call(call)
+    {:def, meta, [{:when, when_meta, [quiet_call(call, [guard, body]), guard]}, [do: body]]}
+  end
+
+  defp inert_def({:def, meta, [call, [do: _body]]}) do
+    {call, body} = inert_call(call)
+    {:def, meta, [quiet_call(call, [body]), [do: body]]}
+  end
+
+  defp inert_call({name, meta, args} = call) when is_list(args) do
+    case Map.get(@inert_callbacks, {name, length(args)}) do
+      nil -> {call, nil}
+      tag -> {{name, meta, socket_last(args)}, {tag, @socket}}
     end
   end
 
-  defp arity_of(""), do: 0
-  defp arity_of(args), do: args |> String.split(",") |> length()
+  defp inert_call(call), do: {call, nil}
+
+  defp quiet_call({name, meta, args}, reads) when is_list(args),
+    do: {name, meta, LiveViewCompiler.inert_args(args, reads)}
+
+  defp quiet_call(call, _reads), do: call
 
   # THE LAST ARGUMENT IS THE SOCKET on every one of these, and an inert body must not assume it was
-  # NAMED `socket`: a kit writing `def handle_event(_e, _p, sock)` would otherwise compile to a
-  # reference to a variable that does not exist.
-  defp inert_socket(head_args) do
-    bound = head_args |> String.split(",") |> List.last() |> to_string() |> String.trim()
-
-    case bound in ["", "socket"] do
-      true -> ""
-      false -> "socket = #{String.trim_leading(bound, "_")}\n"
-    end
+  # NAMED `socket`: a kit writes `sock`, `_sock` or a pattern. It is matched as written and bound to
+  # `socket` as well, so the body answers with it and a guard still reads the name it was given.
+  defp socket_last(args) do
+    {last, rest} = List.pop_at(args, -1)
+    rest ++ [bound_to_socket(last)]
   end
+
+  defp bound_to_socket({:socket, _meta, context} = socket) when is_atom(context), do: socket
+  defp bound_to_socket(last), do: {:=, [], [last, @socket]}
 
   # Helper attr/slot maps may have string OR atom keys depending on
   # whether they came straight from the converter (atom-keyed) or

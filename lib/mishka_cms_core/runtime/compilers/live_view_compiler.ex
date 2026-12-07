@@ -964,13 +964,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.LiveViewCompiler do
   """
   def build_event_handlers({params, functions_ast}) do
     event_handlers_ast =
-      Enum.map(params[:events] || [], fn event ->
-        quote do
-          def handle_event(unquote(event.name), var!(params), var!(socket)) do
-            unquote(trusted_body(event, :handler, quote(do: {:noreply, var!(socket)})))
-          end
-        end
-      end)
+      Enum.map(params[:events] || [], &event_handler/1)
 
     # Add catch-all handle_event that just returns the socket
     # TODO: We can send logger here to dev and production report
@@ -1173,13 +1167,10 @@ defmodule MishkaCmsCore.Runtime.Compilers.LiveViewCompiler do
   """
   def build_info_handlers({params, functions_ast}) do
     info_handlers_ast =
-      for info <- params[:infos] || [], pattern = info_pattern(info.name), pattern != :skip do
-        quote do
-          def handle_info(unquote(pattern), var!(socket)) do
-            unquote(trusted_body(info, :message, quote(do: {:noreply, var!(socket)})))
-          end
-        end
-      end
+      for info <- params[:infos] || [],
+          pattern = info_pattern(info.name),
+          pattern != :skip,
+          do: info_handler(info, pattern)
 
     # Add catch-all handle_info that just returns the socket
     # TODO: We can send logger here to dev and production report
@@ -1213,13 +1204,55 @@ defmodule MishkaCmsCore.Runtime.Compilers.LiveViewCompiler do
   # Inert rather than refusing to compile, on purpose: refusing would turn one tampered helper into a
   # site-wide outage, which is a better outcome for whoever tampered with it than for anybody else.
   defp trusted_body(snippet, kind, inert) do
+    case trusted(snippet, kind) do
+      {:ok, body} -> body
+      :inert -> inert
+    end
+  end
+
+  defp trusted(snippet, kind) do
     case CodeSignature.trusted?(snippet) do
       true ->
-        Code.string_to_quoted!(snippet.code)
+        {:ok, Code.string_to_quoted!(snippet.code)}
 
       false ->
         CodeSignature.warn_untrusted(kind, Map.get(snippet, :name))
-        inert
+        :inert
+    end
+  end
+
+  # An inert clause reads none of its arguments, so they are written the way an unused argument is.
+  defp event_handler(event) do
+    case trusted(event, :handler) do
+      {:ok, body} ->
+        quote do
+          def handle_event(unquote(event.name), var!(params), var!(socket)) do
+            unquote(body)
+          end
+        end
+
+      :inert ->
+        quote do
+          def handle_event(unquote(event.name), _params, socket), do: {:noreply, socket}
+        end
+    end
+  end
+
+  defp info_handler(info, pattern) do
+    case trusted(info, :message) do
+      {:ok, body} ->
+        quote do
+          def handle_info(unquote(pattern), var!(socket)) do
+            unquote(body)
+          end
+        end
+
+      :inert ->
+        [inert_pattern] = inert_args([pattern])
+
+        quote do
+          def handle_info(unquote(inert_pattern), socket), do: {:noreply, socket}
+        end
     end
   end
 
@@ -1817,21 +1850,41 @@ defmodule MishkaCmsCore.Runtime.Compilers.LiveViewCompiler do
 
   This function is called as the fifth stage in the compilation pipeline.
   """
-  # sobelow_skip ["DOS.StringToAtom"]
-  # Helper names of a stored page, which only the page or code permission can write.
   def build_helpers({params, functions_ast}) do
-    helpers_handlers_ast =
-      Enum.map(params[:helpers] || [], fn helper ->
-        quote do
-          # sobelow_skip ["DOS.StringToAtom"]
-          # The stored helper's name becomes the function's, as in `build_helpers/1` above.
-          def unquote(String.to_atom(helper.name))(unquote_splicing(helper_args(helper.args))) do
-            unquote(trusted_body(helper, :helper, nil))
-          end
-        end
-      end)
+    helpers_handlers_ast = Enum.map(params[:helpers] || [], &helper_def/1)
 
     {params, functions_ast ++ helpers_handlers_ast}
+  end
+
+  @doc """
+  One stored helper as a `def`, named after it, on the signature check every stored snippet passes.
+
+  Signed code, or any code when signing is off, becomes the function's body. A helper whose signature
+  is missing or wrong logs one `[CodeSignature]` warning and compiles to a clause that answers `nil`,
+  with the arguments it does not read underscored (`inert_args/2`). Pages, layouts and error pages
+  all build their helpers with it.
+  """
+  @spec helper_def(map()) :: Macro.t()
+  # sobelow_skip ["DOS.StringToAtom"]
+  # Helper names of a stored page, layout or error page, which only the page, error-page or code
+  # permission can write. The stored helper's name becomes the function's.
+  def helper_def(helper) do
+    name = String.to_atom(helper.name)
+    args = helper_args(helper.args)
+
+    case trusted(helper, :helper) do
+      {:ok, body} ->
+        quote do
+          def unquote(name)(unquote_splicing(args)) do
+            unquote(body)
+          end
+        end
+
+      :inert ->
+        quote do
+          def unquote(name)(unquote_splicing(inert_args(args))), do: nil
+        end
+    end
   end
 
   @doc """
@@ -1861,6 +1914,80 @@ defmodule MishkaCmsCore.Runtime.Compilers.LiveViewCompiler do
   end
 
   def helper_args(_args), do: []
+
+  @doc """
+  The argument list of an inert clause, the one an unsigned snippet compiles to, with each variable
+  the clause no longer reads renamed with a leading underscore, so building it gives no "variable is
+  unused" warning.
+
+  `reads` holds the rest of the clause, its guard and its body, and a variable read there keeps its
+  name. So does a variable bound twice in the list, because that is a match condition, and anything
+  on the right of `::` in a binary or of `\\\\` in a default, because those are read, not bound.
+  The clause still matches exactly what the stored one would have matched.
+
+      LiveViewCompiler.inert_args(LiveViewCompiler.helper_args("assigns, {:ok, id}"))
+      #=> [{:_assigns, [line: 1], nil}, {:ok, {:_id, [line: 1], nil}}]
+  """
+  @spec inert_args([Macro.t()], [Macro.t()]) :: [Macro.t()]
+  def inert_args(args, reads \\ []) when is_list(args) do
+    {bound, read} = Enum.reduce(args, {[], read_vars(reads, [])}, &arg_vars/2)
+
+    twice = for {name, count} <- Enum.frequencies(bound), count > 1, do: name
+    keep = MapSet.new(read ++ twice)
+
+    Enum.map(args, &quiet(&1, keep))
+  end
+
+  defp arg_vars({operator, _meta, [left, right]}, {bound, read}) when operator in [:"::", :\\],
+    do: arg_vars(left, {bound, read_vars(right, read)})
+
+  defp arg_vars({:^, _meta, [pinned]}, {bound, read}), do: {bound, read_vars(pinned, read)}
+
+  defp arg_vars({name, _meta, context}, {bound, read}) when is_atom(name) and is_atom(context),
+    do: {[name | bound], read}
+
+  defp arg_vars({_call, _meta, args}, acc) when is_list(args),
+    do: Enum.reduce(args, acc, &arg_vars/2)
+
+  defp arg_vars({left, right}, acc), do: arg_vars(right, arg_vars(left, acc))
+  defp arg_vars(list, acc) when is_list(list), do: Enum.reduce(list, acc, &arg_vars/2)
+  defp arg_vars(_literal, acc), do: acc
+
+  defp read_vars(ast, read) do
+    {_ast, read} =
+      Macro.prewalk(ast, read, fn
+        {name, _meta, context} = var, acc when is_atom(name) and is_atom(context) ->
+          {var, [name | acc]}
+
+        other, acc ->
+          {other, acc}
+      end)
+
+    read
+  end
+
+  defp quiet({operator, meta, [left, right]}, keep) when operator in [:"::", :\\],
+    do: {operator, meta, [quiet(left, keep), right]}
+
+  defp quiet({:^, _meta, _pinned} = pinned, _keep), do: pinned
+
+  defp quiet({name, meta, context} = var, keep) when is_atom(name) and is_atom(context) do
+    case MapSet.member?(keep, name) or String.starts_with?(Atom.to_string(name), "_") do
+      true -> var
+      false -> {underscored(name), meta, context}
+    end
+  end
+
+  defp quiet({call, meta, args}, keep) when is_list(args),
+    do: {call, meta, Enum.map(args, &quiet(&1, keep))}
+
+  defp quiet({left, right}, keep), do: {quiet(left, keep), quiet(right, keep)}
+  defp quiet(list, keep) when is_list(list), do: Enum.map(list, &quiet(&1, keep))
+  defp quiet(literal, _keep), do: literal
+
+  # sobelow_skip ["DOS.BinToAtom"]
+  # The name of a variable the stored code already bound, with an underscore in front.
+  defp underscored(name), do: :"_#{name}"
 
   @doc """
   Creates the final LiveView module AST with all components assembled.

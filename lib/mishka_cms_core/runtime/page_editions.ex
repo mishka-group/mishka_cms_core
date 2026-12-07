@@ -48,6 +48,7 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   alias MishkaCmsCore.Runtime.Authoring.ElementScopes
   alias MishkaCmsCore.Runtime.PageLanguageBackfill
   alias MishkaCmsCore.Runtime.PageProvision
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
   alias MishkaCmsCore.Runtime.Seo
   alias MishkaCmsCore.Runtime.States.SiteState
 
@@ -495,9 +496,10 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   attribute it is copied from rather than the template alone, because a class is a class wherever
   the page is carrying it: `events`, `infos` and `seo_tags` are plain maps and their text is walked
   too. A helper is the one that is not — it is an embedded resource, and `ElementScopes.rewrite/2`
-  says why a struct is left as written. Rewritten code stays trusted either way:
-  `Changes.SignCode` signs these fields on the way in, so the translation's signatures are computed
-  from the text it actually stores.
+  says why a struct is left as written. Rewritten code keeps its trust either way: the page's code
+  goes with the write as its `code_source`, and `Changes.SignCode` signs each entry of the
+  translation, over the text it actually stores, only when the page's entry at that position is
+  signed. One the page holds unsigned stays unsigned, so translating never signs planted code.
   """
   @spec translate(Page.t(), String.t(), String.t(), map()) :: {:ok, Page.t()} | {:error, term()}
   def translate(%Page{} = page, language, path, actor) do
@@ -519,24 +521,32 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
     })
     # `copied` is a map of attributes taken from the page, not the page struct itself.
     # credo:disable-for-next-line Jump.CredoChecks.AvoidModifyingStructBeforeChangeset
-    |> changeset(page.site_id, actor)
+    |> changeset(page, actor)
     |> Ash.Changeset.before_action(&join_group(&1, page))
     |> ElementScopes.carry_css(@section, page, scopes, actor)
     |> Ash.create()
   end
 
-  defp changeset(attrs, site_id, %{site_id: nil} = actor) do
+  defp changeset(attrs, page, %{site_id: nil} = actor) do
     Page
-    |> Ash.Changeset.for_create(:master_create, Map.put(attrs, :site_id, site_id),
+    |> Ash.Changeset.for_create(:master_create, Map.put(attrs, :site_id, page.site_id),
       actor: actor,
-      context: @copy
+      context: copying(page)
     )
   end
 
-  defp changeset(attrs, site_id, actor) do
+  defp changeset(attrs, page, actor) do
     Page
-    |> Ash.Changeset.for_create(:create, attrs, tenant: site_id, actor: actor, context: @copy)
+    |> Ash.Changeset.for_create(:create, attrs,
+      tenant: page.site_id,
+      actor: actor,
+      context: copying(page)
+    )
   end
+
+  # The page's code goes with the write as its `code_source`, so `Changes.SignCode` signs each
+  # copied entry only when the page's entry at that position is signed.
+  defp copying(page), do: Map.merge(@copy, SignCode.copying(page))
 
   # A PAGE THE BOOT HAS NOT GROUPED — its backfill failed, or its row was written outside Ash — joins
   # the group its translation is given: its row's chips, and its hreflang links from its next compile

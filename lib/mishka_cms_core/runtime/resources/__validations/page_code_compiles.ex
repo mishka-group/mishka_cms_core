@@ -24,6 +24,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles do
   `authorized?/2` whether the action's own policies let the actor write. An actor who will be refused
   costs no compile and is told `Forbidden` by the action as usual.
 
+  The row as stored goes with it, or the row a copy is made from (`signing/1`), so each entry is
+  checked with the signature state `Changes.SignCode` will store it with.
+
   The error is attached to the attribute it came from, so a form puts it under the right box.
   `MishkaCmsCore.Runtime.Authoring.CodeCheck` explains what it can and cannot catch.
   """
@@ -63,7 +66,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles do
     do: Ash.can?(changeset, actor, run_queries?: false)
 
   defp check(changeset) do
-    case CodeCheck.check(page(changeset)) do
+    case CodeCheck.check(page(changeset), signing(changeset)) do
       :ok ->
         :ok
 
@@ -71,6 +74,15 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles do
         {:error, field: field(fault.tab), message: CodeCheck.message(fault)}
     end
   end
+
+  @doc """
+  How `CodeCheck` signs the code of `changeset` for its rehearsal, the way `Changes.SignCode` will
+  sign it: against the row's `code_source` when the write copies another row, otherwise against the
+  row as stored.
+  """
+  @spec signing(Ash.Changeset.t()) :: keyword()
+  def signing(%{context: %{code_source: %{} = source}}), do: [source: source]
+  def signing(changeset), do: [stored: changeset.data]
 
   # THE WHOLE PAGE, not just what changed. A helper that a handler calls may be the thing that was
   # deleted, so checking the fragment in isolation would pass a page that no longer compiles.

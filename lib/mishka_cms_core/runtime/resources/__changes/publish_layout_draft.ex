@@ -13,13 +13,15 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PublishLayoutDraft do
   publishes and triggers the normal Layout compile pipeline. It runs in an `after_action`, so a
   Layout write failure rolls the whole publish transaction back and surfaces the error.
 
-  The Layout analogue of `MishkaCmsCore.Runtime.Resources.Changes.PublishPageDraft`.
+  A new layout takes the draft's helpers with the trust each holds on the draft, as a new page takes
+  its code. The Layout analogue of `MishkaCmsCore.Runtime.Resources.Changes.PublishPageDraft`.
   """
   use Ash.Resource.Change
 
   alias MishkaCmsCore.Runtime.Layout
   alias MishkaCmsCore.Runtime.Authoring.CodeAccess
   alias MishkaCmsCore.Runtime.Authoring.Drafts
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
 
   # A PUBLISH COPIES WHAT THE DRAFT HOLDS, templates included, and checks no code: the check ran
   # when a person wrote the draft. See `MishkaCmsCore.Runtime.Resources.Validations.CodeChange`.
@@ -58,7 +60,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PublishLayoutDraft do
     |> Ash.Changeset.for_create(:create, layout_attrs(draft),
       tenant: draft.site_id,
       authorize?: false,
-      context: @publish
+      context: Map.merge(@publish, SignCode.copying(draft))
     )
     |> Ash.create()
   end

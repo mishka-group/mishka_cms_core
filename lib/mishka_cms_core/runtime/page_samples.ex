@@ -81,6 +81,7 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
   alias MishkaCmsCore.Runtime.Authoring.Tree
   alias MishkaCmsCore.Runtime.Authoring.Tree.Node
   alias MishkaCmsCore.Runtime.PageDraft
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
   alias MishkaCmsCore.Runtime.Site
 
   @package %{page_code: :package}
@@ -402,7 +403,7 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
     PageDraft
     |> Ash.Changeset.for_create(:master_create, draft_attrs(page, definition, label),
       authorize?: false,
-      context: @package
+      context: Map.merge(@package, SignCode.copying(page))
     )
     |> Ash.create!()
   end
@@ -411,7 +412,7 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
     PageDraft
     |> Ash.Changeset.for_create(:master_create, draft_attrs(page, definition, label),
       actor: actor,
-      context: @package
+      context: Map.merge(@package, SignCode.copying(page))
     )
     |> Ash.create!()
   end
@@ -423,7 +424,7 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
       page |> draft_attrs(definition, label) |> Map.delete(:site_id),
       actor: actor,
       tenant: site_id,
-      context: @package
+      context: Map.merge(@package, SignCode.copying(page))
     )
     |> Ash.create!()
   end

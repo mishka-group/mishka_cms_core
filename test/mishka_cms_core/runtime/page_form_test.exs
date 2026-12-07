@@ -265,11 +265,18 @@ defmodule MishkaCmsCore.Runtime.PageFormTest do
           "newsletter" => %{"email" => "nope"}
         })
 
-      {:noreply, updated} =
-        PageForm.submit(typed, @specs, :contact_form, %{
-          "contact" => %{"name" => "Shahryar", "email" => "a@b.co"}
-        })
+      logged =
+        capture_log(fn ->
+          {:noreply, updated} =
+            PageForm.submit(typed, @specs, :contact_form, %{
+              "contact" => %{"name" => "Shahryar", "email" => "a@b.co"}
+            })
 
+          send(self(), {:updated, updated})
+        end)
+
+      assert_received {:updated, updated}
+      assert logged =~ "page form contact was sent, and nothing receives it"
       assert form(updated, :newsletter_form)[:email].value == "nope"
       assert form(updated, :contact_form)[:email].value == nil
     end
@@ -485,15 +492,22 @@ defmodule MishkaCmsCore.Runtime.PageFormTest do
     end
 
     test "an {:error, _} return re-renders instead of flashing success" do
-      {:noreply, updated} =
-        PageForm.submit(
-          socket(),
-          @specs,
-          :contact_form,
-          %{"contact" => %{"name" => "Shahryar", "email" => "a@b.co"}},
-          fn _values -> {:error, :database_is_on_fire} end
-        )
+      logged =
+        capture_log(fn ->
+          {:noreply, updated} =
+            PageForm.submit(
+              socket(),
+              @specs,
+              :contact_form,
+              %{"contact" => %{"name" => "Shahryar", "email" => "a@b.co"}},
+              fn _values -> {:error, :database_is_on_fire} end
+            )
 
+          send(self(), {:updated, updated})
+        end)
+
+      assert_received {:updated, updated}
+      assert logged =~ "page form submission refused: :database_is_on_fire"
       refute flash(updated, :success)
       assert flash(updated, :error)
       assert form(updated, :contact_form)[:email].value == "a@b.co"

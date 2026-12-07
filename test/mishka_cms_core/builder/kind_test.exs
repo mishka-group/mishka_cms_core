@@ -248,11 +248,14 @@ defmodule MishkaCmsCore.Builder.KindTest do
             window(width: 620, radius: 20)
             narrow_notice "Open it on a wide screen."
             footer({MishkaCmsCore.Builder.KindTest.NoCode, :foot})
+            dark(:tokens)
           end
         end
       end
 
       kind = MishkaCmsCore.Builder.KindTest.OwnLook
+      assert Info.chrome_dark!(kind) == :tokens
+      assert Info.chrome_dark!(TestKind) == :filter
       assert Info.chrome_left_width!(kind) == 292
       assert Info.chrome_assistant_note(kind) == {:ok, "It will build a test from a sentence."}
 
@@ -437,6 +440,59 @@ defmodule MishkaCmsCore.Builder.KindTest do
     test "a toolbar action and a kind that says nothing keep the bar's place" do
       assert Enum.all?(Info.toolbar(TestKind), &(&1.place == :bar and is_nil(&1.tone)))
       assert Enum.all?(Info.topbar(TestKind), &(&1.place == :bar))
+    end
+
+    test "an action names its priority for a narrow bar, and says nothing by default" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.Prioritised do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.prioritised"
+            label "Prioritised"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+
+          toolbar do
+            action(:tidy, run: :tidy)
+            action(:fit, priority: 3, run: :fit)
+          end
+
+          topbar do
+            action(:history,
+              label: "History",
+              priority: 3,
+              run: {:drawer, MishkaCmsCore.Builder.KindTest.Window}
+            )
+          end
+        end
+      end
+
+      kind = MishkaCmsCore.Builder.KindTest.Prioritised
+
+      assert [%Action{name: :tidy, priority: nil}, %Action{name: :fit, priority: 3}] =
+               Info.toolbar(kind)
+
+      assert [%Action{name: :history, priority: 3}] = Info.topbar(kind)
+      assert Enum.all?(Info.toolbar(TestKind) ++ Info.topbar(TestKind), &is_nil(&1.priority))
+    end
+
+    test "refuses a priority outside 1 to 3" do
+      assert_raise DslError, ~r/priority/, fn ->
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.BadPriority do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.bad_priority"
+            label "Bad priority"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+
+          toolbar do
+            action(:tidy, priority: 4, run: :tidy)
+          end
+        end
+      end
     end
 
     test "draws thick lines with ringed ports and tinted labels when it says" do

@@ -124,6 +124,7 @@ chrome do
   window width: 620, radius: 20
   narrow_notice "The builder needs a wide screen. On a phone you can read a workflow and run it."
   footer {MyExtensionWeb.Builder.RunLog, :bar}
+  dark :tokens
   assistant_note "It will build or change a workflow from a sentence, and explain a run."
 end
 
@@ -140,6 +141,7 @@ end
 | [`window`](#chrome-window){: #chrome-window } | `keyword` | `[width: 640, radius: 16]` | The box a `{:window, module}` button opens: its width and its corners. It stands in the middle of the page and is never taller than the screen. |
 | [`narrow_notice`](#chrome-narrow_notice){: #chrome-narrow_notice } | `String.t` |  | What a phone shows in place of the editor, which needs a wider screen: the kind's own sentence, translated where it is drawn. Without one the builder says the editor needs a larger screen. |
 | [`footer`](#chrome-footer){: #chrome-footer } | `{atom, atom}` |  | A function component drawn along the foot of the canvas, `{module, function}`, such as a line on the last run. It is handed `session`, `kind`, `overlay` (the kind's live state) and `current_user`. Nothing is drawn there when left out. |
+| [`dark`](#chrome-dark){: #chrome-dark } | `:filter \| :tokens` | `:filter` | How the kind's own parts (its rail tabs, footer, windows and drawers, library tiles, and its graph's nodes and edges) go dark when the admin turns dark mode on. `:filter` keeps the light colours they draw and inverts them, which fits parts that type colours of their own. `:tokens` draws no such filter: the parts read only the builder's colour tokens (`var(--pb-*)`, in classes such as `bg-(--pb-float)` and in a graph's `edge_colours`), each of which holds a light and a dark value, so a part follows dark mode as the builder's own chrome does. |
 | [`assistant_note`](#chrome-assistant_note){: #chrome-assistant_note } | `String.t` |  | What the Assistant tab says it will do once an assistant is connected, in the kind's words, under "No assistant is connected". Translated where it is drawn. The builder's own line when left out; a `builder:rails` plugin with the key `assistant` draws the tab in place of this empty state. |
 
 
@@ -306,6 +308,7 @@ action :add_group, label: "Group", run: {:op, :add_container}
 | [`label`](#toolbar-action-label){: #toolbar-action-label } | `String.t \| {atom, atom}` |  | The button's label, or a `{module, function}` called with the editor's state. |
 | [`icon`](#toolbar-action-icon){: #toolbar-action-icon } | `String.t` |  | The button's icon name. |
 | [`primary`](#toolbar-action-primary){: #toolbar-action-primary } | `boolean` | `false` | Whether the button is drawn as the main one. |
+| [`priority`](#toolbar-action-priority){: #toolbar-action-priority } | `1 \| 2 \| 3` |  | Which button a narrow bar hands to its ••• menu first: `1` never leaves, `3` leaves before every `2`, and within one number the rightmost leaves first. The main (`primary`) button is `1` and any other `2` when left out. |
 
 
 
@@ -370,6 +373,7 @@ action :export, label: "Export", icon: "hero-arrow-down-tray", place: :more, sho
 | [`label`](#topbar-action-label){: #topbar-action-label } | `String.t \| {atom, atom}` |  | The button's label, or a `{module, function}` called with the editor's state. |
 | [`icon`](#topbar-action-icon){: #topbar-action-icon } | `String.t` |  | The button's icon name. |
 | [`primary`](#topbar-action-primary){: #topbar-action-primary } | `boolean` | `false` | Whether the button is drawn as the main one. |
+| [`priority`](#topbar-action-priority){: #topbar-action-priority } | `1 \| 2 \| 3` |  | Which button a narrow bar hands to its ••• menu first: `1` never leaves, `3` leaves before every `2`, and within one number the rightmost leaves first. The main (`primary`) button is `1` and any other `2` when left out. |
 | [`place`](#topbar-action-place){: #topbar-action-place } | `:bar \| :status \| :title \| :more` | `:bar` | Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover, `:more` an entry of the bar's More (•••) menu alone, with its icon and label. |
 | [`shown`](#topbar-action-shown){: #topbar-action-shown } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. It is asked each time the bar is drawn, so it answers from the ctx (such as the session's `meta` that `load/1` gave) rather than a read. Always shown when left out. |
 | [`tone`](#topbar-action-tone){: #topbar-action-tone } | `{atom, atom}` |  | For a `:status` chip: `{module, function}` called with the editor's ctx that answers the chip's tint, one of `:neutral`, `:info`, `:ok`, `:warning` and `:error`. `:neutral` when left out. |

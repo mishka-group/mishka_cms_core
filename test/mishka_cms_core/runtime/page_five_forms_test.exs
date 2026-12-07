@@ -43,6 +43,8 @@ defmodule MishkaCmsCore.Runtime.PageFiveFormsTest do
   """
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureLog
+
   alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
   alias MishkaCmsCore.Runtime.Compilers.ModuleCompiler
 
@@ -312,10 +314,20 @@ defmodule MishkaCmsCore.Runtime.PageFiveFormsTest do
     end
 
     test "a valid one clears itself and flashes its own success message", %{page: module} do
-      socket =
-        socket()
-        |> then(&change(module, &1, "contact", %{"email" => "a@b.co"}))
-        |> then(&send_it(module, &1, "feedback", %{"score" => "4", "comment" => "good"}))
+      logged =
+        capture_log(fn ->
+          socket =
+            socket()
+            |> then(&change(module, &1, "contact", %{"email" => "a@b.co"}))
+            |> then(&send_it(module, &1, "feedback", %{"score" => "4", "comment" => "good"}))
+
+          send(self(), {:socket, socket})
+        end)
+
+      assert_received {:socket, socket}
+
+      assert logged =~
+               "page form feedback was sent, and nothing receives it; fields: score, comment"
 
       assert socket.assigns.flash == %{"success" => "Noted, thank you."}
       assert value_of(module, socket, "feedback", "score") in [nil, ""]
@@ -357,12 +369,22 @@ defmodule MishkaCmsCore.Runtime.PageFiveFormsTest do
           socket()
         )
 
-      {:noreply, socket} =
-        module.handle_event(
-          tagged_event("feedback", "submit"),
-          %{"feedback" => %{"score" => "4", "comment" => "good"}},
-          socket
-        )
+      logged =
+        capture_log(fn ->
+          {:noreply, socket} =
+            module.handle_event(
+              tagged_event("feedback", "submit"),
+              %{"feedback" => %{"score" => "4", "comment" => "good"}},
+              socket
+            )
+
+          send(self(), {:socket, socket})
+        end)
+
+      assert_received {:socket, socket}
+
+      assert logged =~
+               "page form feedback was sent, and nothing receives it; fields: score, comment"
 
       assert socket.assigns.flash == %{"success" => "Noted, thank you."}
       assert value_of(module, socket, "contact", "email") == "a@b.co"
