@@ -31,7 +31,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
   @moduledoc """
   A button of an editor kind's toolbar or top bar: an `action` of either section. `place`, `tone`
   and `shown` are read for a top bar action alone; a toolbar action keeps `place: :bar`, no tone
-  and is always shown.
+  and is always shown. `priority` says which button a narrow bar hands to its ••• menu first.
   """
   defstruct [
     :name,
@@ -40,6 +40,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
     :icon,
     :tone,
     :shown,
+    :priority,
     :__identifier__,
     primary: false,
     place: :bar,
@@ -62,6 +63,7 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl.Action do
           run: run(),
           icon: String.t() | nil,
           primary: boolean(),
+          priority: 1..3 | nil,
           place: :bar | :status | :title | :more,
           tone: {module(), atom()} | nil,
           shown: {module(), atom()} | nil
@@ -534,6 +536,11 @@ defmodule MishkaCmsCore.Builder.Kind.Dsl do
     ],
     icon: [type: :string, doc: "The button's icon name."],
     primary: [type: :boolean, default: false, doc: "Whether the button is drawn as the main one."],
+    priority: [
+      type: {:in, [1, 2, 3]},
+      doc:
+        "Which button a narrow bar hands to its ••• menu first: `1` never leaves, `3` leaves before every `2`, and within one number the rightmost leaves first. The main (`primary`) button is `1` and any other `2` when left out."
+    ],
     run: [
       type: @run_type,
       required: true,

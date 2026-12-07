@@ -41,6 +41,7 @@ spark_locals_without_parens = [
   place: 1,
   ports: 1,
   primary: 1,
+  priority: 1,
   publish: 1,
   read: 1,
   render: 1,

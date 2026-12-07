@@ -306,6 +306,7 @@ action :add_group, label: "Group", run: {:op, :add_container}
 | [`label`](#toolbar-action-label){: #toolbar-action-label } | `String.t \| {atom, atom}` |  | The button's label, or a `{module, function}` called with the editor's state. |
 | [`icon`](#toolbar-action-icon){: #toolbar-action-icon } | `String.t` |  | The button's icon name. |
 | [`primary`](#toolbar-action-primary){: #toolbar-action-primary } | `boolean` | `false` | Whether the button is drawn as the main one. |
+| [`priority`](#toolbar-action-priority){: #toolbar-action-priority } | `1 \| 2 \| 3` |  | Which button a narrow bar hands to its ••• menu first: `1` never leaves, `3` leaves before every `2`, and within one number the rightmost leaves first. The main (`primary`) button is `1` and any other `2` when left out. |
 
 
 
@@ -370,6 +371,7 @@ action :export, label: "Export", icon: "hero-arrow-down-tray", place: :more, sho
 | [`label`](#topbar-action-label){: #topbar-action-label } | `String.t \| {atom, atom}` |  | The button's label, or a `{module, function}` called with the editor's state. |
 | [`icon`](#topbar-action-icon){: #topbar-action-icon } | `String.t` |  | The button's icon name. |
 | [`primary`](#topbar-action-primary){: #topbar-action-primary } | `boolean` | `false` | Whether the button is drawn as the main one. |
+| [`priority`](#topbar-action-priority){: #topbar-action-priority } | `1 \| 2 \| 3` |  | Which button a narrow bar hands to its ••• menu first: `1` never leaves, `3` leaves before every `2`, and within one number the rightmost leaves first. The main (`primary`) button is `1` and any other `2` when left out. |
 | [`place`](#topbar-action-place){: #topbar-action-place } | `:bar \| :status \| :title \| :more` | `:bar` | Where it is drawn: `:bar` a button in the bar's row, `:status` a chip on the status line under the title, `:title` the press of the title itself (at most one action), which then shows a pencil on hover, `:more` an entry of the bar's More (•••) menu alone, with its icon and label. |
 | [`shown`](#topbar-action-shown){: #topbar-action-shown } | `{atom, atom}` |  | `{module, function}` called with the editor's ctx that answers whether this person sees the action. One it answers `false` for is not drawn, and a press on it is refused. It is asked each time the bar is drawn, so it answers from the ctx (such as the session's `meta` that `load/1` gave) rather than a read. Always shown when left out. |
 | [`tone`](#topbar-action-tone){: #topbar-action-tone } | `{atom, atom}` |  | For a `:status` chip: `{module, function}` called with the editor's ctx that answers the chip's tint, one of `:neutral`, `:info`, `:ok`, `:warning` and `:error`. `:neutral` when left out. |
