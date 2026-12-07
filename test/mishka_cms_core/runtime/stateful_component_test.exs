@@ -650,6 +650,41 @@ defmodule MishkaCmsCore.Runtime.StatefulComponentTest do
       assert Process.alive?(view.pid)
     end
 
+    # AN IGNORED SOCKET IS STILL THE SOCKET. `_sock` names an argument the author did not read, and
+    # the inert body has to answer with it all the same, without naming a variable that does not
+    # exist and without reading an underscored one.
+    test "an unsigned handler whose socket is underscored, or guarded, still compiles quietly" do
+      signing_on()
+
+      {module, diagnostics} =
+        compile_with_diagnostics!(%{
+          helpers: [
+            signed(%{
+              name: "mount",
+              args: "socket",
+              code: "{:ok, Phoenix.Component.assign(socket, :count, 0)}"
+            }),
+            %{
+              name: "handle_event",
+              args: ~s|"bump", _params, _sock|,
+              code: "{:noreply, Phoenix.Component.assign(_sock, :count, 1)}"
+            },
+            %{
+              name: "handle_event",
+              args: ~s|"other", _params, sock when is_map(sock)|,
+              code: "{:noreply, sock}"
+            }
+          ]
+        })
+
+      assert Enum.filter(diagnostics, &(&1.severity == :warning)) == []
+
+      {:ok, view, _html} = mount_host(module)
+      view |> element(~s(#counter-one button), "more") |> render_click()
+      assert counts(view) == ["0", "0"], "an unsigned handler changed state"
+      assert module.handle_event("other", %{}, %{}) == {:noreply, %{}}
+    end
+
     # AND AN ORDINARY HELPER IS STILL `nil`, the same answer a page's gets.
     test "an unsigned plain helper answers nil rather than a callback shape" do
       signing_on()
