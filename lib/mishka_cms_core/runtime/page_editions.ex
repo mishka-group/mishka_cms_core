@@ -48,6 +48,7 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   alias MishkaCmsCore.Runtime.Authoring.ElementScopes
   alias MishkaCmsCore.Runtime.PageLanguageBackfill
   alias MishkaCmsCore.Runtime.PageProvision
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
   alias MishkaCmsCore.Runtime.Seo
   alias MishkaCmsCore.Runtime.States.SiteState
 
@@ -545,8 +546,7 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
 
   # The page's code goes with the write as its `code_source`, so `Changes.SignCode` signs each
   # copied entry only when the page's entry at that position is signed.
-  defp copying(page),
-    do: Map.put(@copy, :code_source, Map.take(page, [:events, :infos, :state, :helpers]))
+  defp copying(page), do: Map.merge(@copy, SignCode.copying(page))
 
   # A PAGE THE BOOT HAS NOT GROUPED — its backfill failed, or its row was written outside Ash — joins
   # the group its translation is given: its row's chips, and its hreflang links from its next compile

@@ -62,6 +62,7 @@ defmodule MishkaCmsCore.Runtime.ComponentCopy do
   alias MishkaCmsCore.Runtime.Component
   alias MishkaCmsCore.Runtime.Authoring.ElementScopes
   alias MishkaCmsCore.Runtime.Resources.Changes.InternalName
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
 
   @marker "-copy-"
   @suffix_length 4
@@ -174,7 +175,7 @@ defmodule MishkaCmsCore.Runtime.ComponentCopy do
 
   # The source's helpers go with the write as its `code_source`, so `Changes.SignCode` signs each
   # copied helper only when the source's helper at that position is signed.
-  defp copying(source), do: Map.put(@copy, :code_source, Map.take(source, [:helpers]))
+  defp copying(source), do: Map.merge(@copy, SignCode.copying(source))
 
   # THE NAME IS REWRITTEN BEFORE THE CLASSES ARE READ. A component may itself be called
   # `pb-deadbeef`, and its `component_name="pb-deadbeef"` is a name, not an element.

@@ -46,6 +46,15 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.SignCode do
 
   @code_fields [:events, :infos, :state, :helpers]
 
+  @doc """
+  The context a write that copies `source` merges into its own, naming `source`'s code fields as its
+  `code_source`, so each copied entry carries the trust the source's entry at its position holds.
+
+      context: Map.merge(%{page_code: :fork}, SignCode.copying(page))
+  """
+  @spec copying(map()) :: %{code_source: map()}
+  def copying(%{} = source), do: %{code_source: Map.take(source, @code_fields)}
+
   @impl true
   def init(opts), do: {:ok, opts}
 

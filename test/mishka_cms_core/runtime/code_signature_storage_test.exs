@@ -16,6 +16,7 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
 
   alias MishkaCmsCore.Runtime.Authoring.CodeAudit
   alias MishkaCmsCore.Runtime.Authoring.CodeSignature
+  alias MishkaCmsCore.Runtime.Authoring.Drafts
   alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
   alias MishkaCmsCore.Runtime.Component
   alias MishkaCmsCore.Runtime.ComponentCopy
@@ -272,6 +273,27 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
 
       assert {:ok, copy} = ComponentCopy.duplicate(reread(component), master)
       assert trust_of(copy) == %{"shout" => false, "greet" => true}
+    end
+
+    test "a draft forked from it keeps each helper's trust", %{page: page, master: master} do
+      assert {:ok, draft} =
+               Drafts.save_as("page", page, nil, page.template, master, nil, "fork", nil)
+
+      assert trust_of(draft) == %{"shout" => false, "greet" => true}
+
+      assert {:ok, again} =
+               Drafts.save_as(
+                 "page",
+                 page,
+                 reread(draft),
+                 page.template,
+                 master,
+                 nil,
+                 "copy",
+                 nil
+               )
+
+      assert trust_of(again) == %{"shout" => false, "greet" => true}
     end
 
     test "a restored version keeps each helper's trust", %{page: page, site: site} do

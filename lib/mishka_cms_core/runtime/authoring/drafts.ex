@@ -58,6 +58,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Drafts do
   alias MishkaCmsCore.Runtime.Resources.Changes.PublishErrorPageDraft
   alias MishkaCmsCore.Runtime.Resources.Changes.PublishLayoutDraft
   alias MishkaCmsCore.Runtime.Resources.Changes.PublishPageDraft
+  alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
 
   @drafts %{
     "page" => {PageDraft, :source_page_id, "page"},
@@ -475,6 +476,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Drafts do
       |> attrs(record, source, heex, source_key, saving.label, section, saving.status)
       |> held_css(saving),
       record,
+      source,
       actor
     )
     |> Ash.Changeset.force_change_attribute(:source_hash, source_hash(section, record, source))
@@ -661,23 +663,27 @@ defmodule MishkaCmsCore.Runtime.Authoring.Drafts do
     |> Map.new(fn {key, value} -> {String.to_existing_atom(key), value} end)
   end
 
-  defp create_changeset(module, attrs, record, %{site_id: nil} = actor) do
+  # A FORK BRINGS NO CODE OF ITS OWN: every entry is the source's, the live record's or another
+  # draft's, so each carries the trust the source's entry holds (`SignCode.copying/1`).
+  defp create_changeset(module, attrs, record, source, %{site_id: nil} = actor) do
     Ash.Changeset.for_create(
       module,
       :master_create,
       Map.put(attrs, :site_id, Map.get(record, :site_id)),
       actor: actor,
-      context: @fork
+      context: forking(source)
     )
   end
 
-  defp create_changeset(module, attrs, _record, %{site_id: site_id} = actor),
+  defp create_changeset(module, attrs, _record, source, %{site_id: site_id} = actor),
     do:
       Ash.Changeset.for_create(module, :create, attrs,
         tenant: site_id,
         actor: actor,
-        context: @fork
+        context: forking(source)
       )
+
+  defp forking(source), do: Map.merge(@fork, SignCode.copying(source))
 
   defp update(draft, attrs, actor),
     do:
