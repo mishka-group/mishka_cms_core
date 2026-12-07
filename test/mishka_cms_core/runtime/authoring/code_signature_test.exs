@@ -21,6 +21,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignatureTest do
   @moduletag :unit
   @moduletag :capture_log
 
+  alias MishkaCmsCore.Runtime.Compilers.ErrorCompiler
+  alias MishkaCmsCore.Runtime.Compilers.LayoutCompiler
   alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
   alias MishkaCmsCore.Runtime.Authoring.CodeSignature
   alias MishkaCmsCore.Runtime.Resources.Embeddeds.Helper
@@ -271,6 +273,62 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignatureTest do
 
       assert log =~ "not signed for this deployment"
       assert log =~ "re-sign"
+    end
+  end
+
+  # AN ERROR PAGE AND A LAYOUT ARE COMPILED FROM STORED CODE TOO, and their helpers went into the
+  # module with no signature check at all: a row written straight into the database ran.
+  describe "an error page's and a layout's helpers" do
+    @signed_helper %{name: "greet", args: "who", code: ~S|"hello " <> who|}
+    @planted_helper %{name: "shout", args: "word", code: "String.upcase(word)"}
+
+    test "an error page runs a signed helper and makes an unsigned one inert, once warned" do
+      signing_on()
+      module = Module.concat(__MODULE__, "Errors#{System.unique_integer([:positive])}")
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          {{_result, _bindings}, diagnostics} =
+            Code.with_diagnostics(fn ->
+              %{
+                title: "signed_errors",
+                error_module: module,
+                site: "signed-site-#{System.unique_integer([:positive])}",
+                error_pages: [%{status: 404, template: "<h1>Not Found</h1>"}],
+                helpers: [CodeSignature.put(@signed_helper), @planted_helper]
+              }
+              |> ErrorCompiler.build_module()
+              |> Code.eval_quoted()
+            end)
+
+          assert Enum.filter(diagnostics, &(&1.severity == :warning)) == []
+        end)
+
+      assert module.greet("you") == "hello you"
+      assert module.shout("hi") == nil
+      assert log =~ ~s([CodeSignature] helper "shout" is not signed for this deployment)
+      refute log =~ ~s(helper "greet")
+    end
+
+    test "a layout runs a signed helper and makes an unsigned one inert, once warned" do
+      signing_on()
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          {_params, helpers} =
+            LayoutCompiler.build_helpers(
+              {%{helpers: [CodeSignature.put(@signed_helper), @planted_helper]}, []}
+            )
+
+          module = Module.concat(__MODULE__, "Layout#{System.unique_integer([:positive])}")
+          Module.create(module, {:__block__, [], helpers}, Macro.Env.location(__ENV__))
+
+          assert module.greet("you") == "hello you"
+          assert module.shout("hi") == nil
+        end)
+
+      assert log =~ ~s([CodeSignature] helper "shout" is not signed for this deployment)
+      refute log =~ ~s(helper "greet")
     end
   end
 end

@@ -1856,10 +1856,19 @@ defmodule MishkaCmsCore.Runtime.Compilers.LiveViewCompiler do
     {params, functions_ast ++ helpers_handlers_ast}
   end
 
+  @doc """
+  One stored helper as a `def`, named after it, on the signature check every stored snippet passes.
+
+  Signed code, or any code when signing is off, becomes the function's body. A helper whose signature
+  is missing or wrong logs one `[CodeSignature]` warning and compiles to a clause that answers `nil`,
+  with the arguments it does not read underscored (`inert_args/2`). Pages, layouts and error pages
+  all build their helpers with it.
+  """
+  @spec helper_def(map()) :: Macro.t()
   # sobelow_skip ["DOS.StringToAtom"]
-  # Helper names of a stored page, which only the page or code permission can write. The stored
-  # helper's name becomes the function's.
-  defp helper_def(helper) do
+  # Helper names of a stored page, layout or error page, which only the page, error-page or code
+  # permission can write. The stored helper's name becomes the function's.
+  def helper_def(helper) do
     name = String.to_atom(helper.name)
     args = helper_args(helper.args)
 

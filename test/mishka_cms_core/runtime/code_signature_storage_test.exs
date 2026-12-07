@@ -175,6 +175,23 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
       assert_signed(reread(page), [:events, :infos, :state, :helpers])
     end
 
+    test "counts and signs an error page's helper stored unsigned", %{site: site} do
+      error_page =
+        create_error_page!(
+          site_id: site.id,
+          helpers: [%{name: "shout", args: "word", code: "String.upcase(word)"}]
+        )
+
+      signing_on()
+      refute Enum.all?(reread(error_page).helpers, &CodeSignature.trusted?/1)
+      assert CodeAudit.untrusted() >= 1
+
+      assert {:ok, _count} = CodeAudit.resign()
+
+      assert CodeAudit.untrusted() == 0
+      assert_signed(reread(error_page), [:helpers])
+    end
+
     test "refuses with no key configured" do
       Application.delete_env(:mishka_cms_core, :code_signing_key)
 
