@@ -147,6 +147,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
         <span dir="ltr" class="font-mono text-sm text-zinc-800">{@record.id}</span>
       </.field>
 
+      <.field :if={is_binary(@record.name) and @record.name != ""} label={gettext("Name")}>
+        <span class="truncate">{@record.name}</span>
+      </.field>
+
       <.field label={gettext("Email")}>
         <span class="inline-flex items-center gap-1.5">
           <.icon name="hero-envelope" class="size-4 text-zinc-400" />
