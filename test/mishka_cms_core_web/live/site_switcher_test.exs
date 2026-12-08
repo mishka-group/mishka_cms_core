@@ -69,6 +69,15 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
       assert has_element?(view, "[data-testid=site-switcher-button]")
     end
 
+    test "its button is 40px on a narrow phone, as the bar's other buttons", ctx do
+      view = open(ctx.conn, @components)
+
+      assert has_element?(
+               view,
+               "[data-testid=site-switcher-button][class*='max-[560px]:size-10!']"
+             )
+    end
+
     test "All sites shows every site's rows; a pick shows that site's alone", ctx do
       view = open(ctx.conn, @components)
       assert has_element?(view, "#components-table_components-#{ctx.mine.id}")

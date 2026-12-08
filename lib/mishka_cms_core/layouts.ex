@@ -768,7 +768,7 @@ defmodule MishkaCmsCore.Layouts do
   "Subscriptions" keeps its row beside them; a longer one takes its second line and the bar grows
   by it.
 
-  On a touch screen of any width (a tablet, `pointer-coarse:`) every button of the bar is 44px, the
+  On a touch screen wider than 560px (a tablet, `pointer-coarse:`) every button of the bar is 44px, the
   size a finger needs, and the rows of the bell's panel and the status panel keep their 44px rows.
   The search box gives way to the phone's search button once it has less than 12rem of the bar
   (a container query), so a crowded bar never draws a box too narrow to read. `section` is `@topbar_section`

@@ -337,7 +337,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
         aria-haspopup="listbox"
         phx-click={JS.toggle(to: "#" <> @panel)}
         aria-label={gettext("Site: %{name}", name: name(@chosen, @pinned))}
-        class="flex h-[39px] items-center gap-[9px] rounded-[11px] border border-[#ecebe6] bg-white px-3 text-[12.5px] font-bold text-[#17161a] pointer-coarse:h-11 max-[640px]:size-11 max-[640px]:justify-center max-[640px]:gap-1 max-[640px]:px-0"
+        class="flex h-[39px] items-center gap-[9px] rounded-[11px] border border-[#ecebe6] bg-white px-3 text-[12.5px] font-bold text-[#17161a] pointer-coarse:h-11 max-[640px]:size-11 max-[640px]:justify-center max-[640px]:gap-1 max-[640px]:px-0 max-[560px]:size-10!"
       >
         <svg
           width="15"
