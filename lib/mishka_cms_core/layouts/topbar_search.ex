@@ -337,7 +337,7 @@ defmodule MishkaCmsCore.Layouts.TopbarSearch do
           aria-label={gettext("Search")}
           aria-controls={@id <> "-sheet"}
           phx-click={open_sheet(@id)}
-          class="hidden size-11 items-center justify-center rounded-[11px] border border-[#ecebe6] bg-white text-[#5c5a54] max-[640px]:flex! @max-[12rem]:flex!"
+          class="hidden size-11 items-center justify-center rounded-[11px] border border-[#ecebe6] bg-white text-[#5c5a54] max-[640px]:flex! @max-[12rem]:flex! max-[560px]:size-10!"
         >
           <.icon name="hero-magnifying-glass" class="size-[18px]" />
         </button>
