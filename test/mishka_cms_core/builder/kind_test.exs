@@ -75,6 +75,23 @@ defmodule MishkaCmsCore.Builder.KindTest do
     def state(_ctx), do: :changes
   end
 
+  defmodule Toned do
+    @moduledoc false
+    @behaviour MishkaCmsCore.Builder.Kind.Document
+
+    @impl true
+    def load(_ctx), do: {:error, :not_found}
+    @impl true
+    def save(_document, _ctx), do: {:error, "no"}
+    @impl true
+    def check(_op, _document, _ctx), do: :ok
+    @impl true
+    def problems(_document, _ctx), do: []
+    @impl true
+    def edge_colours,
+      do: [{"timeout", [line: "#0e7490", fill: "#ecfeff"]}, {"late", "#a16207"}]
+  end
+
   defmodule Window do
     @moduledoc false
   end
@@ -527,6 +544,44 @@ defmodule MishkaCmsCore.Builder.KindTest do
       assert tones.no == %{line: "#c8546d", fill: "#ffffff", border: "#c8546d", ink: "#c8546d"}
       assert tones.plain == %{line: "#8a877f", fill: "#ffffff", border: "#8a877f", ink: "#8a877f"}
       assert Map.keys(tones) |> Enum.sort() == [:loop, :no, :ok, :plain]
+    end
+
+    test "draws an edge in a tone its document adds, and keeps its own tones as they are" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.MoreTones do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.more_tones"
+            label "More tones"
+            document(MishkaCmsCore.Builder.KindTest.Toned)
+          end
+
+          graph do
+            edge_colours(ok: [line: "#1f9d6b"])
+          end
+        end
+      end
+
+      tones = Info.edge_tones(MishkaCmsCore.Builder.KindTest.MoreTones)
+
+      assert tones["timeout"] == %{
+               line: "#0e7490",
+               fill: "#ecfeff",
+               border: "#0e7490",
+               ink: "#0e7490"
+             }
+
+      assert tones["late"] == %{
+               line: "#a16207",
+               fill: "#ffffff",
+               border: "#a16207",
+               ink: "#a16207"
+             }
+
+      assert tones.ok.line == "#1f9d6b"
+      assert tones.plain.line == "#8a877f"
+      assert Info.edge_tones(MishkaCmsCore.Builder.KindTest.Tinted) |> Map.keys() |> length() == 4
     end
 
     test "refuses a top bar place it does not know" do

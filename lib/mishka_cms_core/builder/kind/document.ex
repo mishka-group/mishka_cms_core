@@ -44,6 +44,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   | `new_node/3` | the palette | the kind has a palette |
   | `new_edge/4`, `topics/1`, `overlay/3` | dragging an edge, the live overlay | — |
   | `marks/2` | small badges on nodes and containers, from the whole document | — |
+  | `edge_colours/0` | edge tones of the kind's plugins, beside its own `edge_colours` | — |
 
   The kind's verifiers say what is missing when it compiles. An op handed back (`{:ops, ops,
   label}`) is a plain map the builder validates into its own op, as `new_node/3`'s are.
@@ -101,6 +102,16 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   drawn on it, each one pill (`%{"step_5" => ["Lines meet"]}`). A part left out has none.
   """
   @type marks :: %{optional(String.t()) => [String.t()]}
+
+  @typedoc """
+  An edge tone `edge_colours/0` adds: its name, the `tone` an edge is given, and one CSS colour for
+  its line, ports and label, or `[line:, fill:, border:, ink:]` for a line and a tinted label, as
+  the kind's own `graph` `edge_colours` takes them.
+  """
+  @type edge_colours :: [
+          {String.t(),
+           String.t() | [line: String.t(), fill: String.t(), border: String.t(), ink: String.t()]}
+        ]
 
   @typedoc "A part of the document: a node, a container or an edge, by its id."
   @type target :: {:node | :container | :edge, String.t()}
@@ -214,6 +225,16 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   @callback marks(document :: map(), ctx()) :: marks()
 
   @doc """
+  Edge tones beyond the four of the kind's `graph` `edge_colours`, read each time the canvas or
+  the Layers tab draws, so a plugin installed while the site runs brings its own colour: a kind
+  whose edges are made by plugins (another extension's kind of pipe) answers each plugin's tone
+  here (`t:edge_colours/0`). A tone is named by a string, so it never replaces one of the kind's
+  own (`:plain`, `:ok`, `:no`, `:loop`); the first of two with one name wins. An edge whose tone
+  no one names is drawn plain (`MishkaCmsCore.Builder.Kind.Info.edge_tones/1`).
+  """
+  @callback edge_colours() :: edge_colours()
+
+  @doc """
   The text of the Code view, in the kind's `editor code language`. With `write: true` it is the
   text `from_code/3` reads back, so the same document comes out of it.
   """
@@ -316,5 +337,6 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
                       publish: 3,
                       preview: 4,
                       splice: 4,
-                      marks: 2
+                      marks: 2,
+                      edge_colours: 0
 end
