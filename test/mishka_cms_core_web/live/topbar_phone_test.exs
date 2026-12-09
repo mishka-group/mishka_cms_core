@@ -167,6 +167,17 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
 
       assert text(html, "#admin-phone-section [data-role=eyebrow]") == "Orders"
       assert text(html, "#admin-phone-section [data-role=title]") == "Drafts"
+      assert classes(html, "#admin-phone-section") =~ "#{@phone}:block!"
+      assert classes(html, "#admin-phone-section") =~ "hidden"
+
+      assert attr(html, "#admin-menu-button", "phx-click") =~ "#admin-sidebar"
+      assert classes(html, "#admin-menu-button") =~ "#{@phone}:size-11!"
+      assert classes(html, "#topbar-bell") =~ "#{@phone}:size-11!"
+      assert text(html, "#topbar-bell [data-bell-count]") == "3"
+    end
+
+    test "wraps a long title to a second line, breaking only between words" do
+      html = topbar(section: %{eyebrow: "Orders", title: "Drafts"})
 
       # A long title wraps to a second line on a phone instead of being cut ("Refunds and di…").
       assert classes(html, "#admin-phone-section [data-role=title]") =~ "line-clamp-2"
@@ -177,8 +188,11 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
       title = classes(html, "#admin-phone-section [data-role=title]")
       assert title =~ "break-normal" and title =~ "hyphens-none" and title =~ "text-ellipsis"
       refute title =~ "break-words" or title =~ "hyphens-auto"
-      assert classes(html, "#admin-phone-section") =~ "#{@phone}:block!"
-      assert classes(html, "#admin-phone-section") =~ "hidden"
+    end
+
+    test "keeps one 56px row on a narrow phone, with 40px buttons" do
+      html = topbar(section: %{eyebrow: "Orders", title: "Drafts"})
+      title = classes(html, "#admin-phone-section [data-role=title]")
 
       # On a narrow phone the bar stays one row, 56px for a one-line title: its buttons are 40px
       # and the title 15.5px, so "Subscriptions" keeps its row; a longer title takes its second
@@ -192,12 +206,6 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
 
       for selector <- ~w(#admin-menu-button #topbar-bell #admin-topbar-search-phone),
           do: assert(classes(html, selector) =~ "max-[560px]:size-10!")
-
-      assert attr(html, "#admin-menu-button", "phx-click") =~ "#admin-sidebar"
-      assert classes(html, "#admin-menu-button") =~ "#{@phone}:size-11!"
-
-      assert classes(html, "#topbar-bell") =~ "#{@phone}:size-11!"
-      assert text(html, "#topbar-bell [data-bell-count]") == "3"
     end
 
     test "names the console where the sidebar names nothing" do
