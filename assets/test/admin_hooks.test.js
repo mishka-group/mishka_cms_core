@@ -612,3 +612,112 @@ describe("mishka:copy", () => {
     expect(writeText.mock.calls).toEqual([["#48,214"], ["run-48214"]]);
   });
 });
+
+// The box measures itself to fit the drawing, reads a pinch, and drags with a mouse; it tells the
+// page each fit and each pinched zoom, and the page keeps the zoom it answers.
+describe("PanZoom", () => {
+  function box({ width = 360, drawing = 1048, min = "" } = {}) {
+    document.body.innerHTML = `
+      <div id="view" data-zoom-width="${drawing}" data-zoom-event="map_zoom" data-zoom-min="${min}">
+        <div id="inner" style="zoom: 0.5"><button id="node">A box</button></div>
+      </div>`;
+
+    const el = document.getElementById("view");
+    Object.defineProperty(el, "clientWidth", { configurable: true, get: () => width });
+    el.getBoundingClientRect = () => ({ left: 0, top: 0, width, height: 300 });
+
+    const hook = Object.create(AdminHooks.PanZoom);
+    const sent = [];
+
+    hook.el = el;
+    hook.pushEvent = (event, payload) => sent.push([event, payload]);
+    hook.mounted();
+
+    return { el, hook, sent };
+  }
+
+  const pointer = (type, init) =>
+    new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
+
+  test("fits the drawing to the box's width and tells the page once", () => {
+    const { el, hook, sent } = box({ width: 360, drawing: 1048 });
+
+    expect(el.style.getPropertyValue("--pz-fit")).toBe("0.344");
+    expect(sent).toEqual([["map_zoom", { fit: 0.344 }]]);
+
+    hook.measure();
+    expect(sent.length).toBe(1);
+    hook.destroyed();
+  });
+
+  test("a box wider than the drawing fits it at 1", () => {
+    const { sent, hook } = box({ width: 1200, drawing: 1048 });
+
+    expect(sent).toEqual([["map_zoom", { fit: 1 }]]);
+    hook.destroyed();
+  });
+
+  test("a pinch zooms while the fingers move and sends the zoom when they lift", () => {
+    const { el, hook, sent } = box({ min: "0.25" });
+
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 1, pointerType: "touch", clientX: 100, clientY: 100 }));
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 2, pointerType: "touch", clientX: 200, clientY: 100 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 2, pointerType: "touch", clientX: 300, clientY: 100 }));
+
+    expect(el.dataset.pinching).toBe("true");
+    expect(Number(el.style.getPropertyValue("--pz-pinch"))).toBeCloseTo(1, 3);
+
+    window.dispatchEvent(pointer("pointerup", { pointerId: 2, pointerType: "touch" }));
+
+    expect(el.dataset.pinching).toBeUndefined();
+    expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 1 }]);
+    hook.destroyed();
+  });
+
+  test("a pinch stays between the least and the most zoom", () => {
+    const { el, hook, sent } = box({ min: "0.25" });
+
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0 }));
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 2, pointerType: "touch", clientX: 100, clientY: 0 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 2, pointerType: "touch", clientX: 1000, clientY: 0 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 2, pointerType: "touch" }));
+
+    expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 2 }]);
+    hook.destroyed();
+  });
+
+  test("a mouse drag scrolls the box and swallows the click it ends with", () => {
+    const { el, hook } = box();
+    const clicked = vi.fn();
+
+    document.getElementById("node").addEventListener("click", clicked);
+    el.scrollLeft = 100;
+    el.scrollTop = 50;
+
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 9, pointerType: "mouse", clientX: 200, clientY: 200 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 9, pointerType: "mouse", clientX: 150, clientY: 180 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 9, pointerType: "mouse" }));
+    document.getElementById("node").click();
+
+    expect([el.scrollLeft, el.scrollTop]).toEqual([150, 70]);
+    expect(clicked).not.toHaveBeenCalled();
+
+    document.getElementById("node").click();
+    expect(clicked).toHaveBeenCalledTimes(1);
+    hook.destroyed();
+  });
+
+  test("a mouse press that barely moves is a click", () => {
+    const { el, hook } = box();
+    const clicked = vi.fn();
+
+    document.getElementById("node").addEventListener("click", clicked);
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 9, pointerType: "mouse", clientX: 200, clientY: 200 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 9, pointerType: "mouse", clientX: 202, clientY: 201 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 9, pointerType: "mouse" }));
+    document.getElementById("node").click();
+
+    expect(clicked).toHaveBeenCalledTimes(1);
+    hook.destroyed();
+  });
+});

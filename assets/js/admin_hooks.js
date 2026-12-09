@@ -5,8 +5,9 @@
 // THE HOOKS THE CORE'S OWN ADMIN TEMPLATES MOUNT, beside the code box (`pb_code_editor.js`) and the
 // rich-text editor (`pb_content_editor.js`): the dashboard's widget grid and its library tray, the
 // parts of a content component in its settings drawer, the media thumbnails, a widget's bounded
-// number fields, the sidebar's scroll position, the preview modal's frame and a countdown. No public template names
-// one of them; `index.js` hands all nine to the host's admin bundle.
+// number fields, the sidebar's scroll position, the preview modal's frame, a countdown, and a wide
+// drawing's pan and zoom box (`PanZoom`, which an extension's page may mount too); `index.js` hands
+// all ten to the host's admin bundle.
 //
 // `sortablejs` is a peer dependency (package.json): it comes from the host's own
 // `assets/node_modules`, which the host's esbuild profile puts on `NODE_PATH`.
@@ -447,6 +448,142 @@ const Countdown = {
   },
 };
 
+// A WIDE DRAWING SHOWN WHOLE IN A NARROW BOX, which the reader moves and zooms like a map: a page's
+// diagram kept at its desktop size and shape inside a scrolling box on a narrow screen. The box scrolls by touch on its own (`touch-action: pan-x pan-y`); this hook adds what
+// `Phoenix.LiveView.JS` cannot: it measures the box to fit the drawing to its width, reads a
+// two-finger pinch, and drags it with a mouse.
+//
+//   * `data-zoom-width` is the drawing's own width in px: the hook keeps `--pz-fit` (the box's width
+//     over it, at most 1) on the box and sends it to the page, `{fit: n}`, when it changes.
+//   * A pinch sets `--pz-pinch` and `data-pinching` while the fingers move, the page's CSS drawing
+//     at that zoom, keeps the point between the fingers in place, and sends `{zoom: n}` when they
+//     lift, between `data-zoom-min` (else the fit) and `data-zoom-max` (else 2).
+//   * A mouse drag of more than 4px scrolls the box and swallows the click it ends with, so a drag
+//     that ends on a box does not open it.
+//
+// The page names the event in `data-zoom-event` and keeps the zoom it answers in its own markup;
+// it marks `style` and `data-pinching` as the hook's (`JS.ignore_attributes/1`), so a patch keeps
+// them.
+const PanZoom = {
+  mounted() {
+    const el = this.el;
+    const pointers = new Map();
+    let pinch = null;
+    let drag = null;
+    let swallow = false;
+
+    const send = (payload) => el.dataset.zoomEvent && this.pushEvent(el.dataset.zoomEvent, payload);
+    const fitNow = () => Math.min(1, el.clientWidth / (Number(el.dataset.zoomWidth) || el.clientWidth));
+    const zoomNow = () => Number(getComputedStyle(el.firstElementChild || el).zoom) || 1;
+
+    this.measure = () => {
+      const fit = Math.round(fitNow() * 1000) / 1000;
+
+      if (fit === this.fit) return;
+      this.fit = fit;
+      el.style.setProperty("--pz-fit", String(fit));
+      send({ fit });
+    };
+
+    const spread = () => {
+      const [a, b] = [...pointers.values()];
+
+      return { dist: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
+
+    this.down = (event) => {
+      if (event.pointerType === "mouse") {
+        if (event.button === 0) drag = { x: event.clientX, y: event.clientY, moved: false };
+        return;
+      }
+
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (pointers.size === 2) {
+        const start = spread();
+        pinch = { ...start, zoom: zoomNow(), now: zoomNow() };
+      }
+    };
+
+    this.move = (event) => {
+      if (drag) {
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+
+        if (!drag.moved && Math.hypot(dx, dy) <= 4) return;
+        drag.moved = true;
+        el.scrollLeft -= dx;
+        el.scrollTop -= dy;
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        return;
+      }
+
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (!pinch || pointers.size !== 2) return;
+
+      const now = spread();
+      const min = Number(el.dataset.zoomMin) || this.fit || fitNow();
+      const max = Number(el.dataset.zoomMax) || 2;
+      const zoom = Math.min(max, Math.max(min, (pinch.zoom * now.dist) / (pinch.dist || 1)));
+      const box = el.getBoundingClientRect();
+      const x = pinch.x - box.left;
+      const y = pinch.y - box.top;
+      const ratio = zoom / pinch.now;
+
+      el.dataset.pinching = "true";
+      el.style.setProperty("--pz-pinch", String(zoom));
+      el.scrollLeft = (el.scrollLeft + x) * ratio - x;
+      el.scrollTop = (el.scrollTop + y) * ratio - y;
+      pinch.now = zoom;
+    };
+
+    this.up = (event) => {
+      if (drag) {
+        swallow = drag.moved;
+        drag = null;
+        return;
+      }
+
+      pointers.delete(event.pointerId);
+
+      if (pinch && pointers.size < 2) {
+        const zoom = Math.round(pinch.now * 1000) / 1000;
+
+        pinch = null;
+        delete el.dataset.pinching;
+        send({ zoom });
+      }
+    };
+
+    this.click = (event) => {
+      if (!swallow) return;
+      swallow = false;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    el.addEventListener("pointerdown", this.down);
+    window.addEventListener("pointermove", this.move);
+    window.addEventListener("pointerup", this.up);
+    window.addEventListener("pointercancel", this.up);
+    el.addEventListener("click", this.click, true);
+
+    this.resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(this.measure);
+    this.resize?.observe(el);
+    this.measure();
+  },
+  destroyed() {
+    this.el.removeEventListener("pointerdown", this.down);
+    window.removeEventListener("pointermove", this.move);
+    window.removeEventListener("pointerup", this.up);
+    window.removeEventListener("pointercancel", this.up);
+    this.el.removeEventListener("click", this.click, true);
+    this.resize?.disconnect();
+  },
+};
+
 // COPY TO THE CLIPBOARD: `JS.dispatch("mishka:copy", detail: %{text: ...})` from any admin page
 // (`MishkaCmsCoreWeb.Live.Admin.LivePage.copy/1`, which also asks the page for its toast). A
 // listener and not a hook, because the button that copies needs no state of its own; the text is
@@ -462,6 +599,7 @@ if (typeof window !== "undefined") window.addEventListener("mishka:copy", copyTe
 
 export default {
   Countdown,
+  PanZoom,
   PreviewFrame,
   NumberBounds,
   SidebarScroll,
