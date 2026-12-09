@@ -23,7 +23,7 @@
   {"lib/mishka_cms_core/runtime/authoring/fields.ex", :call_without_opaque, 219},
   {"lib/mishka_cms_core/runtime/authoring/strict.ex", :call_without_opaque, 190},
   {"lib/mishka_cms_core_web/live/admin/dashboard/runtime/preview_helpers.ex",
-   :call_without_opaque, 1747},
+   :call_without_opaque, 1763},
   {"lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex",
    :contract_with_opaque, 628},
   {"lib/mishka_cms_core_web/live/admin/live_page.ex", :contract_with_opaque, 372},
@@ -54,7 +54,7 @@
 
   # A last clause that matches anything, after clauses the current callers already cover. Kept on
   # purpose: it is the answer to a shape a plugin, a stored row or a later caller may send.
-  {"lib/mishka_cms_core/runtime/compilers/component_compiler.ex", :pattern_match_cov, 1849},
+  {"lib/mishka_cms_core/runtime/compilers/component_compiler.ex", :pattern_match_cov, 1854},
   {"lib/mishka_cms_core/runtime/compilers/tailwind_compiler.ex", :pattern_match_cov, 1774},
   {"lib/mishka_cms_core/runtime/authoring/tree/styles.ex", :pattern_match_cov, 1252},
   {"lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex", :pattern_match_cov,
