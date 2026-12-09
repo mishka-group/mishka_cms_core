@@ -171,6 +171,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
   @doc """
   The underline tabs: each a link that patches the address, with its count when it has one.
 
+  The tabs wrap onto a second line on a narrow screen, so the row only scrolls sideways when one
+  tab alone is wider than it, and never up and down: the line under the row is an inset shadow
+  that the chosen tab's underline covers, so nothing hangs out of the row's box.
+
   With `guard` (a form of the tab holds changes, `MishkaCmsCoreWeb.Live.Admin.Windows.inline_dirty?/1`)
   each tab is a button that pushes `change_tab` with its address instead, which `Windows` answers
   with "Discard your changes?" before it changes the tab.
@@ -185,7 +189,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
     ~H"""
     <nav
       role="tablist"
-      class="flex flex-wrap gap-0.5 overflow-x-auto border-b border-[#ecebe6]"
+      class="flex flex-wrap gap-0.5 overflow-x-auto shadow-[inset_0_-1px_0_#ecebe6]"
       data-testid={@testid}
     >
       <.dynamic_tag
@@ -196,7 +200,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
         aria-selected={to_string(tab.key == @tab)}
         data-testid={"#{@testid}-#{tab.key}"}
         class={[
-          "-mb-px inline-flex items-center gap-[7px] whitespace-nowrap border-b-2 px-[13px] pt-2.5 pb-[11px] text-[13px] no-underline",
+          "inline-flex items-center gap-[7px] whitespace-nowrap border-b-2 px-[13px] pt-2.5 pb-[11px] text-[13px] no-underline",
           tab.key == @tab && "border-[#5b57d6] font-extrabold text-[#17161a]",
           tab.key != @tab && "border-transparent font-semibold text-[#6f6d68] hover:text-[#17161a]"
         ]}
@@ -227,25 +231,48 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
   @doc """
   The "More actions" button and its menu, opened and closed in the browser
   (`Phoenix.LiveView.JS`): a press outside or Escape closes it.
+
+  With `icon_only` the button is a square with three dots (⋮) in place of its words, which stay
+  its `aria-label` and `title`, for a head whose title row needs the room.
   """
   attr(:id, :string, required: true)
   attr(:label, :string, default: nil)
+  attr(:icon_only, :boolean, default: false)
   slot(:inner_block, required: true)
 
   @spec more(map()) :: Phoenix.LiveView.Rendered.t()
   def more(assigns) do
+    assigns = assign(assigns, :words, assigns.label || gettext("More actions"))
+
     ~H"""
     <div class="relative" id={@id}>
       <button
         type="button"
         aria-haspopup="menu"
         aria-controls={@id <> "-menu"}
+        aria-label={@icon_only && @words}
+        title={@icon_only && @words}
         phx-click={toggle_menu(@id)}
         data-testid="record-more"
-        class="inline-flex h-10 items-center gap-1.5 rounded-[11px] border border-[#ecebe6] bg-white px-[13px] text-[12.5px] font-bold text-[#3a382f] hover:bg-[#f7f6f3]"
+        class={[
+          "inline-flex h-10 items-center rounded-[11px] border border-[#ecebe6] bg-white text-[#3a382f] hover:bg-[#f7f6f3]",
+          more_class(@icon_only)
+        ]}
       >
-        {@label || gettext("More actions")}
-        <span aria-hidden="true">▾</span>
+        <svg
+          :if={@icon_only}
+          class="size-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 6h.01M12 12h.01M12 18h.01" />
+        </svg>
+        <span :if={!@icon_only}>{@words}</span>
+        <span :if={!@icon_only} aria-hidden="true">▾</span>
       </button>
       <div
         id={@id <> "-menu"}
@@ -262,6 +289,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
     </div>
     """
   end
+
+  defp more_class(true), do: "w-10 justify-center p-0"
+  defp more_class(false), do: "gap-1.5 px-[13px] text-[12.5px] font-bold"
 
   defp toggle_menu(id), do: JS.toggle_attribute({"hidden", "hidden"}, to: "##{id}-menu")
   defp close_menu(id), do: JS.set_attribute({"hidden", "hidden"}, to: "##{id}-menu")

@@ -90,6 +90,71 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPageTest do
     assert attribute(doc, "[data-testid=not-here-back]", "href") == "/admin/workflows"
   end
 
+  test "the tab row draws its line inside its box, so it never scrolls up and down" do
+    tabs = RecordPage.tab_links(@parts, %{runs: 12}, "/admin/w/1", %{})
+    assigns = %{tabs: tabs}
+
+    html =
+      rendered_to_string(~H"""
+      <RecordPage.tabs tabs={@tabs} tab="runs" />
+      """)
+
+    doc = LazyHTML.from_fragment(html)
+    row = classes(doc, "[data-testid=record-tabs]")
+
+    assert MapSet.member?(row, "shadow-[inset_0_-1px_0_#ecebe6]")
+    refute MapSet.member?(row, "border-b")
+
+    for key <- ["overview", "runs", "settings"] do
+      refute doc |> classes("[data-testid=record-tabs-#{key}]") |> MapSet.member?("-mb-px")
+    end
+  end
+
+  test "the More actions menu keeps its words by default, and an icon-only one names itself" do
+    assigns = %{}
+
+    words =
+      rendered_to_string(~H"""
+      <RecordPage.more id="w-more"><button>Duplicate</button></RecordPage.more>
+      """)
+      |> LazyHTML.from_fragment()
+
+    assert text(words, "[data-testid=record-more]") =~ "More actions"
+    assert attribute(words, "[data-testid=record-more]", "aria-label") == nil
+    assert words |> LazyHTML.query("[data-testid=record-more] svg") |> Enum.count() == 0
+
+    icon =
+      rendered_to_string(~H"""
+      <RecordPage.more id="w-more" icon_only><button>Duplicate</button></RecordPage.more>
+      """)
+      |> LazyHTML.from_fragment()
+
+    assert text(icon, "[data-testid=record-more]") == ""
+    assert attribute(icon, "[data-testid=record-more]", "aria-label") == "More actions"
+    assert attribute(icon, "[data-testid=record-more]", "title") == "More actions"
+    assert attribute(icon, "[data-testid=record-more]", "aria-controls") == "w-more-menu"
+    assert icon |> LazyHTML.query("[data-testid=record-more] svg") |> Enum.count() == 1
+    assert text(icon, "[data-testid=record-more-menu] button") == "Duplicate"
+
+    named =
+      rendered_to_string(~H"""
+      <RecordPage.more id="w-more" label="Workflow actions" icon_only>
+        <button>A</button>
+      </RecordPage.more>
+      """)
+      |> LazyHTML.from_fragment()
+
+    assert attribute(named, "[data-testid=record-more]", "aria-label") == "Workflow actions"
+  end
+
+  defp classes(doc, selector) do
+    doc
+    |> LazyHTML.query(selector)
+    |> LazyHTML.attribute("class")
+    |> Enum.flat_map(&String.split/1)
+    |> MapSet.new()
+  end
+
   defp text(doc, selector),
     do: doc |> LazyHTML.query(selector) |> LazyHTML.text() |> String.trim()
 

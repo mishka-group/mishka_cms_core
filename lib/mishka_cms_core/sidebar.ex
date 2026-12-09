@@ -254,6 +254,11 @@ defmodule MishkaCmsCore.Sidebar do
     here, hidden from the nav, is what lets them be gated apart while the sidebar still renders the
     single link it renders today.
 
+    `phone_menu: true` on a top-row entry gives its pages the phone's section switch: below 640px
+    the top bar names the entry over the page's title with a chevron, and pressing it opens the
+    entry's own pages as a sheet (`MishkaCmsCore.Layouts.topbar/1`), as a section with many pages
+    and a bar of its own wants. Other pages keep the plain heading.
+
     `parent` is the key of another item, and makes this one an entry under it (see "Nested entries"
     in `MishkaCmsCore.Sidebar`). A child takes its `group` and `position` from the top of its chain,
     so it sets neither. `mark` is for a `nav: false` page: the key of the entry that stays marked
@@ -311,6 +316,11 @@ defmodule MishkaCmsCore.Sidebar do
       # WHERE THE NUMBER IS LISTED ("/events?state=not_handled"): while the entry shows a number its
       # link opens this address, so the row and the bell lead to the same list. Left blank, `path`.
       field(:count_path, String.t())
+
+      # A TOP-ROW ENTRY WHOSE PAGES SWITCH BY ITS OWN MENU ON A PHONE: the bar names the entry above
+      # the page's title with a chevron, and pressing it opens the entry's pages as a sheet — see
+      # `MishkaCmsCore.Sidebar.section/1` and `MishkaCmsCore.Layouts.topbar/1`. Ignored on a child.
+      field(:phone_menu, boolean(), default: false)
       field(:children, list(), default: [])
     end
 
@@ -700,27 +710,59 @@ defmodule MishkaCmsCore.Sidebar do
 
   @doc """
   The heading of the page at `current_path`, what the top bar shows on a phone:
-  `%{eyebrow: label, title: label}`. `title` is the label of the page's entry (the one `menu/2`
-  marks), and `eyebrow` the label of the entry above it or, for a top row, of its group. Both are
-  the declared labels, untranslated, and `nil` where no entry names them (`eyebrow` of Home, both
-  for a page the sidebar does not declare).
+  `%{eyebrow: label, title: label, menu: key}`. `title` is the label of the page's entry (the one
+  `menu/2` marks), and `eyebrow` the label of the entry above it or, for a top row, of its group.
+  Both are the declared labels, untranslated, and `nil` where no entry names them (`eyebrow` of
+  Home, both for a page the sidebar does not declare).
 
-      section("/admin/dashboard/runtime/pages") #=> %{eyebrow: "Runtime", title: "Pages"}
+  `menu` is the key of the page's top-row entry when that entry sets `phone_menu: true`, and then
+  `eyebrow` is that entry's label, the section the page switches in (`section_menu/2`); `nil`
+  otherwise.
+
+      section("/admin/dashboard/runtime/pages") #=> %{eyebrow: "Runtime", title: "Pages", menu: nil}
   """
-  @spec section(String.t() | nil) :: %{eyebrow: String.t() | nil, title: String.t() | nil}
+  @spec section(String.t() | nil) :: %{
+          eyebrow: String.t() | nil,
+          title: String.t() | nil,
+          menu: String.t() | nil
+        }
   def section(current_path) do
     %{groups: groups, items: items} = collect()
     by_key = Map.new(items, &{&1.key, &1})
 
     case trail(items, current_path) do
       [] ->
-        %{eyebrow: nil, title: nil}
+        %{eyebrow: nil, title: nil, menu: nil}
 
-      keys ->
+      [top_key | _rest] = keys ->
         entry = by_key[List.last(keys)]
         above = keys |> Enum.drop(-1) |> List.last()
-        %{eyebrow: above_label(by_key[above], entry, groups), title: entry.label}
+        heading(by_key[top_key], entry, above_label(by_key[above], entry, groups))
     end
+  end
+
+  defp heading(%Item{phone_menu: true} = top, entry, _above),
+    do: %{eyebrow: top.label, title: entry.label, menu: top.key}
+
+  defp heading(_top, entry, above), do: %{eyebrow: above, title: entry.label, menu: nil}
+
+  @doc """
+  The pages of the top-row entry `key` that `user` may see, for the phone's section sheet: its
+  children in the sidebar's order, each with its own `children`, as `menu/2` gives them. `[]` for
+  `nil`, an entry the user does not see, or one with no child.
+  """
+  @spec section_menu(map() | nil, String.t() | nil) :: [Item.t()]
+  def section_menu(_user, nil), do: []
+
+  def section_menu(user, key) do
+    %{main: main, footer: footer} = menu(user)
+
+    (main ++ footer)
+    |> Enum.flat_map(fn
+      %Group{items: items} -> items
+      %Item{} = item -> [item]
+    end)
+    |> Enum.find_value([], &(&1.key == key && &1.children))
   end
 
   defp above_label(%Item{label: label}, _entry, _groups), do: label

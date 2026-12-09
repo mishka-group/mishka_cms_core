@@ -763,11 +763,12 @@ defmodule MishkaCmsCore.Layouts do
 
   Below 640px the bar is the phone's, 60px tall: the menu button, the page's heading and the bell
   (with the user's menu, so Sign out stays in reach). The heading is two lines at most, broken only
-  between words, and it is a little smaller on a narrow phone. Below 560px the buttons leave the
-  heading too little room beside them, so its eyebrow stays in the row of buttons and its title
-  takes its own full-width line under them; the bar grows to hold it.
+  between words. Below 560px the bar stays one row, 56px for a one-line title: its buttons are
+  40px, the size a finger still hits, and the title is 15.5px, so a title as long as
+  "Subscriptions" keeps its row beside them; a longer one takes its second line and the bar grows
+  by it.
 
-  On a touch screen of any width (a tablet, `pointer-coarse:`) every button of the bar is 44px, the
+  On a touch screen wider than 560px (a tablet, `pointer-coarse:`) every button of the bar is 44px, the
   size a finger needs, and the rows of the bell's panel and the status panel keep their 44px rows.
   The search box gives way to the phone's search button once it has less than 12rem of the bar
   (a container query), so a crowded bar never draws a box too narrow to read. `section` is `@topbar_section`
@@ -787,6 +788,13 @@ defmodule MishkaCmsCore.Layouts do
   attr :status, :list, default: [], doc: "`@topbar_status`, `MishkaCmsCore.Layouts.TopbarStatus`"
   attr :needs, :list, default: []
   attr :section, :map, default: nil
+
+  attr :menu, :list,
+    default: [],
+    doc:
+      "`@topbar_menu`, the pages of the section's sheet, `MishkaCmsCore.Sidebar.section_menu/2`"
+
+  attr :counts, :map, default: %{}, doc: "`@sidebar_counts`, the numbers the sheet's pages show"
   attr :placeholder, :string, default: nil
   attr :notification_count, :integer, default: 0
   attr :notification_recent, :list, default: []
@@ -809,11 +817,12 @@ defmodule MishkaCmsCore.Layouts do
         more_languages: more,
         bell_count: assigns.notification_count + TopbarNeeds.total(assigns.needs),
         status_level: TopbarStatus.level(assigns.status),
-        section: assigns.section || %{eyebrow: nil, title: nil}
+        section: assigns.section || %{eyebrow: nil, title: nil},
+        sheet?: assigns.menu != []
       )
 
     ~H"""
-    <header class="relative z-40 flex h-[66px] flex-none items-center gap-4 border-b border-[#ecebe6] bg-white/80 px-7 backdrop-blur-[10px] max-[560px]:h-auto! max-[560px]:flex-wrap max-[560px]:gap-x-2.5! max-[560px]:gap-y-0.5! max-[560px]:px-[14px]! max-[560px]:py-2 max-[640px]:h-[60px]! max-[640px]:gap-2! max-[640px]:bg-white! max-[640px]:px-3!">
+    <header class="relative z-40 flex h-[66px] flex-none items-center gap-4 border-b border-[#ecebe6] bg-white/80 px-7 backdrop-blur-[10px] max-[560px]:h-auto! max-[560px]:min-h-14 max-[560px]:gap-2! max-[560px]:px-[14px]! max-[560px]:py-[7.5px] max-[640px]:h-[60px]! max-[640px]:gap-2! max-[640px]:bg-white! max-[640px]:px-3!">
       <button
         type="button"
         id="admin-menu-button"
@@ -833,30 +842,42 @@ defmodule MishkaCmsCore.Layouts do
 
       <div
         id="admin-phone-section"
-        class="hidden min-w-0 flex-1 max-[560px]:contents! max-[640px]:block!"
+        class="hidden min-w-0 flex-1 max-[640px]:block!"
       >
-        <div
-          data-role="eyebrow"
-          class="truncate text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#4f4bcc] max-[560px]:min-w-0 max-[560px]:flex-1"
+        <button
+          :if={@sheet?}
+          type="button"
+          id="admin-section-switch"
+          aria-haspopup="dialog"
+          aria-controls="admin-section-sheet"
+          aria-label={gettext("Open the %{section} menu", section: label(@section.eyebrow))}
+          phx-click={JS.show(to: "#admin-section-sheet")}
+          class="flex min-h-10 w-full min-w-0 cursor-pointer flex-col justify-center border-0 bg-transparent p-0 text-start"
         >
-          {(@section.eyebrow && label(@section.eyebrow)) || gettext("Admin console")}
-        </div>
-        <div
-          data-role="title"
-          class="line-clamp-2 break-normal hyphens-none text-ellipsis font-['Space_Grotesk'] text-[17px] font-semibold leading-[1.15] text-[#17161a] max-[400px]:text-[15.5px] max-[560px]:order-last max-[560px]:basis-full max-[560px]:pb-0.5"
-        >
-          {(@section.title && label(@section.title)) || "MishkaCMS"}
-        </div>
+          <.phone_heading section={@section} chevron />
+        </button>
+        <.phone_heading :if={!@sheet?} section={@section} />
       </div>
 
-      <.live_component
-        module={TopbarSearch.Combo}
-        id="admin-topbar-search"
-        current_user={@current_user}
-        current_site={@current_site}
+      <div class={["contents", @sheet? && "max-[640px]:hidden!"]}>
+        <.live_component
+          module={TopbarSearch.Combo}
+          id="admin-topbar-search"
+          current_user={@current_user}
+          current_site={@current_site}
+          current_path={@current_path}
+          placeholder={@placeholder}
+          view={@view}
+        />
+      </div>
+
+      <.section_sheet
+        :if={@sheet?}
+        section={@section}
+        menu={@menu}
+        counts={@counts}
         current_path={@current_path}
-        placeholder={@placeholder}
-        view={@view}
+        current_user={@current_user}
       />
 
       <div class="flex-1 max-[640px]:hidden"></div>
@@ -1123,7 +1144,10 @@ defmodule MishkaCmsCore.Layouts do
             id="topbar-user-button"
             aria-haspopup="menu"
             phx-click={JS.toggle(to: "#topbar-user")}
-            class="flex items-center gap-2.5 rounded-[30px] border border-[#ecebe6] bg-white py-1 ps-1 pe-3 hover:bg-[#f7f6f3] pointer-coarse:min-h-11 pointer-coarse:ps-1.5"
+            class={[
+              "flex items-center gap-2.5 rounded-[30px] border border-[#ecebe6] bg-white py-1 ps-1 pe-3 hover:bg-[#f7f6f3] pointer-coarse:min-h-11 pointer-coarse:ps-1.5 max-[560px]:min-h-10! max-[560px]:py-0.5! max-[560px]:pe-1!",
+              @sheet? && "max-[640px]:hidden!"
+            ]}
           >
             <span class="flex size-[31px] items-center justify-center rounded-full bg-[linear-gradient(140deg,#6d69e6,#4f4bcc)] font-['Space_Grotesk'] text-[12px] font-bold text-white">
               {avatar_initial(@current_user)}
@@ -1294,9 +1318,166 @@ defmodule MishkaCmsCore.Layouts do
     do: %{"href" => link, "data-phx-link" => "redirect", "data-phx-link-state" => "push"}
 
   # The menu button and the bell on a phone: 44px, borderless, on the page's own grey.
+  attr :section, :map, required: true
+  attr :chevron, :boolean, default: false
+
+  defp phone_heading(assigns) do
+    ~H"""
+    <span
+      data-role="eyebrow"
+      class="flex min-w-0 items-center gap-[5px] text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#4f4bcc]"
+    >
+      <span class="truncate">
+        {(@section.eyebrow && label(@section.eyebrow)) || gettext("Admin console")}
+      </span>
+      <.icon :if={@chevron} name="hero-chevron-down" class="size-[11px] shrink-0" />
+    </span>
+    <span
+      data-role="title"
+      class="line-clamp-2 break-normal hyphens-none text-ellipsis font-['Space_Grotesk'] text-[17px] font-semibold leading-[1.15] text-[#17161a] max-[560px]:text-[15.5px]"
+    >
+      {(@section.title && label(@section.title)) || "MishkaCMS"}
+    </span>
+    """
+  end
+
+  attr :section, :map, required: true
+  attr :menu, :list, required: true
+  attr :counts, :map, default: %{}
+  attr :current_path, :string, default: nil
+  attr :current_user, :any, default: nil
+
+  # The phone's sheet of a section that sets `phone_menu`: its pages as tiles, the pages under one
+  # as chips, then the search and the account, which the bar leaves out for it. Drawn in the
+  # portals, out of the top bar whose backdrop filter would hold a fixed element; opened by the
+  # section's name in the bar or by `JS.show(to: "#admin-section-sheet")` from the section's own
+  # pages (a bar of its own, say).
+  defp section_sheet(assigns) do
+    hide = JS.hide(to: "#admin-section-sheet")
+
+    assigns =
+      assign(assigns,
+        hide: hide,
+        search:
+          hide
+          |> JS.show(to: "#admin-topbar-search-sheet", display: "flex")
+          |> JS.focus(to: "#admin-topbar-search-sheet-input"),
+        account: JS.show(hide, to: "#topbar-user")
+      )
+
+    ~H"""
+    <.portal id="admin-section-sheet-portal" target="#admin-portals">
+      <div id="admin-section-sheet" class="fixed inset-0 z-[85] hidden">
+        <button
+          type="button"
+          aria-label={gettext("Close")}
+          phx-click={@hide}
+          class="absolute inset-0 size-full cursor-default border-0 bg-[rgba(23,22,26,0.42)]"
+        ></button>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={gettext("%{section} menu", section: label(@section.eyebrow))}
+          phx-window-keydown={@hide}
+          phx-key="Escape"
+          class="absolute inset-x-0 bottom-0 max-h-[78vh] overflow-y-auto rounded-t-[24px] bg-white px-[14px] pt-2.5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-[0_-16px_44px_rgba(23,22,26,0.24)]"
+        >
+          <div class="mx-auto mb-3 h-[5px] w-11 rounded-[3px] bg-[#dcdad3]"></div>
+          <div class="flex items-center justify-between px-1 pb-2.5">
+            <span class="font-['Space_Grotesk'] text-[17px] font-semibold text-[#17161a]">
+              {label(@section.eyebrow)}
+            </span>
+            <button
+              type="button"
+              phx-click={@hide}
+              class="min-h-10 cursor-pointer border-0 bg-transparent px-1.5 text-[12.5px] font-extrabold text-[#4f4bcc]"
+            >
+              {gettext("Close")}
+            </button>
+          </div>
+          <div class="grid grid-cols-2 items-start gap-[9px]">
+            <div
+              :for={entry <- @menu}
+              data-key={entry.key}
+              class={[
+                "rounded-[14px] border p-1",
+                (here?(entry, @current_path) && "border-[#c3c1f0] bg-[#f2f1fc]") ||
+                  "border-[#ecebe6] bg-white"
+              ]}
+            >
+              <.link
+                navigate={entry.path}
+                phx-click={@hide}
+                class="flex min-h-[46px] w-full items-center gap-[9px] px-2 text-start"
+              >
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-[#f2f1fc] text-[#4f4bcc]">
+                  <.icon name={entry.icon} class="size-[15px]" />
+                </span>
+                <span class="min-w-0 flex-1 text-[13px] font-bold text-[#17161a]">
+                  {label(entry.label)}
+                </span>
+                <.count_chip
+                  key={entry.key}
+                  count={@counts[entry.key]}
+                  label={entry.count_label && label(entry.count_label)}
+                />
+              </.link>
+              <div :if={entry.children != []} class="flex flex-wrap gap-[5px] ps-[45px] pe-2 pb-[7px]">
+                <.link
+                  :for={kid <- entry.children}
+                  navigate={kid.path}
+                  phx-click={@hide}
+                  data-key={kid.key}
+                  aria-current={on?(kid, @current_path) && "page"}
+                  class={[
+                    "inline-flex min-h-10 items-center rounded-[9px] border px-2.5 text-[11.5px] font-bold",
+                    (on?(kid, @current_path) && "border-[#5b57d6] bg-white text-[#4f4bcc]") ||
+                      "border-[#ecebe6] bg-[#faf9f6] text-[#3a382f]"
+                  ]}
+                >
+                  {label(kid.label)}
+                </.link>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-[9px] border-t border-[#f0efea] pt-3">
+            <button
+              type="button"
+              id="admin-section-sheet-search"
+              phx-click={@search}
+              class="flex min-h-[46px] cursor-pointer items-center gap-[9px] rounded-[14px] border border-[#ecebe6] bg-white px-3 text-start text-[13px] font-bold text-[#17161a]"
+            >
+              <.icon name="hero-magnifying-glass" class="size-4 text-[#5c5a54]" />
+              {gettext("Search")}
+            </button>
+            <button
+              type="button"
+              id="admin-section-sheet-account"
+              phx-click={@account}
+              class="flex min-h-[46px] min-w-0 cursor-pointer items-center gap-[9px] rounded-[14px] border border-[#ecebe6] bg-white px-3 text-start text-[13px] font-bold text-[#17161a]"
+            >
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(140deg,#6d69e6,#4f4bcc)] font-['Space_Grotesk'] text-[11px] font-bold text-white">
+                {avatar_initial(@current_user)}
+              </span>
+              {gettext("Account")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </.portal>
+    """
+  end
+
+  defp here?(_entry, nil), do: false
+
+  defp here?(entry, path), do: Enum.any?([entry | entry.children], &on?(&1, path))
+
+  defp on?(_item, nil), do: false
+  defp on?(item, path), do: path == item.path or String.starts_with?(path, item.path <> "/")
+
   defp phone_button,
     do:
-      "max-[640px]:size-11! max-[640px]:rounded-[12px]! max-[640px]:border-0! max-[640px]:bg-[#f6f5f2]! max-[640px]:text-[#3a382f]!"
+      "max-[640px]:size-11! max-[640px]:rounded-[12px]! max-[640px]:border-0! max-[640px]:bg-[#f6f5f2]! max-[640px]:text-[#3a382f]! max-[560px]:size-10!"
 
   defp need_dot(:error), do: "bg-[#d5544b]"
   defp need_dot(:warn), do: "bg-[#e0a23a]"

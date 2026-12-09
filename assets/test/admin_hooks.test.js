@@ -612,3 +612,296 @@ describe("mishka:copy", () => {
     expect(writeText.mock.calls).toEqual([["#48,214"], ["run-48214"]]);
   });
 });
+
+// The box measures itself to fit the drawing, reads a pinch, and drags with a mouse; it tells the
+// page each fit and each pinched zoom, and the page keeps the zoom it answers.
+describe("PanZoom", () => {
+  function box({ width = 360, drawing = 1048, min = "", overflow = "auto" } = {}) {
+    document.body.innerHTML = `
+      <div id="view" style="overflow: ${overflow}" data-zoom-width="${drawing}" data-zoom-event="map_zoom" data-zoom-min="${min}">
+        <div id="inner" style="zoom: 0.5"><button id="node">A box</button></div>
+      </div>`;
+
+    const el = document.getElementById("view");
+    Object.defineProperty(el, "clientWidth", { configurable: true, get: () => width });
+    el.getBoundingClientRect = () => ({ left: 0, top: 0, width, height: 300 });
+
+    const hook = Object.create(AdminHooks.PanZoom);
+    const sent = [];
+
+    hook.el = el;
+    hook.pushEvent = (event, payload) => sent.push([event, payload]);
+    hook.mounted();
+
+    return { el, hook, sent };
+  }
+
+  const pointer = (type, init) =>
+    new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
+
+  test("fits the drawing to the box's width and tells the page once", () => {
+    const { el, hook, sent } = box({ width: 360, drawing: 1048 });
+
+    expect(el.style.getPropertyValue("--pz-fit")).toBe("0.344");
+    expect(sent).toEqual([["map_zoom", { fit: 0.344 }]]);
+
+    hook.measure();
+    expect(sent.length).toBe(1);
+    hook.destroyed();
+  });
+
+  test("a box wider than the drawing fits it at 1", () => {
+    const { sent, hook } = box({ width: 1200, drawing: 1048 });
+
+    expect(sent).toEqual([["map_zoom", { fit: 1 }]]);
+    hook.destroyed();
+  });
+
+  test("a pinch zooms while the fingers move and sends the zoom when they lift", () => {
+    const { el, hook, sent } = box({ min: "0.25" });
+
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 1, pointerType: "touch", clientX: 100, clientY: 100 }));
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 2, pointerType: "touch", clientX: 200, clientY: 100 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 2, pointerType: "touch", clientX: 300, clientY: 100 }));
+
+    expect(el.dataset.pinching).toBe("true");
+    expect(Number(el.style.getPropertyValue("--pz-pinch"))).toBeCloseTo(1, 3);
+
+    window.dispatchEvent(pointer("pointerup", { pointerId: 2, pointerType: "touch" }));
+
+    expect(el.dataset.pinching).toBeUndefined();
+    expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 1 }]);
+    expect(document.getElementById("inner").style.getPropertyValue("--pz-zoom")).toBe("1");
+    hook.destroyed();
+  });
+
+  test("a pinch stays between the least and the most zoom", () => {
+    const { el, hook, sent } = box({ min: "0.25" });
+
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0 }));
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 2, pointerType: "touch", clientX: 100, clientY: 0 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 2, pointerType: "touch", clientX: 1000, clientY: 0 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 2, pointerType: "touch" }));
+
+    expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 2 }]);
+    hook.destroyed();
+  });
+
+  test("a mouse drag scrolls the box and swallows the click it ends with", () => {
+    const { el, hook } = box();
+    const clicked = vi.fn();
+
+    document.getElementById("node").addEventListener("click", clicked);
+    el.scrollLeft = 100;
+    el.scrollTop = 50;
+
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 9, pointerType: "mouse", clientX: 200, clientY: 200 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 9, pointerType: "mouse", clientX: 150, clientY: 180 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 9, pointerType: "mouse" }));
+    document.getElementById("node").click();
+
+    expect([el.scrollLeft, el.scrollTop]).toEqual([150, 70]);
+    expect(clicked).not.toHaveBeenCalled();
+
+    document.getElementById("node").click();
+    expect(clicked).toHaveBeenCalledTimes(1);
+    hook.destroyed();
+  });
+
+  test("a box that does not scroll neither drags nor pinches", () => {
+    const { el, hook, sent } = box({ overflow: "visible" });
+    const clicked = vi.fn();
+
+    document.getElementById("node").addEventListener("click", clicked);
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 9, pointerType: "mouse", clientX: 200, clientY: 200 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 9, pointerType: "mouse", clientX: 100, clientY: 100 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 9, pointerType: "mouse" }));
+    document.getElementById("node").click();
+
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0 }));
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 2, pointerType: "touch", clientX: 100, clientY: 0 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 2, pointerType: "touch", clientX: 300, clientY: 0 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 2, pointerType: "touch" }));
+
+    expect([el.scrollLeft, el.scrollTop]).toEqual([0, 0]);
+    expect(clicked).toHaveBeenCalledTimes(1);
+    expect(el.dataset.pinching).toBeUndefined();
+    expect(sent.length).toBe(1);
+    hook.destroyed();
+  });
+
+  test("a pen drag scrolls the box like a mouse drag", () => {
+    const { el, hook } = box();
+
+    el.scrollLeft = 100;
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 5, pointerType: "pen", clientX: 200, clientY: 200 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 5, pointerType: "pen", clientX: 150, clientY: 200 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 5, pointerType: "pen" }));
+
+    expect(el.scrollLeft).toBe(150);
+    hook.destroyed();
+  });
+
+  test("the box goes back to its top left corner when the page turns it fitted, not otherwise", () => {
+    const { el, hook } = box();
+
+    el.scrollLeft = 80;
+    el.scrollTop = 59;
+    hook.updated();
+    expect([el.scrollLeft, el.scrollTop]).toEqual([80, 59]);
+
+    el.dataset.zoomFit = "true";
+    hook.updated();
+    expect([el.scrollLeft, el.scrollTop]).toEqual([0, 0]);
+
+    el.scrollTop = 10;
+    hook.updated();
+    expect(el.scrollTop).toBe(10);
+
+    el.dataset.zoomFit = "false";
+    hook.updated();
+    el.scrollTop = 20;
+    el.dataset.zoomFit = "true";
+    hook.updated();
+    expect(el.scrollTop).toBe(0);
+    hook.destroyed();
+  });
+
+  test("a link in the box is not dragged away", () => {
+    const { el, hook } = box();
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+
+    document.getElementById("node").dispatchEvent(drag);
+
+    expect(drag.defaultPrevented).toBe(true);
+    hook.destroyed();
+  });
+
+  describe("wheel", () => {
+    const wheel = (el, init) => {
+      const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaMode: 0, ...init });
+
+      el.dispatchEvent(event);
+      return event;
+    };
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    test("Ctrl with the wheel zooms in and out, stops the page zoom, and sends the zoom once it is still", () => {
+      const { el, hook, sent } = box({ min: "0.25" });
+
+      const zoomIn = wheel(el, { ctrlKey: true, deltaY: -50, clientX: 100, clientY: 100 });
+
+      expect(zoomIn.defaultPrevented).toBe(true);
+      expect(el.dataset.pinching).toBe("true");
+      expect(Number(el.style.getPropertyValue("--pz-pinch"))).toBeCloseTo(0.5 * Math.exp(0.3), 3);
+      expect(sent.length).toBe(1);
+
+      wheel(el, { ctrlKey: true, deltaY: 50, clientX: 100, clientY: 100 });
+      wheel(el, { ctrlKey: true, deltaY: 50, clientX: 100, clientY: 100 });
+      expect(Number(el.style.getPropertyValue("--pz-pinch"))).toBeCloseTo(0.5 * Math.exp(-0.3), 3);
+
+      vi.advanceTimersByTime(150);
+
+      expect(el.dataset.pinching).toBeUndefined();
+      expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 0.37 }]);
+      expect(document.getElementById("inner").style.getPropertyValue("--pz-zoom")).toBe("0.37");
+      hook.destroyed();
+    });
+
+    test("Cmd with the wheel zooms too, and a trackpad pinch (ctrlKey, small delta) zooms a little", () => {
+      const { el, hook, sent } = box({ min: "0.25" });
+
+      expect(wheel(el, { metaKey: true, deltaY: -50 }).defaultPrevented).toBe(true);
+      vi.advanceTimersByTime(150);
+      expect(sent.at(-1)[1].zoom).toBeGreaterThan(0.5);
+
+      wheel(el, { ctrlKey: true, deltaY: -2 });
+      vi.advanceTimersByTime(150);
+      expect(sent.at(-1)[1].zoom).toBeCloseTo(0.5 * Math.exp(0.012), 3);
+      hook.destroyed();
+    });
+
+    test("a wheel without Ctrl or Cmd is left to scroll", () => {
+      const { el, hook, sent } = box();
+      const event = wheel(el, { deltaY: -100, shiftKey: true });
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(el.dataset.pinching).toBeUndefined();
+      vi.advanceTimersByTime(500);
+      expect(sent.length).toBe(1);
+      hook.destroyed();
+    });
+
+    test("a box that does not scroll leaves the wheel to the browser", () => {
+      const { el, hook, sent } = box({ overflow: "visible" });
+      const event = wheel(el, { ctrlKey: true, deltaY: -100 });
+
+      expect(event.defaultPrevented).toBe(false);
+      vi.advanceTimersByTime(500);
+      expect(sent.length).toBe(1);
+      hook.destroyed();
+    });
+
+    test("the point under the pointer stays put", () => {
+      const { el, hook } = box({ min: "0.25" });
+
+      el.scrollLeft = 100;
+      el.scrollTop = 40;
+      wheel(el, { ctrlKey: true, deltaY: -50, clientX: 200, clientY: 120 });
+
+      const ratio = Math.exp(0.3);
+
+      expect(el.scrollLeft).toBeCloseTo((100 + 200) * ratio - 200, 3);
+      expect(el.scrollTop).toBeCloseTo((40 + 120) * ratio - 120, 3);
+      hook.destroyed();
+    });
+
+    test("the zoom stays between the least and the most", () => {
+      const { el, hook, sent } = box({ min: "0.25" });
+
+      for (let i = 0; i < 30; i++) wheel(el, { ctrlKey: true, deltaY: -100 });
+      vi.advanceTimersByTime(150);
+      expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 2 }]);
+
+      for (let i = 0; i < 60; i++) wheel(el, { ctrlKey: true, deltaY: 100 });
+      vi.advanceTimersByTime(150);
+      expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 0.25 }]);
+      hook.destroyed();
+    });
+
+    test("a wheel that cannot zoom further sends nothing", () => {
+      const { el, hook, sent } = box({ min: "0.5" });
+
+      wheel(el, { ctrlKey: true, deltaY: 100 });
+      vi.advanceTimersByTime(150);
+
+      expect(sent.length).toBe(1);
+      expect(el.dataset.pinching).toBeUndefined();
+      hook.destroyed();
+    });
+
+    test("a wheel in lines or pages is read as pixels", () => {
+      const { el, hook } = box({ min: "0.25" });
+
+      wheel(el, { ctrlKey: true, deltaMode: 1, deltaY: -1 });
+      expect(Number(el.style.getPropertyValue("--pz-pinch"))).toBeCloseTo(0.5 * Math.exp(0.096), 3);
+      hook.destroyed();
+    });
+  });
+
+  test("a mouse press that barely moves is a click", () => {
+    const { el, hook } = box();
+    const clicked = vi.fn();
+
+    document.getElementById("node").addEventListener("click", clicked);
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 9, pointerType: "mouse", clientX: 200, clientY: 200 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 9, pointerType: "mouse", clientX: 202, clientY: 201 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 9, pointerType: "mouse" }));
+    document.getElementById("node").click();
+
+    expect(clicked).toHaveBeenCalledTimes(1);
+    hook.destroyed();
+  });
+});

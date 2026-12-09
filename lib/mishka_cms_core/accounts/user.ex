@@ -49,7 +49,7 @@ defmodule MishkaCmsCore.Accounts.User do
   require Logger
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
-  @admin_fields [:email]
+  @admin_fields [:email, :name]
 
   # The account actions that take `permission_ids`: changing what an account holds through them takes
   # the permission area as well as the user area.
@@ -195,7 +195,7 @@ defmodule MishkaCmsCore.Accounts.User do
   # the actor read back from a token and `Ash.load/3` on it all read the account for its own holder,
   # and the row policies already limit them to that holder, AshAuthentication and admins.
   field_policies do
-    field_policy [:email, :confirmed_at, :site_id, :permission_values, :totp_enabled?],
+    field_policy [:email, :name, :confirmed_at, :site_id, :permission_values, :totp_enabled?],
                  action(:related) do
       description "An account reached through another resource shows its own fields to its owner and admins"
 
@@ -243,7 +243,7 @@ defmodule MishkaCmsCore.Accounts.User do
       columns do
         column :user_info do
           static true
-          requires [:id, :email]
+          requires [:id, :email, :name]
           label fn -> dgettext("mishka_gervaz", "User") end
           position :first
 
@@ -253,14 +253,25 @@ defmodule MishkaCmsCore.Accounts.User do
 
           render fn record ->
             id = to_string(record.id)
-            assigns = %{email: to_string(record.email), id: id}
+            email = to_string(record.email)
+
+            {primary, secondary} =
+              case record.name do
+                name when is_binary(name) and name != "" ->
+                  {name, email}
+
+                _no_name ->
+                  {email, dgettext("mishka_gervaz", "ID: %{id}", id: id)}
+              end
+
+            assigns = %{primary: primary, secondary: secondary, id: id}
 
             ~H"""
             <.cell_stacked
               variant={:title}
               icon="hero-user"
-              primary={@email}
-              secondary={dgettext("mishka_gervaz", "ID: %{id}", id: @id)}
+              primary={@primary}
+              secondary={@secondary}
               copy={
                 %{
                   id: "user-id-copy-#{@id}",
@@ -373,7 +384,7 @@ defmodule MishkaCmsCore.Accounts.User do
       end
 
       filters do
-        filter :search, :text, fields: [:email]
+        filter :search, :text, fields: [:email, :name]
 
         filter :site_id, :relation do
           mode :search_multi
@@ -560,6 +571,14 @@ defmodule MishkaCmsCore.Accounts.User do
           end
         end
 
+        field :name do
+          ui do
+            label fn -> dgettext("mishka_gervaz", "Name") end
+            placeholder fn -> dgettext("mishka_gervaz", "Shown instead of the email address") end
+            autocomplete "off"
+          end
+        end
+
         field :email do
           required true
 
@@ -621,7 +640,7 @@ defmodule MishkaCmsCore.Accounts.User do
 
       groups do
         group :basic_info do
-          fields [:site_id, :email]
+          fields [:site_id, :name, :email]
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Basic Information") end
@@ -1406,6 +1425,7 @@ defmodule MishkaCmsCore.Accounts.User do
 
       argument :id, :uuid, allow_nil?: false
       argument :email, :ci_string, allow_nil?: true
+      argument :name, :string, allow_nil?: true, constraints: [max_length: 120]
       argument :site_id, :uuid, allow_nil?: true
       argument :permission_ids, {:array, :uuid}, allow_nil?: true
 
@@ -1451,6 +1471,12 @@ defmodule MishkaCmsCore.Accounts.User do
               attrs =
                 %{}
                 |> then(fn a -> if email, do: Map.put(a, :email, email), else: a end)
+                |> then(fn a ->
+                  case Map.fetch(input.arguments, :name) do
+                    {:ok, name} -> Map.put(a, :name, name)
+                    :error -> a
+                  end
+                end)
 
               user
               |> Ash.Changeset.for_update(:update, attrs,
@@ -2414,6 +2440,14 @@ defmodule MishkaCmsCore.Accounts.User do
 
     attribute :hashed_password, :string do
       sensitive? true
+    end
+
+    attribute :name, :string do
+      allow_nil? true
+      public? true
+      constraints max_length: 120
+
+      description "The name a page shows for this person; empty means it is read from the email address"
     end
 
     attribute :confirmed_at, :utc_datetime_usec do

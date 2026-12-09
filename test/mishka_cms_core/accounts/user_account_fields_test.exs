@@ -20,7 +20,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
 
   require Ash.Query
 
-  @account_fields [:email, :confirmed_at, :site_id, :permission_values]
+  @account_fields [:email, :name, :confirmed_at, :site_id, :permission_values]
   @password "Password123!"
   @api %{shared: %{admin_surface: :api}}
 
