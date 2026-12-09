@@ -1428,7 +1428,12 @@ defmodule MishkaCmsCore.Layouts do
                   navigate={kid.path}
                   phx-click={@hide}
                   data-key={kid.key}
-                  class="inline-flex min-h-10 items-center rounded-[9px] border border-[#ecebe6] bg-[#faf9f6] px-2.5 text-[11.5px] font-bold text-[#3a382f]"
+                  aria-current={on?(kid, @current_path) && "page"}
+                  class={[
+                    "inline-flex min-h-10 items-center rounded-[9px] border px-2.5 text-[11.5px] font-bold",
+                    (on?(kid, @current_path) && "border-[#5b57d6] bg-white text-[#4f4bcc]") ||
+                      "border-[#ecebe6] bg-[#faf9f6] text-[#3a382f]"
+                  ]}
                 >
                   {label(kid.label)}
                 </.link>
@@ -1465,12 +1470,10 @@ defmodule MishkaCmsCore.Layouts do
 
   defp here?(_entry, nil), do: false
 
-  defp here?(entry, path),
-    do:
-      Enum.any?(
-        [entry | entry.children],
-        &(path == &1.path or String.starts_with?(path, &1.path <> "/"))
-      )
+  defp here?(entry, path), do: Enum.any?([entry | entry.children], &on?(&1, path))
+
+  defp on?(_item, nil), do: false
+  defp on?(item, path), do: path == item.path or String.starts_with?(path, item.path <> "/")
 
   defp phone_button,
     do:

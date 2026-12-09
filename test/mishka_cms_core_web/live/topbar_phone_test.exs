@@ -129,6 +129,27 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
       assert attr(sheet, "#admin-section-sheet-account", "phx-click") =~ "#topbar-user"
     end
 
+    test "the sheet marks the open page among the pages under an entry" do
+      user = create_user_with_permissions!(["admin:dashboard:probe_desk"])
+
+      sheet =
+        [
+          section: Sidebar.section(@desk <> "/board/live"),
+          menu: Sidebar.section_menu(user, "desk"),
+          current_path: @desk <> "/board/live"
+        ]
+        |> topbar()
+        |> LazyHTML.query("template#admin-section-sheet-portal")
+        |> LazyHTML.to_html()
+        |> String.replace(~r{\A<template[^>]*>|</template>\z}, "")
+        |> LazyHTML.from_fragment()
+
+      assert classes(sheet, "div[data-key='desk.board']") =~ "bg-[#f2f1fc]"
+      assert attr(sheet, "[data-key='desk.board.live']", "aria-current") == "page"
+      assert classes(sheet, "[data-key='desk.board.live']") =~ "border-[#5b57d6]"
+      assert sheet |> LazyHTML.query("[data-key='desk.rules'][aria-current]") |> Enum.empty?()
+    end
+
     test "a page of a section without it keeps the plain heading, the search and the account" do
       html = topbar(section: %{eyebrow: "Shop", title: "Inbox", menu: nil})
 
