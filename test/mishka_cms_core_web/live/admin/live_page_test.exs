@@ -38,6 +38,23 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageHostLive do
     <LivePage.countdown id="ends" at={~U[2999-01-01 00:00:00Z]} done="Expired" />
     <LivePage.countdown id="soon" at={DateTime.add(DateTime.utc_now(), 600)} warn={3600} />
     <LivePage.countdown id="later" at={DateTime.add(DateTime.utc_now(), 7200)} warn={3600} />
+    <LivePage.countdown
+      id="worded"
+      at={DateTime.add(DateTime.utc_now(), 180_300)}
+      seconds="%{s} s"
+      minutes="%{m} min"
+      hours="%{h} h %{m} min"
+      text="Ends in %{time}"
+    />
+    <LivePage.countdown
+      id="far"
+      at={DateTime.add(DateTime.utc_now(), 400_000)}
+      hours="%{h} h %{m} min"
+      within={259_200}
+      data-testid="far"
+    >
+      4 days
+    </LivePage.countdown>
     <button id="copy" phx-click={LivePage.copy("#48,214")}>Copy</button>
     """
   end
@@ -205,5 +222,22 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
     assert has_element?(view, ~s(#later[data-warn="3600"]))
     refute has_element?(view, "#later[data-warning]")
     refute has_element?(view, "#ends[data-warn]")
+  end
+
+  test "a countdown carries the page's words and draws them first, else English", %{conn: conn} do
+    {:ok, view, _html} = live_isolated(conn, LivePageHostLive, session: %{})
+
+    assert has_element?(
+             view,
+             ~s(#worded[data-seconds="%{s} s"][data-minutes="%{m} min"][data-hours="%{h} h %{m} min"]),
+             ~r/^Ends in 50 h \d+ min$/
+           )
+
+    assert has_element?(view, ~s(#worded[data-text="Ends in %{time}"]))
+    refute has_element?(view, "#worded[data-days]")
+    assert has_element?(view, "#later", ~r/^1h \d+m$|^2h 0m$/)
+    refute has_element?(view, "#later[data-hours]")
+
+    assert has_element?(view, ~s([data-testid=far][data-within="259200"]), ~r/^\s*4 days\s*$/)
   end
 end

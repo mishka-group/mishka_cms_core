@@ -406,17 +406,62 @@ const PreviewFrame = {
 // `data-warn` is a number of seconds: while less time than that is left the element carries
 // `data-warning`, so its `data-warning:` classes (amber, say) turn on as it ticks. It is set again on
 // every tick and on `updated`, since a server patch drops a `data-*` attribute it did not render.
-export function countdownText(ms) {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const rest = seconds % 60;
+//
+// The words are the page's when it gives them, so a translated page ticks in its own language:
+// `data-days`, `data-hours`, `data-minutes` and `data-seconds` are templates (`"%{h} h %{m} min"`)
+// with `%{d}`, `%{h}`, `%{m}` and `%{s}` where the numbers go, and `%{hh}`, `%{mm}`, `%{ss}` for
+// two digits. The biggest unit with words that fits the time left is used, else the smallest one
+// with words, and it counts all the time above it: with no `data-days`, two days read "50 h 3 min".
+// With none of the four the English words: "2d 3h", "2h 14m", "3m 05s", "45s". `data-text` is the
+// sentence the time sits in, `%{time}` where it goes, so only the time changes and the page's word
+// order stays. `data-within` is a number of seconds: while more than that is left the hook leaves
+// the server's first words as they are (a "3 days" no template can say), and ticks once under it.
+const COUNTDOWN_WORDS = {
+  days: "%{d}d %{h}h",
+  hours: "%{h}h %{m}m",
+  minutes: "%{m}m %{ss}s",
+  seconds: "%{s}s",
+};
 
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  if (minutes > 0) return `${minutes}m ${String(rest).padStart(2, "0")}s`;
-  return `${rest}s`;
+const COUNTDOWN_UNITS = [
+  ["days", 86400, "d"],
+  ["hours", 3600, "h"],
+  ["minutes", 60, "m"],
+  ["seconds", 1, "s"],
+];
+
+export function countdownText(ms, words = COUNTDOWN_WORDS) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const given = COUNTDOWN_UNITS.filter(([unit]) => words[unit]);
+
+  if (given.length === 0) return countdownText(ms);
+
+  const [unit, size, key] = given.find(([, size]) => total >= size) ?? given[given.length - 1];
+  const values = {
+    d: Math.floor(total / 86400),
+    h: Math.floor((total % 86400) / 3600),
+    m: Math.floor((total % 3600) / 60),
+    s: total % 60,
+  };
+  values[key] = Math.floor(total / size);
+  values.hh = String(values.h).padStart(2, "0");
+  values.mm = String(values.m).padStart(2, "0");
+  values.ss = String(values.s).padStart(2, "0");
+
+  return words[unit].replace(/%\{(\w+)\}/g, (match, name) =>
+    name in values ? String(values[name]) : match,
+  );
+}
+
+function countdownWords(dataset) {
+  const words = {
+    days: dataset.days,
+    hours: dataset.hours,
+    minutes: dataset.minutes,
+    seconds: dataset.seconds,
+  };
+
+  return Object.values(words).some(Boolean) ? words : COUNTDOWN_WORDS;
 }
 
 const Countdown = {
@@ -435,16 +480,24 @@ const Countdown = {
 
     if (Number.isNaN(left)) return;
 
-    const warn = Number.parseFloat(this.el.dataset.warn);
+    const { dataset } = this.el;
+    const warn = Number.parseFloat(dataset.warn);
     this.el.toggleAttribute("data-warning", warn > 0 && left < warn * 1000);
 
     if (left <= 0) {
-      this.el.textContent = this.el.dataset.done || countdownText(0);
+      this.el.textContent = dataset.done || this.say(countdownText(0, countdownWords(dataset)));
       clearInterval(this.timer);
       return;
     }
 
-    this.el.textContent = countdownText(left);
+    const within = Number.parseFloat(dataset.within);
+    if (within > 0 && left >= within * 1000) return;
+
+    this.el.textContent = this.say(countdownText(left, countdownWords(dataset)));
+  },
+  say(time) {
+    const text = this.el.dataset.text;
+    return text ? text.replace("%{time}", () => time) : time;
   },
 };
 

@@ -320,50 +320,125 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
 
       <LivePage.countdown id="card-ends" at={card.until} warn={3600}
         class="text-[#5c5a54] data-warning:text-[#cf8a24]" />
+
+  It says the time in English ("2d 3h", "2h 14m", "3m 05s", "45s") unless the page gives its own
+  words: `days`, `hours`, `minutes` and `seconds` are templates with `%{d}`, `%{h}`, `%{m}` and
+  `%{s}` where the numbers go, and `%{hh}`, `%{mm}`, `%{ss}` for two digits. The biggest unit with
+  words that fits the time left is used, else the smallest one with words, and it counts all the
+  time above it: given no `days`, two days read "50 h 3 min". `text` is the sentence the time sits
+  in, `%{time}` where it goes, so only the time changes and the page's word order stays; `done`
+  is said alone. The server draws the same words first, so a page with no JavaScript says them
+  too.
+
+      <LivePage.countdown id="card-ends" at={card.until}
+        seconds={gettext("%{n} s", n: "%{s}")} minutes={gettext("%{n} min", n: "%{m}")}
+        hours={gettext("%{h} h %{m} min", h: "%{h}", m: "%{m}")}
+        text={gettext("Ends in %{time}", time: "%{time}")} />
+
+  The inner block, when given, is the first words in place of the server's own, for a time no
+  template can say (a plural such as "3 days"); `within` (seconds) then keeps them until less than
+  that is left, after which the hook ticks in the templates' words.
   """
   attr(:id, :string, required: true)
   attr(:at, DateTime, required: true)
   attr(:done, :string, default: nil)
   attr(:warn, :integer, default: nil, doc: "seconds left under which it carries `data-warning`")
+  attr(:days, :string, default: nil, doc: "the words of days, `%{d}` and smaller units in it")
+  attr(:hours, :string, default: nil, doc: "the words of hours, `%{h}` and smaller units in it")
+  attr(:minutes, :string, default: nil, doc: "the words of minutes, `%{m}` and `%{s}`/`%{ss}`")
+  attr(:seconds, :string, default: nil, doc: "the words of seconds, `%{s}` in it")
+
+  attr(:text, :string,
+    default: nil,
+    doc: "the sentence the time sits in, `%{time}` where it goes"
+  )
+
+  attr(:within, :integer,
+    default: nil,
+    doc: "seconds left over which the first words stay as they are"
+  )
+
   attr(:class, :any, default: nil)
+  attr(:rest, :global)
+  slot(:inner_block, doc: "the first words, in place of the server's own")
 
   @spec countdown(map()) :: Phoenix.LiveView.Rendered.t()
   def countdown(assigns) do
     ~H"""
     <time
       id={@id}
-      datetime={DateTime.to_iso8601(@at)}
+      datetime={@at |> DateTime.truncate(:millisecond) |> DateTime.to_iso8601()}
       data-done={@done}
       data-warn={@warn}
       data-warning={warning?(@at, @warn)}
+      data-days={@days}
+      data-hours={@hours}
+      data-minutes={@minutes}
+      data-seconds={@seconds}
+      data-text={@text}
+      data-within={@within}
       phx-hook="Countdown"
       phx-update="ignore"
       class={@class}
-    >{first_words(@at, @done)}</time>
+      {@rest}
+    >{if @inner_block == [], do: first_words(assigns), else: render_slot(@inner_block)}</time>
     """
   end
+
+  @countdown_words [
+    days: "%{d}d %{h}h",
+    hours: "%{h}h %{m}m",
+    minutes: "%{m}m %{ss}s",
+    seconds: "%{s}s"
+  ]
+  @countdown_units [
+    days: {86_400, "d"},
+    hours: {3600, "h"},
+    minutes: {60, "m"},
+    seconds: {1, "s"}
+  ]
 
   defp warning?(_at, nil), do: false
   defp warning?(at, warn), do: DateTime.diff(at, DateTime.utc_now()) < warn
 
-  defp first_words(at, done) do
+  defp first_words(%{at: at, done: done} = assigns) do
     case DateTime.diff(at, DateTime.utc_now()) do
-      left when left <= 0 ->
-        done || "0s"
-
-      left when left >= 86_400 ->
-        "#{div(left, 86_400)}d #{div(rem(left, 86_400), 3600)}h"
-
-      left when left >= 3600 ->
-        "#{div(left, 3600)}h #{div(rem(left, 3600), 60)}m"
-
-      left when left >= 60 ->
-        "#{div(left, 60)}m #{String.pad_leading("#{rem(left, 60)}", 2, "0")}s"
-
-      left ->
-        "#{left}s"
+      left when left <= 0 and is_binary(done) -> done
+      left -> left |> max(0) |> time_words(countdown_words(assigns)) |> in_text(assigns.text)
     end
   end
+
+  defp countdown_words(assigns) do
+    words = Keyword.new(@countdown_words, fn {unit, _english} -> {unit, assigns[unit]} end)
+
+    case Enum.any?(words, fn {_unit, template} -> template end) do
+      true -> words
+      false -> @countdown_words
+    end
+  end
+
+  defp time_words(left, words) do
+    given = Enum.filter(@countdown_units, fn {unit, _size} -> words[unit] end)
+
+    {unit, {size, key}} =
+      Enum.find(given, List.last(given), fn {_unit, {size, _key}} -> left >= size end)
+
+    values =
+      %{"d" => div(left, 86_400), "h" => div(rem(left, 86_400), 3600)}
+      |> Map.merge(%{"m" => div(rem(left, 3600), 60), "s" => rem(left, 60)})
+      |> Map.put(key, div(left, size))
+
+    two_digits = Map.new(~w(h m s), &{&1 <> &1, String.pad_leading("#{values[&1]}", 2, "0")})
+
+    values
+    |> Map.merge(two_digits)
+    |> Enum.reduce(words[unit], fn {name, value}, text ->
+      String.replace(text, "%{#{name}}", to_string(value))
+    end)
+  end
+
+  defp in_text(time, nil), do: time
+  defp in_text(time, text), do: String.replace(text, "%{time}", time, global: false)
 
   @doc """
   The `Phoenix.LiveView.JS` of a Copy button: the browser copies `text` and the page says
