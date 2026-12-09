@@ -740,6 +740,120 @@ describe("PanZoom", () => {
     hook.destroyed();
   });
 
+  describe("wheel", () => {
+    const wheel = (el, init) => {
+      const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaMode: 0, ...init });
+
+      el.dispatchEvent(event);
+      return event;
+    };
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    test("Ctrl with the wheel zooms in and out, stops the page zoom, and sends the zoom once it is still", () => {
+      const { el, hook, sent } = box({ min: "0.25" });
+
+      const zoomIn = wheel(el, { ctrlKey: true, deltaY: -50, clientX: 100, clientY: 100 });
+
+      expect(zoomIn.defaultPrevented).toBe(true);
+      expect(el.dataset.pinching).toBe("true");
+      expect(Number(el.style.getPropertyValue("--pz-pinch"))).toBeCloseTo(0.5 * Math.exp(0.3), 3);
+      expect(sent.length).toBe(1);
+
+      wheel(el, { ctrlKey: true, deltaY: 50, clientX: 100, clientY: 100 });
+      wheel(el, { ctrlKey: true, deltaY: 50, clientX: 100, clientY: 100 });
+      expect(Number(el.style.getPropertyValue("--pz-pinch"))).toBeCloseTo(0.5 * Math.exp(-0.3), 3);
+
+      vi.advanceTimersByTime(150);
+
+      expect(el.dataset.pinching).toBeUndefined();
+      expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 0.37 }]);
+      expect(document.getElementById("inner").style.getPropertyValue("--pz-zoom")).toBe("0.37");
+      hook.destroyed();
+    });
+
+    test("Cmd with the wheel zooms too, and a trackpad pinch (ctrlKey, small delta) zooms a little", () => {
+      const { el, hook, sent } = box({ min: "0.25" });
+
+      expect(wheel(el, { metaKey: true, deltaY: -50 }).defaultPrevented).toBe(true);
+      vi.advanceTimersByTime(150);
+      expect(sent.at(-1)[1].zoom).toBeGreaterThan(0.5);
+
+      wheel(el, { ctrlKey: true, deltaY: -2 });
+      vi.advanceTimersByTime(150);
+      expect(sent.at(-1)[1].zoom).toBeCloseTo(0.5 * Math.exp(0.012), 3);
+      hook.destroyed();
+    });
+
+    test("a wheel without Ctrl or Cmd is left to scroll", () => {
+      const { el, hook, sent } = box();
+      const event = wheel(el, { deltaY: -100, shiftKey: true });
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(el.dataset.pinching).toBeUndefined();
+      vi.advanceTimersByTime(500);
+      expect(sent.length).toBe(1);
+      hook.destroyed();
+    });
+
+    test("a box that does not scroll leaves the wheel to the browser", () => {
+      const { el, hook, sent } = box({ overflow: "visible" });
+      const event = wheel(el, { ctrlKey: true, deltaY: -100 });
+
+      expect(event.defaultPrevented).toBe(false);
+      vi.advanceTimersByTime(500);
+      expect(sent.length).toBe(1);
+      hook.destroyed();
+    });
+
+    test("the point under the pointer stays put", () => {
+      const { el, hook } = box({ min: "0.25" });
+
+      el.scrollLeft = 100;
+      el.scrollTop = 40;
+      wheel(el, { ctrlKey: true, deltaY: -50, clientX: 200, clientY: 120 });
+
+      const ratio = Math.exp(0.3);
+
+      expect(el.scrollLeft).toBeCloseTo((100 + 200) * ratio - 200, 3);
+      expect(el.scrollTop).toBeCloseTo((40 + 120) * ratio - 120, 3);
+      hook.destroyed();
+    });
+
+    test("the zoom stays between the least and the most", () => {
+      const { el, hook, sent } = box({ min: "0.25" });
+
+      for (let i = 0; i < 30; i++) wheel(el, { ctrlKey: true, deltaY: -100 });
+      vi.advanceTimersByTime(150);
+      expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 2 }]);
+
+      for (let i = 0; i < 60; i++) wheel(el, { ctrlKey: true, deltaY: 100 });
+      vi.advanceTimersByTime(150);
+      expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 0.25 }]);
+      hook.destroyed();
+    });
+
+    test("a wheel that cannot zoom further sends nothing", () => {
+      const { el, hook, sent } = box({ min: "0.5" });
+
+      wheel(el, { ctrlKey: true, deltaY: 100 });
+      vi.advanceTimersByTime(150);
+
+      expect(sent.length).toBe(1);
+      expect(el.dataset.pinching).toBeUndefined();
+      hook.destroyed();
+    });
+
+    test("a wheel in lines or pages is read as pixels", () => {
+      const { el, hook } = box({ min: "0.25" });
+
+      wheel(el, { ctrlKey: true, deltaMode: 1, deltaY: -1 });
+      expect(Number(el.style.getPropertyValue("--pz-pinch"))).toBeCloseTo(0.5 * Math.exp(0.096), 3);
+      hook.destroyed();
+    });
+  });
+
   test("a mouse press that barely moves is a click", () => {
     const { el, hook } = box();
     const clicked = vi.fn();

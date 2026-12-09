@@ -451,7 +451,8 @@ const Countdown = {
 // A WIDE DRAWING SHOWN WHOLE IN A NARROW BOX, which the reader moves and zooms like a map: a page's
 // diagram kept at its desktop size and shape inside a scrolling box on a narrow screen. The box scrolls by touch on its own (`touch-action: pan-x pan-y`); this hook adds what
 // `Phoenix.LiveView.JS` cannot: it measures the box to fit the drawing to its width, reads a
-// two-finger pinch, and drags it with a mouse.
+// two-finger pinch, zooms it with Ctrl or Cmd and the wheel (a trackpad pinch reaches a page as a
+// wheel with `ctrlKey`), and drags it with a mouse.
 //
 //   * `data-zoom-width` is the drawing's own width in px: the hook keeps `--pz-fit` (the box's width
 //     over it, at most 1) on the box and sends it to the page, `{fit: n}`, when it changes.
@@ -460,6 +461,11 @@ const Countdown = {
 //     lift, between `data-zoom-min` (else the fit) and `data-zoom-max` (else 2). On the lift it
 //     writes `--pz-zoom: n` on the drawing (the box's first child), the zoom the page answers with,
 //     so the map does not jump back while the answer is on its way.
+//   * Ctrl or Cmd with the wheel zooms the same way, toward the pointer: the zoom goes live while the
+//     wheel turns and is sent once it has been still for 150ms. The listener is `passive: false`
+//     because it must stop the browser's page zoom, and only while the pointer is over the box; a
+//     wheel without the key scrolls the box as it always did. `Phoenix.LiveView.JS` cannot read
+//     a wheel's key or delta, nor move the scroll to keep the point under the pointer.
 //   * A mouse drag of more than 4px scrolls the box and swallows the click it ends with, so a drag
 //     that ends on a box does not open it; the drag of a link or an image is not started.
 //
@@ -474,6 +480,7 @@ const PanZoom = {
     let pinch = null;
     let drag = null;
     let swallow = false;
+    let wheel = null;
 
     const send = (payload) => el.dataset.zoomEvent && this.pushEvent(el.dataset.zoomEvent, payload);
     const fitNow = () => Math.min(1, el.clientWidth / (Number(el.dataset.zoomWidth) || el.clientWidth));
@@ -487,6 +494,34 @@ const PanZoom = {
       this.fit = fit;
       el.style.setProperty("--pz-fit", String(fit));
       send({ fit });
+    };
+
+    const clamp = (zoom) => {
+      const min = Number(el.dataset.zoomMin) || this.fit || fitNow();
+      const max = Number(el.dataset.zoomMax) || 2;
+
+      return Math.min(max, Math.max(min, zoom));
+    };
+
+    // Draws the drawing at `to` while the zoom moves, and scrolls so the point at `x`, `y` (the
+    // viewport's) keeps its place under the fingers or the pointer.
+    const zoomAt = (from, to, x, y) => {
+      const box = el.getBoundingClientRect();
+      const left = x - box.left;
+      const top = y - box.top;
+      const ratio = to / from;
+
+      el.dataset.pinching = "true";
+      el.style.setProperty("--pz-pinch", String(to));
+      el.scrollLeft = (el.scrollLeft + left) * ratio - left;
+      el.scrollTop = (el.scrollTop + top) * ratio - top;
+    };
+
+    const settle = (zoom) => {
+      zoom = Math.round(zoom * 1000) / 1000;
+      el.firstElementChild?.style.setProperty("--pz-zoom", String(zoom));
+      delete el.dataset.pinching;
+      send({ zoom });
     };
 
     const spread = () => {
@@ -530,18 +565,9 @@ const PanZoom = {
       if (!pinch || pointers.size !== 2) return;
 
       const now = spread();
-      const min = Number(el.dataset.zoomMin) || this.fit || fitNow();
-      const max = Number(el.dataset.zoomMax) || 2;
-      const zoom = Math.min(max, Math.max(min, (pinch.zoom * now.dist) / (pinch.dist || 1)));
-      const box = el.getBoundingClientRect();
-      const x = pinch.x - box.left;
-      const y = pinch.y - box.top;
-      const ratio = zoom / pinch.now;
+      const zoom = clamp((pinch.zoom * now.dist) / (pinch.dist || 1));
 
-      el.dataset.pinching = "true";
-      el.style.setProperty("--pz-pinch", String(zoom));
-      el.scrollLeft = (el.scrollLeft + x) * ratio - x;
-      el.scrollTop = (el.scrollTop + y) * ratio - y;
+      zoomAt(pinch.now, zoom, pinch.x, pinch.y);
       pinch.now = zoom;
     };
 
@@ -555,13 +581,40 @@ const PanZoom = {
       pointers.delete(event.pointerId);
 
       if (pinch && pointers.size < 2) {
-        const zoom = Math.round(pinch.now * 1000) / 1000;
+        const zoom = pinch.now;
 
         pinch = null;
-        el.firstElementChild?.style.setProperty("--pz-zoom", String(zoom));
-        delete el.dataset.pinching;
-        send({ zoom });
+        settle(zoom);
       }
+    };
+
+    this.wheel = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || pinch || !scrolls()) return;
+
+      event.preventDefault();
+
+      const lines = [1, 16, 400][event.deltaMode] || 1;
+      const delta = Math.max(-60, Math.min(60, event.deltaY * lines));
+      const from = wheel?.now ?? zoomNow();
+      const zoom = clamp(from * Math.exp(-delta * 0.006));
+
+      wheel ??= { start: from, now: from };
+      clearTimeout(this.wheelTimer);
+
+      if (zoom !== from) {
+        zoomAt(from, zoom, event.clientX, event.clientY);
+        wheel.now = zoom;
+      }
+
+      this.wheelTimer = setTimeout(this.settleWheel, 150);
+    };
+
+    this.settleWheel = () => {
+      const { start, now } = wheel;
+
+      wheel = null;
+      if (now === start) delete el.dataset.pinching;
+      else settle(now);
     };
 
     this.nodrag = (event) => event.preventDefault();
@@ -579,6 +632,7 @@ const PanZoom = {
     window.addEventListener("pointercancel", this.up);
     el.addEventListener("click", this.click, true);
     el.addEventListener("dragstart", this.nodrag);
+    el.addEventListener("wheel", this.wheel, { passive: false });
 
     this.resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(this.measure);
     this.resize?.observe(el);
@@ -591,6 +645,8 @@ const PanZoom = {
     window.removeEventListener("pointercancel", this.up);
     this.el.removeEventListener("click", this.click, true);
     this.el.removeEventListener("dragstart", this.nodrag);
+    this.el.removeEventListener("wheel", this.wheel);
+    clearTimeout(this.wheelTimer);
     this.resize?.disconnect();
   },
 };
