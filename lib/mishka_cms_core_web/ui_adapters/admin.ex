@@ -191,6 +191,12 @@ defmodule MishkaCmsCoreWeb.UIAdapters.Admin do
   The code editor is `rows` tall (four when unset) and sends its changes at the field's debounce
   when that is a number of milliseconds, else every 300ms.
 
+  A `readonly` or `disabled` field draws the box with `data-readonly="true"`, which `PbCodeEditor`
+  hands CodeMirror as its `readOnly` option: the code can be read, scrolled, selected and copied but
+  not changed. The textarea under it keeps its own `readonly` or `disabled`, so the value posts with
+  the form exactly as a read-only plain textarea's does (a `disabled` field is left out of the post,
+  as any disabled field is). An editable field carries no `data-readonly` at all.
+
   The textarea is still the form field. CodeMirror mounts beside it and writes into it on every
   change, so validation, `phx-change` and save never learn that an editor exists — and a page where
   the bundle fails to load has a working textarea rather than an empty div.
@@ -242,12 +248,15 @@ defmodule MishkaCmsCoreWeb.UIAdapters.Admin do
       |> editor_defaults()
       |> assign(language: language, debounce: editor_debounce(assigns[:"phx-debounce"]))
 
+    assigns = assign(assigns, read_only: editor_read_only(assigns))
+
     ~H"""
     <div
       id={"gvz-code-#{@id || @name}"}
       phx-hook="PbCodeEditor"
       phx-update="ignore"
       data-language={@language}
+      data-readonly={@read_only}
       data-fill="true"
       class={[
         "overflow-hidden rounded-[10px] border border-[#ecebe6] bg-[#17161a] px-3 py-1 [[data-theme=dark]_&]:[filter:invert(1)_hue-rotate(180deg)]",
@@ -605,6 +614,9 @@ defmodule MishkaCmsCoreWeb.UIAdapters.Admin do
     |> assign_new(:disabled, fn -> false end)
     |> assign_new(:readonly, fn -> false end)
   end
+
+  defp editor_read_only(%{readonly: readonly, disabled: disabled}),
+    do: if(readonly || disabled, do: "true")
 
   defp editor_debounce(debounce) when is_integer(debounce) and debounce >= 0, do: debounce
   defp editor_debounce(_blur_or_unset), do: 300
