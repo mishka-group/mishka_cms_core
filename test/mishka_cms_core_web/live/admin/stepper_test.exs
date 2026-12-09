@@ -235,6 +235,41 @@ defmodule MishkaCmsCoreWeb.Live.Admin.StepperTest do
     pill = html |> LazyHTML.from_fragment() |> LazyHTML.query(~s([data-testid="record-state"]))
     assert LazyHTML.attribute(pill, "data-state") == ["fail"]
     assert LazyHTML.text(pill) =~ "Failed"
+    assert LazyHTML.attribute(pill, "data-tone") == ["bad"]
+  end
+
+  test "a step's own pill says its words in its tone in place of its state's, the stop keeps its state" do
+    steps = [
+      %{id: "yes", name: "Yes", state: :done, pill: %{label: "Approved", tone: :ok}},
+      %{id: "no", name: "No", state: :done, pill: %{label: "Rejected", tone: :bad}},
+      %{id: "plain", name: "Plain", state: :done}
+    ]
+
+    assigns = %{steps: steps}
+
+    html =
+      rendered_to_string(~H"""
+      <Stepper.lane steps={@steps} testid="lane" />
+      <Stepper.pill state={:done} pill={%{label: "Ended", tone: :mute}} testid="record-state" />
+      """)
+
+    doc = LazyHTML.from_fragment(html)
+    no = LazyHTML.query(doc, ~s([data-testid="lane-step-no"]))
+    assert LazyHTML.attribute(no, "data-state") == ["done"]
+    assert no |> LazyHTML.text() =~ "Rejected"
+    refute no |> LazyHTML.text() =~ "Done"
+    assert no |> LazyHTML.query(~s([data-tone="bad"])) |> Enum.count() == 1
+
+    assert doc |> LazyHTML.query(~s([data-testid="lane-step-yes"])) |> LazyHTML.text() =~
+             "Approved"
+
+    assert doc |> LazyHTML.query(~s([data-testid="lane-step-plain"])) |> LazyHTML.text() =~
+             "Done"
+
+    record = LazyHTML.query(doc, ~s([data-testid="record-state"]))
+    assert LazyHTML.text(record) =~ "Ended"
+    assert LazyHTML.attribute(record, "data-state") == ["done"]
+    assert LazyHTML.attribute(record, "data-tone") == ["mute"]
   end
 
   defp classes(node) do

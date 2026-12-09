@@ -29,6 +29,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
   | `:skipped` | Skipped | dashed |
   | `:todo` | Not reached | plain |
 
+  A step may carry its own `pill`, `%{label: "Rejected", tone: :bad}` (the shape of `state/1`),
+  when its end says more than its state: a person's step that is done says how it was answered.
+  The pill draws those words in that tone; the stop, its line and `data-state` keep the state.
+  `pill/1` takes the same `pill` attribute. A pill carries `data-tone`.
+
   The step whose record is open (`selected`) gets an indigo border and one soft indigo halo, a
   box shadow centred on its stop whatever its state (it takes the place of a waiting step's amber
   halo); the stop carries `data-halo` (`current`, `wait` or none). The lane pads its top and bottom
@@ -73,14 +78,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
   def state(:skipped), do: %{label: gettext("Skipped"), tone: :mute}
   def state(_todo), do: %{label: gettext("Not reached"), tone: :mute}
 
-  @doc "The pill of a step's state."
+  @doc "The pill of a step's state, or of its own `pill` words and tone when it has them."
   attr(:state, :atom, required: true)
+  attr(:pill, :map, default: nil, doc: "`%{label, tone}` in place of the state's words and tone")
   attr(:dot, :boolean, default: true, doc: "a small dot of the state's tone before its words")
   attr(:testid, :string, default: nil)
 
   @spec pill(map()) :: Phoenix.LiveView.Rendered.t()
   def pill(assigns) do
-    assigns = assign(assigns, :entry, state(assigns.state))
+    assigns = assign(assigns, :entry, assigns.pill || state(assigns.state))
 
     ~H"""
     <span
@@ -90,6 +96,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
       ]}
       data-testid={@testid}
       data-state={@state}
+      data-tone={@entry.tone}
     >
       <span
         :if={@dot}
@@ -192,7 +199,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
           >
             {step.name}
           </div>
-          <div class="mt-[5px]"><.pill state={step.state} dot={false} /></div>
+          <div class="mt-[5px]"><.pill state={step.state} pill={step[:pill]} dot={false} /></div>
           <div
             :if={step[:meta]}
             class="mt-[5px] font-mono text-[10.5px] text-[#5c5a54]"
