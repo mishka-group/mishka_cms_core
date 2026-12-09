@@ -852,7 +852,7 @@ defmodule MishkaCmsCore.Layouts do
           aria-controls="admin-section-sheet"
           aria-label={gettext("Open the %{section} menu", section: label(@section.eyebrow))}
           phx-click={JS.show(to: "#admin-section-sheet")}
-          class="block w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-start"
+          class="flex min-h-10 w-full min-w-0 cursor-pointer flex-col justify-center border-0 bg-transparent p-0 text-start"
         >
           <.phone_heading section={@section} chevron />
         </button>
