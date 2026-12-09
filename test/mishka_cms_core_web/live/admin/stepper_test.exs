@@ -202,7 +202,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.StepperTest do
         |> plain_path.("a")
       end
 
-    assert paths |> Enum.uniq() |> length() == length(Stepper.icons())
+    assert paths |> MapSet.new() |> MapSet.size() == length(Stepper.icons())
 
     assigns = %{
       steps: [

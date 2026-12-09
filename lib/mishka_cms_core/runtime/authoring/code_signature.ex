@@ -211,9 +211,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeSignature do
         trust = source |> List.wrap() |> Enum.map(&trusted?/1)
         padded = Stream.concat(trust, Stream.repeatedly(fn -> false end))
 
-        entries
-        |> Enum.zip(padded)
-        |> Enum.map(fn {entry, trusted} -> carried(entry, trusted) end)
+        Enum.zip_with(entries, padded, &carried/2)
     end
   end
 
