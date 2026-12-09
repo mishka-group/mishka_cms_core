@@ -616,9 +616,9 @@ describe("mishka:copy", () => {
 // The box measures itself to fit the drawing, reads a pinch, and drags with a mouse; it tells the
 // page each fit and each pinched zoom, and the page keeps the zoom it answers.
 describe("PanZoom", () => {
-  function box({ width = 360, drawing = 1048, min = "" } = {}) {
+  function box({ width = 360, drawing = 1048, min = "", overflow = "auto" } = {}) {
     document.body.innerHTML = `
-      <div id="view" data-zoom-width="${drawing}" data-zoom-event="map_zoom" data-zoom-min="${min}">
+      <div id="view" style="overflow: ${overflow}" data-zoom-width="${drawing}" data-zoom-event="map_zoom" data-zoom-min="${min}">
         <div id="inner" style="zoom: 0.5"><button id="node">A box</button></div>
       </div>`;
 
@@ -671,6 +671,7 @@ describe("PanZoom", () => {
 
     expect(el.dataset.pinching).toBeUndefined();
     expect(sent.at(-1)).toEqual(["map_zoom", { zoom: 1 }]);
+    expect(document.getElementById("inner").style.getPropertyValue("--pz-zoom")).toBe("1");
     hook.destroyed();
   });
 
@@ -704,6 +705,38 @@ describe("PanZoom", () => {
 
     document.getElementById("node").click();
     expect(clicked).toHaveBeenCalledTimes(1);
+    hook.destroyed();
+  });
+
+  test("a box that does not scroll neither drags nor pinches", () => {
+    const { el, hook, sent } = box({ overflow: "visible" });
+    const clicked = vi.fn();
+
+    document.getElementById("node").addEventListener("click", clicked);
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 9, pointerType: "mouse", clientX: 200, clientY: 200 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 9, pointerType: "mouse", clientX: 100, clientY: 100 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 9, pointerType: "mouse" }));
+    document.getElementById("node").click();
+
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 1, pointerType: "touch", clientX: 0, clientY: 0 }));
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 2, pointerType: "touch", clientX: 100, clientY: 0 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 2, pointerType: "touch", clientX: 300, clientY: 0 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 2, pointerType: "touch" }));
+
+    expect([el.scrollLeft, el.scrollTop]).toEqual([0, 0]);
+    expect(clicked).toHaveBeenCalledTimes(1);
+    expect(el.dataset.pinching).toBeUndefined();
+    expect(sent.length).toBe(1);
+    hook.destroyed();
+  });
+
+  test("a link in the box is not dragged away", () => {
+    const { el, hook } = box();
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+
+    document.getElementById("node").dispatchEvent(drag);
+
+    expect(drag.defaultPrevented).toBe(true);
     hook.destroyed();
   });
 

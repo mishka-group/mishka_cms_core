@@ -457,13 +457,16 @@ const Countdown = {
 //     over it, at most 1) on the box and sends it to the page, `{fit: n}`, when it changes.
 //   * A pinch sets `--pz-pinch` and `data-pinching` while the fingers move, the page's CSS drawing
 //     at that zoom, keeps the point between the fingers in place, and sends `{zoom: n}` when they
-//     lift, between `data-zoom-min` (else the fit) and `data-zoom-max` (else 2).
+//     lift, between `data-zoom-min` (else the fit) and `data-zoom-max` (else 2). On the lift it
+//     writes `--pz-zoom: n` on the drawing (the box's first child), the zoom the page answers with,
+//     so the map does not jump back while the answer is on its way.
 //   * A mouse drag of more than 4px scrolls the box and swallows the click it ends with, so a drag
-//     that ends on a box does not open it.
+//     that ends on a box does not open it; the drag of a link or an image is not started.
 //
-// The page names the event in `data-zoom-event` and keeps the zoom it answers in its own markup;
-// it marks `style` and `data-pinching` as the hook's (`JS.ignore_attributes/1`), so a patch keeps
-// them.
+// Only a box that scrolls (its CSS `overflow` is not `visible`) pinches or drags: the same page
+// wider than its breakpoint keeps the drawing as it is. The page names the event in
+// `data-zoom-event` and keeps the zoom it answers in its own markup; it marks `style` and
+// `data-pinching` as the hook's (`JS.ignore_attributes/1`), so a patch keeps them.
 const PanZoom = {
   mounted() {
     const el = this.el;
@@ -475,6 +478,7 @@ const PanZoom = {
     const send = (payload) => el.dataset.zoomEvent && this.pushEvent(el.dataset.zoomEvent, payload);
     const fitNow = () => Math.min(1, el.clientWidth / (Number(el.dataset.zoomWidth) || el.clientWidth));
     const zoomNow = () => Number(getComputedStyle(el.firstElementChild || el).zoom) || 1;
+    const scrolls = () => !["", "visible"].includes(getComputedStyle(el).overflow);
 
     this.measure = () => {
       const fit = Math.round(fitNow() * 1000) / 1000;
@@ -492,6 +496,8 @@ const PanZoom = {
     };
 
     this.down = (event) => {
+      if (!scrolls()) return;
+
       if (event.pointerType === "mouse") {
         if (event.button === 0) drag = { x: event.clientX, y: event.clientY, moved: false };
         return;
@@ -552,10 +558,13 @@ const PanZoom = {
         const zoom = Math.round(pinch.now * 1000) / 1000;
 
         pinch = null;
+        el.firstElementChild?.style.setProperty("--pz-zoom", String(zoom));
         delete el.dataset.pinching;
         send({ zoom });
       }
     };
+
+    this.nodrag = (event) => event.preventDefault();
 
     this.click = (event) => {
       if (!swallow) return;
@@ -569,6 +578,7 @@ const PanZoom = {
     window.addEventListener("pointerup", this.up);
     window.addEventListener("pointercancel", this.up);
     el.addEventListener("click", this.click, true);
+    el.addEventListener("dragstart", this.nodrag);
 
     this.resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(this.measure);
     this.resize?.observe(el);
@@ -580,6 +590,7 @@ const PanZoom = {
     window.removeEventListener("pointerup", this.up);
     window.removeEventListener("pointercancel", this.up);
     this.el.removeEventListener("click", this.click, true);
+    this.el.removeEventListener("dragstart", this.nodrag);
     this.resize?.disconnect();
   },
 };
