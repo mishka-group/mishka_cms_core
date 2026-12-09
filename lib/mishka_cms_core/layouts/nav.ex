@@ -30,7 +30,9 @@ defmodule MishkaCmsCore.Layouts.Nav do
   (`MishkaCmsCore.Layouts.TopbarItems`): collected when the page opens and again only when its path
   changes, so a patch that keeps the path, and every render, calls no plugin. `@topbar_site` is the
   site the request resolved to, handed to those items. `@topbar_section` is the page's heading on a
-  phone (`MishkaCmsCore.Sidebar.section/1`), read with them.
+  phone (`MishkaCmsCore.Sidebar.section/1`), read with them, and `@topbar_menu` the pages of its
+  section when its top entry sets `phone_menu` (`MishkaCmsCore.Sidebar.section_menu/2`), read again
+  when the sidebar is redrawn.
 
   `@topbar_placeholder` is the search box's placeholder an extension gave on the `"topbar:search"`
   event (`MishkaCmsCore.Layouts.TopbarSearch.placeholder/1`), read with them.
@@ -137,6 +139,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
     }
 
     status = SidebarStatus.collect(context)
+    section = Sidebar.section(path)
 
     assign(socket,
       current_path: path,
@@ -149,7 +152,8 @@ defmodule MishkaCmsCore.Layouts.Nav do
       sidebar_status_card: SidebarStatus.card(status, context),
       sidebar_status_now: DateTime.utc_now(),
       topbar_site: site,
-      topbar_section: Sidebar.section(path),
+      topbar_section: section,
+      topbar_menu: Sidebar.section_menu(socket.assigns[:current_user], section.menu),
       sidebar_counts: viewer_counts(socket)
     )
   end
@@ -289,10 +293,17 @@ defmodule MishkaCmsCore.Layouts.Nav do
     version = socket.assigns.sidebar_version + 1
     :telemetry.execute(@redrawn, %{version: version}, %{view: socket.view})
 
-    {:halt,
-     socket
-     |> put_private(:sidebar_refresh_pending, false)
-     |> assign(:sidebar_version, version)}
+    section = socket.assigns[:topbar_section] || %{menu: nil}
+
+    new_socket =
+      socket
+      |> put_private(:sidebar_refresh_pending, false)
+      |> assign(
+        sidebar_version: version,
+        topbar_menu: Sidebar.section_menu(socket.assigns[:current_user], section.menu)
+      )
+
+    {:halt, new_socket}
   end
 
   defp sidebar_message(message, socket)

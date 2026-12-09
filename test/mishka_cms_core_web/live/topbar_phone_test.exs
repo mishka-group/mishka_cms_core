@@ -16,10 +16,11 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
 
   alias MishkaCmsCore.Layouts
   alias MishkaCmsCore.Sidebar
-  alias MishkaCmsCore.Test.Plugins.NestedMenu
+  alias MishkaCmsCore.Test.Plugins.{NestedMenu, PhoneMenu}
   alias MishkaInstaller.Event.{Event, EventHandler}
 
   @shop NestedMenu.path()
+  @desk PhoneMenu.path()
   @phone "max-[640px]"
 
   describe "the heading of the open page" do
@@ -38,17 +39,102 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
     end
 
     test "is the page's entry under the entry above it, or under its group for a top row" do
-      assert Sidebar.section(@shop <> "/orders-drafts") == %{eyebrow: "Orders", title: "Drafts"}
-      assert Sidebar.section(@shop <> "/inbox") == %{eyebrow: "Shop", title: "Inbox"}
-      assert Sidebar.section(@shop) == %{eyebrow: "Plugins", title: "Shop"}
-      assert Sidebar.section(@shop <> "/order") == %{eyebrow: "Shop", title: "Orders"}
+      assert Sidebar.section(@shop <> "/orders-drafts") ==
+               %{eyebrow: "Orders", title: "Drafts", menu: nil}
+
+      assert Sidebar.section(@shop <> "/inbox") == %{eyebrow: "Shop", title: "Inbox", menu: nil}
+      assert Sidebar.section(@shop) == %{eyebrow: "Plugins", title: "Shop", menu: nil}
+      assert Sidebar.section(@shop <> "/order") == %{eyebrow: "Shop", title: "Orders", menu: nil}
 
       assert Sidebar.section("/admin/dashboard/runtime/pages") ==
-               %{eyebrow: "Runtime", title: "Pages"}
+               %{eyebrow: "Runtime", title: "Pages", menu: nil}
 
-      assert Sidebar.section("/admin/dashboard") == %{eyebrow: nil, title: "Home"}
-      assert Sidebar.section("/admin/elsewhere") == %{eyebrow: nil, title: nil}
-      assert Sidebar.section(nil) == %{eyebrow: nil, title: nil}
+      assert Sidebar.section("/admin/dashboard") == %{eyebrow: nil, title: "Home", menu: nil}
+      assert Sidebar.section("/admin/elsewhere") == %{eyebrow: nil, title: nil, menu: nil}
+      assert Sidebar.section(nil) == %{eyebrow: nil, title: nil, menu: nil}
+    end
+  end
+
+  describe "a section with its own phone menu" do
+    setup do
+      {:ok, _} =
+        Event.write(%{
+          name: PhoneMenu,
+          event: "sidebar:menus",
+          extension: :mishka_installer,
+          status: :started
+        })
+
+      :ok = EventHandler.do_compile("sidebar:menus", :start, false)
+      on_exit(fn -> Event.unregister(:name, PhoneMenu, false) end)
+      :ok
+    end
+
+    test "names its top entry over every page of it, at any depth" do
+      assert Sidebar.section(@desk <> "/board/live") ==
+               %{eyebrow: "Desk", title: "Live", menu: "desk"}
+
+      assert Sidebar.section(@desk <> "/rules") == %{
+               eyebrow: "Desk",
+               title: "Rules",
+               menu: "desk"
+             }
+    end
+
+    test "lists the pages of the section the reader may see, each with its own pages" do
+      user = create_user_with_permissions!(["admin:dashboard:probe_desk"])
+
+      assert [board, rules] = Sidebar.section_menu(user, "desk")
+      assert {board.key, rules.key} == {"desk.board", "desk.rules"}
+      assert Enum.map(board.children, & &1.key) == ["desk.board.live"]
+
+      assert Sidebar.section_menu(user, nil) == []
+
+      assert Sidebar.section_menu(create_user_with_permissions!(["admin:dashboard:blog"]), "desk") ==
+               []
+    end
+
+    test "the bar's heading opens the sheet, and the search and the account leave the bar for it" do
+      user = create_user_with_permissions!(["admin:dashboard:probe_desk"])
+
+      html =
+        topbar(
+          section: Sidebar.section(@desk <> "/rules"),
+          menu: Sidebar.section_menu(user, "desk"),
+          current_path: @desk <> "/rules",
+          counts: %{"desk.rules" => {4, :attention}}
+        )
+
+      assert attr(html, "#admin-section-switch", "phx-click") =~ "#admin-section-sheet"
+      assert text(html, "#admin-section-switch [data-role=eyebrow]") == "Desk"
+      assert text(html, "#admin-section-switch [data-role=title]") == "Rules"
+
+      assert classes(html, "#topbar-user-button") =~ "#{@phone}:hidden!"
+
+      # The sheet is drawn in the portals, out of the bar.
+      sheet =
+        html
+        |> LazyHTML.query("template#admin-section-sheet-portal[data-phx-portal='#admin-portals']")
+        |> LazyHTML.to_html()
+        |> String.replace(~r{\A<template[^>]*>|</template>\z}, "")
+        |> LazyHTML.from_fragment()
+
+      assert sheet |> LazyHTML.query("#admin-section-sheet [data-key]") |> Enum.count() == 3
+      assert classes(sheet, "[data-key='desk.rules']") =~ "bg-[#f2f1fc]"
+      assert text(sheet, "[data-key='desk.rules'] [data-count]") == "4"
+
+      assert attr(sheet, "#admin-section-sheet-search", "phx-click") =~
+               "admin-topbar-search-sheet"
+
+      assert attr(sheet, "#admin-section-sheet-account", "phx-click") =~ "#topbar-user"
+    end
+
+    test "a page of a section without it keeps the plain heading, the search and the account" do
+      html = topbar(section: %{eyebrow: "Shop", title: "Inbox", menu: nil})
+
+      assert html |> LazyHTML.query("#admin-section-switch") |> Enum.empty?()
+      assert html |> LazyHTML.query("#admin-section-sheet-portal") |> Enum.empty?()
+      refute classes(html, "#topbar-user-button") =~ "#{@phone}:hidden!"
     end
   end
 
