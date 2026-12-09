@@ -730,6 +730,43 @@ describe("PanZoom", () => {
     hook.destroyed();
   });
 
+  test("a pen drag scrolls the box like a mouse drag", () => {
+    const { el, hook } = box();
+
+    el.scrollLeft = 100;
+    el.dispatchEvent(pointer("pointerdown", { pointerId: 5, pointerType: "pen", clientX: 200, clientY: 200 }));
+    window.dispatchEvent(pointer("pointermove", { pointerId: 5, pointerType: "pen", clientX: 150, clientY: 200 }));
+    window.dispatchEvent(pointer("pointerup", { pointerId: 5, pointerType: "pen" }));
+
+    expect(el.scrollLeft).toBe(150);
+    hook.destroyed();
+  });
+
+  test("the box goes back to its top left corner when the page turns it fitted, not otherwise", () => {
+    const { el, hook } = box();
+
+    el.scrollLeft = 80;
+    el.scrollTop = 59;
+    hook.updated();
+    expect([el.scrollLeft, el.scrollTop]).toEqual([80, 59]);
+
+    el.dataset.zoomFit = "true";
+    hook.updated();
+    expect([el.scrollLeft, el.scrollTop]).toEqual([0, 0]);
+
+    el.scrollTop = 10;
+    hook.updated();
+    expect(el.scrollTop).toBe(10);
+
+    el.dataset.zoomFit = "false";
+    hook.updated();
+    el.scrollTop = 20;
+    el.dataset.zoomFit = "true";
+    hook.updated();
+    expect(el.scrollTop).toBe(0);
+    hook.destroyed();
+  });
+
   test("a link in the box is not dragged away", () => {
     const { el, hook } = box();
     const drag = new Event("dragstart", { bubbles: true, cancelable: true });

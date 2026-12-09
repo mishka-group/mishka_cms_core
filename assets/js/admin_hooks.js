@@ -466,8 +466,11 @@ const Countdown = {
 //     because it must stop the browser's page zoom, and only while the pointer is over the box; a
 //     wheel without the key scrolls the box as it always did. `Phoenix.LiveView.JS` cannot read
 //     a wheel's key or delta, nor move the scroll to keep the point under the pointer.
-//   * A mouse drag of more than 4px scrolls the box and swallows the click it ends with, so a drag
+//   * A drag of more than 4px with a mouse or a pen scrolls the box and swallows the click it ends with, so a drag
 //     that ends on a box does not open it; the drag of a link or an image is not started.
+//
+// A page marks the box `data-zoom-fit="true"` while it shows the drawing fitted; the box goes back to
+// its top left corner when it turns fitted, so a Fit never leaves the drawing's head scrolled out.
 //
 // Only a box that scrolls (its CSS `overflow` is not `visible`) pinches or drags: the same page
 // wider than its breakpoint keeps the drawing as it is. The page names the event in
@@ -533,7 +536,7 @@ const PanZoom = {
     this.down = (event) => {
       if (!scrolls()) return;
 
-      if (event.pointerType === "mouse") {
+      if (event.pointerType !== "touch") {
         if (event.button === 0) drag = { x: event.clientX, y: event.clientY, moved: false };
         return;
       }
@@ -636,7 +639,18 @@ const PanZoom = {
 
     this.resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(this.measure);
     this.resize?.observe(el);
+    this.fitted = el.dataset.zoomFit === "true";
     this.measure();
+  },
+  updated() {
+    const fitted = this.el.dataset.zoomFit === "true";
+
+    if (fitted && !this.fitted) {
+      this.el.scrollLeft = 0;
+      this.el.scrollTop = 0;
+    }
+
+    this.fitted = fitted;
   },
   destroyed() {
     this.el.removeEventListener("pointerdown", this.down);
