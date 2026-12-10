@@ -249,9 +249,10 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   meet" on the step where two lines join (`t:marks/0`). Node data is kept as it was written and
   goes stale when another part changes; marks are asked again each time the document changes (a
   change, a delete, undo, redo, another page's change), and never on a press that only chooses a
-  part, pans or zooms, so the work they do counts on every change. The builder draws them in its
-  own node and container chrome, and hands a node's and a container's to the kind's
-  `node_component` and `container_component` as `marks` (`[]` for a part with none).
+  part, pans or zooms, so the work they do counts on every change. The builder alone draws them,
+  in its own chrome and never through the kind's `node_component` or `container_component`: one
+  chip on the top edge of the part's card, and several marks on one part as one chip whose list
+  opens from it, so short words read best.
   """
   @callback marks(document :: map(), ctx()) :: marks()
 
