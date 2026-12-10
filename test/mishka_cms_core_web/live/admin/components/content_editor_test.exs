@@ -49,7 +49,9 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
          extra: session["extra"] || %{content_editor: true},
          placeholder: Map.get(session, "placeholder", "Write the post"),
          module: session["module"] || MishkaCmsCoreWeb.UIAdapters.Admin,
-         debounce: Map.get(session, "debounce", 300)
+         debounce: Map.get(session, "debounce", 300),
+         disabled: Map.get(session, "disabled", false),
+         readonly: Map.get(session, "readonly", false)
        )}
     end
 
@@ -68,8 +70,8 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
           state={%{master_user?: false, current_user: @user, field_values: %{}, form: nil}}
           placeholder={@placeholder}
           rows={8}
-          disabled={false}
-          readonly={false}
+          disabled={@disabled}
+          readonly={@readonly}
           label_id={form <> "-form_content-label"}
           phx_debounce={@debounce}
         />
@@ -304,6 +306,31 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
         assert admin |> LazyHTML.from_fragment() |> LazyHTML.attribute("class") ==
                  [MishkaGervaz.UIAdapters.Tailwind.multiline_class("")]
       end
+    end
+
+    test "a read-only or disabled code field tells the editor not to take typing; an editable one does not",
+         ctx do
+      code = %{code: "js"}
+      box = "#gvz-code-post_form-form_content"
+
+      for flag <- ["readonly", "disabled"] do
+        view = open(ctx, %{"extra" => code, flag => true})
+
+        assert has_element?(view, "#{box}[phx-hook=PbCodeEditor][data-readonly=true]"), flag
+        assert has_element?(view, "#{box} textarea#post_form-form_content[#{flag}]"), flag
+      end
+
+      view = open(ctx, %{"extra" => code})
+
+      assert has_element?(view, "#{box}[phx-hook=PbCodeEditor]")
+      refute has_element?(view, "#{box}[data-readonly]")
+    end
+
+    test "a read-only plain textarea stays read-only", ctx do
+      view = open(ctx, %{"extra" => %{}, "readonly" => true})
+
+      assert has_element?(view, "textarea#post_form-form_content[readonly]")
+      refute has_element?(view, "[data-readonly]")
     end
 
     test "a code field is drawn at its rows' height, debounced by the field or 300ms", ctx do

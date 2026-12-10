@@ -4,6 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { countdownText } from "../js/admin_hooks.js";
 import AdminHooks from "../js/index.js";
 
 afterEach(() => {
@@ -595,6 +596,58 @@ describe("Countdown", () => {
     vi.advanceTimersByTime(3000);
     expect(hook.el.textContent).toBe("Expired");
     hook.destroyed();
+  });
+
+  function mountWith(datetime, attrs) {
+    document.body.innerHTML = `<time datetime="${datetime}" ${attrs}>first</time>`;
+
+    const hook = Object.create(AdminHooks.Countdown);
+    hook.el = document.querySelector("time");
+    hook.mounted();
+
+    return hook;
+  }
+
+  const words = `data-seconds="%{s} s" data-minutes="%{m} min" data-hours="%{h} h %{m} min"`;
+
+  test("says the time in the page's words, the biggest given unit counting all above it", () => {
+    const far = mountWith("2026-12-04T12:03:00Z", words);
+    expect(far.el.textContent).toBe("50 h 3 min");
+    far.destroyed();
+
+    const near = mountWith("2026-12-02T10:01:05Z", words);
+    expect(near.el.textContent).toBe("1 min");
+
+    vi.advanceTimersByTime(6000);
+    expect(near.el.textContent).toBe("59 s");
+    near.destroyed();
+  });
+
+  test("keeps the page's sentence and only changes the time in it", () => {
+    const hook = mountWith("2026-12-02T10:00:45Z", `${words} data-text="Soonest: %{time} left"`);
+    expect(hook.el.textContent).toBe("Soonest: 45 s left");
+    hook.destroyed();
+  });
+
+  test("leaves the server's words while more than data-within is left, then ticks", () => {
+    const hook = mountWith("2026-12-02T10:01:02Z", `${words} data-within="60"`);
+    expect(hook.el.textContent).toBe("first");
+
+    vi.advanceTimersByTime(2000);
+    expect(hook.el.textContent).toBe("first");
+
+    vi.advanceTimersByTime(1000);
+    expect(hook.el.textContent).toBe("59 s");
+    hook.destroyed();
+  });
+
+  test("countdownText fills two-digit and missing units, and keeps English without words", () => {
+    const ms = (2 * 3600 + 5 * 60 + 7) * 1000;
+
+    expect(countdownText(ms)).toBe("2h 5m");
+    expect(countdownText(ms, { hours: "%{hh}:%{mm}:%{ss}" })).toBe("02:05:07");
+    expect(countdownText(30_000, { hours: "%{h} h %{m} min" })).toBe("0 h 0 min");
+    expect(countdownText(ms, { minutes: "%{m} min %{x}" })).toBe("125 min %{x}");
   });
 });
 

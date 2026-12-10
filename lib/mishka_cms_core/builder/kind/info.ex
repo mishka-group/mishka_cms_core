@@ -78,16 +78,30 @@ defmodule MishkaCmsCore.Builder.Kind.Info do
   def topbar_at(kind, place), do: kind |> topbar() |> Enum.filter(&(&1.place == place))
 
   @doc """
-  The colours of every edge tone (`:plain`, `:ok`, `:no`, `:loop`) as `%{line, fill, border,
-  ink}`. A tone the kind gives one colour keeps today's look: a white label with its border and
-  its words in the line's colour. A tone given as `[line:, fill:, border:, ink:]` fills what it
-  leaves out the same way.
+  The colours of every edge tone (`:plain`, `:ok`, `:no`, `:loop`, and each tone the kind's
+  document adds with `edge_colours/0`, by its string name) as `%{line, fill, border, ink}`. A tone
+  given one colour keeps today's look: a white label with its border and its words in the line's
+  colour. A tone given as `[line:, fill:, border:, ink:]` fills what it leaves out the same way.
   """
-  @spec edge_tones(module()) :: %{atom() => tone_colours()}
+  @spec edge_tones(module()) :: %{(atom() | String.t()) => tone_colours()}
   def edge_tones(kind) do
+    own =
+      kind
+      |> graph_edge_colours!()
+      |> Map.new(fn {tone, colours} -> {tone, tone_colours(colours)} end)
+
     kind
-    |> graph_edge_colours!()
+    |> added_tones()
+    |> Enum.reverse()
     |> Map.new(fn {tone, colours} -> {tone, tone_colours(colours)} end)
+    |> Map.merge(own)
+  end
+
+  defp added_tones(kind) do
+    case answers?(kind, :edge_colours, 0) do
+      true -> Enum.filter(editor_document!(kind).edge_colours(), &is_binary(elem(&1, 0)))
+      false -> []
+    end
   end
 
   defp tone_colours(line) when is_binary(line),

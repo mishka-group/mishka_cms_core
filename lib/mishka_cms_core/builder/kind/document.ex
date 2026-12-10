@@ -18,7 +18,21 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   map access and pattern matching, and needs no module of the builder's.
 
   Every callback takes `ctx`: the actor, the site, the record id from the address, the address
-  params and the session token (`nil` before the session opens).
+  params and the session token (`nil` before the session opens). `save/2`'s also carries `stamp`,
+  and `check/3`'s carries `catch_up` (see `c:check/3`).
+
+  ## The draft stamp
+
+  A record two sessions edit must not take an older document over a newer one. A kind that can
+  tell answers a `stamp` with `load/1` and with each `save/2`: any term that only its own draft
+  save moves (a counter the save bumps, not the record's `updated_at`, which a rename or a publish
+  moves too). The builder keeps the stamp on the session, hands it back in `save/2`'s
+  `ctx.stamp` (the stamp of the document the session descends from), takes the new one from the
+  answer, and passes it on when one session takes over another's document. A `save/2` handed a
+  stamp other than the record's refuses with a sentence, such as "Someone saved a newer draft;
+  reload to see it.", and the session keeps its unsaved edits. A session reopened on a record whose
+  stamp is not its own takes the record's document (see `load/1`). A kind with no stamp gets `nil`
+  and writes as it always did.
 
   A problem is a finding of the editor's Audit: a short sentence an admin can read, pinned to a
   node, a container or an edge when it has one, with a level. `:error` stops a publish, `:warning`
@@ -44,6 +58,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   | `new_node/3` | the palette | the kind has a palette |
   | `new_edge/4`, `topics/1`, `overlay/3` | dragging an edge, the live overlay | — |
   | `marks/2` | small badges on nodes and containers, from the whole document | — |
+  | `edge_colours/0` | edge tones of the kind's plugins, beside its own `edge_colours` | — |
 
   The kind's verifiers say what is missing when it compiles. An op handed back (`{:ops, ops,
   label}`) is a plain map the builder validates into its own op, as `new_node/3`'s are.
@@ -102,6 +117,16 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   """
   @type marks :: %{optional(String.t()) => [String.t()]}
 
+  @typedoc """
+  An edge tone `edge_colours/0` adds: its name, the `tone` an edge is given, and one CSS colour for
+  its line, ports and label, or `[line:, fill:, border:, ink:]` for a line and a tinted label, as
+  the kind's own `graph` `edge_colours` takes them.
+  """
+  @type edge_colours :: [
+          {String.t(),
+           String.t() | [line: String.t(), fill: String.t(), border: String.t(), ink: String.t()]}
+        ]
+
   @typedoc "A part of the document: a node, a container or an edge, by its id."
   @type target :: {:node | :container | :edge, String.t()}
 
@@ -132,7 +157,15 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(:chips) => [chip()],
           optional(:hint) => String.t(),
           optional(:saved_at) => DateTime.t(),
+          optional(:stamp) => term(),
           optional(:meta) => map()
+        }
+
+  @typedoc "What `save/2` answers: when it was saved, the problems, and the record's new `stamp`."
+  @type saved :: %{
+          required(:saved_at) => DateTime.t(),
+          required(:problems) => [problem()],
+          optional(:stamp) => term()
         }
 
   @doc """
@@ -140,9 +173,10 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   document with what the top bar draws: the title, the crumbs (`{label, path}`, the last one drawn
   as a link before the title), the back path, the chips beside the title (`t:chip/0`), a `hint`
   (one line at the end of the canvas toolbar, such as how to move a card), when the record was
-  last written (`saved_at`, the same clock `save/2` answers) and the kind's own meta. With
-  `saved_at`, an editing session an admin left open is checked on their return: when the record
-  was written after the session's last save, the session takes the record's document. A refusal
+  last written (`saved_at`, the same clock `save/2` answers), the draft's `stamp` (see "The draft
+  stamp") and the kind's own meta. An editing session an admin left open is checked on their
+  return: when the record's `stamp` is not the session's (or, for a kind with no stamp, the record
+  was written after the session's last `saved_at`), the session takes the record's document. A refusal
   may carry its own sentence and a path on this site to
   land on instead, such as the kind's list: `{:error, {sentence, path}}`.
   """
@@ -151,15 +185,23 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
               | {:error, :not_found | :forbidden | String.t() | {String.t(), String.t()}}
 
   @doc """
-  Writes `document` to the record. Returns when it was saved and the problems the saved document
-  has, which the builder draws on their nodes.
+  Writes `document` to the record. Returns when it was saved, the problems the saved document
+  has, which the builder draws on their nodes, and the record's new `stamp` when the kind keeps one.
+
+  `ctx.stamp` is the stamp of the document the session descends from (`nil` for a kind that
+  answers none). A kind refuses a stamp that is not the record's with a sentence, so a session
+  never writes an older document over a draft someone saved after it (see "The draft stamp").
   """
-  @callback save(document :: map(), ctx()) ::
-              {:ok, %{saved_at: DateTime.t(), problems: [problem()]}} | {:error, String.t()}
+  @callback save(document :: map(), ctx()) :: {:ok, saved()} | {:error, String.t()}
 
   @doc """
   Whether `op` may change `document`: the kind's own rules (a node only in a container, an edge to
   another container…). The refusal is the sentence the editor shows.
+
+  `ctx.catch_up` is `true` when the builder puts in place a document the record already holds:
+  a session catching up with a draft someone saved after it, or taking a version just restored.
+  A rule about who may write a part (a script only some admins may write, say) skips such an
+  op, since nobody in this session wrote it; it still runs for every change the session makes.
   """
   @callback check(op :: struct() | map(), document :: map(), ctx()) :: :ok | {:error, String.t()}
 
@@ -212,6 +254,16 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   `node_component` and `container_component` as `marks` (`[]` for a part with none).
   """
   @callback marks(document :: map(), ctx()) :: marks()
+
+  @doc """
+  Edge tones beyond the four of the kind's `graph` `edge_colours`, read each time the canvas or
+  the Layers tab draws, so a plugin installed while the site runs brings its own colour: a kind
+  whose edges are made by plugins (another extension's kind of pipe) answers each plugin's tone
+  here (`t:edge_colours/0`). A tone is named by a string, so it never replaces one of the kind's
+  own (`:plain`, `:ok`, `:no`, `:loop`); the first of two with one name wins. An edge whose tone
+  no one names is drawn plain (`MishkaCmsCore.Builder.Kind.Info.edge_tones/1`).
+  """
+  @callback edge_colours() :: edge_colours()
 
   @doc """
   The text of the Code view, in the kind's `editor code language`. With `write: true` it is the
@@ -316,5 +368,6 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
                       publish: 3,
                       preview: 4,
                       splice: 4,
-                      marks: 2
+                      marks: 2,
+                      edge_colours: 0
 end

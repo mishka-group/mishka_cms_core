@@ -186,6 +186,18 @@ export const PbCodeEditor = {
     }
   },
 
+  // `data-completions`: the field's own words for the editor to offer next to the language's,
+  // `[{"label": "input", "type": "variable", "detail": "map", "info": "…"}]`. A box without the
+  // attribute, or with one that cannot be read, offers only what its language completes.
+  completions() {
+    try {
+      const completions = JSON.parse(this.el.dataset.completions || "[]");
+      return Array.isArray(completions) ? completions : [];
+    } catch (_error) {
+      return [];
+    }
+  },
+
   attach(editor, textarea) {
     if (this.view || !this.el.isConnected) return;
 
@@ -218,6 +230,7 @@ export const PbCodeEditor = {
         onSubmit: () => this.submit(),
         readOnly: this.readOnly(),
         marks: this.marks(),
+        completions: this.completions(),
         theme: this.el.dataset.theme,
       },
     );
