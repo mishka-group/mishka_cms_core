@@ -18,7 +18,20 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   map access and pattern matching, and needs no module of the builder's.
 
   Every callback takes `ctx`: the actor, the site, the record id from the address, the address
-  params and the session token (`nil` before the session opens).
+  params and the session token (`nil` before the session opens). `save/2`'s also carries `stamp`.
+
+  ## The draft stamp
+
+  A record two sessions edit must not take an older document over a newer one. A kind that can
+  tell answers a `stamp` with `load/1` and with each `save/2`: any term that only its own draft
+  save moves (a counter the save bumps, not the record's `updated_at`, which a rename or a publish
+  moves too). The builder keeps the stamp on the session, hands it back in `save/2`'s
+  `ctx.stamp` (the stamp of the document the session descends from), takes the new one from the
+  answer, and passes it on when one session takes over another's document. A `save/2` handed a
+  stamp other than the record's refuses with a sentence, such as "Someone saved a newer draft;
+  reload to see it.", and the session keeps its unsaved edits. A session reopened on a record whose
+  stamp is not its own takes the record's document (see `load/1`). A kind with no stamp gets `nil`
+  and writes as it always did.
 
   A problem is a finding of the editor's Audit: a short sentence an admin can read, pinned to a
   node, a container or an edge when it has one, with a level. `:error` stops a publish, `:warning`
@@ -143,7 +156,15 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(:chips) => [chip()],
           optional(:hint) => String.t(),
           optional(:saved_at) => DateTime.t(),
+          optional(:stamp) => term(),
           optional(:meta) => map()
+        }
+
+  @typedoc "What `save/2` answers: when it was saved, the problems, and the record's new `stamp`."
+  @type saved :: %{
+          required(:saved_at) => DateTime.t(),
+          required(:problems) => [problem()],
+          optional(:stamp) => term()
         }
 
   @doc """
@@ -151,9 +172,10 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   document with what the top bar draws: the title, the crumbs (`{label, path}`, the last one drawn
   as a link before the title), the back path, the chips beside the title (`t:chip/0`), a `hint`
   (one line at the end of the canvas toolbar, such as how to move a card), when the record was
-  last written (`saved_at`, the same clock `save/2` answers) and the kind's own meta. With
-  `saved_at`, an editing session an admin left open is checked on their return: when the record
-  was written after the session's last save, the session takes the record's document. A refusal
+  last written (`saved_at`, the same clock `save/2` answers), the draft's `stamp` (see "The draft
+  stamp") and the kind's own meta. An editing session an admin left open is checked on their
+  return: when the record's `stamp` is not the session's (or, for a kind with no stamp, the record
+  was written after the session's last `saved_at`), the session takes the record's document. A refusal
   may carry its own sentence and a path on this site to
   land on instead, such as the kind's list: `{:error, {sentence, path}}`.
   """
@@ -162,11 +184,14 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
               | {:error, :not_found | :forbidden | String.t() | {String.t(), String.t()}}
 
   @doc """
-  Writes `document` to the record. Returns when it was saved and the problems the saved document
-  has, which the builder draws on their nodes.
+  Writes `document` to the record. Returns when it was saved, the problems the saved document
+  has, which the builder draws on their nodes, and the record's new `stamp` when the kind keeps one.
+
+  `ctx.stamp` is the stamp of the document the session descends from (`nil` for a kind that
+  answers none). A kind refuses a stamp that is not the record's with a sentence, so a session
+  never writes an older document over a draft someone saved after it (see "The draft stamp").
   """
-  @callback save(document :: map(), ctx()) ::
-              {:ok, %{saved_at: DateTime.t(), problems: [problem()]}} | {:error, String.t()}
+  @callback save(document :: map(), ctx()) :: {:ok, saved()} | {:error, String.t()}
 
   @doc """
   Whether `op` may change `document`: the kind's own rules (a node only in a container, an edge to
