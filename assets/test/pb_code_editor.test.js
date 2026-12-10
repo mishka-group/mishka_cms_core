@@ -315,6 +315,23 @@ describe("a kind's code box", () => {
     expect(created[0].options.marks).toEqual([]);
   });
 
+  test("the field's own completions reach the editor", async () => {
+    await mount(box({ "data-completions": '[{"label": "input", "type": "variable"}]' }));
+
+    expect(created[0].options.completions).toEqual([{ label: "input", type: "variable" }]);
+  });
+
+  test("a box with no completions, or broken ones, hands the editor none", async () => {
+    await mount(box());
+    expect(created[0].options.completions).toEqual([]);
+
+    await mount(box({ "data-completions": "not json" }));
+    expect(created[0].options.completions).toEqual([]);
+
+    await mount(box({ "data-completions": '{"label": "input"}' }));
+    expect(created[0].options.completions).toEqual([]);
+  });
+
   test("new findings for the same text are drawn and the text stays unapplied", async () => {
     const el = box({ "data-marks": "[]" });
     const hook = await mount(el);
