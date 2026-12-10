@@ -18,7 +18,8 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   map access and pattern matching, and needs no module of the builder's.
 
   Every callback takes `ctx`: the actor, the site, the record id from the address, the address
-  params and the session token (`nil` before the session opens). `save/2`'s also carries `stamp`.
+  params and the session token (`nil` before the session opens). `save/2`'s also carries `stamp`,
+  and `check/3`'s carries `catch_up` (see `c:check/3`).
 
   ## The draft stamp
 
@@ -196,6 +197,11 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   @doc """
   Whether `op` may change `document`: the kind's own rules (a node only in a container, an edge to
   another container…). The refusal is the sentence the editor shows.
+
+  `ctx.catch_up` is `true` when the builder puts in place a document the record already holds:
+  a session catching up with a draft someone saved after it, or taking a version just restored.
+  A rule about who may write a part (a script only some admins may write, say) skips such an
+  op, since nobody in this session wrote it; it still runs for every change the session makes.
   """
   @callback check(op :: struct() | map(), document :: map(), ctx()) :: :ok | {:error, String.t()}
 
