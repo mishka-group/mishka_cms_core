@@ -561,6 +561,16 @@ defmodule MishkaCmsCore.Builder.KindTest do
             edge_colours(ok: [line: "#1f9d6b"])
           end
         end
+
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.PlainTones do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.plain_tones"
+            label "Plain tones"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+        end
       end
 
       tones = Info.edge_tones(MishkaCmsCore.Builder.KindTest.MoreTones)
@@ -581,7 +591,9 @@ defmodule MishkaCmsCore.Builder.KindTest do
 
       assert tones.ok.line == "#1f9d6b"
       assert tones.plain.line == "#8a877f"
-      assert Info.edge_tones(MishkaCmsCore.Builder.KindTest.Tinted) |> Map.keys() |> length() == 4
+
+      assert Info.edge_tones(MishkaCmsCore.Builder.KindTest.PlainTones) |> Map.keys() |> length() ==
+               4
     end
 
     test "refuses a top bar place it does not know" do
