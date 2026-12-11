@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { countdownText } from "../js/admin_hooks.js";
+import { countdownText, scrollToLateTarget } from "../js/admin_hooks.js";
 import AdminHooks from "../js/index.js";
 
 afterEach(() => {
@@ -663,6 +663,87 @@ describe("mishka:copy", () => {
     button.dispatchEvent(new CustomEvent("mishka:copy", { bubbles: true }));
 
     expect(writeText.mock.calls).toEqual([["#48,214"], ["run-48214"]]);
+  });
+});
+
+// A live link to a #hash: LiveView scrolls one frame after the page joins, so a target the page
+// draws after an async read is scrolled to once it appears, and only while the reader has not moved.
+describe("scrollToLateTarget", () => {
+  const settled = () => Promise.resolve();
+  let scrolled;
+
+  beforeEach(() => {
+    scrolled = [];
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.id);
+    };
+  });
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    delete Element.prototype.scrollIntoView;
+  });
+
+  function later(id) {
+    const section = document.createElement("section");
+    section.id = id;
+    document.body.appendChild(section);
+  }
+
+  test("scrolls to the hash's target once the page draws it", async () => {
+    window.history.replaceState(null, "", "/admin/dashboard/automation/trust#trust-blocked");
+    document.body.innerHTML = `<main id="page">Loading</main>`;
+
+    expect(scrollToLateTarget()).toBeTypeOf("function");
+    later("trust-ledger");
+    await settled();
+    expect(scrolled).toEqual([]);
+
+    later("trust-blocked");
+    await settled();
+    expect(scrolled).toEqual(["trust-blocked"]);
+
+    later("trust-blocked-again");
+    await settled();
+    expect(scrolled).toEqual(["trust-blocked"]);
+  });
+
+  test("leaves a target already drawn, and an address with no hash, to LiveView", () => {
+    window.history.replaceState(null, "", "/x#here");
+    document.body.innerHTML = `<section id="here"></section>`;
+    expect(scrollToLateTarget()).toBeNull();
+
+    window.history.replaceState(null, "", "/x");
+    expect(scrollToLateTarget()).toBeNull();
+    expect(scrolled).toEqual([]);
+  });
+
+  test("stops watching at the next navigation or once the reader scrolls", async () => {
+    for (const event of ["phx:page-loading-start", "wheel"]) {
+      window.history.replaceState(null, "", "/x#late");
+      document.body.innerHTML = "";
+
+      scrollToLateTarget();
+      window.dispatchEvent(new Event(event));
+      later("late");
+      await settled();
+    }
+
+    expect(scrolled).toEqual([]);
+  });
+
+  test("stops watching after its wait", async () => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, "", "/x#late");
+    document.body.innerHTML = "";
+
+    scrollToLateTarget(document, 50);
+    vi.advanceTimersByTime(50);
+    vi.useRealTimers();
+    later("late");
+    await settled();
+
+    expect(scrolled).toEqual([]);
   });
 });
 
