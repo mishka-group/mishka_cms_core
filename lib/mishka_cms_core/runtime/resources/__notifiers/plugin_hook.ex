@@ -16,7 +16,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook do
 
   It fires `"<app>:<resource>:after_<action>"` — e.g. `"blog:comment:after_create"`,
   `"blog:post_rating:after_remove"`, `"document:section:after_update"` — handing the resulting record
-  to plugins, plus a read-only `meta: %{actor:, site_id:}`.
+  to plugins, plus a read-only `meta: %{actor:, site_id:, origin:}`.
 
   A plugin that listens on one of these names its event with `event_name/2` rather than spelling the
   string, so the name it listens on is the name fired:
@@ -42,6 +42,16 @@ defmodule MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook do
 
   For `before`/reject seams (which a notifier cannot do), use a `before_action` change on the specific
   action instead. See `MishkaInstaller.Event.Hook`.
+
+  ## Where a write came from
+
+  `meta.origin` is the map a write carried in its changeset's context under `:automation_origin`
+  (or `shared: %{automation_origin: ...}`, which Ash hands on to nested actions), else nil
+  (`origin/1`). A workflow run puts `%{workflow_id:, run_id:, depth:}` there, so a listener can
+  tell a run's own write from a person's and not start itself again; the core reads nothing in
+  it. A person's edit carries none, as before:
+
+      Ash.update(changeset, context: %{shared: %{automation_origin: origin}})
   """
   @behaviour Ash.Notifier
 
@@ -53,7 +63,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook do
         actor: actor,
         changeset: changeset
       }) do
-    meta = %{actor: actor, site_id: tenant(changeset)}
+    meta = %{actor: actor, site_id: tenant(changeset), origin: origin(changeset)}
 
     MishkaInstaller.Event.Hook.call(event_name(resource, action.name), record,
       meta: meta,
@@ -94,6 +104,15 @@ defmodule MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook do
   """
   @spec save_event_name(module()) :: String.t()
   def save_event_name(resource), do: event_name(resource, :save)
+
+  @doc """
+  The origin a write carried (see "Where a write came from"): `:automation_origin` of the
+  changeset's context, or of its `shared` context, when it is a map; else nil.
+  """
+  @spec origin(Ash.Changeset.t() | map() | nil) :: map() | nil
+  def origin(%{context: %{automation_origin: %{} = origin}}), do: origin
+  def origin(%{context: %{shared: %{automation_origin: %{} = origin}}}), do: origin
+  def origin(_changeset), do: nil
 
   defp tenant(%{tenant: tenant}), do: tenant
   defp tenant(_), do: nil

@@ -16,7 +16,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook do
 
   It hands the plugin the **changeset** for `"<app>:<resource>:before_<action>"`; the plugin returns the
   (possibly modified) changeset, or `Ash.Changeset.add_error(changeset, ...)` to reject. With no plugin
-  registered, the changeset passes through untouched.
+  registered, the changeset passes through untouched. Its `meta` is `%{actor:, site_id:, origin:}`,
+  `origin` the map the write carried (`MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook.origin/1`).
 
   > A `before_action` makes the action **non-atomic**. That is harmless on `create` actions, but on
   > `update`/`destroy` it flips an *unauthorized* request from 403 to 404 (the non-atomic path loads the
@@ -29,9 +30,14 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook do
   @impl true
   def change(changeset, _opts, context) do
     event = "#{prefix(changeset.resource)}:before_#{changeset.action.name}"
-    meta = %{actor: context.actor, site_id: changeset.tenant}
-
+    # The origin is read when the action runs, so one handed to `Ash.update/2` is seen too.
     Ash.Changeset.before_action(changeset, fn changeset ->
+      meta = %{
+        actor: context.actor,
+        site_id: changeset.tenant,
+        origin: MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook.origin(changeset)
+      }
+
       MishkaInstaller.Event.Hook.call(event, changeset, meta: meta)
     end)
   end

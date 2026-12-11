@@ -19,12 +19,14 @@ defmodule MishkaCmsCore.PluginHooksTest do
     AccountsUserAfterRegister,
     AuthAccountWithheld,
     CorePageAfterCreate,
-    CorePageAfterSave
+    CorePageAfterSave,
+    CorePageBeforeCreate
   }
 
   @probes [
     {CorePageAfterCreate, "cms_core:page:after_create"},
     {CorePageAfterSave, "cms_core:page:after_save"},
+    {CorePageBeforeCreate, "cms_core:page:before_create"},
     {AccountsUserAfterRegister, "cms_core:user:after_register_with_password"},
     {AuthAccountWithheld, "auth:account:withheld"}
   ]
@@ -71,6 +73,60 @@ defmodule MishkaCmsCore.PluginHooksTest do
 
     test "is named for any resource by save_event_name/1" do
       assert PluginHook.save_event_name(MishkaCmsCore.Runtime.Page) == "cms_core:page:after_save"
+    end
+  end
+
+  describe "meta.origin" do
+    @origin %{workflow_id: "w-1", run_id: "r-1", depth: 1}
+
+    test "is the origin a write carried in its shared context, for the after events" do
+      page = create_page!(title: "Before")
+      id = page.id
+      assert_receive {:core_page_after_save, ^id, "Before", %{origin: nil}}
+
+      page
+      |> Ash.Changeset.for_update(:master_update, %{title: "After"}, authorize?: false)
+      |> Ash.update!(context: %{shared: %{automation_origin: @origin}})
+
+      assert_receive {:core_page_after_save, ^id, "After", %{origin: @origin}}
+    end
+
+    test "is read from the changeset's own context too" do
+      page = create_page!(title: "Before")
+      id = page.id
+
+      page
+      |> Ash.Changeset.for_update(:master_update, %{title: "Own"},
+        authorize?: false,
+        context: %{automation_origin: @origin}
+      )
+      |> Ash.update!()
+
+      assert_receive {:core_page_after_save, ^id, "Own", %{origin: @origin}}
+    end
+
+    test "is handed to a before event, and nil for a person's own write" do
+      site = create_site!()
+
+      for {title, context} <- [{"Run's", %{shared: %{automation_origin: @origin}}}, {"Own", %{}}] do
+        MishkaCmsCore.Runtime.Page
+        |> Ash.Changeset.for_create(
+          :create,
+          %{title: title, path: "/p-#{System.unique_integer([:positive])}", template: "<p>x</p>"},
+          tenant: site.id,
+          authorize?: false
+        )
+        |> Ash.create!(context: context)
+      end
+
+      assert_receive {:core_page_before_create, "Run's", %{origin: @origin, site_id: site_id}}
+      assert site_id == site.id
+      assert_receive {:core_page_before_create, "Own", %{origin: nil}}
+    end
+
+    test "is nil when the context holds no map under the key" do
+      assert PluginHook.origin(%{context: %{automation_origin: "w-1"}}) == nil
+      assert PluginHook.origin(nil) == nil
     end
   end
 
