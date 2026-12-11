@@ -279,7 +279,7 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     html = settle(view)
     assert html =~ "16 unread"
     counted = collect_counted([])
-    assert length(counted) == 2
+    assert [_, _] = counted
     refute view.pid in counted
   end
 
