@@ -7,10 +7,16 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
   `on_mount` hook that makes the topbar bell live for the current user — with zero per-page wiring.
 
   It never blocks the page: mount assigns an empty bell (`notification_count: 0`, `notification_recent:
-  []`) and defers the query to a post-mount message (loaded async, off the render path). It subscribes
-  to the user's own `notification:<user_id>:*` PubSub topics and attaches two hooks: a `:handle_info`
-  hook that re-counts on any of those broadcasts, and a `:handle_event` hook so the dropdown's actions
-  — open a notification, mark one read, mark all read — work on every admin page.
+  []`) and reads it in a task of its own once connected (`MishkaGervaz.Messages.start_read/3`, two
+  queries: the unread count and the dropdown's rows, unread first), so the page's own reads and
+  renders never wait behind it. It subscribes to the user's own `notification:<user_id>:*` PubSub
+  topics and attaches three hooks: a `:handle_info` hook that reads the bell again on any of those
+  broadcasts, a `:handle_async` hook that draws what it read, and a `:handle_event` hook so the
+  dropdown's actions — open a notification, mark one read, mark all read — work on every admin page.
+
+  A burst of notifications (a producer that tells many at once) costs the page at most two reads of
+  the bell, not two per notification: a broadcast that arrives while the bell is being read only
+  asks for one more read once that one answers.
 
   The badge counts **unread** notifications (`read_at IS NULL`); reading (per row, all, or by opening)
   decrements it live.
@@ -38,8 +44,6 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
 
   import Phoenix.Component, only: [assign: 2]
 
-  require Ash.Query
-
   alias MishkaCmsCore.Notify
   alias MishkaCmsCore.Notify.Notification
   alias MishkaGervaz.Table.Realtime
@@ -54,8 +58,7 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
         user = socket.assigns.current_user
         Phoenix.PubSub.subscribe(MishkaCmsCore.PubSub, "notification:#{user.id}:created")
         Phoenix.PubSub.subscribe(MishkaCmsCore.PubSub, "notification:#{user.id}:updated")
-        send(self(), :notify_refresh_count)
-        socket
+        refresh(socket)
       else
         socket
       end
@@ -63,13 +66,26 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
     {:cont,
      socket
      |> attach_hook(:notify_bell, :handle_info, &handle_message/2)
+     |> attach_hook(:notify_bell_read, :handle_async, &handle_read/3)
      |> attach_hook(:notify_bell_actions, :handle_event, &handle_action/3)}
   end
 
+  defp handle_read(:notify_bell, result, socket) do
+    case MishkaGervaz.Messages.read_answered(socket, :notify_bell) do
+      {:fresh, new_socket} -> {:halt, bell(new_socket, result)}
+      {:stale, new_socket} -> {:halt, new_socket}
+    end
+  end
+
+  defp handle_read(_name, _result, socket), do: {:cont, socket}
+
+  defp bell(socket, {:ok, {count, recent}}),
+    do: assign(socket, notification_count: count, notification_recent: recent)
+
+  defp bell(socket, _failed), do: socket
+
   # The bell owns the user's notification topics; halt so a page without a matching handle_info
   # clause never sees them.
-  defp handle_message(:notify_refresh_count, socket), do: {:halt, refresh(socket)}
-
   defp handle_message(%Phoenix.Socket.Broadcast{topic: "notification:" <> _} = broadcast, socket),
     do: {:halt, socket |> refresh() |> forward(broadcast)}
 
@@ -128,8 +144,15 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
   defp open_link(socket, _link), do: socket
 
   defp refresh(socket) do
-    user = socket.assigns[:current_user]
-    assign(socket, notification_count: unread_count(user), notification_recent: recent(user))
+    case socket.assigns[:current_user] do
+      nil ->
+        socket
+
+      user ->
+        MishkaGervaz.Messages.start_read(socket, :notify_bell, fn ->
+          {unread_count(user), recent(user)}
+        end)
+    end
   end
 
   # Read only if still unread, so re-clicking never rewrites an existing read timestamp.
@@ -157,26 +180,17 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
   end
 
   @doc """
-  The current user's notifications for the bell dropdown (empty when signed out). Unread rows take
-  priority — the newest unread first, then recent already-read rows only fill the remaining slots.
+  The current user's notifications for the bell dropdown (empty when signed out), in one read.
+  Unread rows take priority — the newest unread first, then recent already-read rows only fill the
+  remaining slots.
   """
   def recent(nil), do: []
 
   def recent(user) do
-    unread = recent_feed(user, :unread, @recent_limit)
-    unread ++ recent_feed(user, :read, @recent_limit - length(unread))
-  end
-
-  defp recent_feed(_user, _which, limit) when limit <= 0, do: []
-
-  defp recent_feed(user, which, limit) do
     Notification
+    |> Ash.Query.sort(read?: :asc)
     |> Ash.Query.for_read(:feed)
-    |> read_filter(which)
-    |> Ash.read!(actor: user, tenant: user.site_id, page: [limit: limit])
+    |> Ash.read!(actor: user, tenant: user.site_id, page: [limit: @recent_limit])
     |> Map.get(:results)
   end
-
-  defp read_filter(query, :unread), do: Ash.Query.filter(query, is_nil(read_at))
-  defp read_filter(query, :read), do: Ash.Query.filter(query, not is_nil(read_at))
 end
