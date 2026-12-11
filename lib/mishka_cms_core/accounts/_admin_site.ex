@@ -35,8 +35,8 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
   that site's admin with `acting/2`, the same mark and no query.
 
   A pick made on one page reaches every other open admin page of the same master on `topic/1`, as
-  the message `{:admin_site_chosen, chosen}`, and those pages mount again where they are
-  (`push_navigate/2`, `replace: true`), live and without reloading the browser's page. A page with
+  the message `{:admin_site_chosen, chosen}`, and those pages mount again where they are, query and
+  all (`here/1`, `push_navigate/2`, `replace: true`), live and without reloading the browser's page. A page with
   a hook of its own hears the same message on the same topic and goes where it likes.
 
   Reading the pick runs no query: the preference comes from the settings cache and the site from
@@ -65,6 +65,24 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
   @doc "The pick that means every site."
   @spec all() :: String.t()
   def all, do: @all
+
+  @doc """
+  The address an admin page mounts again at when its master picks another site: the page's path
+  (`current_path`) with its query (`current_query`), both kept by `MishkaCmsCore.Layouts.Nav` from
+  the address the page was opened or patched to, so a tab or a filter the query holds stays. The
+  admin's home when the page knows no path.
+
+      here(%{current_path: "/admin/dashboard/settings", current_query: "tab=automation"})
+      #=> "/admin/dashboard/settings?tab=automation"
+  """
+  @spec here(map()) :: String.t()
+  def here(assigns) do
+    case {assigns[:current_path], assigns[:current_query]} do
+      {nil, _query} -> "/admin/dashboard"
+      {path, query} when query in [nil, ""] -> path
+      {path, query} -> path <> "?" <> query
+    end
+  end
 
   @doc "The topic every open admin page of the master `user_id` hears their pick on."
   @spec topic(String.t()) :: String.t()
@@ -183,8 +201,7 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
     do: {:halt, socket}
 
   defp picked_elsewhere({@message, _another}, socket) do
-    to = socket.assigns[:current_path] || "/admin/dashboard"
-    new_socket = push_navigate(socket, to: to, replace: true)
+    new_socket = push_navigate(socket, to: here(socket.assigns), replace: true)
     {:halt, new_socket}
   end
 

@@ -120,7 +120,8 @@ defmodule MishkaCmsCore.Layouts.Nav do
     {:cont,
      socket
      |> attach_hook(:current_path, :handle_params, fn _params, uri, socket ->
-       {:cont, at_path(socket, URI.parse(uri).path, site)}
+       %URI{path: path, query: query} = URI.parse(uri)
+       {:cont, socket |> at_path(path, site) |> assign(:current_query, query)}
      end)
      |> follow_sidebar()
      |> follow_needs()

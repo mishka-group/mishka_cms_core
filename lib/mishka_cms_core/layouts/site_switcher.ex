@@ -27,7 +27,8 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   `"pick"` here, which keeps the pick (`AdminSite.keep/2`). A page that follows the pick (it
   mounted `AdminSite`, or a hook of its own that assigns `:admin_site`) is handed the pick as the
   message its other pages hear, `{:admin_site_chosen, chosen}`, and its hook decides where it goes;
-  any other page mounts again where it is (`push_navigate/2`, `replace: true`). Either way it is a
+  any other page mounts again where it is, its query kept (`AdminSite.here/1`, `push_navigate/2`,
+  `replace: true`). Either way it is a
   live navigation, never a reload of the browser's page.
 
   On a phone it is a 44 px globe whose name the screen reader says, and its panel hangs under the
@@ -302,10 +303,8 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
     socket
   end
 
-  defp go(socket, _chosen) do
-    to = socket.assigns[:current_path] || "/admin/dashboard"
-    push_navigate(socket, to: to, replace: true)
-  end
+  defp go(socket, _chosen),
+    do: push_navigate(socket, to: AdminSite.here(socket.assigns), replace: true)
 
   defp name("all", _pinned), do: gettext("All sites")
   defp name(_id, [%{name: name} | _]), do: name
