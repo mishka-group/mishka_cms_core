@@ -731,6 +731,49 @@ export function copyText(event) {
 
 if (typeof window !== "undefined") window.addEventListener("mishka:copy", copyText);
 
+// A LINK TO A #HASH WHOSE TARGET THE PAGE DRAWS LATER. LiveView scrolls to the address's hash one
+// frame after a live navigation or a patch, and the browser once as a page loads, so a target drawn
+// after an async read (the blocklist of Automation's Trust page, a ledger) is never reached and the
+// page stays at the top. Once a page has loaded (`phx:page-loading-stop`), a hash whose target is
+// not drawn yet is watched for until it appears, then scrolled to. The watch ends at the next
+// navigation, when the reader scrolls or presses a key, or after `wait` milliseconds. A listener
+// and not a hook, so every live link with a #hash, in any admin page, is covered with nothing on the
+// link. Returns the function that ends the watch, or null when there is nothing to watch for.
+const LATE_TARGET_STOPS = ["phx:page-loading-start", "wheel", "touchmove", "keydown"];
+
+export function scrollToLateTarget(doc = document, wait = 10_000) {
+  const win = doc.defaultView;
+  const id = (win?.location.hash || "").slice(1);
+
+  if (id === "" || doc.getElementById(id)) return null;
+
+  let timer = null;
+
+  const observer = new MutationObserver(() => {
+    const target = doc.getElementById(id);
+
+    if (target) {
+      stop();
+      target.scrollIntoView();
+    }
+  });
+
+  function stop() {
+    observer.disconnect();
+    clearTimeout(timer);
+    LATE_TARGET_STOPS.forEach((name) => win.removeEventListener(name, stop));
+  }
+
+  observer.observe(doc.body, { childList: true, subtree: true });
+  LATE_TARGET_STOPS.forEach((name) => win.addEventListener(name, stop, { passive: true }));
+  timer = setTimeout(stop, wait);
+
+  return stop;
+}
+
+if (typeof window !== "undefined")
+  window.addEventListener("phx:page-loading-stop", () => scrollToLateTarget());
+
 export default {
   Countdown,
   PanZoom,

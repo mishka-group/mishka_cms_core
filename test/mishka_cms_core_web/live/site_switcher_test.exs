@@ -41,6 +41,14 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
     view
   end
 
+  # The path and the query a pick sent `view` to: a table that writes its sort in the address
+  # keeps it (`AdminSite.here/1`).
+  defp went_to(view) do
+    {to, _flash} = assert_redirect(view)
+    uri = URI.parse(to)
+    {uri.path, URI.decode_query(uri.query || "")}
+  end
+
   describe "on a CMS with two sites" do
     setup %{site: site} do
       other = other_site!()
@@ -84,7 +92,7 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
       assert has_element?(view, "#components-table_components-#{ctx.theirs.id}")
 
       view |> element("[data-testid=site-switcher-site-#{ctx.other.id}]") |> render_click()
-      assert_redirect(view, @components)
+      assert {@components, %{"components_sort" => _sort}} = went_to(view)
       assert AdminSite.chosen(ctx.master) == ctx.other.id
 
       view = open(ctx.conn, @components)
@@ -99,7 +107,13 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
 
       components |> element("[data-testid=site-switcher-site-#{ctx.other.id}]") |> render_click()
 
-      assert_redirect(layouts, @layouts)
+      assert {@layouts, %{"layouts_sort" => _sort}} = went_to(layouts)
+    end
+
+    test "a pick on the settings page keeps the tab its address holds", ctx do
+      view = open(ctx.conn, @settings <> "?tab=general")
+      view |> element("[data-testid=site-switcher-site-#{ctx.other.id}]") |> render_click()
+      assert_redirect(view, @settings <> "?tab=general")
     end
 
     test "the settings page opens on the picked site", ctx do
@@ -199,7 +213,7 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
       more(view)
 
       view |> element(row(ctx.last)) |> render_click()
-      assert_redirect(view, @components)
+      assert {@components, _query} = went_to(view)
       assert AdminSite.chosen(ctx.master) == ctx.last.id
     end
 

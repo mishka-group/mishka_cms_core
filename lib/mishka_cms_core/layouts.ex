@@ -799,6 +799,11 @@ defmodule MishkaCmsCore.Layouts do
   attr :notification_count, :integer, default: 0
   attr :notification_recent, :list, default: []
   attr :current_path, :string, default: nil
+
+  attr :current_query, :string,
+    default: nil,
+    doc: "the query of the page's address, which a site pick keeps (`AdminSite.here/1`)"
+
   attr :language, :string, default: "en"
   attr :languages, :list, default: []
 
@@ -923,6 +928,7 @@ defmodule MishkaCmsCore.Layouts do
           id="admin-site-switcher"
           current_user={@current_user}
           current_path={@current_path}
+          current_query={@current_query}
           admin_site={@admin_site}
         />
 

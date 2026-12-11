@@ -123,4 +123,15 @@ defmodule MishkaCmsCore.Test.Accounts.AdminSiteTest do
     assert picked == site_a.id
     assert own == site_a.id
   end
+
+  test "a page mounts again at its path with its query, or at the admin's home with no path" do
+    settings = "/admin/dashboard/settings"
+
+    assert AdminSite.here(%{current_path: settings, current_query: "tab=automation"}) ==
+             settings <> "?tab=automation"
+
+    assert AdminSite.here(%{current_path: settings, current_query: ""}) == settings
+    assert AdminSite.here(%{current_path: settings}) == settings
+    assert AdminSite.here(%{}) == "/admin/dashboard"
+  end
 end

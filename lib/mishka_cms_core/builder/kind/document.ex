@@ -113,9 +113,16 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
 
   @typedoc """
   The badges `marks/2` puts on the canvas: the id of a node or a container, and the short words
-  drawn on it, each one pill (`%{"step_5" => ["Lines meet"]}`). A part left out has none.
+  drawn on it, each one pill (`%{"step_5" => ["Lines meet"]}`). A part left out has none. A mark
+  about another part is `%{text: words, target: part_id}` (atom or string keys), and pressing it
+  chooses that part and scrolls the canvas to it
+  (`%{"step_3" => [%{text: "Start joins here", target: "trigger_1"}]}`); a mark with no target
+  is only words.
   """
-  @type marks :: %{optional(String.t()) => [String.t()]}
+  @type marks :: %{optional(String.t()) => [mark()]}
+
+  @typedoc "One mark of `marks/2`: its words, or its words and the part it is about."
+  @type mark :: String.t() | %{required(:text) => String.t(), required(:target) => String.t()}
 
   @typedoc """
   An edge tone `edge_colours/0` adds: its name, the `tone` an edge is given, and one CSS colour for

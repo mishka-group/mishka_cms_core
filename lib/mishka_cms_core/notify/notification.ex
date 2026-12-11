@@ -112,7 +112,7 @@ defmodule MishkaCmsCore.Notify.Notification do
 
           render fn record ->
             assigns = %{
-              icon: record.icon || "hero-bell",
+              icon: shown_icon(record.icon),
               class: severity_class(record.severity)
             }
 
@@ -468,7 +468,7 @@ defmodule MishkaCmsCore.Notify.Notification do
 
     attribute :icon, :string do
       public? true
-      description "hero-* icon name; the registry default fills in when nil."
+      description "hero-* icon name. The inbox draws hero-bell for nil or any other name."
     end
 
     attribute :severity, :atom do
@@ -542,6 +542,9 @@ defmodule MishkaCmsCore.Notify.Notification do
       description "true once the recipient has read the notification."
     end
   end
+
+  defp shown_icon("hero-" <> _ = name), do: name
+  defp shown_icon(_name), do: "hero-bell"
 
   defp severity_class(:error), do: "bg-[#fbe9e7] text-[#b3433a]"
   defp severity_class(:warn), do: "bg-[#fbf1df] text-[#a5691a]"

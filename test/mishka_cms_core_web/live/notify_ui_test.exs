@@ -82,8 +82,8 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     conn = log_in(conn, admin)
     {:ok, view, _html} = live(conn, "/admin/dashboard")
 
-    # The badge + dropdown list are async-loaded after mount; re-render to observe them.
-    html = render(view)
+    # The badge + dropdown list are read in a task after mount.
+    html = render_async(view)
     assert html =~ "bg-[#5b57d6]"
     assert html =~ "2 unread"
     assert has_element?(view, "#topbar-notifs", "Ping A")
@@ -98,9 +98,10 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     conn = log_in(conn, admin)
     {:ok, view, _html} = live(conn, "/admin/dashboard")
 
-    assert render(view) =~ "2 unread"
+    assert render_async(view) =~ "2 unread"
 
     view |> element("#topbar-notifs button", "Mark all read") |> render_click()
+    settle(view)
 
     refute has_element?(view, "span.bg-red-500")
     refute has_element?(view, "#topbar-notifs button", "Mark all read")
@@ -114,13 +115,13 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     conn = log_in(conn, admin)
     {:ok, view, _html} = live(conn, "/admin/dashboard")
 
-    assert render(view) =~ "2 unread"
+    assert render_async(view) =~ "2 unread"
 
     id = first_unread_id(admin)
     view |> element("#bell-notif-#{id} button[phx-click='notify_read']") |> render_click()
 
     # Still on the dashboard, one fewer unread.
-    assert render(view) =~ "1 unread"
+    assert settle(view) =~ "1 unread"
     assert has_element?(view, "#topbar-notifs")
   end
 
@@ -135,6 +136,29 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
 
     # The Gervaz table loads its rows asynchronously; once loaded the card shows the notification.
     assert render_async(view) =~ "Hello there"
+  end
+
+  test "the inbox draws a bell for an icon that is not a hero- name, and still shows its rows", %{
+    conn: conn
+  } do
+    admin = create_admin("boss@example.com")
+
+    Notify.deliver({:user, admin.id}, %{
+      type: "test:x",
+      title: "Your export is ready",
+      icon: "download"
+    })
+
+    Notify.deliver({:user, admin.id}, %{type: "test:y", title: "A shield one", icon: "hero-key"})
+
+    conn = log_in(conn, admin)
+    {:ok, view, _html} = live(conn, "/admin/dashboard/notifications")
+    html = render_async(view)
+
+    assert html =~ "Your export is ready"
+    assert html =~ "A shield one"
+    assert html =~ "hero-bell"
+    assert html =~ "hero-key"
   end
 
   # ONE UPDATE AND ONE BROADCAST FOR ALL OF THEM: the inbox loads its first page again, and every
@@ -214,13 +238,49 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     assert render(delete) =~ ~s(data-confirm="Remove this notification?")
 
     render_click(delete)
-    refute render(view) =~ "Drop me"
+    refute settle(view) =~ "Drop me"
     assert render(view) =~ "Keep me"
 
     {:ok, reloaded, _html} = live(conn, "/admin/dashboard/notifications")
     html = render_async(reloaded)
     refute html =~ "Drop me"
     assert html =~ "Keep me"
+  end
+
+  # A producer that tells many at once (Automation's reminders come sixteen at a time) costs an open
+  # page two reads of the bell, not two per notification, and none of them in the page's process.
+  test "a burst of notifications reads the bell twice, whatever its size", %{conn: conn} do
+    admin = create_admin("boss@example.com")
+    conn = log_in(conn, admin)
+    {:ok, view, _html} = live(conn, "/admin/dashboard/notifications")
+    render_async(view)
+
+    me = self()
+    handler = "bell-reads-#{inspect(me)}"
+
+    :telemetry.attach(
+      handler,
+      [:mishka_cms_core, :repo, :query],
+      fn _event, _measurements, %{query: query}, _config ->
+        if query =~ ~s|count(*)| and query =~ ~s|FROM "cms_notifications"| and
+             query =~ ~s|"read_at"::timestamp IS NULL|,
+           do: send(me, {:bell_counted, self()})
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+
+    # The page takes the sixteen broadcasts one after another, as a busy page does.
+    :sys.suspend(view.pid)
+    for n <- 1..16, do: Notify.deliver({:user, admin.id}, %{type: "test:x", title: "Ping #{n}"})
+    :sys.resume(view.pid)
+
+    html = settle(view)
+    assert html =~ "16 unread"
+    counted = collect_counted([])
+    assert [_, _] = counted
+    refute view.pid in counted
   end
 
   test "'Mark all read' sends one broadcast for all the notifications it reads" do
@@ -408,6 +468,14 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
 
   # The broadcast reaches the page, which hands it to its table with `send_update/3`, a message of
   # its own: a round trip for each, then the load the table starts.
+  defp collect_counted(acc) do
+    receive do
+      {:bell_counted, pid} -> collect_counted([pid | acc])
+    after
+      0 -> acc
+    end
+  end
+
   defp settle(view) do
     render(view)
     render(view)

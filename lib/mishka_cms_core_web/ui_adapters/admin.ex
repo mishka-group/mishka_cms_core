@@ -205,6 +205,12 @@ defmodule MishkaCmsCoreWeb.UIAdapters.Admin do
   `PbCodeEditor` hands CodeMirror as its `completions` option; a field without the key, or with an
   empty list, carries no attribute.
 
+  A field whose language follows the form (gervaz `extra fn state -> %{code: language} end`, such
+  as a code box beside a "Written in" select) is drawn with the language the form holds now. The
+  box ignores LiveView's updates but not its `data-*` attributes, so a new `data-language` (or
+  `data-completions`) reaches `PbCodeEditor`, which draws the editor again in it, with the text
+  typed so far.
+
   The textarea is still the form field. CodeMirror mounts beside it and writes into it on every
   change, so validation, `phx-change` and save never learn that an editor exists — and a page where
   the bundle fails to load has a working textarea rather than an empty div.
