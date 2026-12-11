@@ -216,7 +216,9 @@ export const PbCodeEditor = {
 
     this.el.appendChild(host);
 
+    this.host = host;
     this.editor = editor;
+    this.drawn = this.drawnWith();
     this.view = editor.create(
       host,
       textarea.value,
@@ -262,6 +264,7 @@ export const PbCodeEditor = {
     if (!textarea) return;
 
     this.sent = undefined;
+    this.redraw(textarea);
 
     const marks = this.marks();
 
@@ -279,6 +282,24 @@ export const PbCodeEditor = {
     this.view.dispatch({
       changes: { from: 0, to: this.view.state.doc.length, insert: incoming },
     });
+  },
+
+  // WHAT THE EDITOR WAS MADE WITH: its language and its completions. CodeMirror takes both when it is
+  // created, and `phx-update="ignore"` still lets LiveView change the box's `data-*` attributes, so
+  // a form whose code box follows another field ("Written in") sends a new `data-language` here.
+  drawnWith() {
+    return `${this.el.dataset.language}\u0000${this.el.dataset.completions || ""}`;
+  },
+
+  // A box whose language or completions the server changed is drawn again with them, holding the
+  // text typed so far; the textarea still holds it, so nothing typed is lost and nothing is sent.
+  redraw(textarea) {
+    if (!this.view || this.drawn === this.drawnWith()) return;
+
+    this.view.destroy();
+    this.host.remove();
+    this.view = null;
+    this.attach(this.editor, textarea);
   },
 
   destroyed() {

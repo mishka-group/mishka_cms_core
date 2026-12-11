@@ -332,6 +332,28 @@ describe("a kind's code box", () => {
     expect(created[0].options.completions).toEqual([]);
   });
 
+  test("a box whose language the server changed is drawn again in it, keeping the text typed", async () => {
+    const destroy = vi.fn();
+    const hook = await mount(box({ "data-completions": '[{"label": "input"}]' }));
+
+    created[0].view.destroy = destroy;
+    created[0].view.type("ok == 1");
+
+    hook.el.dataset.language = "elixir";
+    hook.el.dataset.completions = '[{"label": "Enum.count"}]';
+    hook.updated();
+
+    expect(destroy).toHaveBeenCalledOnce();
+    expect(created).toHaveLength(2);
+    expect(created[1].language).toBe("elixir");
+    expect(created[1].options.completions).toEqual([{ label: "Enum.count" }]);
+    expect(created[1].view.state.doc.toString()).toBe("ok == 1");
+    expect(hook.el.querySelectorAll("[data-role='pb-cm']")).toHaveLength(1);
+
+    hook.updated();
+    expect(created).toHaveLength(2);
+  });
+
   test("new findings for the same text are drawn and the text stays unapplied", async () => {
     const el = box({ "data-marks": "[]" });
     const hook = await mount(el);
