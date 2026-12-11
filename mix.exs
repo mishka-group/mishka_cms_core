@@ -118,7 +118,7 @@ defmodule MishkaCmsCore.MixProject do
       {:html_sanitize_ex, "~> 1.5"},
       {:mochiweb, "~> 3.5"},
       {:image, "~> 0.72"},
-      {:localize, "~> 1.4"},
+      {:localize, "~> 1.14"},
       {:tz, "~> 0.28"},
       mishka_dep(:mishka_gervaz, "~> 0.0.14"),
       mishka_dep(:mishka_slug, "~> 0.0.4"),
