@@ -138,6 +138,29 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     assert render_async(view) =~ "Hello there"
   end
 
+  test "the inbox draws a bell for an icon that is not a hero- name, and still shows its rows", %{
+    conn: conn
+  } do
+    admin = create_admin("boss@example.com")
+
+    Notify.deliver({:user, admin.id}, %{
+      type: "test:x",
+      title: "Your export is ready",
+      icon: "download"
+    })
+
+    Notify.deliver({:user, admin.id}, %{type: "test:y", title: "A shield one", icon: "hero-key"})
+
+    conn = log_in(conn, admin)
+    {:ok, view, _html} = live(conn, "/admin/dashboard/notifications")
+    html = render_async(view)
+
+    assert html =~ "Your export is ready"
+    assert html =~ "A shield one"
+    assert html =~ "hero-bell"
+    assert html =~ "hero-key"
+  end
+
   # ONE UPDATE AND ONE BROADCAST FOR ALL OF THEM: the inbox loads its first page again, and every
   # page the account has open, another tab's inbox and bell included, follows without a reload.
   test "'Mark all read' on the inbox shows every notification read, here and in another tab", %{
