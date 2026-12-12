@@ -1098,7 +1098,6 @@ defmodule MishkaCmsCore.Dev.Seeds do
         format: format,
         relative_path: "/uploads/#{type}/#{i}.#{format}",
         featured: rem(i, 10) == 0,
-        dimensions: %{},
         description: "Dev media file #{i}",
         media_category_id: cat.id
       ]

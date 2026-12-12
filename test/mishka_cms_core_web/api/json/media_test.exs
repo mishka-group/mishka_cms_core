@@ -1461,7 +1461,10 @@ defmodule MishkaCmsCoreWeb.Api.Json.MediaTest do
       assert body["data"]["attributes"]["featured"] == true
     end
 
-    test "can set dimensions on media", %{site: site, tenant_admin: tenant_admin} do
+    test "cannot set dimensions, which only an upload measures", %{
+      site: site,
+      tenant_admin: tenant_admin
+    } do
       token = sign_in_tenant(tenant_admin)
       media = create_media_via_ash(%{name: "Dimensioned Media"}, site.id)
 
@@ -1485,11 +1488,11 @@ defmodule MishkaCmsCoreWeb.Api.Json.MediaTest do
           ]
         )
 
-      assert response.status == 200
-      body = Jason.decode!(response.resp_body)
-      dimensions = body["data"]["attributes"]["dimensions"]
-      assert dimensions["width"] == 1920
-      assert dimensions["height"] == 1080
+      assert response.status in 400..422
+      assert %{"errors" => [_ | _]} = Jason.decode!(response.resp_body)
+
+      assert Ash.get!(MishkaCmsCore.Runtime.Media, media.id, tenant: site.id, authorize?: false).dimensions ==
+               %{}
     end
   end
 end

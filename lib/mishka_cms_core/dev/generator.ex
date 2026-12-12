@@ -329,12 +329,18 @@ defmodule MishkaCmsCore.Dev.Generator do
   end
 
   # `relative_path` is still taken as an option, but handed on as the private `stored_path`: the
-  # create does not accept the path as input, only from the code that stored the file.
+  # create does not accept the path as input, only from the code that stored the file. `picture`
+  # (or `dimensions` alone) likewise goes on as the private `picture`, what an upload measured.
   def media(opts \\ [], tenant \\ nil) do
     {stored_path, opts} =
       Keyword.pop_lazy(opts, :relative_path, fn ->
         sequence(:path, &"/uploads/media-#{&1}.jpg")
       end)
+
+    {dimensions, opts} = Keyword.pop(opts, :dimensions)
+
+    {picture, opts} =
+      Keyword.pop(opts, :picture, if(dimensions, do: %{dimensions: dimensions}, else: %{}))
 
     changeset_generator(
       MishkaCmsCore.Runtime.Media,
@@ -346,13 +352,12 @@ defmodule MishkaCmsCore.Dev.Generator do
         size: StreamData.integer(1..10_000_000),
         format: StreamData.member_of(["jpg", "png", "gif", "mp4", "pdf", "doc"]),
         featured: false,
-        dimensions: %{},
         description: sequence(:description, &"Test media description #{&1}"),
         site_id: nil,
         media_category_id: nil
       ],
       overrides: opts,
-      private_arguments: %{stored_path: stored_path},
+      private_arguments: %{stored_path: stored_path, picture: picture},
       tenant: tenant
     )
   end

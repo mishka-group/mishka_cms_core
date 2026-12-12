@@ -4,9 +4,9 @@
 
 defmodule MishkaCmsCore.Test.PeerProbe do
   @moduledoc """
-  Run inside a peer by `MishkaCmsCore.Isolated.run/4`: sets a loader list the way the media and
-  share card code does, then tries to open each file, so a test sees which decoders a peer leaves
-  reachable.
+  Run inside a peer by `MishkaCmsCore.Isolated.run/4`: `open/2` sets a loader list the way the media
+  and share card code does, then tries to open each file, so a test sees which decoders a peer
+  leaves reachable; `read/2` measures many files in one peer.
   """
 
   @doc "Whether each of `paths` opens after `allow_loaders!(kind)`, and the applications started."
@@ -19,4 +19,9 @@ defmodule MishkaCmsCore.Test.PeerProbe do
       applications: Enum.map(Application.started_applications(), &elem(&1, 0))
     }
   end
+
+  @doc "`MishkaCmsCore.Runtime.Media.Inspect.read/2` of each of `paths`, in one peer."
+  @spec read([Path.t()], keyword()) :: %{Path.t() => term()}
+  def read(paths, opts \\ []),
+    do: Map.new(paths, &{&1, MishkaCmsCore.Runtime.Media.Inspect.read(&1, opts)})
 end

@@ -46,6 +46,7 @@ defmodule MishkaCmsCore.Runtime.Media do
   import MishkaGervaz.UIAdapters.Tailwind, only: [copy_button: 1]
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
   alias MishkaCmsCore.Runtime.FileSignature
+  alias MishkaCmsCore.Runtime.Media.Inspect
   alias MishkaCmsCore.Runtime.Resources.Changes
 
   @type_badge %{
@@ -68,7 +69,6 @@ defmodule MishkaCmsCore.Runtime.Media do
     :size,
     :format,
     :featured,
-    :dimensions,
     :relative_path,
     :description,
     :site_id,
@@ -79,7 +79,8 @@ defmodule MishkaCmsCore.Runtime.Media do
   # site's own folder, and every storage function below moves, reads or deletes the file it names —
   # so an edit may not repoint it, at another site's file or out of the folder with `..`. An edit
   # also never moves a row to another site. A create takes it from the server alone too, as the
-  # private argument `stored_path` (see `:create`).
+  # private argument `stored_path` (see `:create`). What the picture itself says (`dimensions`) is
+  # measured from the file, never typed: the private argument `picture`, see `put_picture/2`.
   @editable_fields @admin_fields -- [:site_id, :relative_path]
 
   postgres do
@@ -931,7 +932,6 @@ defmodule MishkaCmsCore.Runtime.Media do
       derives: ~S|sanitize(trim, downcase) validate(string, regex=^[a-z0-9]+$)|
 
     field :featured, :boolean, derives: "validate(boolean)"
-    field :dimensions, :map, derives: "validate(optional=[map])"
 
     field :relative_path, :string, derives: "sanitize(trim) validate(string, not_empty)"
 
@@ -964,6 +964,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       accept @admin_fields -- [:site_id, :relative_path]
 
       argument :stored_path, :string, public?: false, allow_nil?: false
+      argument :picture, :map, public?: false, default: %{}
 
       validate present([:name, :type, :size, :format])
 
@@ -976,6 +977,14 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       change &Ash.Changeset.force_change_attribute(&1, :site_id, &2.tenant)
       change set_attribute(:relative_path, arg(:stored_path))
+
+      change fn changeset, _context ->
+        MishkaCmsCore.Runtime.Media.put_picture(
+          changeset,
+          Ash.Changeset.get_argument(changeset, :picture)
+        )
+      end
+
       change Changes.InternalName
 
       description "Creates media for tenant users - requires tenant context, auto-assigns site_id"
@@ -985,6 +994,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       accept @admin_fields -- [:relative_path]
 
       argument :stored_path, :string, public?: false, allow_nil?: false
+      argument :picture, :map, public?: false, default: %{}
 
       validate present([:name, :type, :size, :format, :site_id])
 
@@ -1001,6 +1011,14 @@ defmodule MishkaCmsCore.Runtime.Media do
       end
 
       change set_attribute(:relative_path, arg(:stored_path))
+
+      change fn changeset, _context ->
+        MishkaCmsCore.Runtime.Media.put_picture(
+          changeset,
+          Ash.Changeset.get_argument(changeset, :picture)
+        )
+      end
+
       change Changes.InternalName
 
       description "Creates media for master users - bypasses multi-tenancy, requires explicit site_id"
@@ -1021,7 +1039,9 @@ defmodule MishkaCmsCore.Runtime.Media do
       run fn input, context ->
         category_id = input.arguments[:media_category_id]
 
-        with {:ok, file_info} <- validate_and_process_file(input.arguments),
+        file = Map.put(input.arguments, :site_id, context.tenant)
+
+        with {:ok, file_info} <- validate_and_process_file(file),
              {:ok, saved_path} <- save_file_to_storage(file_info, context.tenant, category_id) do
           attrs = %{
             name: file_info.name,
@@ -1037,7 +1057,7 @@ defmodule MishkaCmsCore.Runtime.Media do
           |> Ash.Changeset.for_create(:create, attrs,
             actor: context.actor,
             tenant: context.tenant,
-            private_arguments: %{stored_path: saved_path}
+            private_arguments: %{stored_path: saved_path, picture: file_info.picture}
           )
           |> Ash.create()
           |> keep_file_if_created(saved_path, context.tenant)
@@ -1062,7 +1082,9 @@ defmodule MishkaCmsCore.Runtime.Media do
         site_id = input.arguments.site_id
         category_id = input.arguments[:media_category_id]
 
-        with {:ok, file_info} <- validate_and_process_file(input.arguments),
+        file = Map.put(input.arguments, :site_id, site_id)
+
+        with {:ok, file_info} <- validate_and_process_file(file),
              {:ok, saved_path} <- save_file_to_storage(file_info, site_id, category_id) do
           attrs = %{
             name: file_info.name,
@@ -1078,7 +1100,7 @@ defmodule MishkaCmsCore.Runtime.Media do
           MishkaCmsCore.Runtime.Media
           |> Ash.Changeset.for_create(:master_create, attrs,
             actor: context.actor,
-            private_arguments: %{stored_path: saved_path}
+            private_arguments: %{stored_path: saved_path, picture: file_info.picture}
           )
           |> Ash.create()
           |> keep_file_if_created(saved_path, site_id)
@@ -2061,33 +2083,88 @@ defmodule MishkaCmsCore.Runtime.Media do
   @doc """
   Checks an uploaded file before it is stored: its extension is one of the allowed ones, it is at most
   50 MB, and its first bytes are the kind the extension names — see
-  `MishkaCmsCore.Runtime.FileSignature`.
+  `MishkaCmsCore.Runtime.FileSignature`. A picture is then opened once, in a peer BEAM
+  (`MishkaCmsCore.Runtime.Media.Inspect.read/2` through `MishkaCmsCore.Isolated.run/4`), so the
+  server never decodes an upload; one libvips cannot open is refused. A document or a video starts
+  no peer.
 
-  Pass `%{file: file, original_filename: filename}`. Answers `{:ok, info}` with the `name`, `format`,
-  `type`, `size`, `extension` and `source_path` the row is made from, or `{:error, error}` naming what
-  was wrong with the file.
+  Pass `%{file: file, original_filename: filename}`, and `site_id:` for the site it is stored for.
+  Answers `{:ok, info}` with the `name`, `format`, `type`, `size`, `extension` and `source_path` the
+  row is made from and `picture`, what the file says about itself (`%{dimensions: ...}`, `%{}` for
+  anything but a picture), which `put_picture/2` writes on the row. Else `{:error, error}` naming
+  what was wrong with the file.
+
+  ## Telemetry
+
+    * `[:mishka_cms, :media, :inspect, :start | :stop]`, a span around the peer's read of a
+      picture; `:stop` metadata has `:site_id`, `:extension` and `:outcome` (`:ok`, `:unreadable`)
   """
-  @spec validate_and_process_file(%{file: term(), original_filename: String.t()}) ::
-          {:ok, map()} | {:error, term()}
-  def validate_and_process_file(%{file: file, original_filename: filename}) do
+  @spec validate_and_process_file(%{
+          required(:file) => term(),
+          required(:original_filename) => String.t(),
+          optional(:site_id) => String.t() | nil,
+          optional(atom()) => term()
+        }) :: {:ok, map()} | {:error, term()}
+  def validate_and_process_file(%{file: file, original_filename: filename} = upload) do
     ext = Path.extname(filename) |> String.downcase()
+    type = get_media_type(ext)
 
     with :ok <- validate_extension(ext),
          {:ok, path} <- get_file_path(file),
          {:ok, size} <- get_file_size(path),
          :ok <- validate_file_size(size),
-         :ok <- validate_signature(path, ext) do
+         :ok <- validate_signature(path, ext),
+         {:ok, picture} <- inspect_picture(path, type, ext, Map.get(upload, :site_id)) do
       {:ok,
        %{
          name: upload_name(filename),
          format: String.trim_leading(ext, "."),
-         type: get_media_type(ext),
+         type: type,
          size: size,
          extension: ext,
-         source_path: path
+         source_path: path,
+         picture: picture
        }}
     end
   end
+
+  @inspect_event [:mishka_cms, :media, :inspect]
+
+  defp inspect_picture(path, :images, ext, site_id) do
+    :telemetry.span(@inspect_event, %{site_id: site_id, extension: ext}, fn ->
+      result = MishkaCmsCore.Isolated.run(Inspect, :read, [path, []], nice: 10, timeout: 30_000)
+      answer = inspected(result)
+      {answer, %{site_id: site_id, extension: ext, outcome: outcome(answer)}}
+    end)
+  end
+
+  defp inspect_picture(_path, _not_a_picture, _ext, _site_id), do: {:ok, %{}}
+
+  defp inspected({:ok, {:ok, picture}}), do: {:ok, picture}
+
+  defp inspected(_unreadable_or_peer_failed),
+    do:
+      {:error,
+       file_error(dgettext_noop("errors", "This file is not a picture the site can read."))}
+
+  defp outcome({:ok, _picture}), do: :ok
+  defp outcome({:error, _error}), do: :unreadable
+
+  @doc """
+  Writes what `validate_and_process_file/1` measured on a picture (its `:picture`) onto the row
+  `changeset` makes: its `dimensions`. Only ever from the server: the actions take it as the private
+  argument `picture`, so a form or a JSON:API request cannot set it.
+  """
+  @spec put_picture(Ash.Changeset.t(), map() | nil) :: Ash.Changeset.t()
+  def put_picture(changeset, picture) when is_map(picture),
+    do:
+      Ash.Changeset.force_change_attribute(
+        changeset,
+        :dimensions,
+        Map.get(picture, :dimensions, %{})
+      )
+
+  def put_picture(changeset, nil), do: put_picture(changeset, %{})
 
   defp validate_extension(ext) do
     all_extensions =

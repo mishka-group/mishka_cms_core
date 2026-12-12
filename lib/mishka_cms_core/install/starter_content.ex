@@ -778,7 +778,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
     with {:ok, upload} <-
            Media.validate_and_process_file(%{
              file: Ash.Type.File.from_path(staged),
-             original_filename: @logo_file
+             original_filename: @logo_file,
+             site_id: site_id
            }),
          {:ok, path} <- Media.save_file_to_storage(upload, site_id, nil) do
       Media
@@ -793,7 +794,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         },
         tenant: site_id,
         authorize?: false,
-        private_arguments: %{stored_path: path}
+        private_arguments: %{stored_path: path, picture: upload.picture}
       )
       |> Ash.create()
       |> case do

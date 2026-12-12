@@ -8,8 +8,10 @@ defmodule MishkaCmsCore.Test.Files do
 
   The media library and a visitor's upload read a file's first bytes
   (`MishkaCmsCore.Runtime.FileSignature`) and refuse one that is not what its name says, so a test
-  that uploads `logo.png` has to write something that is a PNG. `png/0` is a complete 1x1 image;
-  the others carry the signature of their kind and nothing else, which is all the check reads.
+  that uploads `logo.png` has to write something that is a PNG. The media library then opens a
+  picture (`MishkaCmsCore.Runtime.Media.Inspect`), so `png/0`, `jpeg/0`, `gif/0` and `webp/0` are
+  each a whole 1x1 picture; the others carry the signature of their kind and nothing else, which is
+  all the check reads. Pictures of any size and with metadata: `MishkaCmsCore.Test.Pictures`.
 
   `script/0`, `svg/0` and `html/0` are the files a stored-XSS attack uploads.
   """
@@ -22,17 +24,29 @@ defmodule MishkaCmsCore.Test.Files do
   @spec png() :: binary()
   def png, do: @png
 
-  @doc "The start of a JPEG."
+  @jpeg Base.decode64!(
+          "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwCzRRRXwR9sf//Z"
+        )
+
+  @gif Base.decode64!(
+         "R0lGODlhAQABAIAAAExpcch4KCH/C05FVFNDQVBFMi4wAwEAAAAh+QQFAAAAACwAAAAAAQABAAACAkwBADs="
+       )
+
+  @webp Base.decode64!(
+          "UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoBAAEAAUAmJaACdLoB+AADsAD+pNf/TSPGkeNI+Yt/84ljqd3aAAAA"
+        )
+
+  @doc "A 1x1 JPEG."
   @spec jpeg() :: binary()
-  def jpeg, do: <<0xFF, 0xD8, 0xFF, 0xE0, 0, 16, "JFIF", 0, 1, 1, 0, 0, 1, 0, 1, 0, 0>>
+  def jpeg, do: @jpeg
 
-  @doc "A GIF header."
+  @doc "A 1x1 GIF."
   @spec gif() :: binary()
-  def gif, do: <<"GIF89a", 1, 0, 1, 0, 0, 0, 0, 0x3B>>
+  def gif, do: @gif
 
-  @doc "The start of a WebP."
+  @doc "A 1x1 lossy WebP."
   @spec webp() :: binary()
-  def webp, do: <<"RIFF", 12, 0, 0, 0, "WEBPVP8 ", 0, 0, 0, 0>>
+  def webp, do: @webp
 
   @doc "The start of a PDF."
   @spec pdf() :: binary()

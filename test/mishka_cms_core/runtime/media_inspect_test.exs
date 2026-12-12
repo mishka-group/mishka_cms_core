@@ -1,0 +1,174 @@
+# SPDX-FileCopyrightText: 2026 Mishka Group contributors <https://github.com/mishka-group/mishka_cms_core/graphs/contributors>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+defmodule MishkaCmsCore.Runtime.MediaInspectTest do
+  @moduledoc """
+  What an upload's one open in the peer (`MishkaCmsCore.Runtime.Media.Inspect`) gives the row:
+  the size a browser shows the picture at, read from its header, on every path a picture is
+  stored by; and what it refuses.
+
+  `async: false`: the static folder is application config.
+  """
+  use MishkaCmsCore.DataCase, async: false
+
+  alias MishkaCmsCore.Isolated
+  alias MishkaCmsCore.Runtime.Media
+  alias MishkaCmsCore.Runtime.Media.Inspect
+  alias MishkaCmsCore.Test.{Files, Pictures}
+
+  @inspected [:mishka_cms, :media, :inspect, :stop]
+
+  setup do
+    dir = Path.join(System.tmp_dir!(), "media_inspect_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+    Application.put_env(:mishka_cms_core, :media_static_dir, dir)
+
+    on_exit(fn ->
+      Application.delete_env(:mishka_cms_core, :media_static_dir)
+      File.rm_rf(dir)
+    end)
+
+    site = create_site!()
+    %{dir: dir, site: site, admin: create_user_with_permissions!(["*"], site_id: site.id)}
+  end
+
+  defp staged(name, content) do
+    path = Path.join(System.tmp_dir!(), "gervaz_#{System.unique_integer([:positive])}_#{name}")
+    File.write!(path, content)
+    on_exit(fn -> File.rm(path) end)
+    path
+  end
+
+  defp upload(site, admin, name, content) do
+    Media
+    |> Ash.ActionInput.for_action(
+      :upload,
+      %{file: Ash.Type.File.from_path(staged(name, content)), original_filename: name},
+      actor: admin,
+      tenant: site.id
+    )
+    |> Ash.run_action()
+  end
+
+  defp form_upload(site, admin, name, content) do
+    Media
+    |> Ash.Changeset.for_create(
+      :form_upload,
+      %{media_files: [%{path: staged(name, content), client_name: name}]},
+      actor: admin,
+      tenant: site.id
+    )
+    |> Ash.create()
+  end
+
+  defp replace(row, admin, name, content) do
+    row
+    |> Ash.Changeset.for_update(
+      :update,
+      %{media_files: [%{path: staged(name, content), client_name: name}]},
+      actor: admin,
+      tenant: row.site_id
+    )
+    |> Ash.update()
+  end
+
+  defp on_disk(dir), do: Path.wildcard(Path.join([dir, "**", "*"])) |> Enum.reject(&File.dir?/1)
+
+  describe "dimensions" do
+    test "are the size a browser shows, for each kind of picture", %{site: site, admin: admin} do
+      for {name, bytes, size} <- [
+            {"photo.jpg", Pictures.jpeg(64, 48), {64, 48}},
+            {"cover.png", Pictures.png(30, 20), {30, 20}},
+            {"anim.gif", Pictures.gif(12, 10, frames: 3), {12, 10}},
+            {"lossy.webp", Pictures.webp(40, 30, :lossy), {40, 30}},
+            {"lossless.webp", Pictures.webp(41, 31, :lossless), {41, 31}},
+            {"extended.webp", Pictures.webp(42, 32, :extended), {42, 32}},
+            {"turned.jpg", Pictures.jpeg(64, 48, orientation: 6), {48, 64}}
+          ] do
+        {width, height} = size
+        assert {:ok, media} = upload(site, admin, name, bytes), name
+        assert media.dimensions == %{width: width, height: height, unit: "px"}, name
+      end
+    end
+
+    test "are measured through the media manager's form, and again on a replace", %{
+      site: site,
+      admin: admin
+    } do
+      assert {:ok, media} = form_upload(site, admin, "cover.png", Pictures.png(30, 20))
+      assert %{width: 30, height: 20} = media.dimensions
+
+      assert {:ok, replaced} = replace(media, admin, "cover.png", Pictures.png(90, 45))
+      assert %{width: 90, height: 45} = replaced.dimensions
+    end
+
+    test "are left empty for a file that is not a picture, and the peer is not started", %{
+      site: site,
+      admin: admin
+    } do
+      ref = :telemetry_test.attach_event_handlers(self(), [@inspected])
+
+      assert {:ok, media} = upload(site, admin, "guide.pdf", Files.pdf())
+      assert media.dimensions == %{}
+      refute_received {@inspected, ^ref, _measurements, _metadata}
+
+      assert {:ok, _picture} = upload(site, admin, "cover.png", Files.png())
+      assert_received {@inspected, ^ref, %{duration: _}, %{outcome: :ok}}
+    end
+
+    test "are never an input a request can set", %{site: site, admin: admin} do
+      assert {:ok, media} = upload(site, admin, "cover.png", Files.png())
+
+      assert {:error, %Ash.Error.Invalid{errors: errors}} =
+               media
+               |> Ash.Changeset.for_update(:update, %{dimensions: %{width: 1, height: 1}},
+                 actor: admin,
+                 tenant: site.id
+               )
+               |> Ash.update()
+
+      assert Enum.any?(errors, &match?(%Ash.Error.Invalid.NoSuchInput{input: :dimensions}, &1))
+
+      assert {:error, %Ash.Error.Invalid{errors: errors}} =
+               Media
+               |> Ash.Changeset.for_create(
+                 :create,
+                 %{name: "typed", type: :images, size: 1, format: "png", dimensions: %{width: 1}},
+                 actor: admin,
+                 tenant: site.id,
+                 private_arguments: %{stored_path: "/uploads/#{site.id}/media/x/typed.png"}
+               )
+               |> Ash.create()
+
+      assert Enum.any?(errors, &match?(%Ash.Error.Invalid.NoSuchInput{input: :dimensions}, &1))
+    end
+  end
+
+  describe "a file libvips cannot open" do
+    test "is refused with a plain error, and nothing is stored", %{
+      dir: dir,
+      site: site,
+      admin: admin
+    } do
+      broken = Files.png() |> binary_part(0, 24)
+
+      assert {:error, error} = upload(site, admin, "broken.png", broken)
+      assert Exception.message(error) =~ "not a picture"
+      assert {:error, error} = form_upload(site, admin, "broken.png", broken)
+      assert Exception.message(error) =~ "not a picture"
+
+      assert on_disk(dir) == []
+      assert Ash.read!(Media, tenant: site.id, authorize?: false) == []
+    end
+  end
+
+  describe "Inspect.read/2 in a peer" do
+    test "reads a picture with no application started there" do
+      path = staged("photo.jpg", Pictures.jpeg(20, 10))
+
+      assert {:ok, {:ok, %{dimensions: %{width: 20, height: 10, unit: "px"}}}} =
+               Isolated.run(Inspect, :read, [path, []])
+    end
+  end
+end

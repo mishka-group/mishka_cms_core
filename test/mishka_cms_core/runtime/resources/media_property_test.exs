@@ -32,11 +32,10 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             size: size,
             format: format,
             description: description,
-            featured: featured,
-            dimensions: dimensions
+            featured: featured
           },
           tenant: site.id,
-          private_arguments: %{stored_path: relative_path}
+          private_arguments: %{stored_path: relative_path, picture: picture(dimensions)}
         )
 
       assert changeset.valid?,
@@ -100,11 +99,10 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             type: type,
             size: size,
             format: format,
-            description: description,
-            dimensions: dimensions
+            description: description
           },
           tenant: site.id,
-          private_arguments: %{stored_path: relative_path}
+          private_arguments: %{stored_path: relative_path, picture: picture(dimensions)}
         )
 
       assert changeset.valid?,
@@ -643,7 +641,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
     end
   end
 
-  property "handles dimensions with valid structure" do
+  property "takes measured dimensions of any valid shape" do
     site = create_site!()
 
     check all(
@@ -660,11 +658,10 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
             name: name,
             type: type,
             size: size,
-            format: "jpg",
-            dimensions: dimensions
+            format: "jpg"
           },
           tenant: site.id,
-          private_arguments: %{stored_path: "/test.jpg"}
+          private_arguments: %{stored_path: "/test.jpg", picture: picture(dimensions)}
         )
 
       assert changeset.valid?,
@@ -743,6 +740,9 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   defp valid_description_generator do
     string([?\s, ?a..?z, ?A..?Z, ?0..?9, ?., ?,, ?!, ??], max_length: 1000)
   end
+
+  defp picture(nil), do: %{}
+  defp picture(dimensions), do: %{dimensions: dimensions}
 
   defp valid_dimensions_generator do
     bind(integer(1..10_000), fn width ->

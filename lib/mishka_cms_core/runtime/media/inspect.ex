@@ -22,6 +22,13 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
     * `:picture`: JPEG, PNG, WebP and GIF
     * `:logo`: the same and SVG, for a share card or a home-screen icon that draws a site's logo;
       only ever set inside a peer
+
+  ## An upload
+
+  `read/2` opens an uploaded picture once, right after its first bytes passed
+  `MishkaCmsCore.Runtime.FileSignature`, and answers what the row stores about it: its
+  `dimensions`, the size a browser shows it at (a photo whose EXIF says to turn it is measured
+  turned). Only the header is read for that.
   """
 
   @picture_loaders [:jpeg, :png, :webp, :gif]
@@ -38,4 +45,39 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   @spec allow_loaders!(loaders()) :: :ok
   def allow_loaders!(:picture), do: :ok = Vix.Vips.allow_loaders(@picture_loaders)
   def allow_loaders!(:logo), do: :ok = Vix.Vips.allow_loaders([:svg | @picture_loaders])
+
+  @typedoc "What `read/2` found in an upload, in the shape the row stores it."
+  @type facts :: %{dimensions: %{width: pos_integer(), height: pos_integer(), unit: String.t()}}
+
+  @doc """
+  Reads the uploaded picture at `path`. Runs inside `MishkaCmsCore.Isolated.run/4`.
+
+  `{:ok, facts}`, or `{:error, :unreadable}` for a file libvips cannot open as a picture.
+  """
+  @spec read(Path.t(), keyword()) :: {:ok, facts()} | {:error, :unreadable}
+  def read(path, _opts \\ []) do
+    :ok = allow_loaders!(:picture)
+
+    case Image.open(path) do
+      {:ok, image} -> {:ok, %{dimensions: shown_size(image)}}
+      {:error, _reason} -> {:error, :unreadable}
+    end
+  end
+
+  # EXIF orientations 5 to 8 turn the picture a quarter, so a browser shows it the other way round.
+  defp shown_size(image) do
+    {width, height} = {Image.width(image), Image.height(image)}
+
+    case orientation(image) do
+      turned when turned in 5..8 -> %{width: height, height: width, unit: "px"}
+      _upright -> %{width: width, height: height, unit: "px"}
+    end
+  end
+
+  defp orientation(image) do
+    case Vix.Vips.Image.header_value(image, "orientation") do
+      {:ok, value} -> value
+      {:error, _none} -> 1
+    end
+  end
 end

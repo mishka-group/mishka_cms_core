@@ -8,10 +8,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
   Supports both create and update actions:
   - **Create**: requires at least one file, generates new UUID path via `save_file_to_storage`.
-    Sets all file attributes: `name`, `type`, `size`, `format`, `relative_path`.
+    Sets all file attributes: `name`, `type`, `size`, `format`, `relative_path`, and what the
+    picture measured (`MishkaCmsCore.Runtime.Media.put_picture/2`).
   - **Update**: skips when no new file uploaded. When a new file is provided,
     replaces at the same path using backup/restore. Only updates `size`, `format`,
-    and `relative_path` (path changes only when the file extension changes, or when the old path
+    what the new picture measured, and `relative_path` (path changes only when the file extension changes, or when the old path
     was not a file of the row's own site folder, which is never replaced).
     `name` and `type` are left to the user's form input.
 
@@ -47,7 +48,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
   defp process_create(changeset, file) do
     with {:ok, path, client_name} <- extract_file_info(file, changeset),
-         {:ok, file_info} <- validate_file(path, client_name),
+         {:ok, file_info} <- validate_file(path, client_name, changeset),
          {:ok, saved_path} <- save_new_file(changeset, file_info) do
       apply_create_attributes(changeset, file_info, saved_path)
     else
@@ -59,7 +60,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     existing_path = Map.get(changeset.data, :relative_path)
 
     with {:ok, path, client_name} <- extract_file_info(file, changeset),
-         {:ok, file_info} <- validate_file(path, client_name) do
+         {:ok, file_info} <- validate_file(path, client_name, changeset) do
       store_update(changeset, file_info, existing_path)
     else
       {:error, error} -> add_file_error(changeset, error)
@@ -108,10 +109,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     end
   end
 
-  defp validate_file(path, client_name) do
+  defp validate_file(path, client_name, changeset) do
     MishkaCmsCore.Runtime.Media.validate_and_process_file(%{
       file: Ash.Type.File.from_path(path),
-      original_filename: client_name
+      original_filename: client_name,
+      site_id: site_id(changeset)
     })
   end
 
@@ -135,6 +137,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     |> Ash.Changeset.force_change_attribute(:size, file_info.size)
     |> Ash.Changeset.force_change_attribute(:format, file_info.format)
     |> Ash.Changeset.force_change_attribute(:relative_path, path)
+    |> MishkaCmsCore.Runtime.Media.put_picture(file_info.picture)
   end
 
   defp apply_update_attributes(changeset, file_info, path) do
@@ -142,6 +145,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     |> Ash.Changeset.force_change_attribute(:size, file_info.size)
     |> Ash.Changeset.force_change_attribute(:format, file_info.format)
     |> Ash.Changeset.force_change_attribute(:relative_path, path)
+    |> MishkaCmsCore.Runtime.Media.put_picture(file_info.picture)
   end
 
   defp add_file_error(changeset, %Ash.Error.Invalid{} = error) do
