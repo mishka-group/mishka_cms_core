@@ -46,7 +46,7 @@ defmodule MishkaCmsCore.Runtime.Media do
   import MishkaGervaz.UIAdapters.Tailwind, only: [copy_button: 1]
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
   alias MishkaCmsCore.Runtime.FileSignature
-  alias MishkaCmsCore.Runtime.Media.Inspect
+  alias MishkaCmsCore.Runtime.Media.{Derivatives, Inspect}
   alias MishkaCmsCore.Runtime.Resources.Changes
 
   @type_badge %{
@@ -241,7 +241,7 @@ defmodule MishkaCmsCore.Runtime.Media do
                   relative_path,
                   record[:site_id],
                   record[:format]
-                ) || relative_path
+                )
 
               true ->
                 nil
@@ -332,7 +332,7 @@ defmodule MishkaCmsCore.Runtime.Media do
             >
               <span class={[if(@is_image, do: "hero-photo", else: @icon_class), "size-5 text-[#c3c0b8]"]}></span>
               <img
-                :if={@is_image}
+                :if={@is_image && @path}
                 src={@path}
                 alt=""
                 class="absolute inset-0 size-11 rounded-[10px] object-cover"
@@ -2023,7 +2023,7 @@ defmodule MishkaCmsCore.Runtime.Media do
     calculate :archived_data_url, :string do
       public? true
 
-      description "Returns base64 data URL for archived media files (reads from uploads_archived directory)"
+      description "Returns the archived picture's small thumbnail as a data: URL, or nil"
 
       calculation fn records, _context ->
         Enum.map(records, fn
@@ -2270,9 +2270,21 @@ defmodule MishkaCmsCore.Runtime.Media do
       )
     end)
     |> put_privacy(Map.get(picture, :privacy))
+    |> queue_variants(picture)
   end
 
   def put_picture(changeset, nil), do: put_picture(changeset, %{})
+
+  # A measured picture gets its variants made (`Media.Derivatives`), queued in the same transaction.
+  defp queue_variants(changeset, %{dimensions: %{width: _}}) do
+    Ash.Changeset.after_action(changeset, fn _changeset, media ->
+      with :ok <-
+             MishkaCmsCore.Runtime.Media.Derivatives.enqueue(media.site_id, media.relative_path),
+           do: {:ok, media}
+    end)
+  end
+
+  defp queue_variants(changeset, _not_a_picture), do: changeset
 
   defp put_privacy(changeset, nil), do: changeset
 
@@ -2609,17 +2621,21 @@ defmodule MishkaCmsCore.Runtime.Media do
 
   @doc """
   Puts the upload `file_info` in place of the file `existing_relative_path` names, at the same path,
-  or beside it under the new extension when the format changed.
+  or beside it under the new extension when the format changed. The old file's variants are
+  removed at once, so the old picture is never shown again.
 
   `{:error, :not_own_file}` when that path is not a file of the site `site_id`'s own folder — see
   `storage_paths/2` — and nothing is written: the caller stores the upload as a new file instead.
   """
   def replace_file_in_storage(file_info, existing_relative_path, site_id) do
     with {:ok, old} <- own_file(:replace, existing_relative_path, site_id),
-         {:ok, new} <- own_file(:replace, replaced_path(old.relative, file_info), site_id) do
-      replace_file(file_info.source_path, old, new)
+         {:ok, new} <- own_file(:replace, replaced_path(old.relative, file_info), site_id),
+         {:ok, _relative} = replaced <- replace_file(file_info.source_path, old, new) do
+      :ok = Derivatives.remove(site_id, old.relative)
+      replaced
     else
       :error -> {:error, :not_own_file}
+      {:error, _reason} = failed -> failed
     end
   end
 
@@ -2679,17 +2695,20 @@ defmodule MishkaCmsCore.Runtime.Media do
   end
 
   @doc """
-  Removes a media file for good, live or archived — a file of the site `site_id`'s own folder only
-  (see `storage_paths/2`). Any other path answers `{:error, :not_own_file}` and is left alone.
+  Removes a media file for good, live or archived, with its variants — a file of the site
+  `site_id`'s own folder only (see `storage_paths/2`). Any other path answers `{:error, :not_own_file}` and is left alone.
   """
   def delete_file_from_storage(relative_path, site_id) do
     case own_file(:delete, relative_path, site_id) do
-      {:ok, %{active: active, archived: archived}} ->
+      {:ok, %{relative: relative, active: active, archived: archived}} ->
+        :ok = Derivatives.remove(site_id, relative)
+
         cond do
           File.exists?(active) ->
             remove_file(active, media_folder("uploads", site_id))
 
           File.exists?(archived) ->
+            File.rm(archived_thumbnail(archived))
             remove_file(archived, media_folder("uploads_archived", site_id))
 
           true ->
@@ -2702,25 +2721,18 @@ defmodule MishkaCmsCore.Runtime.Media do
   end
 
   @doc """
-  Moves an archived row's file into `uploads_archived/`, where the endpoint does not serve it — a file
+  Moves an archived row's file into `uploads_archived/`, where the endpoint does not serve it, and
+  removes its variants (`MishkaCmsCore.Runtime.Media.Derivatives`) — a file
   of the site `site_id`'s own folder only (see `storage_paths/2`). Any other path answers
   `{:error, :not_own_file}` and is left alone.
   """
   def archive_file(relative_path, site_id) do
     case own_file(:archive, relative_path, site_id) do
-      {:ok, %{active: active, archived: archived}} ->
-        move_file(active, archived, media_folder("uploads", site_id))
-
-      :error ->
-        {:error, :not_own_file}
-    end
-  end
-
-  @doc "Moves a restored row's file back to `uploads/`; the counterpart of `archive_file/2`."
-  def unarchive_file(relative_path, site_id) do
-    case own_file(:unarchive, relative_path, site_id) do
-      {:ok, %{active: active, archived: archived}} ->
-        move_file(archived, active, media_folder("uploads_archived", site_id))
+      {:ok, %{relative: relative, active: active, archived: archived}} ->
+        with :ok <- move_file(active, archived, media_folder("uploads", site_id)) do
+          keep_archived_thumbnail(site_id, relative, archived)
+          Derivatives.remove(site_id, relative)
+        end
 
       :error ->
         {:error, :not_own_file}
@@ -2728,17 +2740,50 @@ defmodule MishkaCmsCore.Runtime.Media do
   end
 
   @doc """
-  An archived file as a `data:` URL, the only way the admin can still show it: `uploads_archived/`
-  is not served. `nil` when the file is not there, or is not a file of the site `site_id`'s own
+  Moves a restored row's file back to `uploads/` and queues its variants; the counterpart of
+  `archive_file/2`.
+  """
+  def unarchive_file(relative_path, site_id) do
+    case own_file(:unarchive, relative_path, site_id) do
+      {:ok, %{relative: relative, active: active, archived: archived}} ->
+        File.rm(archived_thumbnail(archived))
+
+        with :ok <- move_file(archived, active, media_folder("uploads_archived", site_id)),
+             do: Derivatives.enqueue(site_id, relative)
+
+      :error ->
+        {:error, :not_own_file}
+    end
+  end
+
+  @doc """
+  An archived picture's thumbnail as a `data:` URL, the only way the admin can still show it:
+  `uploads_archived/` is not served. The thumbnail is the picture's `thumb` variant
+  (`MishkaCmsCore.Runtime.Media.Derivatives`, 320 px, a few KB), kept beside the archived file when
+  it was archived, never the file itself. `nil` when there is none (a picture archived before its
+  variants were made, or not a picture), or the path is not a file of the site `site_id`'s own
   folder (see `storage_paths/2`).
   """
   # sobelow_skip ["Traversal.FileModule"]
-  def get_archived_image_data_uri(relative_path, site_id, format) do
+  def get_archived_image_data_uri(relative_path, site_id, _format) do
     with {:ok, %{archived: archived}} <- own_file(:read, relative_path, site_id),
-         {:ok, binary} <- File.read(archived) do
-      "data:#{get_content_type(format)};base64,#{Base.encode64(binary)}"
+         {:ok, binary} <- File.read(archived_thumbnail(archived)) do
+      "data:image/webp;base64," <> Base.encode64(binary)
     else
-      _unreadable -> nil
+      _none -> nil
+    end
+  end
+
+  defp archived_thumbnail(archived), do: archived <> ".thumb.webp"
+
+  # The `thumb` variant, copied before the variants go, so an archived picture can still be shown.
+  # sobelow_skip ["Traversal.FileModule"]
+  defp keep_archived_thumbnail(site_id, relative, archived) do
+    with {:ok, spec} <- Derivatives.spec(:thumb),
+         {:ok, dir} <- Derivatives.dir(site_id, relative),
+         thumb = Derivatives.file(dir, {:thumb, spec}),
+         true <- File.regular?(thumb) do
+      File.cp(thumb, archived_thumbnail(archived))
     end
   end
 

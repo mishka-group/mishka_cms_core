@@ -603,7 +603,9 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
       shown, never sniffed into another type, and sandboxed — see
       `MishkaCmsCore.Runtime.PageUpload.static_headers/0`;
     * a media library file (`/uploads/<site_id>/media/…`) is never sniffed into another type, and an
-      `.svg` among them is sandboxed, so a script in it does not run when its address is opened;
+      `.svg` among them is sandboxed, so a script in it does not run when its address is opened,
+      and neither is a variant of one (`/uploads/<site_id>/variants/…`,
+      `MishkaCmsCore.Runtime.Media.Derivatives`);
     * any other file gets none.
 
       plug Plug.Static, at: "/", only: ~w(uploads), headers: {ShareCard, :static_headers, []}
@@ -615,6 +617,9 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   def static_headers(%Plug.Conn{path_info: ["uploads", _site_id, "forms", _name]}),
     do: PageUpload.static_headers()
+
+  def static_headers(%Plug.Conn{path_info: ["uploads", _site_id, "variants" | [_ | _]]}),
+    do: %{"x-content-type-options" => "nosniff"}
 
   def static_headers(%Plug.Conn{path_info: ["uploads", _site_id, "media" | [_ | _] = inner]}) do
     case inner |> List.last() |> Path.extname() |> String.downcase() do

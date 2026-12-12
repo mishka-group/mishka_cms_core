@@ -104,6 +104,8 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
 
   @look_size 64
 
+  @unbounded 10_000_000
+
   @placeholder_size 16
 
   @typedoc "Why `read/2` refused a picture."
@@ -279,4 +281,90 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
       {:error, _none} -> 1
     end
   end
+
+  @typedoc "One variant file `variants/4` wrote."
+  @type variant_file :: %{
+          name: atom(),
+          bytes: non_neg_integer(),
+          width: pos_integer(),
+          height: pos_integer()
+        }
+
+  @doc """
+  Writes the named variants `specs` (`[{name, spec}]`, see
+  `MishkaCmsCore.Runtime.Media.Derivatives`) of the picture at `source` into `dir`, as
+  `<name>.<format>`. Runs inside `MishkaCmsCore.Isolated.run/4`.
+
+  The header is read first: a picture over `:max_pixels` (opts) is `{:error, :too_many_pixels}`
+  before any pixel is decoded, and one libvips cannot open is `{:error, :unreadable}`. An
+  animation gets only its `fit: :cover` variants, from its first frame. Each file is written as
+  `<name>.<format>.part` and renamed.
+  """
+  @spec variants(Path.t(), Path.t(), [{atom(), keyword()}], keyword()) ::
+          {:ok, [variant_file()]} | {:error, :unreadable | :too_many_pixels | term()}
+  def variants(source, dir, specs, opts \\ []) do
+    :ok = allow_loaders!(:picture)
+
+    with {:ok, image} <- open(source),
+         frames = frames(image),
+         :ok <-
+           size_allowed(shown_size(image), frames, Keyword.get(opts, :max_pixels, @max_pixels)),
+         :ok <- File.mkdir_p(dir) do
+      specs
+      |> Enum.filter(fn {_name, spec} -> frames == 1 or spec[:fit] == :cover end)
+      |> write_variants(source, dir)
+    end
+  end
+
+  defp size_allowed(dimensions, frames, max) do
+    case within_limit(dimensions, frames, max) do
+      :ok -> :ok
+      {:error, {:too_many_pixels, _size}} -> {:error, :too_many_pixels}
+    end
+  end
+
+  defp write_variants(specs, source, dir) do
+    Enum.reduce_while(specs, {:ok, []}, fn {name, spec}, {:ok, written} ->
+      case write_variant(source, Path.join(dir, "#{name}.#{format(spec)}"), spec) do
+        {:ok, file} -> {:cont, {:ok, [Map.put(file, :name, name) | written]}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+    |> then(fn
+      {:ok, written} -> {:ok, Enum.reverse(written)}
+      failed -> failed
+    end)
+  end
+
+  defp write_variant(source, target, spec) do
+    with {:ok, image} <-
+           Vix.Vips.Operation.thumbnail(source, spec[:width], thumbnail_options(spec)),
+         {:ok, bytes} <- Image.write(image, :memory, write_options(spec)),
+         :ok <- File.write(target <> ".part", bytes),
+         :ok <- File.rename(target <> ".part", target) do
+      {:ok, %{bytes: byte_size(bytes), width: Image.width(image), height: Image.height(image)}}
+    else
+      {:error, reason} ->
+        File.rm(target <> ".part")
+        {:error, reason}
+    end
+  end
+
+  # libvips turns the picture as its EXIF says and shrinks a JPEG or WebP as it decodes it.
+  defp thumbnail_options(spec) do
+    box =
+      case spec[:fit] do
+        :cover -> [height: spec[:height] || spec[:width], crop: :VIPS_INTERESTING_CENTRE]
+        _inside -> [height: spec[:height] || @unbounded]
+      end
+
+    size = if spec[:enlarge], do: :VIPS_SIZE_BOTH, else: :VIPS_SIZE_DOWN
+    box ++ [size: size, "export-profile": "srgb", "fail-on": :VIPS_FAIL_ON_TRUNCATED]
+  end
+
+  defp write_options(spec) do
+    [suffix: "." <> format(spec), quality: spec[:quality] || 80, strip_metadata: true]
+  end
+
+  defp format(spec), do: spec |> Keyword.get(:format, :webp) |> to_string()
 end

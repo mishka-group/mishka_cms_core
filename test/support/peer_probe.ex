@@ -24,4 +24,8 @@ defmodule MishkaCmsCore.Test.PeerProbe do
   @spec read([Path.t()], keyword()) :: %{Path.t() => term()}
   def read(paths, opts \\ []),
     do: Map.new(paths, &{&1, MishkaCmsCore.Runtime.Media.Inspect.read(&1, opts)})
+
+  @doc "Stands in for `MishkaCmsCore.Runtime.Media.Inspect.variants/4` and ends the peer at once."
+  @spec halt_variants(Path.t(), Path.t(), list(), keyword()) :: no_return()
+  def halt_variants(_source, _dir, _specs, _opts), do: :erlang.halt(1)
 end
