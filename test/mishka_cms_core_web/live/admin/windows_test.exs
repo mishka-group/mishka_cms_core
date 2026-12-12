@@ -166,9 +166,24 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsTest do
       assert state(view) =~ "round=1"
     end
 
-    test "a close for a window that is not open does nothing", %{view: view} do
+    test "a close for a window the page does not track still hides it", %{view: view} do
       render_click(view, "close_window", %{"id" => "price-window"})
-      refute_push_event(view, "gervaz:exec-js", %{target: "price-window"})
+      assert_push_event(view, "gervaz:exec-js", %{target: "price-window", js: js})
+      assert js =~ "hide"
+      refute has_element?(view, "[data-role=gervaz-question]")
+    end
+
+    test "a close for an untracked window leaves an open window's changes alone", %{view: view} do
+      render_click(view, "open", %{"id" => "price-window"})
+      assert_push_event(view, "gervaz:exec-js", %{target: "price-window"})
+      send(view.pid, {:form_dirty, "price-form", true})
+
+      render_click(view, "close_window", %{"id" => "other-window"})
+      assert_push_event(view, "gervaz:exec-js", %{target: "other-window", js: js})
+      assert js =~ "hide"
+
+      render_click(view, "close_window", %{"id" => "price-window"})
+      assert has_element?(view, "[data-role=gervaz-question]")
     end
 
     test "a form outside every window is left to the page", %{view: view} do

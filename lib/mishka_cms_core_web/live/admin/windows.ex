@@ -28,9 +28,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   after every `{:form_dirty, ...}` already sent, so an Escape pressed right after typing asks too.
   With nothing typed the window hides at once; else "Discard your changes?" opens
   (`MishkaCmsCoreWeb.Live.Admin.Ask`): Discard hides it, Keep editing leaves it open. A
-  `close_window` for a window that is not open (every window binds Escape, hidden ones too) is
-  dropped. A form's own Cancel asks nothing: the page answers gervaz's `{:form_cancelled, resource}`
-  with `close/2`, and closes the window with `close/2` after a save too.
+  `close_window` for a window the page does not track (every window binds Escape, hidden ones too,
+  and a window still drawn after a LiveView reconnect is no longer tracked) hides it at once and
+  asks nothing, so Cancel, the close button and Escape always close the window drawn. A form's own Cancel asks nothing: the page answers
+  gervaz's `{:form_cancelled, resource}` with `close/2`, and closes the window with `close/2` after a save too.
 
   A gervaz form keeps what was typed while its window is hidden. A page that opens a window with
   `open/2` (not `show/3`, which starts the form over) carries a number in the form's component id
@@ -190,6 +191,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     |> exec(id, hide_js(kind, id))
   end
 
+  defp hide(socket, id), do: exec(socket, id, hide_js(kind_of(socket, id), id))
+
   defp show_js(:drawer, id), do: Tailwind.show_drawer(id)
   defp show_js(:window, id), do: Tailwind.show_window(id)
   defp hide_js(:drawer, id), do: Tailwind.hide_drawer(id)
@@ -307,7 +310,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   defp window_info({@close, id}, socket, _prefixes) do
     case open?(socket.assigns, id) do
       true -> {:halt, request_close(socket, id)}
-      false -> {:halt, socket}
+      false -> {:halt, hide(socket, id)}
     end
   end
 
