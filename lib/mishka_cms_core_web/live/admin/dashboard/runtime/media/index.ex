@@ -32,6 +32,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Accounts.User
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCoreWeb.Live.Admin.Components.MediaMove
   alias MishkaGervaz.Table.Web.UrlSync
 
@@ -378,7 +379,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
 
   def handle_info({:row_action, "preview", %{"id" => id}}, socket) do
     media = get_media(id, socket.assigns.current_user)
-    {:noreply, assign(socket, :preview_media, %{name: media.name, data_url: media.relative_path})}
+    data_url = Derivatives.url(media.relative_path, :large, v: media.updated_at)
+    {:noreply, assign(socket, :preview_media, %{name: media.name, data_url: data_url})}
   end
 
   def handle_info({:row_action, "move_media", %{"id" => id}}, socket) do

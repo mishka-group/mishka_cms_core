@@ -248,6 +248,10 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
     assert media.type == :images
     assert File.read!(Path.join(ctx.dir, media.relative_path)) == Files.png("cover bytes")
     assert has_element?(view, "#chooser-file-#{media.id}")
+
+    thumb = MishkaCmsCore.Runtime.Media.Derivatives.url(media.relative_path, :thumb)
+    assert thumb =~ "/variants/"
+    assert has_element?(view, ~s(#chooser-file-#{media.id} img[src="#{thumb}"]))
   end
 
   test "an upload of a geotagged photo says what was removed from it; a plain one says nothing",

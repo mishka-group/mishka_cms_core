@@ -21,6 +21,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Test.Files
 
@@ -342,6 +343,38 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
     assert media.media_category_id == covers.id
     assert String.starts_with?(media.relative_path, "/uploads/#{site.id}/media/#{covers.id}/")
     assert File.read!(Path.join(dir, media.relative_path)) == Files.png("cover bytes")
+  end
+
+  # A TILE IS DRAWN FROM ITS VARIANT, never from the original: the address comes from
+  # `Media.Derivatives` with the one `?v=` the gallery adds, and answers with the original until
+  # the job made the file.
+  test "the gallery draws a picture from its thumb variant, the preview from its large one", %{
+    conn: conn,
+    site: site,
+    covers: covers
+  } do
+    view = conn |> tenant_conn(site) |> open(covers)
+
+    file =
+      file_input(view, "#media_form-form", :media_files_media_form, [
+        %{name: "cover.png", content: Files.png("cover bytes"), type: "image/png"}
+      ])
+
+    render_upload(file, "cover.png")
+    view |> element("#media_form-form") |> render_submit(%{"form" => %{}})
+
+    [media] = Ash.read!(Media, tenant: site.id, authorize?: false)
+    thumb = Derivatives.url(media.relative_path, :thumb)
+    assert thumb =~ "/variants/"
+
+    [[src]] = Regex.scan(~r/src="([^"]*)"/, render(view), capture: :all_but_first)
+    assert String.starts_with?(src, thumb <> "?v=")
+    assert length(String.split(src, "?")) == 2
+    refute render(view) =~ ~s(src="#{media.relative_path})
+
+    send(view.pid, {:row_action, "preview", %{"id" => media.id}})
+    large = Derivatives.url(media.relative_path, :large, v: media.updated_at)
+    assert render(view) =~ ~s(src="#{large}")
   end
 
   # THE LIBRARY IS SERVED FROM THE SITE'S OWN ORIGIN, so what an editor uploads is read, not trusted

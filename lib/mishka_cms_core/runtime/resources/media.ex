@@ -233,6 +233,9 @@ defmodule MishkaCmsCore.Runtime.Media do
             is_image = record[:type] == :images
 
             cond do
+              is_nil(archived_at) and is_image ->
+                MishkaCmsCore.Runtime.Media.Derivatives.url(relative_path, :thumb)
+
               is_nil(archived_at) ->
                 relative_path
 
@@ -294,19 +297,17 @@ defmodule MishkaCmsCore.Runtime.Media do
             relative_path = record[:relative_path]
             updated_at = record[:updated_at]
 
-            cache_buster = if updated_at, do: "?v=#{DateTime.to_unix(updated_at)}", else: ""
-
             path =
               cond do
                 is_nil(archived_at) ->
-                  relative_path <> cache_buster
+                  MishkaCmsCore.Runtime.Media.Derivatives.url(relative_path, :tiny, v: updated_at)
 
                 archived_at && is_image ->
                   MishkaCmsCore.Runtime.Media.get_archived_image_data_uri(
                     relative_path,
                     record[:site_id],
                     format
-                  ) || relative_path
+                  )
 
                 true ->
                   relative_path

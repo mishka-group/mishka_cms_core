@@ -29,6 +29,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.MediaField do
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser
   alias Phoenix.LiveView.JS
 
@@ -127,7 +128,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.MediaField do
           id={@id <> "-preview"}
           class="grid size-11 flex-none place-items-center overflow-hidden rounded-[10px] border border-[#ecebe6] bg-[#f6f5f2]"
         >
-          <img :if={@preview?} src={@value} alt="" class="size-full object-cover" />
+          <img
+            :if={@preview?}
+            src={Derivatives.url(@value, :tiny)}
+            alt=""
+            class="size-full object-cover"
+          />
           <.icon :if={!@preview?} name="hero-photo" class="size-5 text-[#b3b0a8]" />
         </span>
         <input

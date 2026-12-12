@@ -37,6 +37,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   require Ash.Query
 
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCoreWeb.Live.Admin.Components.{ContentComponentPicker, SearchPicker}
   alias Phoenix.LiveView.AsyncResult
 
@@ -764,7 +765,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
             >
               <img
                 :if={@accepts == :images}
-                src={href(file.relative_path)}
+                src={file.relative_path |> Derivatives.url(:thumb) |> href()}
                 alt=""
                 loading="lazy"
                 class="aspect-square w-full rounded-[7px] bg-[#f6f5f2] object-cover"
