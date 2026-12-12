@@ -148,6 +148,7 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
   def handle_call({:restore, entries}, _from, state) do
     :ets.delete_all_objects(@table)
     :ets.insert(@table, entries)
+    MishkaCmsCore.Runtime.States.TranslationsState.languages_changed()
     MishkaCmsCore.Runtime.SiteAvailability.changed(nil)
     MishkaCmsCore.Runtime.RenderMetrics.switch_changed()
     MishkaCmsCore.Agent.Receipts.switch_changed()
@@ -223,6 +224,12 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
   defp written(site_id, "auth." <> _gate),
     do: MishkaCmsCore.Runtime.SiteAvailability.changed(site_id)
 
+  # A SITE'S LANGUAGES decide the chain `t/1` looks a word up along, which
+  # `MishkaCmsCore.Runtime.States.TranslationsState` keeps per site and language.
+  defp written(_site_id, key)
+       when key in ["site.languages", "site.allowed_languages", "site.required_languages"],
+       do: MishkaCmsCore.Runtime.States.TranslationsState.languages_changed()
+
   # A SIDEBAR PLACE'S POSITION OR SWITCH is drawn by every open admin page, so they are told once the
   # cache holds the value.
   defp written(site_id, "sidebar." <> _entry),
@@ -246,6 +253,7 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
 
   defp load_all do
     load_rows()
+    MishkaCmsCore.Runtime.States.TranslationsState.languages_changed()
     MishkaCmsCore.Runtime.SiteAvailability.changed(nil)
     MishkaCmsCore.Runtime.RenderMetrics.switch_changed()
     MishkaCmsCore.Agent.Receipts.switch_changed()

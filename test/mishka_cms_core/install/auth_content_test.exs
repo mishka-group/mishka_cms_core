@@ -69,8 +69,9 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
   end
 
   describe "the Persian words" do
+    # Only the English words with plural forms, as MF2 rows: English is otherwise the key itself.
     test "a site that does not publish in fa gets none", %{site: site} do
-      assert StarterContent.ensure_auth!(site).translations == 0
+      assert StarterContent.ensure_auth!(site).translations == 2
       assert fa_rows(site) == %{}
     end
   end

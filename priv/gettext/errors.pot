@@ -761,6 +761,16 @@ msgstr ""
 msgid "is invalid or expired"
 msgstr ""
 
+#: lib/mishka_cms_core/runtime/message.ex:50
+#, elixir-autogen, elixir-format
+msgid "is not a valid MF2 message: %{detail}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/translations.ex:801
+#, elixir-autogen, elixir-format
+msgid "reads the binding %{name}, which its key does not pass"
+msgstr ""
+
 #: lib/mishka_cms_core/runtime/resources/__changes/canonical_language.ex:45
 #, elixir-autogen, elixir-format
 msgid "is not a language"

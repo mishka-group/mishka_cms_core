@@ -559,6 +559,7 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
     end
 
     test "names the site in the page's language when Translations has its title", %{site: site} do
+      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
       TranslationsState.put(site.id, "fa", "Acme Studio", "استودیو آکمه")
 
       fa = Seo.head(seo(site, language: "fa"), base: @base, card: true)

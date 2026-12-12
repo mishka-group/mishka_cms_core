@@ -68,7 +68,7 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
       report = StarterContent.ensure_auth!(site)
       seeded = fa_rows(site)
 
-      assert report.translations == map_size(seeded)
+      assert report.translations == map_size(seeded) + map_size(rows_in(site, "en"))
 
       asked =
         [auth_layout(site) | auth_pages(site)]
@@ -108,7 +108,7 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
       seeded = fa_rows(site)
       used = Translations.used_keys(site.id)
 
-      for key <- ["Too short", "Strong", "Try again in 1 minute.", "Owner · Pão & Sal"] do
+      for key <- ["Too short", "Strong", "Try again in %{count} minutes.", "Owner · Pão & Sal"] do
         assert Map.has_key?(seeded, key), "#{key} is not seeded"
       end
 
@@ -124,7 +124,7 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
 
       report = StarterContent.ensure_auth!(site)
 
-      assert report.translations == map_size(fa_rows(site))
+      assert report.translations == map_size(fa_rows(site)) + map_size(rows_in(site, "en"))
       assert report.translations > 0
       assert rows_in(site, "fr") == %{} and rows_in(site, "ru") == %{}
 

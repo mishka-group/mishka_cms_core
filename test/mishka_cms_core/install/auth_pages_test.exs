@@ -55,7 +55,8 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       assert Enum.sort(report.pages) == Enum.sort(Map.keys(roles()))
       assert report.renamed_pages == []
       assert report.skipped_pages == []
-      assert report.translations == 0
+      # The English words with plural forms (`Try again in %{count} seconds.`), as MF2 rows.
+      assert report.translations == 2
       assert report.layout_id == auth_layout(site).id
     end
 
@@ -363,8 +364,14 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       refute socket.redirected
     end
 
-    test "a rate refusal says how long to wait in AuthRateLimit's own words", %{pages: pages} do
+    test "a rate refusal says how long to wait in AuthRateLimit's own words", %{
+      pages: pages,
+      site: site
+    } do
       module = pages["/:lang/auth"]
+      :ok = MishkaCmsCore.Runtime.Languages.speak("en")
+      :ok = MishkaCmsCore.Runtime.Translations.put_site(site.id)
+      _cached = :sys.get_state(MishkaCmsCore.Runtime.States.TranslationsState)
 
       for seconds <- [1, 2, 59, 60, 61, 90, 3600],
           {action, key} <- [

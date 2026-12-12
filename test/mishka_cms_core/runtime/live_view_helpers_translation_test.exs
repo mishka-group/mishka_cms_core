@@ -260,7 +260,8 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
 
       cache!(site.id, "fa", "Read %{count} posts", "%{count} نوشته را بخوانید")
 
-      assert render(component, site) =~ "<p>3 نوشته را بخوانید</p>"
+      # The row is an MF2 message: the count in the language's digits, isolated for the direction.
+      assert render(component, site) =~ "<p>\u2068۳\u2069 نوشته را بخوانید</p>"
     end
 
     # A translation is text somebody typed into the admin. It must reach the page as text.
@@ -341,7 +342,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
       assert outside.primary == "/about"
       assert outside.captured == "/fa/blog/a%20b"
       assert outside.word == @categories
-      assert outside.bound == "3 نوشته را بخوانید"
+      assert outside.bound == "\u2068۳\u2069 نوشته را بخوانید"
       assert outside.nonce == CspNonce.current()
       assert outside.nonce =~ ~r/^nonce-\d+$/
 

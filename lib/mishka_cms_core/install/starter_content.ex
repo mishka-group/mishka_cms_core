@@ -4459,11 +4459,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
           _other -> t(MishkaCmsCore.Accounts.AuthRateLimit.describe(limited).title)
         end,
       text:
-        cond do
-          seconds == 1 -> t("Try again in 1 second.")
-          seconds < 60 -> t("Try again in %{count} seconds.", count: seconds)
-          minutes == 1 -> t("Try again in 1 minute.")
-          true -> t("Try again in %{count} minutes.", count: minutes)
+        if seconds < 60 do
+          t("Try again in %{count} seconds.", count: seconds)
+        else
+          t("Try again in %{count} minutes.", count: minutes)
         end
     }
     ''')
@@ -4646,7 +4645,21 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
   # THE BUILT-IN WORDS, by language code: every word the sign-in content asks `t/1` for, the English
   # being the key. A language added here is written for every site that publishes in it.
-  defp auth_words, do: %{"fa" => persian_words()}
+  defp auth_words, do: %{"en" => english_words(), "fa" => persian_words()}
+
+  # ENGLISH IS THE KEY, but for a word with plural forms: its `en` row is the MF2 message that picks
+  # the form for the count (`MishkaCmsCore.Runtime.Message`).
+  defp english_words do
+    %{
+      "Try again in %{count} seconds." =>
+        plural("Try again in {$count} second.", "Try again in {$count} seconds."),
+      "Try again in %{count} minutes." =>
+        plural("Try again in {$count} minute.", "Try again in {$count} minutes.")
+    }
+  end
+
+  defp plural(one, other),
+    do: ".input {$count :number}\n.match $count\none {{#{one}}}\n* {{#{other}}}"
 
   defp persian_words do
     %{
@@ -4743,9 +4756,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Sign in with your password" => "با رمز عبور خود وارد شوید",
       "This account signs in with its password and a code from its authenticator app." =>
         "ورود به این حساب با رمز عبور و کد برنامه‌ی احراز هویت انجام می‌شود.",
-      "Try again in 1 second." => "یک ثانیه‌ی دیگر دوباره تلاش کنید.",
       "Try again in %{count} seconds." => "%{count} ثانیه‌ی دیگر دوباره تلاش کنید.",
-      "Try again in 1 minute." => "یک دقیقه‌ی دیگر دوباره تلاش کنید.",
       "Try again in %{count} minutes." => "%{count} دقیقه‌ی دیگر دوباره تلاش کنید.",
       "Back to login" => "بازگشت به ورود",
       "Create your account" => "حساب خود را بسازید",

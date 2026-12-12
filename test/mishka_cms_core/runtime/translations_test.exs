@@ -197,7 +197,11 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "translate/2 — which row answers" do
     setup do
-      %{site: create_site!(), other_site: create_site!(), key: unique("Categories")}
+      %{
+        site: site_in!(["en", "fa", "ar"]),
+        other_site: site_in!(["en", "fa", "ar"]),
+        key: unique("Categories")
+      }
     end
 
     test "is the site's own row before the global one", %{site: site, key: key} do
@@ -304,7 +308,11 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     test "fills the placeholders of the translation, not only of the key", %{key: key} do
       cache!(nil, "fa", key, "خواندن %{count} نوشته")
 
-      assert Translations.translate(key, count: 3) == "خواندن 3 نوشته"
+      # An MF2 message writes the count in the language's digits, isolated for the direction.
+      assert key
+             |> Translations.translate(count: 3)
+             |> String.replace(~r/[\x{2066}-\x{2069}]/u, "") ==
+               "خواندن ۳ نوشته"
     end
 
     test "fills every placeholder that has a binding, however often it appears" do

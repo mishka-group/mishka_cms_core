@@ -528,6 +528,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
       validate {TenantContext, require_master: false}
       validate &Translations.published_language/2
+      validate &Translations.known_bindings/2
 
       change fn changeset, context ->
         Ash.Changeset.force_change_attribute(changeset, :site_id, context.tenant)
@@ -541,17 +542,23 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
       validate {TenantContext, require_master: true}
       validate &Translations.published_language/2
+      validate &Translations.known_bindings/2
     end
 
+    # The message is parsed against the row's key, read from the record, so the write is not atomic.
     update :update do
+      require_atomic? false
       accept [:value]
       validate {TenantContext, require_master: false}
+      validate &Translations.known_bindings/2
     end
 
     update :master_update do
+      require_atomic? false
       multitenancy :bypass
       accept [:value]
       validate {TenantContext, require_master: true}
+      validate &Translations.known_bindings/2
     end
 
     destroy :destroy do
@@ -640,11 +647,11 @@ defmodule MishkaCmsCore.Runtime.Translation do
       description "A language code the site publishes in."
     end
 
-    attribute :value, :string do
+    attribute :value, MishkaCmsCore.Runtime.Message do
       allow_nil? true
       public? true
-      constraints max_length: 5000
-      description "The translation. nil until written; t/1 renders the key meanwhile."
+
+      description "The translation, an MF2 message (MishkaCmsCore.Runtime.Message). nil until written; t/1 renders the key meanwhile."
     end
 
     create_timestamp :created_at, public?: true
