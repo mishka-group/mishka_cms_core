@@ -145,6 +145,72 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
     end
   end
 
+  describe "the pixel limit" do
+    defp master_upload(master, site, name, content) do
+      Media
+      |> Ash.ActionInput.for_action(
+        :master_upload,
+        %{
+          file: Ash.Type.File.from_path(staged(name, content)),
+          original_filename: name,
+          site_id: site.id
+        },
+        actor: master
+      )
+      |> Ash.run_action()
+    end
+
+    defp with_max_pixels(pixels) do
+      Application.put_env(:mishka_cms_core, :media_max_pixels, pixels)
+      on_exit(fn -> Application.delete_env(:mishka_cms_core, :media_max_pixels) end)
+    end
+
+    test "refuses a few dozen bytes declaring a huge canvas, on every path, and stores nothing",
+         %{
+           dir: dir,
+           site: site,
+           admin: admin
+         } do
+      huge = Pictures.huge_png(60_000, 60_000)
+      master = create_user_with_permissions!(["*"])
+
+      for {:error, error} <- [
+            upload(site, admin, "huge.png", huge),
+            form_upload(site, admin, "huge.png", huge),
+            master_upload(master, site, "huge.png", huge)
+          ] do
+        message = Exception.message(error)
+        assert message =~ "60000 x 60000"
+        assert message =~ "3,600,000,000"
+        assert message =~ "250,000,000"
+      end
+
+      assert on_disk(dir) == []
+      assert Ash.read!(Media, tenant: site.id, authorize?: false) == []
+    end
+
+    test "takes a 100 megapixel panorama at the default", %{site: site, admin: admin} do
+      assert {:ok, media} = upload(site, admin, "pano.png", Pictures.huge_png(12_500, 8_000))
+      assert %{width: 12_500, height: 8_000} = media.dimensions
+    end
+
+    test "is the configured number, passed into the peer", %{site: site, admin: admin} do
+      with_max_pixels(1_000)
+
+      assert {:ok, _media} = upload(site, admin, "small.png", Pictures.png(40, 25))
+      assert {:error, error} = upload(site, admin, "big.png", Pictures.png(40, 26))
+      assert Exception.message(error) =~ "40 x 26"
+    end
+
+    test "counts every frame of an animation", %{site: site, admin: admin} do
+      with_max_pixels(1_000)
+
+      assert {:ok, _media} = upload(site, admin, "one.gif", Pictures.gif(20, 10, frames: 5))
+      assert {:error, error} = upload(site, admin, "many.gif", Pictures.gif(20, 10, frames: 6))
+      assert Exception.message(error) =~ "6 frames"
+    end
+  end
+
   describe "a file libvips cannot open" do
     test "is refused with a plain error, and nothing is stored", %{
       dir: dir,

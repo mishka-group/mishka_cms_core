@@ -2097,7 +2097,8 @@ defmodule MishkaCmsCore.Runtime.Media do
   ## Telemetry
 
     * `[:mishka_cms, :media, :inspect, :start | :stop]`, a span around the peer's read of a
-      picture; `:stop` metadata has `:site_id`, `:extension` and `:outcome` (`:ok`, `:unreadable`)
+      picture; `:stop` metadata has `:site_id`, `:extension` and `:outcome` (`:ok`,
+      `:too_many_pixels`, `:unreadable`)
   """
   @spec validate_and_process_file(%{
           required(:file) => term(),
@@ -2131,24 +2132,69 @@ defmodule MishkaCmsCore.Runtime.Media do
   @inspect_event [:mishka_cms, :media, :inspect]
 
   defp inspect_picture(path, :images, ext, site_id) do
+    opts = [max_pixels: max_pixels()]
+
     :telemetry.span(@inspect_event, %{site_id: site_id, extension: ext}, fn ->
-      result = MishkaCmsCore.Isolated.run(Inspect, :read, [path, []], nice: 10, timeout: 30_000)
-      answer = inspected(result)
-      {answer, %{site_id: site_id, extension: ext, outcome: outcome(answer)}}
+      result = MishkaCmsCore.Isolated.run(Inspect, :read, [path, opts], nice: 10, timeout: 30_000)
+      {answer, outcome} = inspected(result)
+      {answer, %{site_id: site_id, extension: ext, outcome: outcome}}
     end)
   end
 
   defp inspect_picture(_path, _not_a_picture, _ext, _site_id), do: {:ok, %{}}
 
-  defp inspected({:ok, {:ok, picture}}), do: {:ok, picture}
+  defp inspected({:ok, {:ok, picture}}), do: {{:ok, picture}, :ok}
 
-  defp inspected(_unreadable_or_peer_failed),
-    do:
-      {:error,
-       file_error(dgettext_noop("errors", "This file is not a picture the site can read."))}
+  defp inspected({:ok, {:error, {:too_many_pixels, %{frames: 1} = size}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "This picture is %{width} x %{height} pixels (%{pixels}). The most a picture may have is %{max} pixels."
+      )
 
-  defp outcome({:ok, _picture}), do: :ok
-  defp outcome({:error, _error}), do: :unreadable
+    {{:error, file_error(message, pixel_bindings(size))}, :too_many_pixels}
+  end
+
+  defp inspected({:ok, {:error, {:too_many_pixels, size}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "This animation is %{width} x %{height} pixels in %{frames} frames (%{pixels} in all). The most a picture may have is %{max} pixels."
+      )
+
+    {{:error, file_error(message, pixel_bindings(size))}, :too_many_pixels}
+  end
+
+  defp inspected(_unreadable_or_peer_failed) do
+    message = dgettext_noop("errors", "This file is not a picture the site can read.")
+    {{:error, file_error(message)}, :unreadable}
+  end
+
+  defp pixel_bindings(%{width: width, height: height, frames: frames, max: max}) do
+    [
+      width: width,
+      height: height,
+      frames: frames,
+      pixels: grouped(width * height * frames),
+      max: grouped(max)
+    ]
+  end
+
+  defp grouped(number) do
+    number
+    |> Integer.to_string()
+    |> String.reverse()
+    |> String.replace(~r/(\d{3})(?=\d)/, "\\1,")
+    |> String.reverse()
+  end
+
+  @doc """
+  The most pixels a picture may have, every frame of an animation counted: the
+  `:media_max_pixels` setting of `:mishka_cms_core`, 250 million by default. An upload over it is
+  refused (`validate_and_process_file/1`).
+  """
+  @spec max_pixels() :: pos_integer()
+  def max_pixels, do: Application.get_env(:mishka_cms_core, :media_max_pixels, 250_000_000)
 
   @doc """
   Writes what `validate_and_process_file/1` measured on a picture (its `:picture`) onto the row

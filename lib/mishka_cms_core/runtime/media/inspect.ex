@@ -28,7 +28,13 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   `read/2` opens an uploaded picture once, right after its first bytes passed
   `MishkaCmsCore.Runtime.FileSignature`, and answers what the row stores about it: its
   `dimensions`, the size a browser shows it at (a photo whose EXIF says to turn it is measured
-  turned). Only the header is read for that.
+  turned). Only the header is read for that, so a picture over the pixel limit is refused before a
+  single pixel is decoded.
+
+  Options, given by the server since the peer reads no configuration:
+
+    * `:max_pixels`: the most pixels a picture may have, every frame of an animation counted (a
+      browser decodes them all); default `250_000_000`
   """
 
   @picture_loaders [:jpeg, :png, :webp, :gif]
@@ -49,18 +55,55 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   @typedoc "What `read/2` found in an upload, in the shape the row stores it."
   @type facts :: %{dimensions: %{width: pos_integer(), height: pos_integer(), unit: String.t()}}
 
+  @typedoc "Why `read/2` refused a picture."
+  @type refusal ::
+          :unreadable
+          | {:too_many_pixels,
+             %{
+               width: pos_integer(),
+               height: pos_integer(),
+               frames: pos_integer(),
+               max: pos_integer()
+             }}
+
+  @max_pixels 250_000_000
+
   @doc """
   Reads the uploaded picture at `path`. Runs inside `MishkaCmsCore.Isolated.run/4`.
 
-  `{:ok, facts}`, or `{:error, :unreadable}` for a file libvips cannot open as a picture.
+  `{:ok, facts}`, or `{:error, refusal}`: `:unreadable` for a file libvips cannot open as a
+  picture, `{:too_many_pixels, %{width:, height:, frames:, max:}}` for one over `:max_pixels`.
   """
-  @spec read(Path.t(), keyword()) :: {:ok, facts()} | {:error, :unreadable}
-  def read(path, _opts \\ []) do
+  @spec read(Path.t(), keyword()) :: {:ok, facts()} | {:error, refusal()}
+  def read(path, opts \\ []) do
     :ok = allow_loaders!(:picture)
 
+    with {:ok, image} <- open(path),
+         dimensions = shown_size(image),
+         :ok <-
+           within_limit(dimensions, frames(image), Keyword.get(opts, :max_pixels, @max_pixels)) do
+      {:ok, %{dimensions: dimensions}}
+    end
+  end
+
+  defp open(path) do
     case Image.open(path) do
-      {:ok, image} -> {:ok, %{dimensions: shown_size(image)}}
+      {:ok, image} -> {:ok, image}
       {:error, _reason} -> {:error, :unreadable}
+    end
+  end
+
+  defp within_limit(%{width: width, height: height}, frames, max)
+       when width * height * frames <= max,
+       do: :ok
+
+  defp within_limit(%{width: width, height: height}, frames, max),
+    do: {:error, {:too_many_pixels, %{width: width, height: height, frames: frames, max: max}}}
+
+  defp frames(image) do
+    case Vix.Vips.Image.header_value(image, "n-pages") do
+      {:ok, pages} when is_integer(pages) and pages > 1 -> pages
+      _one -> 1
     end
   end
 
