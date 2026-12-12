@@ -72,12 +72,14 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
 
   alias MishkaCmsCore.Activity.Behaviours.UnionSource
   alias MishkaCmsCore.Activity.Helpers
+  alias MishkaCmsCore.Install.Extensions
   alias MishkaCmsCore.Skip
 
   @topic "oban_activity"
   @skip_source "core:job"
   @skip_permission "admin:dashboard:runtime:activity"
   @skip_key "__skipped__"
+  @core_owner "cms"
   @handler_id "mishka-cms-core-activity-oban"
   @job_parts ~w(AshOban Worker Workers Scheduler Schedulers)
   @job_words ~w(worker workers scheduler schedulers)
@@ -161,6 +163,7 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
       source_id: to_string(job.id),
       site_id: job_site_id(job),
       user_id: actor_id(job.args),
+      worker: job.worker,
       message: message_for(job, event, UnionSource.all())
     }
   end
@@ -204,6 +207,115 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
 
         Oban.Repo.one(Oban.config(), query) || 0
     end
+  end
+
+  @typedoc """
+  Who runs a job: the core (`id` `"cms"`, `app` `nil`), which is also every job of the host and of a
+  library, or one extension registered on `installer:extension:install`
+  (`MishkaCmsCore.Install.Extensions`), named by its OTP app and its label there.
+  """
+  @type owner :: %{id: String.t(), label: String.t(), app: atom() | nil}
+
+  @doc """
+  Who may own a job, the core first, then every extension registered on
+  `installer:extension:install` (`MishkaCmsCore.Install.Extensions.installable/0`), in the order
+  they are offered. Registering is all an extension does to get its own: nothing is listed here.
+  """
+  @spec owners() :: [owner()]
+  def owners do
+    extensions =
+      for %{app: app, key: key, label: label} <- Extensions.installable(),
+          is_atom(app) and not is_nil(app),
+          do: %{id: key, label: Helpers.translate(label), app: app}
+
+    [%{id: @core_owner, label: gettext("CMS"), app: nil} | extensions]
+  end
+
+  @doc """
+  The failed jobs `viewer` may see, counted as `failed_count/2` counts them (skipped ones left out,
+  a site user's own site, a master's every site), by who runs them and how they failed: a map of
+  each owner's `id` to `%{discarded: n, retryable: n}`, a job given up on and one waiting for its
+  next try. An owner with no failed job is not in it.
+
+  A job belongs to the extension whose OTP app holds its worker module
+  (`Application.spec(app, :modules)`), and to the core when none does. One grouped query, by worker
+  and state, whatever the number of extensions; the workers are matched to their owner after it.
+  """
+  @spec failed_by_owner(map() | nil, [owner()]) :: %{
+          optional(String.t()) => %{discarded: non_neg_integer(), retryable: non_neg_integer()}
+        }
+  def failed_by_owner(viewer, owners \\ owners()) do
+    case Helpers.reach(viewer) do
+      :nothing ->
+        %{}
+
+      reach ->
+        query =
+          from(j in Oban.Job,
+            where: j.state in ["retryable", "discarded"],
+            group_by: [j.worker, j.state],
+            select: {j.worker, j.state, count()}
+          )
+          |> MishkaCmsCore.Skip.not_skipped()
+          |> filter_site(site_of(reach))
+
+        apps = worker_apps(owners)
+        ids = Map.new(owners, &{&1.app, &1.id})
+
+        Oban.config()
+        |> Oban.Repo.all(query)
+        |> Enum.reduce(%{}, fn {worker, state, count}, acc ->
+          id = Map.get(ids, Map.get(apps, worker), @core_owner)
+          counts = Map.get(acc, id, %{discarded: 0, retryable: 0})
+          Map.put(acc, id, Map.update!(counts, state_key(state), &(&1 + count)))
+        end)
+    end
+  end
+
+  defp state_key("discarded"), do: :discarded
+  defp state_key("retryable"), do: :retryable
+
+  @doc """
+  The workers `owner_id` runs, as the activity log narrows its job rows to one owner
+  (`MishkaCmsCore.Activity.Query`): `{:only, workers}` for an extension, the modules of its OTP app
+  as Oban names them; `{:except, workers}` for the core, every extension's; `nil` for an id no
+  owner has, which narrows nothing.
+  """
+  @spec owner_workers(String.t() | nil, [owner()]) ::
+          {:only, [String.t()]} | {:except, [String.t()]} | nil
+  def owner_workers(owner_id, owners \\ owners())
+
+  def owner_workers(@core_owner, owners),
+    do: {:except, owners |> worker_apps() |> Map.keys()}
+
+  def owner_workers(owner_id, owners) when is_binary(owner_id) do
+    case Enum.find(owners, &(&1.id == owner_id and not is_nil(&1.app))) do
+      %{app: app} -> {:only, app_workers(app)}
+      nil -> nil
+    end
+  end
+
+  def owner_workers(_owner_id, _owners), do: nil
+
+  @doc "The `id` of the owner of `worker` (a worker as Oban names it) among `owners`."
+  @spec owner_of(String.t() | nil, [owner()]) :: String.t()
+  def owner_of(worker, owners \\ owners()) do
+    Enum.find_value(owners, @core_owner, fn
+      %{app: nil} -> nil
+      %{app: app, id: id} -> if worker in app_workers(app), do: id
+    end)
+  end
+
+  defp worker_apps(owners) do
+    for %{app: app} when not is_nil(app) <- owners,
+        worker <- app_workers(app),
+        into: %{},
+        do: {worker, app}
+  end
+
+  defp app_workers(app) do
+    for module <- Application.spec(app, :modules) || [],
+        do: module |> Atom.to_string() |> String.replace_prefix("Elixir.", "")
   end
 
   @doc """
@@ -371,6 +483,7 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
       source_id: row["source_id"],
       site_id: row["site_id"],
       user_id: row["user_id"],
+      worker: row["resource"],
       message: message_for(job, event, sources),
       skip_reason: skip_reason(mark)
     }
@@ -410,6 +523,7 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
       source_id: to_string(job.id),
       site_id: job_site_id(job),
       user_id: actor_id(job.args),
+      worker: job.worker,
       message: message_for(job, event, UnionSource.all()),
       skip_reason: skip_reason(job.meta["skipped"])
     }

@@ -7,8 +7,21 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
   What needs a person, listed in the top bar's bell under "What needs you", on the `"topbar:needs"`
   mishka_installer event. An extension adds its own items there, as it adds a top bar item on
   `"topbar:items"` (`MishkaCmsCore.Layouts.TopbarItems`): open disputes, refund requests, events
-  not handled. The core adds one itself, the runtime jobs that failed
-  (`MishkaCmsCore.Activity.Sources.Oban.failed_count/1`), for whoever may open the activity log.
+  not handled.
+
+  The core adds the background jobs that failed itself, for whoever may open the activity log,
+  under whoever runs them (`MishkaCmsCore.Activity.Sources.Oban.failed_by_owner/2`): the core's,
+  the host's and the libraries' under "CMS", and each extension's under its own group, labelled as
+  it registered on `installer:extension:install` and with its OTP app as the `group_id`
+  (`"mishka_automation"`). Registering there is all an extension does to have its failed jobs
+  listed apart; an extension that lists more items in the same group gives them that `group_id`.
+  Each owner has up to two items, counted in one query for every owner: the jobs given up on
+  (`"jobs-<owner>"`, `:error`) and the ones waiting for another try (`"jobs-<owner>-retrying"`,
+  `:warn`), each opening the activity log on that owner's jobs and the matching tab.
+
+  A row opens the tab its tone names (`tab_link/2`): an item that links to the activity log or to
+  the notifications inbox without a severity opens its errors when its tone is `:error`, its
+  warnings when `:warn`, never every row. The bell's notification rows follow the same rule.
 
   The bell's badge counts the items' `count`s, plus the viewer's unread notifications
   (`MishkaCmsCore.Notify.LiveHooks`).
@@ -26,7 +39,7 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
       widget's is (`MishkaCmsCore.Settings.permitted?/2`); without one, every signed-in admin sees it;
     * `priority`: optional, an integer, 50 by default: low comes first, `id` breaks a tie;
     * `group`: optional, already translated, the header the item is listed under: "Shop".
-      Without one the item is listed under the core's own group, "CMS", with the failed jobs;
+      Without one the item is listed under the core's own group, "CMS", with the core's failed jobs;
     * `group_id`: optional, a stable string naming the group: part of the DOM id of its list,
       `topbar-needs-<group_id>`, and the key the bell remembers its fold by, so it stays the same in
       every language. Without one the `group` label is the id.
@@ -43,7 +56,7 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
   ## What a plugin is handed
 
       %{
-        needs: [item],           # the core's item is already there for a viewer who may see it
+        needs: [item],           # the core's failed-job items are already there for a viewer who may see them
         current_user: user,      # with :permissions loaded; a master has no site_id
         current_site: site,      # the site the request resolved to, or nil
         current_path: "/admin/dashboard/...",
@@ -79,7 +92,7 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
   `MishkaCmsCore.Layouts.Nav` asks once when an admin page opens, again when the page's path
   changes, and again when an extension calls `changed/1`; a render of the bell calls no plugin. A
   plugin that raises is logged by mishka_installer and the event answers what it was seeded with, so
-  the bell keeps the core's item and the page still opens.
+  the bell keeps the core's items and the page still opens.
 
   Call `changed/1` from wherever the numbers move (an order is refunded, an event fails), with the
   site they belong to: the open pages of that site's admins and of the masters ask again, the
@@ -133,6 +146,12 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
   @priority 50
   @jobs_permission "admin:dashboard:runtime:activity"
   @core_group "cms"
+  @activity "/admin/dashboard/runtime/activity"
+  @tabs %{
+    @activity => {"activity", %{error: "error", warn: "warn", info: "info", success: "info"}},
+    "/admin/dashboard/notifications" =>
+      {"notifs", %{error: "error", warn: "warn", info: "info", success: "success"}}
+  }
 
   @doc "The mishka_installer event extensions add their items to the bell on."
   @spec event() :: String.t()
@@ -144,8 +163,8 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
 
   @doc """
   The items to list for `context`, low priority first, each one the context's `current_user` may see
-  and with a count above 0, every optional field filled in. The core's item comes first in the
-  payload, so a plugin that raises leaves it listed.
+  and with a count above 0, every optional field filled in. The core's items come first in the
+  payload, so a plugin that raises leaves them listed.
   """
   @spec collect(context()) :: [item()]
   def collect(%{current_user: user} = context) do
@@ -198,29 +217,84 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
   def concerns?(_user, _site_id), do: false
 
   defp core_items(user) do
-    with true <- Settings.permitted?(%{permission: @jobs_permission}, user),
-         count when count > 0 <- ObanActivity.failed_count(user) do
-      [
-        %{
-          id: "runtime-jobs",
-          title:
-            gettext(
-              ".input {$count :number}\n.match $count\none {{{$count} job failed}}\n* {{{$count} jobs failed}}",
-              count: count
-            ),
-          detail: gettext("Open the activity log to see why"),
-          count: count,
-          tone: :error,
-          link: "/admin/dashboard/runtime/activity",
-          permission: @jobs_permission,
-          priority: 90,
-          group_id: @core_group
-        }
-      ]
-    else
-      _nothing -> []
+    case Settings.permitted?(%{permission: @jobs_permission}, user) do
+      true ->
+        owners = ObanActivity.owners()
+        failed = ObanActivity.failed_by_owner(user, owners)
+
+        for %{id: owner} = whose <- owners,
+            Map.has_key?(failed, owner),
+            item <- job_items(whose, Map.fetch!(failed, owner)),
+            do: item
+
+      false ->
+        []
     end
   end
+
+  defp job_items(whose, %{discarded: failed, retryable: retrying}) do
+    for {count, tone, suffix} <- [{failed, :error, ""}, {retrying, :warn, "-retrying"}],
+        count > 0,
+        do: job_item(whose, count, tone, suffix)
+  end
+
+  defp job_item(%{id: owner} = whose, count, tone, suffix) do
+    query = [activity_filter_kind: "job", activity_filter_owner: owner]
+
+    %{
+      id: "jobs-" <> owner <> suffix,
+      title: job_title(tone, count),
+      detail: gettext("Open the activity log to see why"),
+      count: count,
+      tone: tone,
+      link: @activity <> "?" <> URI.encode_query(query),
+      permission: @jobs_permission,
+      priority: 90,
+      group: group_label(whose),
+      group_id: owner
+    }
+  end
+
+  defp job_title(:error, count),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} job failed}}\n* {{{$count} jobs failed}}",
+        count: count
+      )
+
+  defp job_title(:warn, count),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} job waits for another try}}\n* {{{$count} jobs wait for another try}}",
+        count: count
+      )
+
+  defp group_label(%{app: nil}), do: nil
+  defp group_label(%{label: label}), do: label
+
+  @doc """
+  `link` opening the tab of the activity log or of the notifications inbox that matches `tone`, so
+  an error opens the errors and a warning the warnings, never every row: the log's and the inbox's
+  severity filter set (`activity_filter_severity`, `notifs_filter_severity`) when the link names
+  none. A success opens the inbox's successes and the log's information, which has no success. A
+  link to any other page, or one that already names a severity, is answered as it is.
+  """
+  @spec tab_link(String.t() | nil, tone() | atom() | nil) :: String.t() | nil
+  def tab_link("/" <> _rest = link, tone) do
+    uri = URI.parse(link)
+
+    with {prefix, tabs} <- Map.get(@tabs, uri.path),
+         tab when is_binary(tab) <- Map.get(tabs, tone),
+         query = URI.decode_query(uri.query || ""),
+         key = prefix <> "_filter_severity",
+         false <- Map.has_key?(query, key) do
+      URI.to_string(%{uri | query: URI.encode_query(Map.put(query, key, tab))})
+    else
+      _as_it_is -> link
+    end
+  end
+
+  def tab_link(link, _tone), do: link
 
   defp item(%{id: id, title: title, count: count} = item)
        when is_binary(id) and id != "" and is_binary(title) and title != "" and
@@ -229,7 +303,7 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
       Map.merge(item, %{
         detail: text(item[:detail]),
         tone: tone(item[:tone]),
-        link: local_path(item[:link]),
+        link: item[:link] |> local_path() |> tab_link(tone(item[:tone])),
         priority: priority(item[:priority]),
         group: text(item[:group]) || gettext("CMS"),
         group_id: text(item[:group_id]) || text(item[:group]) || @core_group

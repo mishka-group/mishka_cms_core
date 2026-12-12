@@ -243,7 +243,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntryTest do
 
       assert state.template == MishkaCmsCoreWeb.Templates.ActivityTimeline
       assert length(state.static.columns) == 4
-      assert length(state.static.filters) == 5
+      assert length(state.static.filters) == 6
       assert state.master_user?
     end
 

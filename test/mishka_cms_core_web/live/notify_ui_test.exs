@@ -314,7 +314,7 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     } do
       Notify.deliver({:user, admin.id}, %{type: "test:x", title: "Ping", link: "/probe-editor/x"})
       {:ok, view, _html} = live(conn, "/admin/dashboard")
-      _loaded = render(view)
+      _loaded = render_async(view)
 
       open =
         element(view, "#bell-notif-#{first_unread_id(admin)} button[phx-click='notify_open']")
@@ -329,12 +329,14 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
       link = "/admin/dashboard/notifications"
       Notify.deliver({:user, admin.id}, %{type: "test:x", title: "Ping", link: link})
       {:ok, view, _html} = live(conn, "/admin/dashboard")
-      _loaded = render(view)
+      _loaded = render_async(view)
 
       open =
         element(view, "#bell-notif-#{first_unread_id(admin)} button[phx-click='notify_open']")
 
-      assert {:error, {:live_redirect, %{to: ^link}}} = render_click(open)
+      # The inbox opens on the notification's own severity, an info one's here.
+      tab = link <> "?notifs_filter_severity=info"
+      assert {:error, {:live_redirect, %{to: ^tab}}} = render_click(open)
     end
 
     test "from the bell, a link that is not a path of this app only marks it read", %{
@@ -344,7 +346,7 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
       Notify.deliver({:user, admin.id}, %{type: "test:x", title: "Ping", link: "//elsewhere.test"})
 
       {:ok, view, _html} = live(conn, "/admin/dashboard")
-      _loaded = render(view)
+      _loaded = render_async(view)
 
       id = first_unread_id(admin)
       view |> element("#bell-notif-#{id} button[phx-click='notify_open']") |> render_click()
@@ -367,7 +369,7 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
       })
 
       {:ok, view, _html} = live(conn, "/admin/dashboard")
-      _loaded = render(view)
+      _loaded = render_async(view)
       id = first_unread_id(admin)
 
       file = element(view, ~s(#bell-notif-#{id} a[download][href="#{link}"]))
