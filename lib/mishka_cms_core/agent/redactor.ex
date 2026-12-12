@@ -14,6 +14,8 @@ defmodule MishkaCmsCore.Agent.Redactor do
       digits and `_ . : - /`, at most 64 bytes, such as a status, a topic or a version) and lists of
       at most 16 atoms (field names). Anything else is dropped, never truncated: a title, a body,
       an email, a map of params, a struct, a long or spaced string. At most 16 keys are kept.
+      A key that names a secret (`secret?/1`: a password, a token, a key, a cookie...) is dropped
+      whatever its value, since a short secret looks like an identifier.
     * An error is `%{kind:, module:, at:, classes:, fields:}`: how it ended (`:error`, `:exit`,
       `:throw`), the exception module, the top stack frame as `"Mod.fun/arity"`, and for an Ash error
       the error classes and the field names it names. Never the message, which interpolates the
@@ -24,6 +26,9 @@ defmodule MishkaCmsCore.Agent.Redactor do
   @max_keys 16
   @max_string 64
   @identifier ~r/\A[A-Za-z0-9_.:\-\/]+\z/
+  @secret_words ~w(password passwd passphrase pwd secret secrets token tokens authorization
+                   cookie cookies credential credentials session otp cvv cvc pin ssn apikey)
+  @key_kinds ~w(api private secret access signing encryption)
   @uuid ~r/\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\z/
 
   @typedoc "Evidence a receipt keeps: atom keys, scalar values."
@@ -64,13 +69,42 @@ defmodule MishkaCmsCore.Agent.Redactor do
 
   def evidence(evidence) when is_map(evidence) and not is_struct(evidence) do
     evidence
-    |> Enum.filter(fn {key, value} -> is_atom(key) and scalar?(value) end)
+    |> Enum.filter(fn {key, value} -> is_atom(key) and not secret?(key) and scalar?(value) end)
     |> Enum.sort()
     |> Enum.take(@max_keys)
     |> Map.new()
   end
 
   def evidence(_other), do: %{}
+
+  @doc """
+  Whether the key `key` (an atom or a string, `snake_case`, `kebab-case` or `camelCase`) names a
+  secret: one of its words is a password, a secret, a token, an authorization, a cookie, a
+  credential, a session, a one-time code or a card's code, or it is a key (`key`, `api_key`,
+  `private_key`, `signing_key`...). A value under such a key is never kept, shown or logged.
+
+      Redactor.secret?("client_secret") #=> true
+      Redactor.secret?(:start_key)      #=> false
+  """
+  @spec secret?(atom() | String.t()) :: boolean()
+  def secret?(key) when is_atom(key) and not is_nil(key), do: key |> Atom.to_string() |> secret?()
+
+  def secret?(key) when is_binary(key) do
+    words =
+      key
+      |> String.replace(~r/([a-z0-9])([A-Z])/, "\\1_\\2")
+      |> String.downcase()
+      |> String.split(~r/[^a-z0-9]+/, trim: true)
+
+    words == ["key"] or Enum.any?(words, &(&1 in @secret_words)) or kind_of_key?(words)
+  end
+
+  def secret?(_key), do: false
+
+  defp kind_of_key?([kind, "key" | _rest]) when kind in @key_kinds, do: true
+  defp kind_of_key?(["card", "number" | _rest]), do: true
+  defp kind_of_key?([_word | rest]), do: kind_of_key?(rest)
+  defp kind_of_key?([]), do: false
 
   @doc "Whether `value` is a scalar a receipt may hold (see the moduledoc)."
   @spec scalar?(term()) :: boolean()
