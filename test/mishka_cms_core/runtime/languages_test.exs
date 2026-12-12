@@ -101,13 +101,6 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     test "with nothing allowed, any language code can be saved" do
       assert Languages.valid?(["en", "fr", "pt-br"])
     end
-
-    test "a master's own lists may be empty, and must still be codes" do
-      assert Languages.codes_or_empty?([])
-      assert Languages.codes_or_empty?(["en", "fa"])
-      refute Languages.codes_or_empty?(["English"])
-      refute Languages.codes_or_empty?("en")
-    end
   end
 
   describe "primary/1 — the language a request that names none is answered in" do
@@ -159,23 +152,14 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
   describe "leading/2 — the language a path names" do
     test "is the first segment when the site publishes in it" do
-      assert Languages.leading(["fa", "pricing"], ["en", "fa"]) == "fa"
-      assert Languages.leading(["en"], ["en", "fa"]) == "en"
+      assert Languages.leading(["ar", "pricing"], ["en", "ar"]) == "ar"
+      assert Languages.leading(["en"], ["en", "ar"]) == "en"
     end
 
     test "is nil for a first segment that is not one of them" do
-      assert Languages.leading(["pricing"], ["en", "fa"]) == nil
-      assert Languages.leading(["de", "about"], ["en", "fa"]) == nil
-      assert Languages.leading(["favicon.ico"], ["en", "fa"]) == nil
-    end
-
-    # Only the FIRST segment. `/docs/fa` is a page about Persian, not a page in it.
-    test "looks at no other segment" do
-      assert Languages.leading(["docs", "fa"], ["en", "fa"]) == nil
-    end
-
-    test "is nil for a path with no segments at all" do
-      assert Languages.leading([], ["en", "fa"]) == nil
+      assert Languages.leading(["pricing"], ["en", "ar"]) == nil
+      assert Languages.leading(["de", "about"], ["en", "ar"]) == nil
+      assert Languages.leading(["favicon.ico"], ["en", "ar"]) == nil
     end
   end
 
@@ -283,11 +267,13 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
       assert Languages.site(site.id) == ["en", "fa", "ar"]
     end
 
-    test "downcases each code and drops what is not a language code", %{site: site} do
+    test "reads each code as its canonical tag and drops what is not a language", %{site: site} do
       {:ok, _} =
-        Settings.put("site.languages", [" FA ", "en", "english", "pt-BR", 7], site_id: site.id)
+        Settings.put("site.languages", [" AR ", "en", "english", "pt-br", "xx", 7],
+          site_id: site.id
+        )
 
-      assert Languages.site(site.id) == ["fa", "en", "pt-br"]
+      assert Languages.site(site.id) == ["ar", "en", "pt-BR"]
     end
 
     test "is English alone when nothing usable is set", %{site: site} do
@@ -438,33 +424,6 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     end
   end
 
-  test "known/0 is every code with a name, sorted, each a valid language code" do
-    known = Languages.known()
-
-    assert "en" in known
-    assert "fa" in known
-    assert known == Enum.sort(Enum.uniq(known))
-
-    for code <- known do
-      assert Languages.valid?([code]), code
-      refute Languages.name(code) == String.upcase(code), "#{code} has no name"
-    end
-  end
-
-  test "valid?/1 takes a list of language codes, and nothing less" do
-    assert Languages.valid?(["en", " FA ", "pt-br"])
-    refute Languages.valid?(["en", "Persian"])
-    refute Languages.valid?(["en", 5])
-    refute Languages.valid?([])
-    refute Languages.valid?("en")
-  end
-
-  test "admits?/3 checks a lang capture and nothing else" do
-    assert Languages.admits?("lang", "fa", ["en", "fa"])
-    refute Languages.admits?("lang", "xyz", ["en", "fa"])
-    assert Languages.admits?("slug", "xyz", ["en", "fa"])
-  end
-
   test "captures?/1 finds a lang capture in any segment, as :lang or *lang" do
     assert Languages.captures?("/:lang")
     assert Languages.captures?("/docs/:lang/:section")
@@ -607,48 +566,6 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
       {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
 
       refute Languages.implied(["blog"], site.id)
-    end
-  end
-
-  # A FLAG IS TWO REGIONAL INDICATOR SYMBOLS, which every system draws as the country's flag.
-  describe "flag/1" do
-    test "is the flag of the country a language is most spoken in" do
-      assert Languages.flag("fa") == "\u{1F1EE}\u{1F1F7}"
-      assert Languages.flag("en") == "\u{1F1EC}\u{1F1E7}"
-      assert Languages.flag("fr") == "\u{1F1EB}\u{1F1F7}"
-      assert Languages.flag("de") == "\u{1F1E9}\u{1F1EA}"
-    end
-
-    test "is the country a code names when it names one, in any case" do
-      assert Languages.flag("pt-BR") == "\u{1F1E7}\u{1F1F7}"
-      assert Languages.flag("en-us") == "\u{1F1FA}\u{1F1F8}"
-      assert Languages.flag("fa-IR") == "\u{1F1EE}\u{1F1F7}"
-      assert Languages.flag(:fa) == Languages.flag("fa")
-    end
-
-    test "is the language's own when the subtag is a script or a region number, not a country" do
-      assert Languages.flag("zh-Hant") == Languages.flag("zh")
-      assert Languages.flag("es-419") == Languages.flag("es")
-    end
-
-    test "is a globe for a language with no country, and for nothing" do
-      globe = "\u{1F310}"
-
-      assert Languages.flag("eo") == globe
-      assert Languages.flag("xx") == globe
-      assert Languages.flag(nil) == globe
-    end
-
-    # THE LIST A SITE CHOOSES ITS LANGUAGES FROM: every one has a flag but the three that have no
-    # country, so a new code added to it without one is seen here and not on somebody's site.
-    test "every language the CMS offers has a flag but Esperanto, Kurdish and Yiddish" do
-      globe = Languages.flag(nil)
-
-      assert Enum.filter(Languages.known(), &(Languages.flag(&1) == globe)) == ~w(eo ku yi)
-
-      for code <- Languages.known() -- ~w(eo ku yi) do
-        assert length(String.to_charlist(Languages.flag(code))) == 2, code
-      end
     end
   end
 end

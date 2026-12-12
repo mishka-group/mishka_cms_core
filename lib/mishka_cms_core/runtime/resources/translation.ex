@@ -455,9 +455,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
     field :key, :string, derives: "validate(string, not_empty, max_len=500)"
 
-    field :language, :string,
-      derives:
-        ~S|sanitize(trim, downcase) validate(string, not_empty, max_len=20, regex=^[a-z]{2,3}(-[a-z0-9]{2,8})*$)|
+    field :language, :string, derives: "sanitize(trim) validate(string, not_empty, max_len=20)"
 
     field :value, :string,
       derives: "sanitize(no_control) validate(optional=[string, max_len=5000])"
@@ -517,6 +515,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     create :register do
       multitenancy :bypass
       accept [:key, :language, :site_id]
+      change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
 
       upsert? true
       upsert_identity :unique_translation
@@ -525,6 +524,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
     create :create do
       accept [:key, :language, :value]
+      change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
 
       validate {TenantContext, require_master: false}
       validate &Translations.published_language/2
@@ -537,6 +537,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     create :master_create do
       multitenancy :bypass
       accept [:key, :language, :value, :site_id]
+      change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
 
       validate {TenantContext, require_master: true}
       validate &Translations.published_language/2

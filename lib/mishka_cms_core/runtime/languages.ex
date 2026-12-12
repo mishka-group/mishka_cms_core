@@ -9,8 +9,16 @@ defmodule MishkaCmsCore.Runtime.Languages do
   ## The site's list
 
   `site.languages` is a setting a site may override — see `MishkaCmsCore.Settings` — holding codes:
-  `["en", "fa", "ar"]`. A site that sets none reads the global value, and a global that sets none
+  `["en", "ar", "pt-BR"]`. A site that sets none reads the global value, and a global that sets none
   reads `default/0`.
+
+  ## A code is a language tag
+
+  Every code is stored as Localize's canonical BCP 47 tag (`canonical/1`): `pt-BR`, `zh-Hant`,
+  `sr-Latn`, `he` for the alias `iw`. What a person types is turned into that form when it is saved,
+  and a code CLDR does not know (`xx`), a name (`English`) or a tag that carries more than a language
+  (`en-u-nu-arab`) is refused. An address names a language by the lower-case form of its tag
+  (`segment/1`, as `Localize.Routes.Prefix` writes it), so `pt-BR` pages live under `/pt-br/...`.
 
   ## What a master allows, and what a master requires
 
@@ -21,10 +29,10 @@ defmodule MishkaCmsCore.Runtime.Languages do
 
   ## A capture named `lang`
 
-  A page stored at `/:lang/about` answers `/fa/about` only when `fa` is one of its site's languages.
+  A page stored at `/:lang/about` answers `/ar/about` only when `ar` is one of its site's languages.
   Without that check the capture takes anything — `/xyz/about`, `/favicon.ico/about` — and the page
   renders as though it had been written in a language nobody wrote it in. So
-  `MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState` asks `admits?/3` before it keeps a match,
+  `MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState` asks `admitted/3` before it keeps a match,
   and a request whose `lang` is not the site's falls through to the next pattern, or to the 404.
 
   Wherever the capture sits: `/docs/:lang/:section` and `/shop/:category/:lang` are checked the same
@@ -34,8 +42,8 @@ defmodule MishkaCmsCore.Runtime.Languages do
 
   A list that cannot be read — no such site, a value that is not a list, a cache that is not there —
   is `default/0`. So is one with nothing usable left in it, because a site that answers no language
-  at all would 404 every page that has a `lang` in its path. Each code is trimmed and downcased, and
-  anything that is not a language code is dropped rather than admitted. The settings page refuses to
+  at all would 404 every page that has a `lang` in its path. Each code is read through `canonical/1`,
+  and anything that is not a language is dropped rather than admitted. The settings page refuses to
   store such a list (`valid?/1`); this is for one that reached the store some other way.
 
   ## Public addresses
@@ -48,7 +56,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
   ## Names
 
   `name/1` and `names/1` put a code into a sentence a person reads, in the locale of the calling
-  process: `"fa"` is "Persian", and `["fa", "fr"]` is "French and Persian". The names, their
+  process: `"ar"` is "Arabic", and `["ar", "fr"]` is "Arabic and French". The names, their
   alphabetical order and the "and" are Unicode CLDR's, through `MishkaCmsCore.Localized`; nothing
   is translated by hand.
 
@@ -70,15 +78,15 @@ defmodule MishkaCmsCore.Runtime.Languages do
   @session "site_language"
   @admin_session "admin_language"
 
-  # The same rule GuardedStruct's `language_code` validation holds a page's own language to.
-  @code ~r/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/
-
-  # The languages a list of choices offers, by their codes. CLDR names each one in every language
-  # (`name/1`).
-  @known ~w(af am ar az be bg bn bs ca ckb cs cy da de el en eo es et eu fa fi fil fr ga gl gu ha
-           he hi hr hu hy id is it ja ka kk km kn ko ku ky lo lt lv mk ml mn mr ms mt my nb ne nl
-           no pa pl ps pt ro ru sd si sk sl so sq sr sv sw ta te tg th tk tr ug uk ur uz vi yi yo
-           zh zu)
+  # Every language and script variant CLDR holds data for, with no regional duplicates: a part of an
+  # id that is a territory (two capitals, or a UN M49 number) makes it regional.
+  @known Localize.all_locale_ids()
+         |> Enum.map(&Atom.to_string/1)
+         |> Enum.reject(fn id ->
+           id in ["und", "root"] or
+             id |> String.split("-") |> Enum.any?(&Regex.match?(~r/\A(?:[A-Z]{2}|\d{3})\z/, &1))
+         end)
+         |> Enum.sort()
 
   @doc "What a site publishes in when nothing says otherwise."
   @spec default() :: [String.t()]
@@ -99,7 +107,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
   @doc """
   The language an admin reads the dashboard in: the one kept in `session`, else English.
 
-      Languages.admin(%{"admin_language" => "fa"}) #=> "fa"
+      Languages.admin(%{"admin_language" => "ar"}) #=> "ar"
       Languages.admin(%{})                         #=> "en"
   """
   @spec admin(map()) :: String.t()
@@ -109,7 +117,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
   @doc """
   The languages an admin of `site_id` may read the dashboard in: the site's own, and English.
 
-      Languages.admin_choices(site.id) #=> ["fa", "de", "en"]
+      Languages.admin_choices(site.id) #=> ["ar", "de", "en"]
   """
   @spec admin_choices(String.t() | nil) :: [String.t()]
   def admin_choices(site_id), do: Enum.uniq(site(site_id) ++ @default)
@@ -118,7 +126,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
   The languages a site publishes in, by its id — its own list, else the global one, else `default/0`.
 
       Languages.site(site.id)
-      #=> ["en", "fa"]
+      #=> ["en", "pt-BR"]
   """
   @spec site(String.t() | nil) :: [String.t()]
   def site(site_id) do
@@ -147,7 +155,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
   defp master_list(key) do
     case Settings.get(key, [], nil) do
       languages when is_list(languages) ->
-        languages |> Enum.filter(&code?/1) |> Enum.map(&clean/1) |> Enum.uniq()
+        languages |> Enum.flat_map(&canonical_or_none/1) |> Enum.uniq()
 
       _not_a_list ->
         []
@@ -207,7 +215,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
   written back into `slug`, keeping the scripts of the site's languages (`slug_locales/1`).
 
   `overrides` replace or add options. A resource with a language names the attribute holding it, so
-  Arabic `ي` and `ك` fold to Persian `ی` and `ک` on a Persian record:
+  a letter folds to the form the record's language writes it in:
 
       change {MishkaSlug.Change, MishkaCmsCore.Runtime.Languages.public_slug(language: :language)}
 
@@ -234,7 +242,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
   A code CLDR does not know gives `:error`, which the slug reports as an unknown site language
   instead of crashing the form.
 
-      Languages.scripts("fa") #=> {:ok, [:arabic]}
+      Languages.scripts("ar") #=> {:ok, [:arabic]}
       Languages.scripts("xx") #=> :error
   """
   @spec scripts(String.t()) :: {:ok, [atom()]} | :error
@@ -253,48 +261,138 @@ defmodule MishkaCmsCore.Runtime.Languages do
   defp site_id(_no_site), do: nil
 
   @doc """
-  Whether `languages` may be stored as a site's list: at least one code, and each of them a language
-  code, in any case.
+  The code a language is stored under: Localize's canonical BCP 47 tag of what was typed, in any
+  case, with `-` or `_` (`Localize.validate_locale/1`), or `:error` for what is not a language CLDR
+  knows. A tag that says more than its language, script, region and variants — a Unicode extension
+  such as a numbering system — is refused: it is a way of writing, not a language a site publishes.
 
-  What `site.languages` is held to when it is written — see `MishkaCmsCore.Settings.cast/2` — so an
-  admin who types `English, Persian`, or empties the field, is told it was not saved rather than
-  finding every `:lang` page answering English alone.
-
-      Languages.valid?(["en", "FA", "pt-br"]) #=> true
-      Languages.valid?(["en", "Persian"])     #=> false
-      Languages.valid?([])                    #=> false
+      Languages.canonical("PT-br")        #=> {:ok, "pt-BR"}
+      Languages.canonical("zh-hant")      #=> {:ok, "zh-Hant"}
+      Languages.canonical("iw")           #=> {:ok, "he"}
+      Languages.canonical("xx")           #=> :error
+      Languages.canonical("en-u-nu-arab") #=> :error
+      Languages.canonical("English")      #=> :error
   """
-  @spec valid?(term()) :: boolean()
-  def valid?([_ | _] = languages), do: Enum.all?(languages, &(code?(&1) and allowed?(&1)))
-  def valid?(_languages), do: false
-
-  @doc """
-  `valid?/1` for a master's own lists, which may be empty — "no limit", "nothing required" — and are
-  not held to the allowed list, being what sets it.
-  """
-  @spec codes_or_empty?(term()) :: boolean()
-  def codes_or_empty?(languages) when is_list(languages), do: Enum.all?(languages, &code?/1)
-  def codes_or_empty?(_languages), do: false
-
-  defp allowed?(code) do
-    case allowed() do
-      [] -> true
-      allowed -> clean(code) in allowed
+  @spec canonical(term()) :: {:ok, String.t()} | :error
+  def canonical(code) when is_binary(code) do
+    with {:ok, %Localize.LanguageTag{matched_locale_id: id} = tag} when id not in [:und, nil] <-
+           Localize.validate_locale(String.trim(code)),
+         true <- plain?(tag) do
+      {:ok, Localize.LanguageTag.to_string(tag)}
+    else
+      _not_a_language -> :error
     end
   end
 
-  defp code?(code) when is_binary(code), do: Regex.match?(@code, clean(code))
-  defp code?(_code), do: false
+  def canonical(_code), do: :error
 
-  defp clean(code), do: code |> String.trim() |> String.downcase()
+  defp plain?(%Localize.LanguageTag{locale: locale, transform: transform} = tag),
+    do: locale == %{} and transform == %{} and tag.extensions == %{} and tag.private_use == []
+
+  defp canonical_or_none(code) do
+    case canonical(code) do
+      {:ok, canonical} -> [canonical]
+      :error -> []
+    end
+  end
 
   @doc """
-  Whether a captured value may stand in a pattern. A `lang` capture must be one of `languages`;
-  every other capture takes whatever the visitor asked for.
+  The path segment that names `language` in an address: the lower-case form of its tag, as
+  `Localize.LanguageTag.url_segment/1` writes it, or `nil` for what is not a language tag.
+
+      Languages.segment("pt-BR")   #=> "pt-br"
+      Languages.segment("zh-Hant") #=> "zh-hant"
   """
-  @spec admits?(String.t(), String.t(), [String.t()]) :: boolean()
-  def admits?(@capture, value, languages), do: value in languages
-  def admits?(_name, _value, _languages), do: true
+  @spec segment(String.t() | nil) :: String.t() | nil
+  def segment(language) when is_binary(language) do
+    case Localize.LanguageTag.url_segment(language) do
+      {:ok, segment} -> segment
+      {:error, _not_a_tag} -> nil
+    end
+  end
+
+  def segment(_language), do: nil
+
+  @doc """
+  `languages` as a site's list is stored: each code `canonical/1`, once, in the order given — or
+  `:error` when the list is empty, holds what is not a language, or names one the master does not
+  allow (`allowed/0`).
+
+  What `site.languages` is held to when it is written — see `MishkaCmsCore.Settings.cast/2` — so an
+  admin who types `English, Arabic`, or empties the field, is told it was not saved rather than
+  finding every `:lang` page answering English alone, and `pt-br` is stored as `pt-BR`.
+
+      Languages.cast(["en", "AR", "pt-br"]) #=> {:ok, ["en", "ar", "pt-BR"]}
+      Languages.cast(["en", "Arabic"])      #=> :error
+      Languages.cast([])                    #=> :error
+  """
+  @spec cast(term()) :: {:ok, [String.t()]} | :error
+  def cast([_ | _] = languages) do
+    with {:ok, codes} <- cast_master(languages),
+         true <- allowed?(codes) do
+      {:ok, codes}
+    else
+      _refused -> :error
+    end
+  end
+
+  def cast(_languages), do: :error
+
+  @doc """
+  `cast/1` for a master's own lists, which may be empty — "no limit", "nothing required" — and are
+  not held to the allowed list, being what sets it.
+  """
+  @spec cast_master(term()) :: {:ok, [String.t()]} | :error
+  def cast_master(languages) when is_list(languages) do
+    languages
+    |> Enum.reduce_while([], fn code, codes ->
+      case canonical(code) do
+        {:ok, canonical} -> {:cont, [canonical | codes]}
+        :error -> {:halt, :error}
+      end
+    end)
+    |> case do
+      :error -> :error
+      codes -> {:ok, codes |> Enum.reverse() |> Enum.uniq()}
+    end
+  end
+
+  def cast_master(_languages), do: :error
+
+  @doc """
+  Whether `languages` may be stored as a site's list — `cast/1` answers it.
+
+      Languages.valid?(["en", "AR", "pt-br"]) #=> true
+      Languages.valid?(["en", "Arabic"])      #=> false
+  """
+  @spec valid?(term()) :: boolean()
+  def valid?(languages), do: match?({:ok, _codes}, cast(languages))
+
+  defp allowed?(codes) do
+    case allowed() do
+      [] -> true
+      allowed -> Enum.all?(codes, &(&1 in allowed))
+    end
+  end
+
+  @doc """
+  The value a capture holds once it is admitted, or `:error` when it may not stand in a pattern. A
+  `lang` capture is a segment naming one of `languages` (`segment/1`) and holds that language's code;
+  every other capture takes whatever the visitor asked for, as it was asked.
+
+      Languages.admitted("lang", "pt-br", ["en", "pt-BR"]) #=> {:ok, "pt-BR"}
+      Languages.admitted("lang", "xyz", ["en", "pt-BR"])   #=> :error
+      Languages.admitted("slug", "xyz", ["en"])            #=> {:ok, "xyz"}
+  """
+  @spec admitted(String.t(), String.t(), [String.t()]) :: {:ok, String.t()} | :error
+  def admitted(@capture, value, languages) do
+    case leading([value], languages) do
+      nil -> :error
+      language -> {:ok, language}
+    end
+  end
+
+  def admitted(_name, value, _languages), do: {:ok, value}
 
   @doc "Whether a stored path captures `lang` in any segment, as `:lang` or as `*lang`."
   @spec captures?(String.t() | nil) :: boolean()
@@ -333,9 +431,9 @@ defmodule MishkaCmsCore.Runtime.Languages do
   (`MishkaCmsCore.Localized.language/2`). A code CLDR does not name reads as the code itself,
   upper-cased.
 
-      Languages.name("fa")    #=> "Persian"
+      Languages.name("ar")    #=> "Arabic"
       Languages.name("pt-BR") #=> "Brazilian Portuguese"
-      Languages.name("fa-IR") #=> "Persian (Iran)"
+      Languages.name("ar-EG") #=> "Arabic (Egypt)"
       Languages.name("xx")    #=> "XX"
       Languages.name(nil)     #=> nil
   """
@@ -344,50 +442,41 @@ defmodule MishkaCmsCore.Runtime.Languages do
   def name(language) when is_atom(language), do: language |> Atom.to_string() |> name()
 
   def name(language) when is_binary(language) do
-    case clean(language) do
+    case String.trim(language) do
       "" -> nil
       code -> Localized.language(code) || String.upcase(code)
     end
   end
 
-  # The country whose flag stands for a language where its code names no country — a language is
-  # not a country, so this is the one it is most spoken in, by the code's primary subtag. A language
-  # with no country of its own (Esperanto, Kurdish, Yiddish) is not here and reads as a globe.
-  @flag_country ~w(af:ZA am:ET ar:SA az:AZ be:BY bg:BG bn:BD bs:BA ca:ES ckb:IQ cs:CZ cy:GB da:DK
-                   de:DE el:GR en:GB es:ES et:EE eu:ES fa:IR fi:FI fil:PH fr:FR ga:IE gl:ES gu:IN
-                   ha:NG he:IL hi:IN hr:HR hu:HU hy:AM id:ID is:IS it:IT ja:JP ka:GE kk:KZ km:KH
-                   kn:IN ko:KR ky:KG lo:LA lt:LT lv:LV mk:MK ml:IN mn:MN mr:IN ms:MY mt:MT my:MM
-                   nb:NO ne:NP nl:NL no:NO pa:IN pl:PL ps:AF pt:PT ro:RO ru:RU sd:PK si:LK sk:SK
-                   sl:SI so:SO sq:AL sr:RS sv:SE sw:TZ ta:IN te:IN tg:TJ th:TH tk:TM tr:TR ug:CN
-                   uk:UA ur:PK uz:UZ vi:VN yo:NG zh:CN zu:ZA)
-                |> Map.new(&(&1 |> String.split(":") |> List.to_tuple()))
-
   @globe "\u{1F310}"
 
   @doc """
   The emoji flag a language is written beside in a switcher: the country its code names when it
-  names one, else the country the language is most spoken in, else a globe.
+  names one, else the country CLDR gives the language as its most likely (its likely subtags), else
+  a globe, for a language of no one country (Esperanto's is the world, `001`) and for what is not a
+  language.
 
-      Languages.flag("fa")     #=> "🇮🇷"
-      Languages.flag("pt-BR")  #=> "🇧🇷"
-      Languages.flag("en-us")  #=> "🇺🇸"
-      Languages.flag("en")     #=> "🇬🇧"
-      Languages.flag("eo")     #=> "🌐"
-      Languages.flag(nil)      #=> "🌐"
+      Languages.flag("pt-BR") #=> "🇧🇷"
+      Languages.flag("en-GB") #=> "🇬🇧"
+      Languages.flag("en")    #=> "🇺🇸"
+      Languages.flag("ar")    #=> "🇪🇬"
+      Languages.flag("eo")    #=> "🌐"
+      Languages.flag(nil)     #=> "🌐"
 
-  A flag is a country's and a language is not, so this is a convention and nothing more: `en` is the
-  United Kingdom's, `ar` Saudi Arabia's. A site that wants another writes its own switcher.
+  A flag is a country's and a language is not, so this is a convention and nothing more. A site that
+  wants another writes its own switcher.
   """
   @spec flag(String.t() | atom() | nil) :: String.t()
   def flag(nil), do: @globe
   def flag(language) when is_atom(language), do: language |> Atom.to_string() |> flag()
 
   def flag(language) when is_binary(language) do
-    [primary | subtags] = language |> clean() |> String.split("-")
-
-    case Enum.find(subtags, &Regex.match?(~r/\A[a-z]{2}\z/, &1)) || @flag_country[primary] do
-      nil -> @globe
-      country -> country |> String.upcase() |> regional_indicators()
+    with {:ok, tag} <- Localize.validate_locale(String.trim(language)),
+         {:ok, likely} <- Localize.LanguageTag.add_likely_subtags(tag),
+         <<_, _>> = country <- to_string(likely.territory) do
+      regional_indicators(country)
+    else
+      _no_country -> @globe
     end
   end
 
@@ -396,10 +485,12 @@ defmodule MishkaCmsCore.Runtime.Languages do
     do: for(<<letter <- country>>, into: "", do: <<0x1F1E6 + letter - ?A::utf8>>)
 
   @doc """
-  Every language code `name/1` has a name for, in the order of the codes: the languages a list of
-  choices offers.
+  The languages a list of choices offers, by their codes: every language and script variant CLDR
+  holds data for (`Localize.all_locale_ids/0`), with no regional duplicates — `zh-Hant`, `sr-Latn`,
+  `nb` and `yi` are here, `en-AU` is not — in the order of the codes. Read once, when the core
+  compiles; sort it by name for a person (`MishkaCmsCore.Localized.sort_by/3`).
 
-      Languages.known() #=> ["af", "am", "ar", …, "zu"]
+      Languages.known() #=> ["af", "agq", "ak", …, "zu"]
   """
   @spec known() :: [String.t()]
   def known, do: @known
@@ -408,8 +499,8 @@ defmodule MishkaCmsCore.Runtime.Languages do
   Several languages as one phrase: each named by `name/1`, once, in the alphabetical order of the
   reader's language, joined as that language joins a list (`join/1`).
 
-      Languages.names(["fa", "fr"])       #=> "French and Persian"
-      Languages.names(["de", "fa", "fr"]) #=> "French, German, and Persian"
+      Languages.names(["ar", "fr"])       #=> "Arabic and French"
+      Languages.names(["de", "ar", "fr"]) #=> "Arabic, French, and German"
       Languages.names([])                 #=> ""
   """
   @spec names([String.t() | atom() | nil]) :: String.t()
@@ -448,10 +539,10 @@ defmodule MishkaCmsCore.Runtime.Languages do
   `language` when the site still publishes in it, and `nil` otherwise.
 
   What a remembered language is put through before it is used. A visitor's session outlives the
-  setting that justified it: a site that drops `fa` from its list would otherwise keep sending
-  everyone who ever chose it to Persian addresses that now 404.
+  setting that justified it: a site that drops `ar` from its list would otherwise keep sending
+  everyone who ever chose it to Arabic addresses that now 404.
 
-      Languages.remembered("fa", site.id) #=> "fa"
+      Languages.remembered("ar", site.id) #=> "ar"
       Languages.remembered("de", site.id) #=> nil
   """
   @spec remembered(term(), String.t() | nil) :: String.t() | nil
@@ -464,16 +555,15 @@ defmodule MishkaCmsCore.Runtime.Languages do
   @doc """
   The language a path names in its first segment, or `nil`.
 
-  Only the first segment, and only against the site's own list — `/fa/pricing` is Persian,
-  `/favicon.ico` is not a language and never was.
+  Only the first segment, only against the site's own list, and only in the form an address writes
+  it (`segment/1`) — `/pt-br/pricing` is `pt-BR`; `/PT-BR/pricing` and `/favicon.ico` name none.
 
-      Languages.leading(["fa", "pricing"], ["en", "fa"]) #=> "fa"
-      Languages.leading(["pricing"], ["en", "fa"])       #=> nil
+      Languages.leading(["pt-br", "pricing"], ["en", "pt-BR"]) #=> "pt-BR"
+      Languages.leading(["pricing"], ["en", "pt-BR"])          #=> nil
   """
   @spec leading([String.t()], [String.t()]) :: String.t() | nil
-  def leading([segment | _rest], languages) when is_binary(segment) do
-    if segment in languages, do: segment, else: nil
-  end
+  def leading([first | _rest], languages) when is_binary(first),
+    do: Enum.find(languages, &(segment(&1) == first))
 
   def leading(_segments, _languages), do: nil
 
@@ -481,8 +571,8 @@ defmodule MishkaCmsCore.Runtime.Languages do
   How the public addresses of `site_id` name their language — its `site.language_urls` setting:
 
     * `"prefix_others"` — the primary language (`primary/1`) has no prefix, every other has its
-      own: `/blog`, `/fa/blog`;
-    * `"prefix_all"` — every language has its own: `/en/blog`, `/fa/blog`.
+      own: `/blog`, `/ar/blog`;
+    * `"prefix_all"` — every language has its own: `/en/blog`, `/ar/blog`.
 
   Any other value reads `"prefix_others"`.
 
@@ -508,7 +598,8 @@ defmodule MishkaCmsCore.Runtime.Languages do
   segments. Three steps:
 
     1. each capture is filled from `captures`, by its name as a string — percent-encoded, a
-       `*name` one segment at a time — and a capture `captures` does not hold is `nil`;
+       `*name` one segment at a time, a `lang` one as its `segment/1` — and a capture `captures`
+       does not hold is `nil`;
     2. a `lang` capture whose value is not one of the site's languages is `nil` — the resolver would
        refuse that address;
     3. in `"prefix_others"` (`url_mode/1`), a FIRST segment that is the primary language is
@@ -519,12 +610,12 @@ defmodule MishkaCmsCore.Runtime.Languages do
   (`MishkaCmsCore.Runtime.LiveViewHelpers.site_path/2`), a page's editions, the sitemap,
   robots.txt, a redirect — so no two of them can name one page differently.
 
-      # site.languages ["en", "fa"], site.language_urls "prefix_others"
-      Languages.url("/:lang/blog", %{"lang" => "en"}, site.id)  #=> "/blog"
-      Languages.url("/:lang/blog", %{"lang" => "fa"}, site.id)  #=> "/fa/blog"
-      Languages.url("/:lang/blog", %{"lang" => "de"}, site.id)  #=> nil
-      Languages.url("/en/pricing", %{}, site.id)                #=> "/pricing"
-      Languages.url("/:lang/blog/:slug", %{"lang" => "fa"}, site.id) #=> nil
+      # site.languages ["en", "pt-BR"], site.language_urls "prefix_others"
+      Languages.url("/:lang/blog", %{"lang" => "en"}, site.id)     #=> "/blog"
+      Languages.url("/:lang/blog", %{"lang" => "pt-BR"}, site.id)  #=> "/pt-br/blog"
+      Languages.url("/:lang/blog", %{"lang" => "de"}, site.id)     #=> nil
+      Languages.url("/en/pricing", %{}, site.id)                   #=> "/pricing"
+      Languages.url("/:lang/blog/:slug", %{"lang" => "pt-BR"}, site.id) #=> nil
   """
   @spec url(String.t(), map(), String.t() | nil) :: String.t() | nil
   def url(path, captures, site_id), do: url(path, captures, site_id, url_mode(site_id))
@@ -539,7 +630,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
 
     with true <- admitted?(path, captures, languages),
          filled when is_binary(filled) <- fill(path, captures) do
-      if mode == @prefix_all, do: filled, else: unprefixed(filled, hd(languages))
+      if mode == @prefix_all, do: filled, else: unprefixed(filled, segment(hd(languages)))
     else
       _not_an_address -> nil
     end
@@ -575,6 +666,8 @@ defmodule MishkaCmsCore.Runtime.Languages do
     end
   end
 
+  defp filled_segment(":" <> @capture, captures), do: captures |> Map.get(@capture) |> segment()
+  defp filled_segment("*" <> @capture, captures), do: captures |> Map.get(@capture) |> segment()
   defp filled_segment(":" <> name, captures), do: captures |> Map.get(name) |> encode()
 
   defp filled_segment("*" <> name, captures) do
@@ -603,7 +696,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
   `MishkaCmsCore.Runtime.Plugs.LanguagePlug` serves it in.
 
       Languages.implied(["blog"], site.id)       #=> "en"
-      Languages.implied(["fa", "blog"], site.id) #=> nil
+      Languages.implied(["ar", "blog"], site.id) #=> nil
   """
   @spec implied([String.t()], String.t() | nil) :: String.t() | nil
   def implied(segments, site_id) do
@@ -615,8 +708,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
 
   defp normalize(languages) when is_list(languages) do
     languages
-    |> Enum.filter(&code?/1)
-    |> Enum.map(&clean/1)
+    |> Enum.flat_map(&canonical_or_none/1)
     |> Enum.uniq()
     |> case do
       [] -> @default

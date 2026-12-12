@@ -494,12 +494,17 @@ defmodule MishkaCmsCore.Runtime.Translations do
   @spec add_language(map(), String.t() | nil, String.t(), String.t()) ::
           :ok | {:error, :forbidden | :not_allowed | :invalid}
   def add_language(actor, site_id, key, language) do
-    code = language |> to_string() |> String.trim() |> String.downcase()
+    case Languages.canonical(language) do
+      {:ok, code} -> add_canonical(actor, site_id, key, code)
+      :error -> if may_write?(actor, site_id), do: {:error, :invalid}, else: {:error, :forbidden}
+    end
+  end
 
+  defp add_canonical(actor, site_id, key, code) do
     cond do
       not may_write?(actor, site_id) -> {:error, :forbidden}
       code in languages(site_id) -> register(site_id, [key])
-      not Languages.valid?([code]) -> {:error, refusal(code)}
+      not Languages.valid?([code]) -> {:error, :not_allowed}
       true -> publish(actor, site_id, key, code)
     end
   end
@@ -532,10 +537,6 @@ defmodule MishkaCmsCore.Runtime.Translations do
   """
   @spec may_write?(map(), String.t() | nil) :: boolean()
   def may_write?(actor, site_id), do: writable(actor, site_id) != :none
-
-  # Shaped like a code yet refused by `valid?/1` means the master does not allow it.
-  defp refusal(code),
-    do: if(Languages.codes_or_empty?([code]), do: :not_allowed, else: :invalid)
 
   # ONE ROW STANDS FOR ITS KEY, AMONG THE ROWS THE FILTERS KEPT: the one in the first language by
   # code. With no filter that is the key's first language; filtered to FA and FR it is the FA row, so a

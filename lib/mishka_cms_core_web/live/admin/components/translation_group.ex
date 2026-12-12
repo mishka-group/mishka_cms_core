@@ -85,7 +85,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
   @spec add_language(Phoenix.LiveView.Socket.t(), String.t()) :: Phoenix.LiveView.Socket.t()
   def add_language(%{assigns: %{translation_group: %{} = group}} = socket, language) do
     actor = socket.assigns.current_user
-    code = language |> to_string() |> String.trim() |> String.downcase()
+    code = written(language)
 
     with {:ok, _still_there} <- Translations.group(actor, group.picked),
          :ok <- Translations.add_language(actor, group.site_id, group.key, code),
@@ -104,6 +104,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
   end
 
   def add_language(socket, _language), do: socket
+
+  defp written(language) do
+    case Languages.canonical(language) do
+      {:ok, code} -> code
+      :error -> language |> to_string() |> String.trim()
+    end
+  end
 
   defp refused(:forbidden, _code, %{site_id: nil}),
     do: dgettext("mishka_gervaz", "Only a master can add a language to a word every site shares.")

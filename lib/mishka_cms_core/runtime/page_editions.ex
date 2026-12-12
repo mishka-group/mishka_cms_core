@@ -457,18 +457,20 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   Where a translation of `page` into `language` lives, before the author says otherwise.
 
   The page's own path with its language swapped: a `lang` capture takes the new language, and so does
-  a literal segment that names the page's language. A path with neither is prefixed.
+  a literal segment that names the page's language. A path with neither is prefixed. A language is
+  written in a path as its segment (`Languages.segment/1`), the lower-case form of its tag.
 
-      translation_path(%{path: "/about", language: "en"}, "fa")          #=> "/fa/about"
-      translation_path(%{path: "/docs/en/intro", language: "en"}, "fa")  #=> "/docs/fa/intro"
-      translation_path(%{path: "/:lang/post/:slug", language: "en"}, "fa") #=> "/fa/post/:slug"
+      translation_path(%{path: "/about", language: "en"}, "pt-BR")          #=> "/pt-br/about"
+      translation_path(%{path: "/docs/en/intro", language: "en"}, "ar")     #=> "/docs/ar/intro"
+      translation_path(%{path: "/:lang/post/:slug", language: "en"}, "ar")  #=> "/ar/post/:slug"
   """
   @spec translation_path(map(), String.t()) :: String.t()
   def translation_path(%{path: path, language: from}, language) do
+    to = Languages.segment(language) || language
     segments = String.split(path, "/", trim: true)
-    swapped = Enum.map(segments, &swap(&1, from, language))
+    swapped = Enum.map(segments, &swap(&1, Languages.segment(from), to))
 
-    "/" <> Enum.join(if(swapped == segments, do: [language | segments], else: swapped), "/")
+    "/" <> Enum.join(if(swapped == segments, do: [to | segments], else: swapped), "/")
   end
 
   defp swap(segment, from, to) do

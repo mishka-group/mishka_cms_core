@@ -32,9 +32,9 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsStateTest do
     site = create_site!()
     other_site = create_site!()
 
-    # A language no other test and no real site writes in (`qaa`–`qtz` is ISO 639's private-use
-    # range), so what `languages/0` says about it can only have come from this test.
-    private = "qaa-t#{rem(n, 10_000_000)}"
+    # A language CLDR knows (a site's list holds nothing else) that no other test and no real site
+    # writes in, so what `languages/0` says about it can only have come from this test.
+    private = "sah"
 
     # A global row may only be written in a language the global list publishes in, which this suite
     # reads rather than sets: the global `site.languages` is shared by every suite that runs after it.

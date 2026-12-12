@@ -1376,8 +1376,7 @@ defmodule MishkaCmsCore.Runtime.Page do
     field :permissions, {:array, :string},
       derives: "sanitize(each=[trim, downcase], reject_empty, uniq) validate(list)"
 
-    field :language, :string,
-      derives: "sanitize(trim, downcase) validate(optional=[string, max_len=10, language_code])"
+    field :language, :string, derives: "sanitize(trim) validate(optional=[string, max_len=10])"
 
     field :language_group_id, :uuid, derives: "validate(optional=[uuid])"
   end
@@ -2239,6 +2238,7 @@ defmodule MishkaCmsCore.Runtime.Page do
 
   # Background job triggers for page compilation
   changes do
+    change Changes.CanonicalLanguage, on: [:create, :update]
     change Changes.PagePath, on: [:create, :update]
     change {Changes.SendToOban, []}, on: [:create, :update, :destroy]
     change Changes.RegisterTranslationKeys, on: [:create, :update]
@@ -2541,7 +2541,7 @@ defmodule MishkaCmsCore.Runtime.Page do
       public? true
       default "en"
       constraints trim?: true, max_length: 10
-      description "Language the page is written in (a language code, e.g. en, fa, pt-br)"
+      description "Language the page is written in, as its canonical tag (en, ar, pt-BR)"
     end
 
     attribute :language_group_id, :uuid do

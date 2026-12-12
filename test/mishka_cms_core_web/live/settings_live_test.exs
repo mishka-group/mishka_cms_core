@@ -401,7 +401,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
     pick_scope(view, site.id)
 
-    for typed <- ["English, Persian", ""] do
+    for typed <- ["English, Arabic", "en, xx", "en, en-u-nu-arab", ""] do
       view
       |> form("#settings-form", settings: %{"site.languages" => typed})
       |> render_submit()
@@ -490,6 +490,40 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       |> render_submit()
 
       assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
+    end
+
+    test "are stored as canonical language tags", %{conn: conn} do
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path)
+
+      view
+      |> form("#settings-form",
+        settings: %{
+          "site.allowed_languages" => "en, PT-br, zh-hant",
+          "site.required_languages" => "iw"
+        }
+      )
+      |> render_submit()
+
+      assert Settings.get("site.allowed_languages", nil, nil) == ["en", "pt-BR", "zh-Hant"]
+      assert Settings.get("site.required_languages", nil, nil) == ["he"]
+    end
+
+    test "and a site admin adds an allowed one in any case, stored as its tag", %{
+      conn: conn,
+      site: site
+    } do
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "pt-BR"])
+      {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
+      conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
+      {:ok, view, _html} = live(conn, @path)
+
+      view
+      |> form("#settings-form", settings: %{"site.languages" => "en, PT-BR"})
+      |> render_submit()
+
+      assert Settings.get("site.languages", nil, site.id) == ["en", "pt-BR"]
+      assert has_element?(view, ~s(#set-site-languages[value="en, pt-BR"]))
     end
 
     test "nor can a site admin, on their own site", %{conn: conn, site: site} do

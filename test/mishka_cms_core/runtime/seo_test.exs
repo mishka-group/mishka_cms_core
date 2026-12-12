@@ -926,7 +926,8 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
 
   test "locale/1 gives every language the CMS offers its language and a region CLDR names" do
     for language <- MishkaCmsCore.Runtime.Languages.known(),
-        do: assert(Seo.locale(language) =~ ~r/\A#{language}(_[A-Z]{2})?\z/, language)
+        primary = language |> String.split("-") |> hd(),
+        do: assert(Seo.locale(language) =~ ~r/\A#{primary}(_[A-Z]{2})?\z/, language)
   end
 
   defmodule RaisingSeo do

@@ -436,8 +436,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayout do
   end
 
   defp translation(%{} = entry) when not is_struct(entry) do
-    with language when is_binary(language) <- field(entry, :language),
-         true <- Languages.codes_or_empty?([language]),
+    with {:ok, language} <- Languages.canonical(field(entry, :language)),
          path when is_binary(path) <- field(entry, :path),
          true <- address?(path) do
       [

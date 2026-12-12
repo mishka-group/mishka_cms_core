@@ -123,7 +123,7 @@ defmodule MishkaCmsCore.Settings do
           max: integer() | nil,
           attention_on_default: boolean(),
           permission: AccessPermissions.requirement() | [AccessPermissions.requirement()] | nil,
-          validate: (term() -> boolean()) | nil,
+          validate: (term() -> boolean() | {:ok, term()} | :error) | nil,
           resolve: :override | :any | :own,
           global_label: String.t() | nil,
           visible: boolean() | (map() -> boolean()),
@@ -493,6 +493,7 @@ defmodule MishkaCmsCore.Settings do
   defp validated(%{validate: validate}, value) when is_function(validate, 1) do
     case validate.(value) do
       true -> {:ok, value}
+      {:ok, stored} -> {:ok, stored}
       _refused -> :error
     end
   end
@@ -595,8 +596,9 @@ defmodule MishkaCmsCore.Settings do
   (everyone when `nil`) and written by its user alone. A tab whose every setting is gated away
   disappears with them — and
   `:validate` (default `nil`), a one-argument function answering whether a value `cast/2` has
-  already typed may be stored, for a rule the type alone does not hold: `site.languages` is a list of
-  strings, and only language codes — `:resolve` (default `:override`, a site's value replaces the
+  already typed may be stored, for a rule the type alone does not hold — `true` or `false`, or
+  `{:ok, value}` to store `value` in its place and `:error` to refuse: `site.languages` is a list of
+  strings, only language codes, each stored as its canonical tag (`Languages.cast/1`) — `:resolve` (default `:override`, a site's value replaces the
   global one), set to `:any` for a boolean whose global and site values are OR-ed, as `cms.offline`'s
   are: a site's view then shows the site's own value and says when the global one holds it on, or
   `:own` for a value each scope sets for itself and never takes from the global one, as a site's
@@ -862,7 +864,7 @@ defmodule MishkaCmsCore.Settings do
       ),
       define("site.languages", :list,
         default: MishkaCmsCore.Runtime.Languages.default(),
-        validate: &MishkaCmsCore.Runtime.Languages.valid?/1,
+        validate: &MishkaCmsCore.Runtime.Languages.cast/1,
         category: "general",
         scope: :both,
         label: gettext_noop("Languages"),
@@ -888,7 +890,7 @@ defmodule MishkaCmsCore.Settings do
       ),
       define("site.allowed_languages", :list,
         default: [],
-        validate: &MishkaCmsCore.Runtime.Languages.codes_or_empty?/1,
+        validate: &MishkaCmsCore.Runtime.Languages.cast_master/1,
         category: "general",
         scope: :master,
         label: gettext_noop("Languages sites may publish"),
@@ -899,7 +901,7 @@ defmodule MishkaCmsCore.Settings do
       ),
       define("site.required_languages", :list,
         default: [],
-        validate: &MishkaCmsCore.Runtime.Languages.codes_or_empty?/1,
+        validate: &MishkaCmsCore.Runtime.Languages.cast_master/1,
         category: "general",
         scope: :master,
         label: gettext_noop("Languages every site publishes"),

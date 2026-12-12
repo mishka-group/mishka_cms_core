@@ -822,6 +822,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
   end
 
   changes do
+    change Changes.CanonicalLanguage, on: [:create, :update]
     change Changes.PagePath, on: [:create, :update]
   end
 

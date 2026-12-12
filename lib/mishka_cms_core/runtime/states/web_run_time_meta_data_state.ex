@@ -348,7 +348,7 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
   stored string, so typing that pattern into the address bar matched the index EXACTLY and was
   served as though it were a literal page: `/:lang/blog` and `/:lang/blog/tags` answered 200, in
   no language, from a row nobody could reach that way on purpose. The dynamic matcher was never
-  consulted, which is why `Languages.admits?/3` did not stop it — `/xyz/blog` was refused all
+  consulted, which is why `Languages.admitted/3` did not stop it — `/xyz/blog` was refused all
   along, and only the pattern's own text got through.
 
   Every capture is refused, not just `lang`: `/post/:slug` would otherwise answer with `:slug` as
@@ -437,7 +437,7 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
   end
 
   defp unprefixed(path, segments, primary, site) do
-    prefixed = [primary | segments]
+    prefixed = [Languages.segment(primary) | segments]
 
     with [] <- stored(path, site),
          [] <- stored("/" <> Enum.join(prefixed, "/"), site) do
@@ -576,9 +576,9 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
       {chain, rest} = Enum.split(segments, taken)
       value = Enum.join(chain, "/")
 
-      with true <- Languages.admits?(name, value, languages),
+      with {:ok, admitted} <- Languages.admitted(name, value, languages),
            {:ok, captured} <- match(pattern, rest, languages) do
-        {:ok, Map.put(captured, name, value)}
+        {:ok, Map.put(captured, name, admitted)}
       else
         _no_match -> nil
       end
@@ -586,9 +586,9 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
   end
 
   defp match([":" <> name | pattern], [value | rest], languages) when value != "" do
-    with true <- Languages.admits?(name, value, languages),
+    with {:ok, admitted} <- Languages.admitted(name, value, languages),
          {:ok, captured} <- match(pattern, rest, languages) do
-      {:ok, Map.put(captured, name, value)}
+      {:ok, Map.put(captured, name, admitted)}
     else
       _no_match -> :error
     end

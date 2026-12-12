@@ -58,6 +58,33 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
 
   defp resolve(site, path), do: WebRunTimeMetaDataState.resolve(path, site.name)
 
+  # A LANGUAGE IS STORED AS ITS TAG AND ADDRESSED BY ITS LOWER-CASE FORM: a capture holds the tag,
+  # and the address that names it is the one `Languages.segment/1` writes, never another case.
+  describe "a language written as a tag" do
+    setup %{site: site} do
+      {:ok, _} = Settings.put("site.languages", ["pt-BR", "en", "zh-Hant"], site_id: site.id)
+      :ok
+    end
+
+    test "an address names it in lower case, and the capture holds the tag", %{site: site} do
+      route!(site, "blog", "/:lang/blog")
+
+      assert {:ok, %{id: "blog"}, %{"lang" => "en"}} = resolve(site, "/en/blog")
+      assert {:ok, %{id: "blog"}, %{"lang" => "zh-Hant"}} = resolve(site, "/zh-hant/blog")
+      assert {:error, :not_found} = resolve(site, "/zh-Hant/blog")
+      assert {:error, :not_found} = resolve(site, "/ZH-HANT/blog")
+    end
+
+    test "the primary language's address has no prefix, and reads its tag", %{site: site} do
+      route!(site, "blog", "/:lang/blog")
+      route!(site, "about", "/pt-br/about", 0, "pt-BR")
+
+      assert {:ok, %{id: "blog"}, %{"lang" => "pt-BR"}} = resolve(site, "/blog")
+      assert {:ok, %{id: "about"}, _captured} = resolve(site, "/about")
+      assert {:ok, %{id: "about"}, _captured} = resolve(site, "/pt-br/about")
+    end
+  end
+
   # THE PRIMARY LANGUAGE UNPREFIXED, the default: an address whose first segment is not one of the
   # site's languages is read as the primary language's.
   describe "an address that names no language" do
