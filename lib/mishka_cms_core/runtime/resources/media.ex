@@ -2259,16 +2259,83 @@ defmodule MishkaCmsCore.Runtime.Media do
   """
   @spec put_picture(Ash.Changeset.t(), map() | nil) :: Ash.Changeset.t()
   def put_picture(changeset, picture) when is_map(picture) do
-    Enum.reduce(@picture_attributes, changeset, fn {attribute, empty}, changeset ->
+    @picture_attributes
+    |> Enum.reduce(changeset, fn {attribute, empty}, changeset ->
       Ash.Changeset.force_change_attribute(
         changeset,
         attribute,
         Map.get(picture, attribute, empty)
       )
     end)
+    |> put_privacy(Map.get(picture, :privacy))
   end
 
   def put_picture(changeset, nil), do: put_picture(changeset, %{})
+
+  defp put_privacy(changeset, nil), do: changeset
+
+  defp put_privacy(changeset, privacy) do
+    Ash.Changeset.after_action(changeset, fn _changeset, media ->
+      {:ok, Ash.Resource.put_metadata(media, :privacy, privacy)}
+    end)
+  end
+
+  @privacy_kinds [:location, :device_id, :tracking_id, :hidden_data, :person]
+
+  @doc """
+  One sentence for the editor about what the picture `media` just stored gave away, or `nil` when
+  there is nothing to say: what was removed from it, or, when its site keeps metadata, what it
+  still carries. Read from the `:privacy` metadata the upload put on the record it returned, which
+  is never stored; a record read back later has none and says nothing.
+
+  It never calls a picture clean: the scan does not read a camera maker's own notes.
+  """
+  @spec privacy_notice(struct()) :: String.t() | nil
+  def privacy_notice(%{__metadata__: %{privacy: privacy}}), do: notice(privacy)
+  def privacy_notice(_media), do: nil
+
+  defp notice(%{mode: "strip_all", rewritten?: true}),
+    do: dgettext("errors", "All metadata was removed from this picture before it was stored.")
+
+  defp notice(%{mode: "keep", found: found}) do
+    case phrases(found) do
+      nil ->
+        nil
+
+      list ->
+        dgettext(
+          "errors",
+          "This picture still carries %{list}. Anyone who downloads it can read them.",
+          list: list
+        )
+    end
+  end
+
+  defp notice(%{removed: removed}) do
+    case phrases(removed) do
+      nil ->
+        nil
+
+      list ->
+        dgettext("errors", "Removed from this picture before it was stored: %{list}.", list: list)
+    end
+  end
+
+  defp phrases(kinds) do
+    case Enum.filter(@privacy_kinds, &(&1 in kinds)) do
+      [] -> nil
+      shown -> Enum.map_join(shown, ", ", &kind_phrase/1)
+    end
+  end
+
+  defp kind_phrase(:location), do: dgettext("errors", "the place it was taken")
+  defp kind_phrase(:device_id), do: dgettext("errors", "the camera's serial numbers")
+  defp kind_phrase(:tracking_id), do: dgettext("errors", "tracking identifiers")
+
+  defp kind_phrase(:hidden_data),
+    do: dgettext("errors", "hidden data such as a small copy of the uncropped picture")
+
+  defp kind_phrase(:person), do: dgettext("errors", "the name of a person")
 
   defp validate_extension(ext) do
     all_extensions =

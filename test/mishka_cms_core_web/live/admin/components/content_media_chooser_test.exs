@@ -19,7 +19,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
   import Phoenix.LiveViewTest
 
   alias MishkaCmsCore.Runtime.Media
-  alias MishkaCmsCore.Test.Files
+  alias MishkaCmsCore.Test.{Files, Pictures}
 
   @moduletag :integration
 
@@ -248,6 +248,36 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
     assert media.type == :images
     assert File.read!(Path.join(ctx.dir, media.relative_path)) == Files.png("cover bytes")
     assert has_element?(view, "#chooser-file-#{media.id}")
+  end
+
+  test "an upload of a geotagged photo says what was removed from it; a plain one says nothing",
+       ctx do
+    view = open(ctx, %{})
+
+    trip =
+      file_input(view, "#chooser-upload", :file, [
+        %{
+          name: "trip.jpg",
+          content: Pictures.jpeg(64, 48, gps: true, serials: true),
+          type: "image/jpeg"
+        }
+      ])
+
+    render_upload(trip, "trip.jpg")
+    render_async(view, @await)
+
+    assert view |> element(~s([data-role="privacy-notice"])) |> render() =~
+             "the place it was taken"
+
+    plain =
+      file_input(view, "#chooser-upload", :file, [
+        %{name: "plain.png", content: Files.png("plain"), type: "image/png"}
+      ])
+
+    render_upload(plain, "plain.png")
+    render_async(view, @await)
+
+    refute has_element?(view, ~s([data-role="privacy-notice"]))
   end
 
   test "a master's upload goes to the record's site", ctx do

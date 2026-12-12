@@ -56,6 +56,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
       more?: false,
       loading_more?: false,
       failure: nil,
+      notice: nil,
       notify: socket.assigns[:notify] || ContentComponentPicker,
       folder: socket.assigns[:folder],
       destination: :default,
@@ -289,13 +290,22 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
       end)
 
     case result do
-      {:ok, %{relative_path: path}} ->
+      {:ok, %{relative_path: path} = media} ->
         send_update(socket.assigns.notify, id: socket.assigns.target, media: %{url: href(path)})
-        {:noreply, socket |> assign(:failure, nil) |> reload()}
+
+        new_socket =
+          socket
+          |> assign(failure: nil, notice: Media.privacy_notice(media))
+          |> reload()
+
+        {:noreply, new_socket}
 
       {:error, _reason} ->
         {:noreply,
-         assign(socket, :failure, gettext("The file could not be added to Media Manager."))}
+         assign(socket,
+           failure: gettext("The file could not be added to Media Manager."),
+           notice: nil
+         )}
     end
   end
 
@@ -624,7 +634,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
         phx-submit="upload_save"
         phx-target={@myself}
       >
-        <.upload_zone uploads={@uploads} failure={@failure} myself={@myself} />
+        <.upload_zone uploads={@uploads} failure={@failure} notice={@notice} myself={@myself} />
       </form>
 
       <form
@@ -638,7 +648,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
       </form>
 
       <div :if={@site_id && @in_form?}>
-        <.upload_zone uploads={@uploads} failure={@failure} myself={@myself} form={@id <> "-upload"} />
+        <.upload_zone
+          uploads={@uploads}
+          failure={@failure}
+          notice={@notice}
+          myself={@myself}
+          form={@id <> "-upload"}
+        />
         <.portal id={@id <> "-upload-portal"} target="body">
           <form
             id={@id <> "-upload"}
@@ -966,10 +982,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
 
   attr :uploads, :map, required: true
   attr :failure, :string, default: nil
+  attr :notice, :string, default: nil
   attr :myself, :any, required: true
   attr :form, :string, default: nil
 
-  # Where a file is dropped or picked, its progress and what went wrong. Inside another form the
+  # Where a file is dropped or picked, its progress, what went wrong, and what the stored picture
+  # gave away (`Media.privacy_notice/1`). Inside another form the
   # upload's own form is drawn at the end of the page — a form inside a form is dropped by the
   # browser, and the file went to the outer one — and the input names it (`form`).
   defp upload_zone(assigns) do
@@ -1011,6 +1029,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
       {upload_error(error)}
     </p>
     <p :if={@failure} class="mt-2 text-[11.5px] font-medium text-[#b5495f]">{@failure}</p>
+    <p
+      :if={@notice}
+      data-role="privacy-notice"
+      role="status"
+      class="mt-2 text-[11.5px] font-medium text-[#5c5a54]"
+    >
+      {@notice}
+    </p>
     """
   end
 

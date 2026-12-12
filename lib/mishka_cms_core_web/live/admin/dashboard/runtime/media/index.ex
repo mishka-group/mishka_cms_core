@@ -44,6 +44,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   # The category Add/Edit form lives in a centered modal driven by the same `gervaz:exec-js` bridge the
   # blog and document card pages use, rather than crammed into the narrow rail. The element stays
   # rendered and JS is pushed to it, so it fades the way every other admin modal does.
+  defp privacy_flash(socket, nil), do: socket
+  defp privacy_flash(socket, notice), do: put_flash(socket, :info, notice)
+
   defp open_modal(socket, id),
     do: exec_modal_js(socket, id, MishkaCmsCore.CoreComponents.show_modal(id))
 
@@ -341,6 +344,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   end
 
   @impl true
+  def handle_info({:form_saved, _mode, %Media{} = media}, socket) do
+    new_socket =
+      socket
+      |> put_flash(:success, gettext("Saved successfully"))
+      |> privacy_flash(Media.privacy_notice(media))
+
+    {:noreply, new_socket}
+  end
+
   def handle_info({:form_saved, :create, _results}, socket) do
     {:noreply,
      socket

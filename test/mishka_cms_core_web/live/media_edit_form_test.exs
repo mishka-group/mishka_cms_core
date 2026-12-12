@@ -24,7 +24,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaEditFormTest do
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
   alias MishkaCmsCore.Runtime.Media
   alias MishkaCmsCore.Runtime.States.SiteState
-  alias MishkaCmsCore.Test.Files
+  alias MishkaCmsCore.Test.{Files, Pictures}
 
   require Ash.Query
 
@@ -225,5 +225,54 @@ defmodule MishkaCmsCoreWeb.Test.MediaEditFormTest do
     assert saved.description == "Replaced", "the save did not go through"
     assert saved.relative_path == row.relative_path
     assert File.read!(own) == Files.png("new")
+  end
+
+  test "a geotagged photo saved through the form says what was removed from it, and stores none of it",
+       %{conn: conn, row: row} do
+    view = edit(conn, row)
+
+    file =
+      file_input(view, "#media_form-form", :media_files_media_form, [
+        %{
+          name: "trip.jpg",
+          content: Pictures.jpeg(64, 48, gps: true, serials: true),
+          type: "image/jpeg"
+        }
+      ])
+
+    render_upload(file, "trip.jpg")
+
+    view
+    |> element("#media_form-form")
+    |> render_submit(%{"form" => %{"name" => row.name, "description" => "Trip"}})
+
+    html = render(view)
+    assert html =~ "Saved successfully"
+    assert html =~ "Removed from this picture before it was stored"
+    assert html =~ "the place it was taken"
+
+    saved = stored(row)
+    refute Map.has_key?(saved.__metadata__, :privacy)
+    refute inspect(Map.from_struct(saved)) =~ "place it was taken"
+  end
+
+  test "a photo with nothing to remove saves with no word about it", %{conn: conn, row: row} do
+    view = edit(conn, row)
+
+    file =
+      file_input(view, "#media_form-form", :media_files_media_form, [
+        %{name: "plain.png", content: Files.png("plain"), type: "image/png"}
+      ])
+
+    render_upload(file, "plain.png")
+
+    view
+    |> element("#media_form-form")
+    |> render_submit(%{"form" => %{"name" => row.name, "description" => "Plain"}})
+
+    html = render(view)
+    assert html =~ "Saved successfully"
+    refute html =~ "before it was stored"
+    refute html =~ "still carries"
   end
 end

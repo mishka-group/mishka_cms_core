@@ -176,6 +176,48 @@ defmodule MishkaCmsCore.Runtime.MediaPrivacyTest do
     end
   end
 
+  describe "the notice for the editor" do
+    test "says what was removed, and never calls the picture clean", %{site: site, admin: admin} do
+      assert {:ok, media} = upload(site, admin, "phone.jpg", Pictures.jpeg(64, 48, @phone))
+      notice = Media.privacy_notice(media)
+
+      assert notice =~ "Removed from this picture before it was stored"
+      assert notice =~ "the place it was taken"
+      assert notice =~ "the camera's serial numbers"
+      assert notice =~ "hidden data"
+      refute notice =~ ~r/clean|no personal/i
+    end
+
+    test "says nothing for a picture with nothing to remove", %{site: site, admin: admin} do
+      assert {:ok, media} =
+               upload(site, admin, "clean.jpg", Pictures.jpeg(64, 48, artist: "Jane"))
+
+      assert Media.privacy_notice(media) == nil
+    end
+
+    test "under keep, says what the picture still carries", %{site: site, admin: admin} do
+      mode!(site, "keep")
+      assert {:ok, media} = upload(site, admin, "phone.jpg", Pictures.jpeg(64, 48, @phone))
+      assert Media.privacy_notice(media) =~ "still carries the place it was taken"
+    end
+
+    test "under strip_all, says all metadata was removed", %{site: site, admin: admin} do
+      mode!(site, "strip_all")
+      assert {:ok, media} = upload(site, admin, "phone.jpg", Pictures.jpeg(64, 48, @phone))
+      assert Media.privacy_notice(media) =~ "All metadata was removed"
+    end
+
+    test "is not stored: the row read back has none", %{site: site, admin: admin} do
+      assert {:ok, media} = upload(site, admin, "phone.jpg", Pictures.jpeg(64, 48, @phone))
+      read = Ash.get!(Media, media.id, tenant: site.id, authorize?: false)
+
+      assert Media.privacy_notice(read) == nil
+
+      refute read |> Map.from_struct() |> Map.drop([:__metadata__]) |> inspect() =~
+               ~r/location|gps/i
+    end
+  end
+
   describe "the setting" do
     test "a master sets it for any site, a site admin only for their own", %{site: site} do
       other = create_site!()

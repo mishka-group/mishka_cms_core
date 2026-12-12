@@ -74,15 +74,20 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   What `read/2` found in an upload: `dimensions` in the shape the row stores it, a `placeholder`
   (a 16 pixel wide WebP as a `data:` URI, to show while the picture loads) and its
   `dominant_color` (`"#rrggbb"`), both `nil` when the pixels cannot be read; and `privacy`,
-  the kinds of `Image.Privacy.Finding` the file carried (`found`), the ones taken out of it
-  (`removed`) and whether it was rewritten. `privacy` is for the editor's message only and is never
+  the `media.privacy` mode it was read under, the kinds of `Image.Privacy.Finding` the file
+  carried (`found`), the ones taken out of it (`removed`) and whether it was rewritten. `privacy` is for the editor's message only and is never
   stored.
   """
   @type facts :: %{
           dimensions: %{width: pos_integer(), height: pos_integer(), unit: String.t()},
           placeholder: String.t() | nil,
           dominant_color: String.t() | nil,
-          privacy: %{found: [atom()], removed: [atom()], rewritten?: boolean()}
+          privacy: %{
+            mode: privacy(),
+            found: [atom()],
+            removed: [atom()],
+            rewritten?: boolean()
+          }
         }
 
   @typedoc "The `media.privacy` setting's values."
@@ -134,7 +139,8 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
          mode = Keyword.get(opts, :privacy, "remove_sensitive"),
          {:ok, privacy} <-
            clean(path, image, findings, mode, {frames, Keyword.get(opts, :suffix)}) do
-      {:ok, Map.merge(%{dimensions: dimensions, privacy: privacy}, look(path))}
+      {:ok,
+       Map.merge(%{dimensions: dimensions, privacy: Map.put(privacy, :mode, mode)}, look(path))}
     end
   end
 
