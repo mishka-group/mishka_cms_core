@@ -170,11 +170,33 @@ defmodule MishkaCmsCore.Application do
     end
   end
 
+  @doc """
+  Makes `MishkaCmsCore.Localized.gervaz_date/2` the `:date_formatter` of `MishkaGervaz`, so a gervaz
+  table's date column and media card write a month or a weekday name in the reader's language. A
+  host that set its own with `config :mishka_gervaz, :date_formatter, ...` keeps it. Called once at
+  boot.
+  """
+  @spec put_gervaz_date_formatter() :: :ok
+  def put_gervaz_date_formatter do
+    case Application.fetch_env(:mishka_gervaz, :date_formatter) do
+      {:ok, _set} ->
+        :ok
+
+      :error ->
+        Application.put_env(
+          :mishka_gervaz,
+          :date_formatter,
+          {MishkaCmsCore.Localized, :gervaz_date}
+        )
+    end
+  end
+
   @impl true
   def start(_type, _args) do
     :ok = MishkaCmsCore.Runtime.Handlers.BootHandler.new_boot_id()
     :ok = put_time_zone_database()
     :ok = MishkaCmsCore.Runtime.Media.allow_loaders!(:picture)
+    :ok = put_gervaz_date_formatter()
 
     # Runtime module compilation picks its supervisor partition off this counter, so it exists
     # before anything can compile a page, layout or component.

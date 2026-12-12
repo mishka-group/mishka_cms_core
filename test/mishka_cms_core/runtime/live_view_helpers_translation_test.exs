@@ -467,7 +467,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
 
   defp answering_in(site, language) do
     :ok = Translations.put_site(site.id)
-    Gettext.put_locale(MishkaCmsCore.Gettext, language)
+    MishkaCmsCore.Runtime.Languages.speak(language)
   end
 
   defp cache!(site_id, language, key, value) do

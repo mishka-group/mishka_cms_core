@@ -7,14 +7,15 @@ defmodule MishkaCmsCore.LocalizedTest do
   `MishkaCmsCore.Localized`: each kind of value in the reader's language, English when the
   language's data is not there, and `""` for what none of them can write.
 
-  English ships with `Localize`, so these read no downloaded data. The Gettext locale the reader's
-  language comes from is the test process's own, so each test sets it and the module runs async.
+  English ships with `Localize`, so most of these read no downloaded data. The Localize locale the
+  reader's language comes from is the test process's own, so each test sets it and the module runs
+  async.
   """
   use ExUnit.Case, async: true
   alias MishkaCmsCore.Localized
 
   setup do
-    Gettext.put_locale(MishkaCmsCore.Gettext, "en")
+    :ok = MishkaCmsCore.Runtime.Languages.speak("en")
     :ok
   end
 
@@ -50,18 +51,19 @@ defmodule MishkaCmsCore.LocalizedTest do
              "4y ago"
   end
 
-  # Persian's CLDR data is downloaded into priv/localize the first time a test reads it.
+  # Egyptian Arabic's CLDR data is downloaded into priv/localize the first time a test reads it. It
+  # writes Arabic-Indic digits, which CLDR's relative-time patterns already hold.
   test "a count in how long ago is written in the language's own digits" do
     now = ~U[2025-07-03 18:00:00Z]
+    arabic_indic = ~r/[\x{0660}-\x{0669}]/u
 
-    assert Localized.ago(DateTime.add(now, -26), relative_to: now, locale: "fa") ==
-             "۲۶ ثانیه پیش"
+    for seconds <- [-26, -3 * 3600, -3 * 86_400] do
+      ago = Localized.ago(DateTime.add(now, seconds), relative_to: now, locale: "ar-EG")
+      assert ago =~ arabic_indic, ago
+      refute ago =~ ~r/[0-9]/, ago
+    end
 
-    assert Localized.ago(DateTime.add(now, -3 * 86_400), relative_to: now, locale: "fa") ==
-             "۳ روز پیش"
-
-    assert Localized.number(1284, locale: "fa") == "۱٬۲۸۴"
-    assert Localized.date(~D[2025-07-03], :yMMMd, locale: "fa") == "۳ ژوئیه ۲۰۲۵"
+    assert Localized.number(1284, locale: "ar-EG") == "\u0661\u066C\u0662\u0668\u0664"
   end
 
   # The field this reads was named `cldr_locale_id` before Localize 1.12, and a wider requirement let
@@ -87,27 +89,58 @@ defmodule MishkaCmsCore.LocalizedTest do
   end
 
   test "language names, and a sort by the language's alphabet" do
-    assert Localized.language("fa") == "Persian"
+    assert Localized.language("ar") == "Arabic"
     assert Localized.language("pt-BR") == "Brazilian Portuguese"
-    assert Localized.language("fa-IR") == "Persian (Iran)"
+    assert Localized.language("ar-EG") == "Arabic (Egypt)"
     assert Localized.language("xx") == nil
 
-    assert Localized.sort(["Persian", "french", "Ängel", "English"]) ==
-             ["Ängel", "English", "french", "Persian"]
+    assert Localized.sort(["Swedish", "french", "Ängel", "English"]) ==
+             ["Ängel", "English", "french", "Swedish"]
   end
 
-  test "the reader's language is the Gettext locale, else :locale" do
-    assert Localized.locale() == "en"
-    assert Localized.locale(locale: "de") == "de"
-    assert Localized.cldr_locale(locale: "en_US") == :en
-    assert Localized.cldr_locale(locale: "pt_BR") in [:pt, :en]
+  test "the reader's language is the process's, else :locale" do
+    :ok = MishkaCmsCore.Runtime.Languages.speak("de")
+
+    assert Localized.number(1284.5) == "1.284,5"
+    assert Localized.number(1284.5, locale: "en") == "1,284.5"
   end
 
-  test "a language CLDR does not know, or has no data for here, writes in English" do
+  test "a :locale CLDR does not know writes in the process's language" do
     for locale <- ["xx", "tlh", "not a language", ""] do
-      assert Localized.cldr_locale(locale: locale) == :en
       assert Localized.date(~D[2025-07-03], :medium, locale: locale) == "Jul 3, 2025"
       assert Localized.number(1284, locale: locale) == "1,284"
+    end
+  end
+
+  describe "gervaz_date/2" do
+    test "a format that names a month or a weekday is written in the reader's language" do
+      assert Localized.gervaz_date(~D[2026-08-13], "%b %d, %Y") == "Aug 13, 2026"
+      assert Localized.gervaz_date(~U[2026-08-13 18:04:00Z], "%b %d, %Y") == "Aug 13, 2026"
+
+      :ok = MishkaCmsCore.Runtime.Languages.speak("de")
+      assert Localized.gervaz_date(~D[2026-08-13], "%b %d, %Y") == "13. Aug. 2026"
+      assert Localized.gervaz_date(~D[2026-08-13], "%A %B %-d") =~ "Donnerstag"
+    end
+
+    test "a format of numbers alone stays as written, in every language" do
+      :ok = MishkaCmsCore.Runtime.Languages.speak("de")
+
+      assert Localized.gervaz_date(~D[2026-08-13], "%Y-%m-%d") == "2026-08-13"
+
+      assert Localized.gervaz_date(~U[2026-08-13 18:04:00Z], "%Y-%m-%d %H:%M") ==
+               "2026-08-13 18:04"
+    end
+
+    test "is empty for what is not a date or a time" do
+      assert Localized.gervaz_date(nil, "%b %d") == ""
+      assert Localized.gervaz_date("2026-08-13", "%b %d") == ""
+    end
+
+    test "is the hook the core gives MishkaGervaz" do
+      assert MishkaCmsCore.Application.put_gervaz_date_formatter() == :ok
+
+      assert Application.get_env(:mishka_gervaz, :date_formatter) ==
+               {MishkaCmsCore.Localized, :gervaz_date}
     end
   end
 

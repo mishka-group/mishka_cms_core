@@ -78,7 +78,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
 
   def on_mount(:default, _params, session, socket) do
     language = Languages.admin(session)
-    Gettext.put_locale(language)
+    :ok = Languages.speak(language)
 
     # Every admin page renders through the compiled admin stylesheet and the Manrope/Space Grotesk/
     # Newsreader web fonts. Set here — the hook attached to every admin LiveView — so a FRESH load of

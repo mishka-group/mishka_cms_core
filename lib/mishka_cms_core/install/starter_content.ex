@@ -1702,10 +1702,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
   defp translated(link, label, site_id) do
     language = Languages.primary(site_id)
 
-    text =
-      Gettext.with_locale(MishkaCmsCore.Gettext, language, fn ->
-        Gettext.gettext(MishkaCmsCore.Gettext, label)
-      end)
+    text = Languages.speaking(language, fn -> Gettext.gettext(MishkaCmsCore.Gettext, label) end)
 
     %{link | label: text}
   end

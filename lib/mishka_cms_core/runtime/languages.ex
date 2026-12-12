@@ -53,6 +53,14 @@ defmodule MishkaCmsCore.Runtime.Languages do
   is read through `implied/2`. A stored path is the same in both modes, so switching modes rewrites
   no page.
 
+  ## The language a process reads in
+
+  `speak/1` says it once, for Localize (`Localize.put_locale/1`) and for every Gettext backend from
+  the same tag, so a date `MishkaCmsCore.Localized` writes, a word `gettext` reads and a word `t/1`
+  reads all follow it; `spoken/0` reads it back. On an HTTP request `Localize.Plug.PutLocale` does
+  the same; `speak/1` is for a LiveView mount, the admin hook and work that has no conn, and
+  `speaking/2` for one call in another language, such as a mail written for its reader.
+
   ## Names
 
   `name/1` and `names/1` put a code into a sentence a person reads, in the locale of the calling
@@ -425,6 +433,118 @@ defmodule MishkaCmsCore.Runtime.Languages do
   end
 
   def direction(_language), do: "ltr"
+
+  @doc """
+  Makes this process read in `language`: Localize's locale is its tag, and every Gettext backend's
+  locale is the one of its catalogs the tag matches (`gettext_locale/2`) — Gettext's process-wide
+  locale and the core's and the site's backend (`MishkaCmsCore.Gettext.site_backend/0`) each set,
+  so a backend that sets none of its own follows too. `:error`, and nothing changed, for what is
+  not a language.
+
+      Languages.speak("ar")    #=> :ok
+      Languages.speak("pt-BR") #=> :ok   (the site's pt_BR catalog, or its pt one)
+      Languages.speak("xx")    #=> :error
+
+  A task started through `MishkaGervaz.Messages.in_caller_locale/1` (and gervaz's `start_async/4`
+  and `assign_async/4`) reads in its caller's language: Gettext's locales are carried by gervaz and
+  Localize's by `MishkaCmsCore.Runtime.LiveViewHelpers.carry_into_tasks/0`.
+  """
+  @spec speak(String.t() | atom() | Localize.LanguageTag.t()) :: :ok | :error
+  def speak(%Localize.LanguageTag{} = tag) do
+    {:ok, _tag} = Localize.put_locale(tag)
+    locale = gettext_locale(tag, MishkaCmsCore.Gettext.site_backend())
+
+    Gettext.put_locale(locale)
+    Enum.each(gettext_backends(), &Gettext.put_locale(&1, locale))
+  end
+
+  def speak(language) when is_binary(language) or is_atom(language) do
+    case cldr_tag(language) do
+      {:ok, tag} -> speak(tag)
+      :error -> :error
+    end
+  end
+
+  def speak(_language), do: :error
+
+  @doc """
+  Runs `fun` reading in `language`, as `speak/1` sets it, and gives the process back the language
+  it read in before, whatever `fun` does. For one call in a language other than the process's: a
+  mail written for its reader, a text rendered for another site's page. `fun` runs in the
+  process's own language when `language` is not one.
+
+      Languages.speaking("ar", fn -> Localized.date(order.paid_at) end)
+  """
+  @spec speaking(String.t() | atom() | Localize.LanguageTag.t(), (-> result)) :: result
+        when result: term()
+  def speaking(language, fun) when is_function(fun, 0) do
+    case cldr_tag(language) do
+      {:ok, tag} -> Localize.with_locale(tag, in_gettext(tag, fun))
+      :error -> fun.()
+    end
+  end
+
+  # `fun` wrapped so it runs with Gettext's process-wide locale and each backend's set for `tag`.
+  defp in_gettext(tag, fun) do
+    locale = gettext_locale(tag, MishkaCmsCore.Gettext.site_backend())
+    process_wide = fn -> Gettext.with_locale(locale, fun) end
+
+    Enum.reduce(gettext_backends(), process_wide, fn backend, inner ->
+      fn -> Gettext.with_locale(backend, locale, inner) end
+    end)
+  end
+
+  # A tag CLDR has a locale for: `tlh` is a well-formed tag with none, and would write CLDR's bare
+  # root forms.
+  defp cldr_tag(%Localize.LanguageTag{} = tag), do: {:ok, tag}
+
+  defp cldr_tag(language) do
+    case Localize.validate_locale(language) do
+      {:ok, %Localize.LanguageTag{matched_locale_id: id} = tag} when id not in [:und, nil] ->
+        {:ok, tag}
+
+      _not_a_language ->
+        :error
+    end
+  end
+
+  @doc """
+  The language this process reads in, as its canonical tag — what `speak/1` or
+  `Localize.Plug.PutLocale` set, else Localize's default.
+
+      Languages.speak("pt-BR")
+      Languages.spoken() #=> "pt-BR"
+  """
+  @spec spoken() :: String.t()
+  def spoken, do: Localize.LanguageTag.to_string(Localize.get_locale())
+
+  @doc """
+  The locale a Gettext `backend` is given for `language`: the one of its catalogs the tag matches
+  (`Localize.Locale.gettext_locale_id/2`, which reads `pt_BR` as `pt-BR` and lets `pt-BR` match a
+  `pt` catalog when there is no regional one), else the canonical tag, under which the backend
+  answers each word untranslated.
+
+      Languages.gettext_locale("pt-BR", MyAppWeb.Gettext) #=> "pt_BR"   (or "pt", or "pt-BR")
+  """
+  @spec gettext_locale(String.t() | Localize.LanguageTag.t(), module()) :: String.t()
+  def gettext_locale(language, backend) do
+    case Localize.Locale.gettext_locale_id(language, backend) do
+      {:ok, locale} -> locale
+      {:error, _no_catalog} -> to_string_tag(language)
+    end
+  end
+
+  defp to_string_tag(%Localize.LanguageTag{} = tag), do: Localize.LanguageTag.to_string(tag)
+
+  defp to_string_tag(language) do
+    case canonical(language) do
+      {:ok, code} -> code
+      :error -> to_string(language)
+    end
+  end
+
+  defp gettext_backends,
+    do: Enum.uniq([MishkaCmsCore.Gettext, MishkaCmsCore.Gettext.site_backend()])
 
   @doc """
   A language's name in the language of the calling process, for a sentence a person reads — CLDR's

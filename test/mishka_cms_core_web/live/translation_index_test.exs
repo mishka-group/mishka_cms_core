@@ -1053,7 +1053,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
     end
 
     test "reads in the reader's language" do
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("fa")
       reader = %{site_id: Ash.UUID.generate()}
 
       group = %{

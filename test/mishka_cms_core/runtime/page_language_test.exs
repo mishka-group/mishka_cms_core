@@ -328,7 +328,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
     } do
       translate!(site, master, "fr")
       translate!(site, master, "fa")
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("fa")
 
       error = refusal(master, action: :destroy, tenant: site.id, actor: tenant_user)
 
@@ -564,7 +564,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       fa: fa,
       tenant_user: tenant_user
     } do
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("fa")
 
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
                Ash.update(fa, action: :unarchive, tenant: site.id, actor: tenant_user)

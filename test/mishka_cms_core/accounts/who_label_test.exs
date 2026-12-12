@@ -111,7 +111,7 @@ defmodule MishkaCmsCore.Accounts.WhoLabelTest do
 
   describe "in the reader's language" do
     setup do
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("fa")
       :ok
     end
 

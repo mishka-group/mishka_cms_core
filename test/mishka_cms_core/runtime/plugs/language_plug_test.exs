@@ -274,7 +274,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
 
     test "Gettext answers in the language of the response", %{site: site} do
       route!(site, "/:lang/pricing")
-      Gettext.put_locale("en")
+      MishkaCmsCore.Runtime.Languages.speak("en")
 
       _conn = request(site, "/fa/pricing") |> LanguagePlug.call(opts())
 

@@ -200,7 +200,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
   # here, whose data a test downloads the first time it reads it — not Gettext messages.
   describe "names in the reader's language" do
     setup do
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("fa")
       :ok
     end
 
@@ -216,7 +216,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     end
 
     test "the same languages are put in the English order when the reader's language is English" do
-      Gettext.put_locale(MishkaCmsCore.Gettext, "en")
+      MishkaCmsCore.Runtime.Languages.speak("en")
 
       assert Languages.names(["pt", "fr"]) == "French and Portuguese"
       assert Languages.names(["fr", "pt", "de"]) == "French, German, and Portuguese"

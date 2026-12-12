@@ -164,8 +164,8 @@ defmodule MishkaCmsCore.SettingsTest do
 
   describe "text/1 — a definition's words, in the reader's language" do
     test "translates a marked text, and a text built from another" do
-      Gettext.put_locale("fa")
-      on_exit(fn -> Gettext.put_locale("en") end)
+      MishkaCmsCore.Runtime.Languages.speak("fa")
+      on_exit(fn -> MishkaCmsCore.Runtime.Languages.speak("en") end)
 
       assert Settings.text("Sites") == "[fa] Sites"
 

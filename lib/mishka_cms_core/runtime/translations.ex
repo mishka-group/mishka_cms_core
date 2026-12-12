@@ -83,7 +83,7 @@ defmodule MishkaCmsCore.Runtime.Translations do
 
   def translate(key, bindings) when is_binary(key) do
     site()
-    |> TranslationsState.lookup(Gettext.get_locale(MishkaCmsCore.Gettext), key)
+    |> TranslationsState.lookup(Languages.spoken(), key)
     |> Kernel.||(key)
     |> interpolate(bindings)
   end
@@ -102,7 +102,7 @@ defmodule MishkaCmsCore.Runtime.Translations do
   Names the site this process is answering for, so `translate/2` knows whose rows to read and
   `MishkaCmsCore.Runtime.LiveViewHelpers.component/1` whose components it may render.
 
-  Called beside `Gettext.put_locale/2` in `MishkaCmsWeb.RuntimeLive` and
+  Called beside `MishkaCmsCore.Runtime.Languages.speak/1` in `MishkaCmsWeb.RuntimeLive` and
   `MishkaCmsWeb.DraftPreviewLive`, and by `MishkaCmsWeb.ErrorHTML` and the builder's canvas — every
   process that renders runtime templates for one site. A render for one site among others goes
   through `MishkaCmsCore.Runtime.LiveViewHelpers.rendering_for/2` instead.

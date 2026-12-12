@@ -199,7 +199,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
     do: conn |> reading(language) |> put_session(Languages.session(), language)
 
   defp reading(conn, language) do
-    Gettext.put_locale(language)
+    :ok = Languages.speak(language)
     assign(conn, :site_language, language)
   end
 

@@ -563,8 +563,8 @@ defmodule MishkaCmsCore.SidebarTest do
       assert Settings.text(definitions[Sidebar.order_key("runtime.sites")].label) ==
                "Sites — position"
 
-      Gettext.put_locale("fa")
-      on_exit(fn -> Gettext.put_locale("en") end)
+      MishkaCmsCore.Runtime.Languages.speak("fa")
+      on_exit(fn -> MishkaCmsCore.Runtime.Languages.speak("en") end)
 
       assert Settings.text(definitions[Sidebar.order_key("runtime.sites")].label) ==
                "[fa] [fa] Sites — position"

@@ -701,7 +701,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       theirs = create_layout!(site_id: context.other.id)
       own = create_layout!(site_id: context.site.id)
       archive!(own, context.site.id)
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("fa")
 
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
                update_as(page, %{layout_id: theirs.id}, context.star, context.site.id)

@@ -28,8 +28,6 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   @moduletag :integration
 
-  @backend MishkaCmsCore.Gettext
-
   defp unique(label), do: "#{label} #{System.unique_integer([:positive])}"
 
   defp site_in!(languages) do
@@ -70,7 +68,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
   end
 
   defp answering(language, site_id) do
-    Gettext.put_locale(@backend, language)
+    MishkaCmsCore.Runtime.Languages.speak(language)
     Translations.put_site(site_id)
   end
 
@@ -248,7 +246,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     test "reads the global row alone when no site is named", %{site: site, key: key} do
       cache!(site.id, "fa", key, "the site's")
       cache!(nil, "fa", key, "global")
-      Gettext.put_locale(@backend, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("fa")
 
       assert Translations.translate(key) == "global"
 
@@ -287,7 +285,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "translate/2 — what comes back" do
     setup do
-      Gettext.put_locale(@backend, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("fa")
       Translations.put_site(nil)
       %{key: unique("Read %{count} posts")}
     end
