@@ -250,10 +250,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     case can_mail?(socket) &&
            Mail.send_test(write_scope(socket), to, actor: socket.assigns.current_user) do
       {:ok, _message_id} ->
-        {:noreply, put_flash(socket, :success, gettext("Test email sent to %{to}.", to: to))}
+        {:noreply, put_flash(socket, :success, gettext("Test email sent to {$to}.", to: to))}
 
       {:error, why} ->
-        {:noreply, put_flash(socket, :error, gettext("Not sent: %{why}", why: why))}
+        {:noreply, put_flash(socket, :error, gettext("Not sent: {$why}", why: why))}
 
       false ->
         {:noreply, socket}
@@ -423,7 +423,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   end
 
   defp secret_placeholder(last) when is_binary(last),
-    do: gettext("Saved, ends in %{last} — type a new one to replace it", last: last)
+    do: gettext("Saved, ends in {$last} — type a new one to replace it", last: last)
 
   defp secret_placeholder(:unreadable),
     do: gettext("Saved with an older server key — type it again")
@@ -711,7 +711,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     |> SearchPicker.from_list(search, offset, limit)
   end
 
-  defp site_label(%{name: name, active: false}), do: gettext("%{name} (inactive)", name: name)
+  defp site_label(%{name: name, active: false}), do: gettext("{$name} (inactive)", name: name)
   defp site_label(%{name: name}), do: name
 
   defp global_scope, do: [%{id: "global", label: gettext("Global")}]
@@ -1001,7 +1001,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       @category_meta,
       category,
       {Phoenix.Naming.humanize(category),
-       {gettext_noop("%{category} settings"), category: Phoenix.Naming.humanize(category)},
+       {gettext_noop("{$category} settings"), category: Phoenix.Naming.humanize(category)},
        "hero-squares-2x2"}
     )
   end

@@ -229,7 +229,7 @@ defmodule MishkaCmsCore.Runtime.ComponentPrefetchTest do
       html = draw(page, site)
 
       assert html =~ "probe-good"
-      assert html =~ "#{bad.name} Component failed to render!"
+      assert unmarked(html) =~ "#{bad.name} Component failed to render!"
       assert CompileFailureState.failed?(module_for(bad.name, site.name))
       assert_received {:telemetry, @prefetched, %{built: 1, failed: 1}}
     end

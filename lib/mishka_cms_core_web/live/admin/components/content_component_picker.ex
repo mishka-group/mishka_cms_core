@@ -752,7 +752,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker do
   defp text(_value), do: nil
 
   defp refused(name),
-    do: gettext("%{name} is not a component this site can place in content.", name: name)
+    do: gettext("{$name} is not a component this site can place in content.", name: name)
 
   defp segment({:html, html}), do: %{type: "html", html: html}
 
@@ -804,7 +804,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker do
 
     message =
       gettext(
-        "%{name} could not be drawn with these settings, and the page would fail on it too — change its settings, or remove it.",
+        "{$name} could not be drawn with these settings, and the page would fail on it too — change its settings, or remove it.",
         name: name
       )
 
@@ -2211,10 +2211,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker do
   defp inert_note(reason) do
     settings =
       Enum.map_join(reason, ", ", fn {attr, value} ->
-        gettext("%{setting} is %{value}", setting: Inspector.label(attr), value: value || "—")
+        gettext("{$setting} is {$value}", setting: Inspector.label(attr), value: value || "—")
       end)
 
-    gettext("No effect while %{settings} — choose another to use it.", settings: settings)
+    gettext("No effect while {$settings} — choose another to use it.", settings: settings)
   end
 
   attr :id, :string, required: true
@@ -2293,7 +2293,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker do
 
   defp default_label(%{default: default})
        when (is_binary(default) and default != "") or is_number(default) or is_boolean(default),
-       do: gettext("Default: %{value}", value: to_string(default))
+       do: gettext("Default: {$value}", value: to_string(default))
 
   defp default_label(_attr), do: gettext("Default")
 

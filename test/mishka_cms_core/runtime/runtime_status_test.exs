@@ -40,7 +40,7 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatusTest do
 
       assert status.state == :failed
       assert status.label == "Compile failed"
-      assert status.message =~ "undefined function shout/1"
+      assert unmarked(status.message) =~ "undefined function shout/1"
     end
 
     # A page that will not compile but whose module is still loaded keeps serving the last version
@@ -56,8 +56,8 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatusTest do
 
       assert status.artifact_loaded?, "the previous version is still in RAM"
       assert status.state == :failed
-      assert status.message =~ "Still serving the last version that compiled"
-      assert status.message =~ "boom"
+      assert unmarked(status.message) =~ "Still serving the last version that compiled"
+      assert unmarked(status.message) =~ "boom"
     end
 
     test "and does not say so when nothing is being served", %{page: page, module: module} do
@@ -66,14 +66,14 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatusTest do
       status = RuntimeStatus.compute(page, Page)
 
       refute status.artifact_loaded?
-      refute status.message =~ "Still serving"
-      assert status.message =~ "boom"
+      refute unmarked(status.message) =~ "Still serving"
+      assert unmarked(status.message) =~ "boom"
     end
 
     test "a reason with no message still reads as a sentence", %{page: page, module: module} do
       CompileFailureState.record(module, :compilation_error)
 
-      assert RuntimeStatus.compute(page, Page).message =~ "did not compile"
+      assert unmarked(RuntimeStatus.compute(page, Page).message) =~ "did not compile"
     end
   end
 
@@ -100,9 +100,9 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatusTest do
         answer = RuntimeStatus.compute(context.error_page, ErrorPage)
 
         assert answer.state == :failed
-        assert answer.message =~ "#{status} page"
-        assert answer.message =~ "key :total not found"
-        refute answer.message =~ "secret"
+        assert unmarked(answer.message) =~ "#{status} page"
+        assert unmarked(answer.message) =~ "key :total not found"
+        refute unmarked(answer.message) =~ "secret"
       end
     end
 
@@ -120,7 +120,7 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatusTest do
       status = RuntimeStatus.compute(page, Page)
 
       assert status.state == :lazy_ready
-      assert status.message =~ "first visitor request"
+      assert unmarked(status.message) =~ "first visitor request"
     end
 
     test "clearing the failure restores the ordinary answer", %{page: page, module: module} do
@@ -180,7 +180,7 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatusTest do
 
       assert status.module == nil
       assert status.state in [:live, :pending]
-      assert status.message =~ "js bundle"
+      assert unmarked(status.message) =~ "js bundle"
     end
   end
 
@@ -207,9 +207,9 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatusTest do
 
       assert status.state == :failed
       assert status.label == "Bundle build failed"
-      assert status.message =~ "The js bundle of #{site.name} did not build."
-      assert status.message =~ "Still serving the last one that built."
-      assert status.message =~ "Could not resolve x"
+      assert unmarked(status.message) =~ "The js bundle of #{site.name} did not build."
+      assert unmarked(status.message) =~ "Still serving the last one that built."
+      assert unmarked(status.message) =~ "Could not resolve x"
     end
 
     test "does not claim a last bundle when there was none to keep", %{site: site} do
@@ -219,7 +219,7 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatusTest do
       status = RuntimeStatus.compute(hook, MishkaCmsCore.Runtime.JsHook)
 
       assert status.state == :failed
-      refute status.message =~ "Still serving"
+      refute unmarked(status.message) =~ "Still serving"
     end
 
     test "a site's row hears only its own bundle", %{site: site} do
@@ -252,9 +252,9 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatusTest do
       status = RuntimeStatus.compute(sheet, MishkaCmsCore.Runtime.Stylesheet)
 
       assert status.state == :failed
-      assert status.message =~ site.name
-      assert status.message =~ "abf-status-other"
-      assert status.message =~ "one; two"
+      assert unmarked(status.message) =~ site.name
+      assert unmarked(status.message) =~ "abf-status-other"
+      assert unmarked(status.message) =~ "one; two"
     end
   end
 

@@ -169,7 +169,7 @@ defmodule MishkaCmsCore.SettingsTest do
 
       assert Settings.text("Sites") == "[fa] Sites"
 
-      assert Settings.text({"%{label} — position", label: "Sites"}) ==
+      assert unmarked(Settings.text({"{$label} — position", label: "Sites"})) ==
                "[fa] [fa] Sites — position"
     end
 

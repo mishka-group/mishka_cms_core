@@ -17,7 +17,12 @@ defimpl AshJsonApi.ToJsonApiError, for: Ash.Error.Query.UnsortableField do
       status_code: 400,
       code: "invalid_sort",
       title: gettext("Invalid sort"),
-      detail: gettext("The results cannot be sorted by %{field}.", field: error.field),
+      detail:
+        MishkaCmsCore.Localized.plain(
+          "default",
+          gettext_noop("The results cannot be sorted by {$field}."),
+          field: error.field
+        ),
       log_level: :debug
     }
   end

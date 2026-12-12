@@ -68,6 +68,7 @@ defmodule MishkaCmsCore.Mail do
 
   require Logger
 
+  alias MishkaCmsCore.Localized
   alias MishkaCmsCore.Mail.{Delivery, Provider}
   alias MishkaCmsCore.Mail.Workers.DeliverWorker
   alias MishkaCmsCore.Runtime.States.SiteState
@@ -504,20 +505,17 @@ defmodule MishkaCmsCore.Mail do
   defp test_email(site_id, to) do
     name = site_name(site_id)
 
+    body =
+      gettext_noop(
+        "This is a test email from {$site}. If you can read it, email is set up and working."
+      )
+
+    # THE SUBJECT AND THE PLAIN TEXT ARE NOT A PAGE: no bidi isolates in them (`Localized.plain/3`).
     email(site_id,
       to: to,
-      subject: gettext("Test email from %{site}", site: name),
-      html:
-        "<p>" <>
-          gettext(
-            "This is a test email from %{site}. If you can read it, email is set up and working.",
-            site: name
-          ) <> "</p>",
-      text:
-        gettext(
-          "This is a test email from %{site}. If you can read it, email is set up and working.",
-          site: name
-        )
+      subject: Localized.plain("default", gettext_noop("Test email from {$site}"), site: name),
+      html: "<p>" <> Gettext.gettext(MishkaCmsCore.Gettext, body, site: name) <> "</p>",
+      text: Localized.plain("default", body, site: name)
     )
   end
 

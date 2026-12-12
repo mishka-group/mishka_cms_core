@@ -510,14 +510,14 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
             if summary.skipped_count > 0 do
               dgettext(
                 "mishka_gervaz",
-                "Restored %{restored} stylesheet(s) as inactive — activate them to go live; skipped %{skipped} (a stylesheet with the same name already exists).",
+                "Restored {$restored} stylesheet(s) as inactive — activate them to go live; skipped {$skipped} (a stylesheet with the same name already exists).",
                 restored: summary.succeeded_count,
                 skipped: summary.skipped_count
               )
             else
               dgettext(
                 "mishka_gervaz",
-                "Restored %{restored} stylesheet(s) as inactive — activate them to go live.",
+                "Restored {$restored} stylesheet(s) as inactive — activate them to go live.",
                 restored: summary.succeeded_count
               )
             end

@@ -144,7 +144,7 @@ SPDX-License-Identifier: Apache-2.0
             class="mt-2 text-[12px] font-medium text-[#b45309]"
           >
             {gettext(
-              "This page's address takes its language from the site's list, so it will not answer %{language} until you add it under Settings, General, Languages.",
+              "This page's address takes its language from the site's list, so it will not answer {$language} until you add it under Settings, General, Languages.",
               language: String.upcase(@translation.form[:language].value || "")
             )}
           </p>

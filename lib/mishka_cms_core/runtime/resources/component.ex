@@ -697,12 +697,12 @@ defmodule MishkaCmsCore.Runtime.Component do
             if summary.failed_count > 0 do
               dgettext(
                 "mishka_gervaz",
-                "Archived %{succeeded} component(s); %{failed} failed.",
+                "Archived {$succeeded} component(s); {$failed} failed.",
                 succeeded: summary.succeeded_count,
                 failed: summary.failed_count
               )
             else
-              dgettext("mishka_gervaz", "Archived %{succeeded} component(s).",
+              dgettext("mishka_gervaz", "Archived {$succeeded} component(s).",
                 succeeded: summary.succeeded_count
               )
             end
@@ -717,14 +717,14 @@ defmodule MishkaCmsCore.Runtime.Component do
             if summary.skipped_count > 0 do
               dgettext(
                 "mishka_gervaz",
-                "Restored %{succeeded} component(s) as inactive — activate them to go live; skipped %{skipped} (a component with the same name already exists).",
+                "Restored {$succeeded} component(s) as inactive — activate them to go live; skipped {$skipped} (a component with the same name already exists).",
                 succeeded: summary.succeeded_count,
                 skipped: summary.skipped_count
               )
             else
               dgettext(
                 "mishka_gervaz",
-                "Restored %{succeeded} component(s) as inactive — activate them to go live.",
+                "Restored {$succeeded} component(s) as inactive — activate them to go live.",
                 succeeded: summary.succeeded_count
               )
             end
@@ -960,7 +960,9 @@ defmodule MishkaCmsCore.Runtime.Component do
         field :examples do
           ui do
             label fn -> dgettext("mishka_gervaz", "Examples (JSON)") end
-            placeholder ~s(["<.button text=\\"Click me\\" />"])
+
+            # A placeholder is an MF2 message (gervaz translates it): a brace or a backslash is escaped.
+            placeholder ~S(["<.button text=\\"Click me\\" />"])
           end
         end
 

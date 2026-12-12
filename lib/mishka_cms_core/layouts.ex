@@ -306,7 +306,7 @@ defmodule MishkaCmsCore.Layouts do
               class="flex min-h-12 items-center gap-2 rounded-[10px] px-[10px] text-[13px] font-semibold text-[#8a877f] hover:bg-[#f6f5f2] hover:text-[#1b1a18]"
             >
               <.icon name="hero-chevron-left" class="size-4 rtl:rotate-180" />
-              {(up && gettext("Back to %{label}", label: label(up.label))) ||
+              {(up && gettext("Back to {$label}", label: label(up.label))) ||
                 gettext("Back to the menu")}
             </button>
             <.level_row
@@ -588,7 +588,7 @@ defmodule MishkaCmsCore.Layouts do
           data-fold
           aria-controls={@panel}
           aria-expanded={to_string(@item.key in @trail)}
-          aria-label={gettext("Show or hide the entries under %{label}", label: label(@item.label))}
+          aria-label={gettext("Show or hide the entries under {$label}", label: label(@item.label))}
           phx-click={fold(@panel)}
           class={[
             "group flex size-[30px] shrink-0 items-center justify-center rounded-[8px] hover:bg-[#f6f5f2] hover:text-[#1b1a18]",
@@ -695,7 +695,7 @@ defmodule MishkaCmsCore.Layouts do
       <button
         :if={@item.children != []}
         type="button"
-        aria-label={gettext("Open the entries under %{label}", label: label(@item.label))}
+        aria-label={gettext("Open the entries under {$label}", label: label(@item.label))}
         phx-click={swap(@from, dom_id("sbm", @item.key))}
         class="flex size-12 shrink-0 items-center justify-center rounded-[10px] text-[#a8a5a0] hover:bg-[#f6f5f2] hover:text-[#1b1a18]"
       >
@@ -855,7 +855,7 @@ defmodule MishkaCmsCore.Layouts do
           id="admin-section-switch"
           aria-haspopup="dialog"
           aria-controls="admin-section-sheet"
-          aria-label={gettext("Open the %{section} menu", section: label(@section.eyebrow))}
+          aria-label={gettext("Open the {$section} menu", section: label(@section.eyebrow))}
           phx-click={JS.show(to: "#admin-section-sheet")}
           class="flex min-h-10 w-full min-w-0 cursor-pointer flex-col justify-center border-0 bg-transparent p-0 text-start"
         >
@@ -1043,7 +1043,9 @@ defmodule MishkaCmsCore.Layouts do
               <span class="font-['Space_Grotesk'] text-[14px] font-bold text-[#17161a]">
                 {gettext("Notifications")}
                 <span :if={@notification_count > 0} class="text-xs text-[#5b57d6]">
-                  · {ngettext("%{count} unread", "%{count} unread", @notification_count)}
+                  · {gettext(".input {$count :number}\n.match $count\n* {{{$count} unread}}",
+                    count: @notification_count
+                  )}
                 </span>
               </span>
               <button
@@ -1214,7 +1216,7 @@ defmodule MishkaCmsCore.Layouts do
                   class="flex w-full items-center gap-[11px] rounded-[9px] px-[11px] py-[7px] text-start text-[12px] font-semibold text-[#5b57d6] hover:bg-[#f6f5f2]"
                 >
                   <.icon name="hero-chevron-down" class="size-4" />
-                  {gettext("Show %{count} more", count: length(@more_languages))}
+                  {gettext("Show {$count} more", count: length(@more_languages))}
                 </button>
                 <button
                   :if={@more_languages != []}
@@ -1383,7 +1385,7 @@ defmodule MishkaCmsCore.Layouts do
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={gettext("%{section} menu", section: label(@section.eyebrow))}
+          aria-label={gettext("{$section} menu", section: label(@section.eyebrow))}
           phx-window-keydown={@hide}
           phx-key="Escape"
           class="absolute inset-x-0 bottom-0 max-h-[78vh] overflow-y-auto rounded-t-[24px] bg-white px-[14px] pt-2.5 pb-[max(20px,env(safe-area-inset-bottom))] shadow-[0_-16px_44px_rgba(23,22,26,0.24)]"

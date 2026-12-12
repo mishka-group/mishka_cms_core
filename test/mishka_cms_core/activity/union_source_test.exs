@@ -229,7 +229,7 @@ defmodule MishkaCmsCore.Activity.UnionSourceTest do
 
       entry = Enum.find(Query.page(%{}), &(&1.source_id == to_string(job.id)))
 
-      assert entry.message == "Probe records swept discarded"
+      assert unmarked(entry.message) == "Probe records swept discarded"
       assert UnionSource.job_label(ActivityUnionProbe.worker()) == "Probe records swept"
       assert UnionSource.job_label("MyShop.Other.Worker") == nil
     end

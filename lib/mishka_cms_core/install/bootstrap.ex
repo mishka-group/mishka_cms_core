@@ -318,10 +318,9 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     if components != [],
       do:
         progress.(
-          ngettext(
-            "Installing %{count} component…",
-            "Installing %{count} components…",
-            length(components)
+          gettext(
+            ".input {$count :number}\n.match $count\none {{Installing {$count} component…}}\n* {{Installing {$count} components…}}",
+            count: length(components)
           )
         )
 
@@ -330,10 +329,9 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     if components != [],
       do:
         progress.(
-          ngettext(
-            "%{count} component installed",
-            "%{count} components installed",
-            length(components)
+          gettext(
+            ".input {$count :number}\n.match $count\none {{{$count} component installed}}\n* {{{$count} components installed}}",
+            count: length(components)
           )
         )
 
@@ -350,12 +348,11 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     report = StarterContent.seed!(site, brand: answers[:site_name])
 
     progress.(
-      ngettext(
-        "%{pages} page, %{components} components",
-        "%{pages} pages, %{components} components",
-        length(report.pages),
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$pages} page, {$components} components}}\n* {{{$pages} pages, {$components} components}}",
         pages: length(report.pages),
-        components: length(report.components)
+        components: length(report.components),
+        count: length(report.pages)
       )
     )
 
@@ -369,7 +366,7 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     report = StarterContent.ensure_auth!(site)
 
     progress.(
-      gettext("%{pages} sign-in pages, %{translations} translated words",
+      gettext("{$pages} sign-in pages, {$translations} translated words",
         pages: length(report.pages),
         translations: report.translations
       )

@@ -39,13 +39,6 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
 
   defp unique(label), do: "#{label} #{System.unique_integer([:positive])}"
 
-  defp site_in!(languages) do
-    site = create_site!()
-    forget_settings(~w(site.languages), [site.id])
-    {:ok, _} = Settings.put("site.languages", languages, site_id: site.id)
-    site
-  end
-
   defp cache!(site_id, language, key, value) do
     :ok = TranslationsState.put(site_id, language, key, value)
     on_exit(fn -> TranslationsState.put(site_id, language, key, nil) end)
@@ -57,7 +50,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
 
   describe "plural forms" do
     test "an en row's one and other forms" do
-      site = site_in!(["en"])
+      site = create_site_in!(["en"])
       key = unique("Read %{count} posts")
       cache!(site.id, "en", key, @plural)
       reading("en", site)
@@ -67,7 +60,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "an ar row's six forms, each for its count" do
-      site = site_in!(["en", "ar"])
+      site = create_site_in!(["en", "ar"])
       key = unique("%{count} items")
       cache!(site.id, "ar", key, @arabic)
       reading("ar", site)
@@ -85,7 +78,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "a number is written in the locale's digits" do
-      site = site_in!(["en", "ar-EG"])
+      site = create_site_in!(["en", "ar-EG"])
       key = unique("%{count} items")
       cache!(site.id, "ar-EG", key, ".input {$count :number}\n{{{$count} عنصر}}")
       reading("ar-EG", site)
@@ -96,7 +89,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
 
   describe "a key with no row" do
     test "is its own text with %{name} filled in" do
-      site = site_in!(["en"])
+      site = create_site_in!(["en"])
       reading("en", site)
       key = unique("Read %{count} posts")
 
@@ -104,7 +97,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "a literal brace is text, not MF2" do
-      site = site_in!(["en"])
+      site = create_site_in!(["en"])
       reading("en", site)
       key = unique("must be one of {a, b}: %{value}")
 
@@ -112,7 +105,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "a row that reads a binding the call does not pass renders the key" do
-      site = site_in!(["en"])
+      site = create_site_in!(["en"])
       key = unique("Hello %{name}")
       cache!(site.id, "en", key, "Hi {$name}")
       reading("en", site)
@@ -124,7 +117,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
   # #204: the site's rows along the chain first, then the global ones, then the key.
   describe "the language chain" do
     test "a fr-CA page shows the fr word, its own when there is one, else the key" do
-      site = site_in!(["en", "fr", "fr-CA"])
+      site = create_site_in!(["en", "fr", "fr-CA"])
       reading("fr-CA", site)
       key = unique("Categories")
 
@@ -138,7 +131,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "a site's fr row beats a global fr-CA row, and a global fr row beats the key" do
-      site = site_in!(["en", "fr", "fr-CA"])
+      site = create_site_in!(["en", "fr", "fr-CA"])
       reading("fr-CA", site)
       key = unique("Tags")
 
@@ -151,7 +144,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "a language the site does not publish is never read, even from a global row" do
-      site = site_in!(["en", "fr-CA"])
+      site = create_site_in!(["en", "fr-CA"])
       key = unique("Archive")
       cache!(nil, "fr", key, "Archives")
 
@@ -161,8 +154,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "two sites get their own chains from the same global rows" do
-      both = site_in!(["en", "fr", "fr-CA"])
-      only_ca = site_in!(["en", "fr-CA"])
+      both = create_site_in!(["en", "fr", "fr-CA"])
+      only_ca = create_site_in!(["en", "fr-CA"])
       key = unique("Search")
       cache!(nil, "fr", key, "Rechercher")
 
@@ -176,7 +169,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "a site's new list of languages gives a new chain" do
-      site = site_in!(["en", "fr-CA"])
+      site = create_site_in!(["en", "fr-CA"])
       assert TranslationsState.chain(site.id, "fr-CA") == ["fr-CA"]
 
       {:ok, _} = Settings.put("site.languages", ["en", "fr", "fr-CA"], site_id: site.id)
@@ -184,14 +177,14 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "a regional code the site stores is the one read" do
-      site = site_in!(["en", "pt-BR"])
+      site = create_site_in!(["en", "pt-BR"])
       assert TranslationsState.chain(site.id, "pt-BR") == ["pt-BR"]
     end
   end
 
   # The render path: the message is parsed when it is cached, the chain when it is first asked.
   test "a page with 50 t/1 calls parses nothing, builds no chain and makes no query" do
-    site = site_in!(["en", "fr", "fr-CA"])
+    site = create_site_in!(["en", "fr", "fr-CA"])
     keys = for n <- 1..50, do: unique("Word #{n} %{count}")
     for key <- keys, do: cache!(site.id, "fr", key, "Mot {$count}")
     reading("fr-CA", site)
@@ -217,7 +210,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
 
   describe "saving a value" do
     setup do
-      site = site_in!(["en", "fr"])
+      site = create_site_in!(["en", "fr"])
       key = unique("Read %{count} posts")
 
       {:ok, row} =
@@ -247,6 +240,10 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
       for {action, tenant} <- [{:master_update, nil}, {:update, site.id}] do
         assert {:error, error} = write(row, action, "Read {$count posts", tenant)
         assert Exception.message(error) =~ "is not a valid MF2 message"
+
+        # The parser's reason is the message's `detail`, which the form's error translation fills in.
+        assert [%{field: :value, vars: vars}] = error.errors
+        assert vars[:detail] =~ "Read {$count posts"
       end
     end
 

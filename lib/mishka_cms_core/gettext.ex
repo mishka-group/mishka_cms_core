@@ -65,7 +65,8 @@ defmodule MishkaCmsCore.Gettext do
   """
   use Gettext.Backend,
     otp_app: :mishka_cms_core,
-    priv: "priv/gettext"
+    priv: "priv/gettext",
+    interpolation: MishkaCmsCore.Gettext.Interpolation
 
   @site_backend Application.compile_env(:mishka_cms_core, :gettext_backend, __MODULE__)
   @marks_untranslated Application.compile_env(

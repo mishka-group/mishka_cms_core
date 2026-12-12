@@ -174,18 +174,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationsRefusal do
   defp label(_archive), do: dgettext("mishka_gervaz", "Archive the translations")
 
   defp confirm(%{kind: :destroy} = refusal) do
-    dgettext("mishka_gervaz", "Delete %{translations} for good? This can't be undone.",
+    dgettext("mishka_gervaz", "Delete {$translations} for good? This can't be undone.",
       translations: translations(refusal)
     )
   end
 
   defp confirm(refusal) do
-    dngettext(
+    dgettext(
       "mishka_gervaz",
-      "Archive %{translations}? You can restore it later.",
-      "Archive %{translations}? You can restore them later.",
-      count(refusal),
-      translations: translations(refusal)
+      ".input {$count :number}\n.match $count\none {{Archive {$translations}? You can restore it later.}}\n* {{Archive {$translations}? You can restore them later.}}",
+      translations: translations(refusal),
+      count: count(refusal)
     )
   end
 
@@ -202,22 +201,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationsRefusal do
   end
 
   defp taken_sentence(%{kind: :destroy} = taken) do
-    dngettext(
+    dgettext(
       "mishka_gervaz",
-      "%{translations} is deleted for good.",
-      "%{translations} are deleted for good.",
-      count(taken),
-      translations: translations(taken)
+      ".input {$count :number}\n.match $count\none {{{$translations} is deleted for good.}}\n* {{{$translations} are deleted for good.}}",
+      translations: translations(taken),
+      count: count(taken)
     )
   end
 
   defp taken_sentence(taken) do
-    dngettext(
+    dgettext(
       "mishka_gervaz",
-      "%{translations} is archived.",
-      "%{translations} are archived.",
-      count(taken),
-      translations: translations(taken)
+      ".input {$count :number}\n.match $count\none {{{$translations} is archived.}}\n* {{{$translations} are archived.}}",
+      translations: translations(taken),
+      count: count(taken)
     )
   end
 
@@ -225,31 +222,35 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationsRefusal do
 
   defp cleared_sentence(:destroy, cleared),
     do: [
-      dgettext("mishka_gervaz", "You can delete %{titles} for good now.", titles: titles(cleared))
+      dgettext("mishka_gervaz", "You can delete {$titles} for good now.", titles: titles(cleared))
     ]
 
   defp cleared_sentence(_archive, cleared),
-    do: [dgettext("mishka_gervaz", "You can delete %{titles} now.", titles: titles(cleared))]
+    do: [dgettext("mishka_gervaz", "You can delete {$titles} now.", titles: titles(cleared))]
 
   defp titles(originals), do: originals |> Enum.map(&quoted(&1.title)) |> Languages.join()
 
-  defp quoted(title), do: dgettext("mishka_gervaz", "“%{title}”", title: title)
+  defp quoted(title), do: dgettext("mishka_gervaz", "“{$title}”", title: title)
 
   defp translations(refusal) do
     refusal
     |> LanguageEditions.still_refused()
     |> Enum.map(fn %{title: title, translations: translations} ->
-      dngettext(
+      dgettext(
         "mishka_gervaz",
-        "the %{languages} translation of “%{title}”",
-        "the %{languages} translations of “%{title}”",
-        length(translations),
+        ".input {$count :number}\n.match $count\none {{the {$languages} translation of “{$title}”}}\n* {{the {$languages} translations of “{$title}”}}",
         languages: translations |> Enum.map(& &1.language) |> Languages.names(),
-        title: title
+        title: title,
+        count: length(translations)
       )
     end)
     |> Languages.join()
   end
+
+  # A sentence that opens on a placeholder opens on its bidi isolate (U+2066 to U+2069), which has
+  # no case: the letter after it is the first.
+  defp upcase_first(<<mark::utf8, rest::binary>>) when mark in 0x2066..0x2069,
+    do: <<mark::utf8>> <> upcase_first(rest)
 
   defp upcase_first(text) do
     case String.next_grapheme(text) do

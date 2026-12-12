@@ -489,7 +489,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Inspector do
       literal_of(
         text,
         &is_list/1,
-        gettext("%{label} takes a list, so typed text cannot go in it. Add its items one by one.",
+        gettext("{$label} takes a list, so typed text cannot go in it. Add its items one by one.",
           label: label(attr)
         )
       )
@@ -499,20 +499,20 @@ defmodule MishkaCmsCore.Runtime.Authoring.Inspector do
       literal_of(
         text,
         &is_map/1,
-        gettext("%{label} takes a map, so typed text cannot go in it.", label: label(attr))
+        gettext("{$label} takes a map, so typed text cannot go in it.", label: label(attr))
       )
 
   defp typed_as("boolean", attr, text, _held) do
     case String.trim(text) do
       word when word in ["true", "false"] -> {:ok, {:expr, word}}
-      _other -> {:error, gettext("%{label} is on or off: true or false.", label: label(attr))}
+      _other -> {:error, gettext("{$label} is on or off: true or false.", label: label(attr))}
     end
   end
 
   defp typed_as(type, attr, text, _held) when type in @numbers do
     case number_in(type, String.trim(text)) do
       {:ok, number} -> {:ok, {:expr, number}}
-      :error -> {:error, gettext("%{label} takes a number.", label: label(attr))}
+      :error -> {:error, gettext("{$label} takes a number.", label: label(attr))}
     end
   end
 
@@ -521,7 +521,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Inspector do
 
     case Regex.match?(~r/\A[a-z_][a-zA-Z0-9_]*[?!]?\z/, word) do
       true -> {:ok, {:expr, ":" <> word}}
-      false -> {:error, gettext("%{label} takes one word, such as danger.", label: label(attr))}
+      false -> {:error, gettext("{$label} takes one word, such as danger.", label: label(attr))}
     end
   end
 
@@ -1485,7 +1485,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Inspector do
         _on -> field_autofill(node, components)
       end
 
-    Map.put(control, :placeholder, gettext("Default: %{value}", value: default))
+    Map.put(control, :placeholder, gettext("Default: {$value}", value: default))
   end
 
   defp autofilled(control, _node, _components, _form), do: control
@@ -1820,7 +1820,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Inspector do
   defp taken(nil, _minted), do: nil
 
   defp taken(_found, minted),
-    do: gettext("Another form here is already called \"%{name}\".", name: minted)
+    do: gettext("Another form here is already called \"{$name}\".", name: minted)
 
   @doc """
   What a rename would break, or `nil`.
@@ -1945,14 +1945,14 @@ defmodule MishkaCmsCore.Runtime.Authoring.Inspector do
 
   defp warning([first, second], _mentioned?),
     do:
-      gettext("%{first} and %{second} on the Handlers tab will stop being called.",
+      gettext("{$first} and {$second} on the Handlers tab will stop being called.",
         first: first,
         second: second
       )
 
   defp warning(names, _mentioned?),
     do:
-      gettext("%{names} on the Handlers tab will stop being called.",
+      gettext("{$names} on the Handlers tab will stop being called.",
         names: Enum.join(names, " and ")
       )
 

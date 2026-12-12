@@ -1,0 +1,6 @@
+msgid ""
+msgstr ""
+"Language: ar\n"
+
+msgid ".input {$count :number}\n.match $count\none {{Try again in {$count} second.}}\n* {{Try again in {$count} seconds.}}"
+msgstr ".input {$count :number}\n.match $count\nzero {{حاول الآن}}\none {{حاول بعد ثانية}}\ntwo {{حاول بعد ثانيتين}}\nfew {{حاول بعد {$count} ثوان}}\nmany {{حاول بعد {$count} ثانية}}\n* {{حاول بعد {$count} ثانية}}"

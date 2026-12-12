@@ -210,7 +210,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
         |> assign(:extension_install, %{state | site_id: site_id})
         |> put_flash(
           :error,
-          gettext("The %{noun} could not be set up. The logs say why.", noun: state.noun)
+          gettext("The {$noun} could not be set up. The logs say why.", noun: state.noun)
         )
     end
   end
@@ -258,12 +258,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
     added =
       case counts do
         "" ->
-          gettext("This site already has everything the %{noun} ships. Nothing to add.",
+          gettext("This site already has everything the {$noun} ships. Nothing to add.",
             noun: noun
           )
 
         counted ->
-          gettext("Added %{counted}.", counted: counted)
+          gettext("Added {$counted}.", counted: counted)
       end
 
     Enum.join(
@@ -275,11 +275,32 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
   end
 
   defp permissions_phrase(count),
-    do: ngettext("%{count} permission", "%{count} permissions", count)
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} permission}}\n* {{{$count} permissions}}",
+        count: count
+      )
 
-  defp components_phrase(count), do: ngettext("%{count} component", "%{count} components", count)
-  defp pages_phrase(count), do: ngettext("%{count} page", "%{count} pages", count)
-  defp snippets_phrase(count), do: ngettext("%{count} snippet", "%{count} snippets", count)
+  defp components_phrase(count),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} component}}\n* {{{$count} components}}",
+        count: count
+      )
+
+  defp pages_phrase(count),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} page}}\n* {{{$count} pages}}",
+        count: count
+      )
+
+  defp snippets_phrase(count),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} snippet}}\n* {{{$count} snippets}}",
+        count: count
+      )
 
   # A RENAME AND A SKIP BELONG IN THE SENTENCE, not only in the list below it. The card is scrolled
   # past; the flash is read. "Added six pages" where one of them was written under another name is
@@ -289,10 +310,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
 
   defp renamed(pages) do
     [
-      ngettext(
-        "%{count} page created under another name.",
-        "%{count} pages created under another name.",
-        length(pages)
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} page created under another name.}}\n* {{{$count} pages created under another name.}}",
+        count: length(pages)
       )
     ]
   end
@@ -311,20 +331,18 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
   defp already_there(0), do: nil
 
   defp already_there(count) do
-    ngettext(
-      "%{count} page already there, left alone.",
-      "%{count} pages already there, left alone.",
-      count
+    gettext(
+      ".input {$count :number}\n.match $count\none {{{$count} page already there, left alone.}}\n* {{{$count} pages already there, left alone.}}",
+      count: count
     )
   end
 
   defp held_elsewhere(0), do: nil
 
   defp held_elsewhere(count) do
-    ngettext(
-      "%{count} page held by something else.",
-      "%{count} pages held by something else.",
-      count
+    gettext(
+      ".input {$count :number}\n.match $count\none {{{$count} page held by something else.}}\n* {{{$count} pages held by something else.}}",
+      count: count
     )
   end
 
@@ -585,7 +603,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
       id={"#{@id}-badge"}
       type="button"
       phx-click="extension_open"
-      title={gettext("This site has not been set up with the %{noun} yet", noun: @setup.noun)}
+      title={gettext("This site has not been set up with the {$noun} yet", noun: @setup.noun)}
       class="inline-flex h-[30px] items-center gap-1.5 rounded-full border border-[#f3e3c3] bg-[#fdf8ee] px-3 text-[11.5px] font-bold text-[#8a5514] hover:bg-[#fbf1dc]"
     >
       <span class="hero-exclamation-triangle size-[13px]" /> {gettext("Not set up")}
@@ -611,8 +629,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
       id={"#{@id}-open"}
       type="button"
       phx-click={show_doctor(@id)}
-      title={gettext("Check and repair the %{noun} on this site", noun: @setup.noun)}
-      aria-label={gettext("Check and repair the %{noun} on this site", noun: @setup.noun)}
+      title={gettext("Check and repair the {$noun} on this site", noun: @setup.noun)}
+      aria-label={gettext("Check and repair the {$noun} on this site", noun: @setup.noun)}
       class="flex size-10 items-center justify-center rounded-[11px] border border-[#ecebe6] bg-white text-[#5c5a54] transition-colors hover:bg-[#f7f6f3]"
     >
       <.icon name="hero-wrench-screwdriver" class="size-[15px]" />
@@ -767,10 +785,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
             site_id={@kit.site_id || @setup.site_id}
             producer={Atom.to_string(@setup.app)}
             allowed?={@allowed?}
-            title={gettext("Redraw the %{noun}'s share cards", noun: @setup.noun)}
+            title={gettext("Redraw the {$noun}'s share cards", noun: @setup.noun)}
             blurb={
               gettext(
-                "Draws every share card the %{noun} shows on this site again, one at a time, in the background.",
+                "Draws every share card the {$noun} shows on this site again, one at a time, in the background.",
                 noun: @setup.noun
               )
             }

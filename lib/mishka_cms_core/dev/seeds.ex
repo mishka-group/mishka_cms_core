@@ -424,7 +424,7 @@ defmodule MishkaCmsCore.Dev.Seeds do
   defp ensure_ui_kits!(log) do
     Enum.each(UiKitHandler.download_missing(), fn failure ->
       log.(
-        gettext("%{label} (%{tag}) could not be downloaded: %{reason}",
+        gettext("{$label} ({$tag}) could not be downloaded: {$reason}",
           label: failure.label,
           tag: failure.tag,
           reason: failure.reason

@@ -320,7 +320,12 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsTest do
     end
 
     defp box(html, id),
-      do: html |> LazyHTML.from_fragment() |> LazyHTML.query("##{id}") |> LazyHTML.text()
+      do:
+        html
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("##{id}")
+        |> LazyHTML.text()
+        |> unmarked()
 
     test "with the setting off, Render Time says so and links to it; Cache still answers" do
       html = card([], %{on?: false, loaded?: true, stats: nil, build: nil})

@@ -64,7 +64,8 @@ defmodule MishkaCmsCore.Runtime.Resources.TemplateCompilesTest do
     |> Ash.create()
   end
 
-  defp refusals(%Ash.Error.Invalid{errors: errors}), do: Enum.map(errors, &{&1.field, &1.message})
+  defp refusals(%Ash.Error.Invalid{errors: errors}),
+    do: Enum.map(errors, &{&1.field, unmarked(&1.message)})
 
   defp reread(error_page),
     do: Ash.get!(ErrorPage, error_page.id, tenant: error_page.site_id, authorize?: false)
@@ -269,7 +270,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TemplateCompilesTest do
                |> Ash.Changeset.for_update(:publish, %{}, tenant: site.id, authorize?: false)
                |> Ash.update()
 
-      assert Exception.message(error) =~ "The 404 page"
+      assert unmarked(Exception.message(error)) =~ "The 404 page"
       assert [%{template: @good}] = reread(stored).error_pages
     end
 

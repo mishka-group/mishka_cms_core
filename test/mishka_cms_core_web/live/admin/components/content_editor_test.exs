@@ -1169,7 +1169,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentEditorTest do
   defp in_drawer?(view, selector), do: view |> drawer() |> LazyHTML.query(selector) |> Enum.any?()
 
   defp drawer_html(view, selector),
-    do: view |> drawer() |> LazyHTML.query(selector) |> LazyHTML.to_html()
+    do: view |> drawer() |> LazyHTML.query(selector) |> LazyHTML.to_html() |> unmarked()
 
   defp push(view, event, params \\ %{}),
     do: view |> with_target(@components) |> render_click(event, params)

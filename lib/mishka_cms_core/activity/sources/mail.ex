@@ -84,7 +84,11 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
           [
             {tone(status), MishkaCmsCore.Mail.status_label(status)},
             payload["provider"] && {:mute, payload["provider"]},
-            {:mute, ngettext("%{count} try", "%{count} tries", tries)}
+            {:mute,
+             gettext(
+               ".input {$count :number}\n.match $count\none {{{$count} try}}\n* {{{$count} tries}}",
+               count: tries
+             )}
           ],
           &(&1 in [nil, false])
         ),
@@ -130,7 +134,7 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
   defp about_row(nil), do: nil
 
   defp open_about({label, path}) when is_binary(path),
-    do: [%{label: gettext("Open %{record}", record: label), path: path, primary?: true}]
+    do: [%{label: gettext("Open {$record}", record: label), path: path, primary?: true}]
 
   defp open_about(_about), do: []
 
@@ -159,8 +163,8 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
     provider = payload["provider"] || gettext("the provider")
 
     handed = %{
-      text: gettext("Handed to %{provider}", provider: provider),
-      sub: gettext("try %{count}", count: tries),
+      text: gettext("Handed to {$provider}", provider: provider),
+      sub: gettext("try {$count}", count: tries),
       at: entry.inserted_at,
       tone: :info
     }
@@ -173,7 +177,7 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
         [
           handed,
           %{
-            text: gettext("Provider answered: %{answer}", answer: words),
+            text: gettext("Provider answered: {$answer}", answer: words),
             at: at(payload["updated_at"]) || entry.inserted_at,
             tone: tone
           }
@@ -232,16 +236,16 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
   end
 
   defp message(:sent, purpose, to),
-    do: gettext("%{purpose} sent to %{to}", purpose: purpose, to: to)
+    do: gettext("{$purpose} sent to {$to}", purpose: purpose, to: to)
 
   defp message(:failed, purpose, to),
-    do: gettext("%{purpose} to %{to} failed", purpose: purpose, to: to)
+    do: gettext("{$purpose} to {$to} failed", purpose: purpose, to: to)
 
   defp message(:not_configured, purpose, to),
-    do: gettext("%{purpose} to %{to} was not sent: no email provider", purpose: purpose, to: to)
+    do: gettext("{$purpose} to {$to} was not sent: no email provider", purpose: purpose, to: to)
 
   defp message(_queued, purpose, to),
-    do: gettext("%{purpose} is being sent to %{to}", purpose: purpose, to: to)
+    do: gettext("{$purpose} is being sent to {$to}", purpose: purpose, to: to)
 
   defp look(:sent), do: {:emerald, :info}
   defp look(:failed), do: {:rose, :error}

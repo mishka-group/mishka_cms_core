@@ -276,8 +276,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
               phx-click="preview_discard_draft"
               phx-value-id={d.id}
               data-confirm={draft_delete_confirm(d)}
-              aria-label={gettext("Delete %{label}", label: draft_label(d))}
-              title={gettext("Delete %{label}", label: draft_label(d))}
+              aria-label={gettext("Delete {$label}", label: draft_label(d))}
+              title={gettext("Delete {$label}", label: draft_label(d))}
               class="me-1 grid size-[18px] flex-none place-items-center rounded-[6px] text-[#c3ab74] transition-colors hover:bg-rose-50 hover:text-rose-600"
             >
               <.icon name="hero-x-mark" class="size-3.5" />
@@ -329,7 +329,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
           class="mt-2 flex flex-wrap items-center gap-2 border-t border-amber-200/70 pt-2 text-xs text-amber-700"
         >
           <span>
-            <.marked text={gettext("Selected: %{label} — not live until you publish", label: mark())}>
+            <.marked text={gettext("Selected: {$label} — not live until you publish", label: mark())}>
               <span class="font-medium text-amber-900">{draft_label(@draft)}</span>
             </.marked>
           </span>
@@ -779,7 +779,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
   defp bundle_size(metrics) when not is_map(metrics), do: gettext("Loading…")
 
   defp bundle_size(%{site_bundles: n}) when is_integer(n),
-    do: ngettext("In %{count} site bundle", "In %{count} site bundles", n)
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{In {$count} site bundle}}\n* {{In {$count} site bundles}}",
+        count: n
+      )
 
   defp bundle_size(%{sizes: nil}), do: "—"
   defp bundle_size(%{sizes: %{brotli: n}}) when is_integer(n), do: RuntimePreview.format_bytes(n)
@@ -801,7 +805,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
     do:
       with_shared(
         metrics,
-        gettext("Brotli; raw %{raw} · gzip %{gzip}",
+        gettext("Brotli; raw {$raw} · gzip {$gzip}",
           raw: RuntimePreview.format_bytes(sizes.raw),
           gzip: RuntimePreview.format_bytes(sizes.gzip || sizes.raw)
         )
@@ -831,7 +835,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
   defp build_hint(%{state: :failed}), do: gettext("See the Pipeline tab")
 
   defp build_hint(%{took_ms: ms}) when is_integer(ms),
-    do: gettext("Last rebuild took %{time}", time: duration(ms * 1000))
+    do: gettext("Last rebuild took {$time}", time: duration(ms * 1000))
 
   defp build_hint(_no_rebuild_since_boot), do: nil
 
@@ -840,14 +844,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
   defp built_at(_never), do: "—"
 
   defp version(%{hash: hash}) when is_binary(hash),
-    do: gettext("Version %{hash}", hash: String.slice(hash, 0, 8))
+    do: gettext("Version {$hash}", hash: String.slice(hash, 0, 8))
 
   defp version(_none), do: nil
 
   # HOW MANY TEMPLATES ATTACH THE HOOK (`Authoring.Hooks.named_in/3`): one component that does is
   # one, however many pages draw it.
   defp named_in(metrics) when not is_map(metrics), do: gettext("Loading…")
-  defp named_in(%{named_in: n}), do: ngettext("%{count} template", "%{count} templates", n)
+
+  defp named_in(%{named_in: n}),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} template}}\n* {{{$count} templates}}",
+        count: n
+      )
 
   defp named_in_hint(%{named_in: 0}), do: gettext("No page, layout or component attaches it")
   defp named_in_hint(%{named_in: _n}), do: gettext("Pages, layouts and components that attach it")
@@ -863,7 +873,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
 
   # The address bar names the frame's full address: the same preview on the admin's own domain.
   defp url_text(true = _show_edit?, _live_src, _framed, assigns),
-    do: gettext("Unsaved edit · %{label}", label: draft_label(assigns.draft || %{}))
+    do: gettext("Unsaved edit · {$label}", label: draft_label(assigns.draft || %{}))
 
   defp url_text(_show_edit?, nil, _framed, assigns),
     do: "#{site_name(assigns.record)}#{subtitle(assigns.record)}"
@@ -1028,7 +1038,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
         <span>
           <.marked text={
             gettext(
-              "Previewing the %{draft} — full page lifecycle (JS hooks & components run), styled with temporary CSS. Switch to “Original” to compare with the current page.",
+              "Previewing the {$draft} — full page lifecycle (JS hooks & components run), styled with temporary CSS. Switch to “Original” to compare with the current page.",
               draft: mark()
             )
           }>
@@ -1309,7 +1319,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
           >
             <path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3" />
           </svg>
-          {gettext("%{count} version(s)", count: @versions_total)}
+          {gettext("{$count} version(s)", count: @versions_total)}
         </span>
       </div>
 
@@ -1370,7 +1380,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
 
   defp title_for(%{resource: resource}),
     do:
-      gettext("New %{kind}",
+      gettext("New {$kind}",
         kind:
           Gettext.gettext(
             MishkaCmsCore.Gettext,
@@ -1500,7 +1510,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
 
   # Word for word what the builder's own draft list asks, because they delete the same row.
   defp draft_delete_confirm(draft),
-    do: gettext("Delete the draft “%{label}”? This cannot be undone.", label: draft_label(draft))
+    do: gettext("Delete the draft “{$label}”? This cannot be undone.", label: draft_label(draft))
 
   defp draft_title(draft) do
     updated = Map.get(draft, :updated_at) || Map.get(draft, :inserted_at)
@@ -1534,7 +1544,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
     do: gettext("Counted on every site; shown to master admins")
 
   defp render_time_hint(%{stats: %{full: %{count: n}}}) when n > 0,
-    do: ngettext("Average of %{count} full render", "Average of %{count} full renders", n)
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{Average of {$count} full render}}\n* {{Average of {$count} full renders}}",
+        count: n
+      )
 
   defp render_time_hint(_no_renders), do: gettext("None since it was last built")
 
@@ -1576,10 +1590,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
   # A LAYOUT IS DRAWN AGAIN WITH EVERY UPDATE OF THE PAGE INSIDE IT: LiveView marks `@inner_content`
   # changed on every render, so its updates are the page's.
   defp rerenders_hint(Layout, %{stats: %{update: %{count: n, avg_us: us}}}) when n > 0,
-    do: gettext("With every update of the page inside it, %{time} each", time: duration(us))
+    do: gettext("With every update of the page inside it, {$time} each", time: duration(us))
 
   defp rerenders_hint(_resource, %{stats: %{update: %{count: n, avg_us: us}}}) when n > 0,
-    do: gettext("Average %{time} each", time: duration(us))
+    do: gettext("Average {$time} each", time: duration(us))
 
   defp rerenders_hint(_resource, _no_updates),
     do: gettext("Redrawn when something it reads changes")
@@ -1597,13 +1611,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
   defp cache(%{loaded?: false}), do: gettext("Not loaded")
 
   defp cache_hint(%{loaded?: true, build: %{cache: :hit, us: us}}),
-    do: gettext("From the disk cache in %{time}", time: duration(us))
+    do: gettext("From the disk cache in {$time}", time: duration(us))
 
   defp cache_hint(%{loaded?: true, build: %{cache: :miss, us: us}}),
-    do: gettext("Compiled in %{time}, saved to the disk cache", time: duration(us))
+    do: gettext("Compiled in {$time}, saved to the disk cache", time: duration(us))
 
   defp cache_hint(%{loaded?: true, build: %{us: us}}),
-    do: gettext("Compiled in %{time}", time: duration(us))
+    do: gettext("Compiled in {$time}", time: duration(us))
 
   defp cache_hint(%{loaded?: false}), do: gettext("Not in memory on this server")
   defp cache_hint(_unknown), do: nil

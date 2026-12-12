@@ -336,13 +336,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
   @spec message(fault()) :: String.t()
   def message(%{name: name, line: line, message: message})
       when is_binary(name) and is_integer(line),
-      do: gettext("%{name}, line %{line}: %{message}", name: name, line: line, message: message)
+      do: gettext("{$name}, line {$line}: {$message}", name: name, line: line, message: message)
 
   def message(%{name: name, message: message}) when is_binary(name),
-    do: gettext("%{name}: %{message}", name: name, message: message)
+    do: gettext("{$name}: {$message}", name: name, message: message)
 
   def message(%{line: line, message: message}) when is_integer(line),
-    do: gettext("Line %{line}: %{message}", line: line, message: message)
+    do: gettext("Line {$line}: {$message}", line: line, message: message)
 
   def message(%{message: message}), do: message
 
@@ -425,7 +425,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
           index,
           entry.name,
           nil,
-          gettext("This handler has no code. It must end in {:noreply, socket}.")
+          gettext("This handler has no code. It must end in \\{:noreply, socket\\}.")
         )
       ]
     else

@@ -578,14 +578,14 @@ defmodule MishkaCmsCore.Runtime.Layout do
             if summary.skipped_count > 0 do
               dgettext(
                 "mishka_gervaz",
-                "Restored %{restored} layout(s) as inactive — activate them to go live; skipped %{skipped} (a layout with the same name already exists).",
+                "Restored {$restored} layout(s) as inactive — activate them to go live; skipped {$skipped} (a layout with the same name already exists).",
                 restored: summary.succeeded_count,
                 skipped: summary.skipped_count
               )
             else
               dgettext(
                 "mishka_gervaz",
-                "Restored %{restored} layout(s) as inactive — activate them to go live.",
+                "Restored {$restored} layout(s) as inactive — activate them to go live.",
                 restored: summary.succeeded_count
               )
             end
@@ -696,7 +696,9 @@ defmodule MishkaCmsCore.Runtime.Layout do
         field :content, :json do
           ui do
             label fn -> dgettext("mishka_gervaz", "Content (JSON Object)") end
-            placeholder ~s({"header": {...}, "footer": {...}})
+
+            # A placeholder is an MF2 message (gervaz translates it): a brace or a backslash is escaped.
+            placeholder ~S(\{"header": \{...\}, "footer": \{...\}\})
           end
         end
 
@@ -734,7 +736,7 @@ defmodule MishkaCmsCore.Runtime.Layout do
           nested_field :attrs, :json do
             ui do
               label fn -> dgettext("mishka_gervaz", "Attributes") end
-              placeholder ~s({"name": "description", "property": "og:title"})
+              placeholder ~S(\{"name": "description", "property": "og:title"\})
             end
           end
 

@@ -25,6 +25,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
   use ExUnit.Case, async: false
 
   import ExUnit.CaptureLog
+  import MishkaCmsCore.Test.Text
 
   @moduletag :unit
 
@@ -452,7 +453,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
       assert [%{tab: :template, line: 3, message: "missing terminator: )"} = fault] =
                faults(template: template)
 
-      assert CodeCheck.message(fault) == "Line 3: missing terminator: )"
+      assert unmarked(CodeCheck.message(fault)) == "Line 3: missing terminator: )"
     end
   end
 
@@ -467,12 +468,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
 
       assert {:error, fault} = CodeCheck.placement(source)
 
-      assert %{
-               tab: :template,
-               line: 2,
-               column: 24,
-               message: "A `<p>` can only hold text and inline elements."
-             } = fault
+      assert %{tab: :template, line: 2, column: 24, message: message} = fault
+      assert unmarked(message) == "A `<p>` can only hold text and inline elements."
 
       assert String.at(Enum.at(String.split(source, "\n"), 1), 23) == "<"
     end
@@ -484,7 +481,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
       assert {:error, %{line: 1, column: 10, message: message}} =
                CodeCheck.placement(source, components: kit)
 
-      assert message =~ "`<p>` can only hold text and inline elements"
+      assert unmarked(message) =~ "`<p>` can only hold text and inline elements"
 
       # Without its row a kit component is opaque, as it always was.
       assert CodeCheck.placement(source) == :ok
@@ -494,14 +491,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
       for tag <- ~w(div ul section) do
         source = "<div>\n<p>x<#{tag}>y</#{tag}></p>\n</div>"
 
-        assert {:error,
-                %{
-                  tab: :template,
-                  line: 2,
-                  column: 5,
-                  message: "A `<p>` can only hold text and inline elements."
-                }} = CodeCheck.placement(source),
+        assert {:error, %{tab: :template, line: 2, column: 5, message: message}} =
+                 CodeCheck.placement(source),
                tag
+
+        assert unmarked(message) == "A `<p>` can only hold text and inline elements.", tag
       end
     end
 
@@ -509,7 +503,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
       assert {:error, %{line: 2, column: 8, message: message}} =
                CodeCheck.placement("<form>\n  <div><form></form></div>\n</form>")
 
-      assert message =~ "inside another form"
+      assert unmarked(message) =~ "inside another form"
     end
 
     test "places the element after an EEx block and a textarea, whose insides are not nodes" do
@@ -555,10 +549,10 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheckTest do
 
     test "message/1 reads as a sentence above the box it belongs to" do
       [fault] = faults(events: [%{name: "inc", code: "{:noreply, socket"}])
-      assert CodeCheck.message(fault) =~ "inc, line 1:"
+      assert unmarked(CodeCheck.message(fault)) =~ "inc, line 1:"
 
       [empty] = faults(events: [%{name: "inc", code: ""}])
-      assert CodeCheck.message(empty) =~ "inc:"
+      assert unmarked(CodeCheck.message(empty)) =~ "inc:"
     end
   end
 

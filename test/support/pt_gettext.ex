@@ -7,5 +7,8 @@ defmodule MishkaCmsCore.Test.PtGettext do
   A Gettext backend with a `pt` catalog and no regional one, so a test sees a `pt-BR` reader take
   the words of the language its region belongs to (`MishkaCmsCore.Runtime.Languages.gettext_locale/2`).
   """
-  use Gettext.Backend, otp_app: :mishka_cms_core, priv: "test/support/pt_gettext"
+  use Gettext.Backend,
+    otp_app: :mishka_cms_core,
+    priv: "test/support/pt_gettext",
+    interpolation: MishkaCmsCore.Gettext.Interpolation
 end

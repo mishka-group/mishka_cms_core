@@ -9,6 +9,8 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewModalRenderTest do
   for both the live original and a draft.
   """
   use ExUnit.Case, async: true
+
+  import MishkaCmsCore.Test.Text
   @moduletag :unit
 
   import Phoenix.LiveViewTest
@@ -162,7 +164,7 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewModalRenderTest do
     end
 
     test "it asks first, in the words the builder's own draft list uses" do
-      assert render_strip() =~ "Delete the draft “Middle”? This cannot be undone."
+      assert unmarked(render_strip()) =~ "Delete the draft “Middle”? This cannot be undone."
     end
 
     # THE EDITOR'S ADDRESS IS WHATEVER THE EDITOR ANSWERED on `runtime:document:editor_url`; the

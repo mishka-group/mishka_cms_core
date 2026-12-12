@@ -143,7 +143,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
         gettext("You do not have permission to change this.")
 
       names ->
-        gettext("You do not have permission to change this. It needs %{names}.",
+        gettext("You do not have permission to change this. It needs {$names}.",
           names: Enum.join(names, gettext(" or "))
         )
     end
@@ -1105,7 +1105,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
         |> put_flash(
           :error,
           gettext(
-            "Not saved. Line %{line} is above the first marker, so it is in no error page. Move it below a marker such as <!-- 404 -->, or remove it.",
+            "Not saved. Line {$line} is above the first marker, so it is in no error page. Move it below a marker such as <!-- 404 -->, or remove it.",
             line: line
           )
         )
@@ -1941,7 +1941,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   def compiled(socket, {:ok, {:compiled, {:error, reason}}}) do
     socket
     |> refresh_after_compile()
-    |> put_flash(:error, gettext("Compile failed: %{reason}", reason: compile_error(reason)))
+    |> put_flash(:error, gettext("Compile failed: {$reason}", reason: compile_error(reason)))
   end
 
   def compiled(socket, {:exit, _reason}) do
@@ -2032,7 +2032,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
     |> put_preview(&%{&1 | duplicating?: false})
     |> put_flash(
       :error,
-      gettext("Could not duplicate: %{reason}", reason: invalid_message(error))
+      gettext("Could not duplicate: {$reason}", reason: invalid_message(error))
     )
   end
 
@@ -2049,7 +2049,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   end
 
   defp announce_copy(socket, copy),
-    do: put_flash(socket, :success, gettext("Duplicated as “%{name}”", name: copy.name))
+    do: put_flash(socket, :success, gettext("Duplicated as “{$name}”", name: copy.name))
 
   # OFFERED ONLY WHERE THE WRITE WOULD LAND, because a button that leads to a refusal is worse than
   # no button. `can_edit?/3` keeps a site to its own rows, which is also what keeps a copy in its

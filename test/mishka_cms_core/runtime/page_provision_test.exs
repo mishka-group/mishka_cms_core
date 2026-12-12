@@ -137,7 +137,7 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
 
       assert [held] = run(site.id).skipped
 
-      note = PageProvision.note(held)
+      note = unmarked(PageProvision.note(held))
 
       assert note =~ taken
       assert note =~ ~s(its path "#{taken}" is taken)
@@ -157,7 +157,10 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
       assert created(report) == rest
       assert [%{path: ^answered, fields: [answered_at: "/manual"]} = held] = report.skipped
       assert PageProvision.answered?(held)
-      assert PageProvision.note(held) =~ ~s(another page already answers at its address "/manual")
+
+      assert unmarked(PageProvision.note(held)) =~
+               ~s(another page already answers at its address "/manual")
+
       assert Enum.find(rows(site.id), &(&1.path == "/manual")).id == mine.id
     end
   end
@@ -208,7 +211,7 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
       assert renamed.name == "manual-home-2"
       assert renamed.fields[:name] == "manual-home"
 
-      note = PageProvision.note(renamed)
+      note = unmarked(PageProvision.note(renamed))
 
       assert note =~ wanted_path
       assert note =~ ~s(its name "manual-home" is taken)
@@ -535,7 +538,7 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
       assert created(report) == []
       assert Enum.map(report.skipped, & &1.fields) == [[], [], []]
 
-      assert PageProvision.note(hd(report.skipped)) ==
+      assert unmarked(PageProvision.note(hd(report.skipped))) ==
                "#{hd(paths(site.id))} — something the site already has holds it"
     end
 

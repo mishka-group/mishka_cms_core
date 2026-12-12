@@ -26,17 +26,17 @@ defmodule MishkaCmsCore.Accounts.User.Senders.SendMagicLinkEmail do
           return_to: Helper.requested_return_to(context)
         )
 
-      greeting = gettext("Hello, %{email}! Click this link to sign in:", email: email)
+      greeting = gettext_noop("Hello, {$email}! Click this link to sign in:")
 
       Helper.send_auth_email(user_or_email, context,
         purpose: "magic_link",
         token: token,
         subject: gettext("Your login link"),
         html: """
-        <p>#{escape(greeting)}</p>
+        <p>#{escape(Gettext.gettext(MishkaCmsCore.Gettext, greeting, email: email))}</p>
         <p><a href="#{escape(link)}">#{escape(link)}</a></p>
         """,
-        text: "#{greeting}\n\n#{link}\n"
+        text: "#{MishkaCmsCore.Localized.plain("default", greeting, email: email)}\n\n#{link}\n"
       )
     else
       :ok

@@ -178,14 +178,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.MediaMove do
   defp scope(%User{site_id: site_id}, {_master, tenant}), do: {tenant, site_id}
 
   defp moved_message(item, %AsyncResult{ok?: true, result: %{trail: [_ | _] = trail}}) do
-    gettext("Moved “%{name}” to %{folder}.",
+    gettext("Moved “{$name}” to {$folder}.",
       name: item.record.name,
       folder: Enum.map_join(trail, " / ", & &1.name)
     )
   end
 
   defp moved_message(item, _top_level),
-    do: gettext("Moved “%{name}” to the top level.", name: item.record.name)
+    do: gettext("Moved “{$name}” to the top level.", name: item.record.name)
 
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(id), do: id
@@ -211,7 +211,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.MediaMove do
               id={"#{@id}-modal-title"}
               class="truncate font-['Space_Grotesk'] text-[14.5px] font-bold text-[#17161a]"
             >
-              {gettext("Move “%{name}”", name: @item.record.name)}
+              {gettext("Move “{$name}”", name: @item.record.name)}
             </h2>
             <p
               id={"#{@id}-modal-description"}

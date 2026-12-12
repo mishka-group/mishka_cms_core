@@ -399,7 +399,7 @@ defmodule MishkaCmsCore.Runtime.PageSamplesTest do
       assert report.drafted == ["/:lang/manual/all"]
       assert report.blocked == ["/:lang/manual"]
 
-      message = PageSamples.message(report)
+      message = unmarked(PageSamples.message(report))
 
       assert message =~ "Created 1 draft"
       assert message =~ "Held back: 1 page drawing components this site does not have."

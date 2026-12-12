@@ -261,7 +261,7 @@ defmodule MishkaCmsCore.Accounts.User do
                   {name, email}
 
                 _no_name ->
-                  {email, dgettext("mishka_gervaz", "ID: %{id}", id: id)}
+                  {email, dgettext("mishka_gervaz", "ID: {$id}", id: id)}
               end
 
             assigns = %{primary: primary, secondary: secondary, id: id}
@@ -503,11 +503,10 @@ defmodule MishkaCmsCore.Accounts.User do
       hooks do
         on_bulk_action_success :confirm_email, fn summary, _state, socket ->
           message =
-            dngettext(
+            dgettext(
               "mishka_gervaz",
-              "The email of %{count} user is confirmed.",
-              "The email of %{count} users is confirmed.",
-              summary.succeeded_count
+              ".input {$count :number}\n.match $count\none {{The email of {$count} user is confirmed.}}\n* {{The email of {$count} users is confirmed.}}",
+              count: summary.succeeded_count
             )
 
           socket

@@ -9,6 +9,8 @@ defmodule MishkaCmsCore.GettextTest do
 
   alias MishkaCmsCore.Test.SiteGettext
 
+  @sites ".input {$count :number}\n.match $count\none {{{$count} site}}\n* {{{$count} sites}}"
+
   setup do
     Gettext.put_locale(MishkaCmsCore.Gettext, "de")
     :ok
@@ -24,8 +26,8 @@ defmodule MishkaCmsCore.GettextTest do
   end
 
   test "reads plural forms from the site's catalog" do
-    assert ngettext("%{count} site", "%{count} sites", 1) == "1 Website"
-    assert ngettext("%{count} site", "%{count} sites", 3) == "3 Websites"
+    assert gettext(@sites, count: 1) == "1 Website"
+    assert gettext(@sites, count: 3) == "3 Websites"
   end
 
   test "a word the site has not translated reads as its text, behind the test marker" do

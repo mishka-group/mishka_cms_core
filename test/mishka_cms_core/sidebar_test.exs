@@ -558,15 +558,15 @@ defmodule MishkaCmsCore.SidebarTest do
       definitions = Map.new(Sidebar.settings_definitions(), &{&1.key, &1})
 
       assert definitions[Sidebar.order_key("runtime.sites")].label ==
-               {"%{label} — position", label: "Sites"}
+               {"{$label} — position", label: "Sites"}
 
-      assert Settings.text(definitions[Sidebar.order_key("runtime.sites")].label) ==
+      assert unmarked(Settings.text(definitions[Sidebar.order_key("runtime.sites")].label)) ==
                "Sites — position"
 
       MishkaCmsCore.Runtime.Languages.speak("fa")
       on_exit(fn -> MishkaCmsCore.Runtime.Languages.speak("en") end)
 
-      assert Settings.text(definitions[Sidebar.order_key("runtime.sites")].label) ==
+      assert unmarked(Settings.text(definitions[Sidebar.order_key("runtime.sites")].label)) ==
                "[fa] [fa] Sites — position"
     end
   end

@@ -353,7 +353,7 @@ defmodule MishkaCmsCore.Runtime.Page do
                 phx-click="show_edition"
                 phx-value-id={edition.id}
                 title={
-                  dgettext("mishka_gervaz", "Open the %{language} edition",
+                  dgettext("mishka_gervaz", "Open the {$language} edition",
                     language: String.upcase(edition.language)
                   )
                 }
@@ -689,14 +689,14 @@ defmodule MishkaCmsCore.Runtime.Page do
             if summary.skipped_count > 0 do
               dgettext(
                 "mishka_gervaz",
-                "Restored %{restored} page(s) as inactive — activate them to go live; skipped %{skipped} (a page with the same name already exists).",
+                "Restored {$restored} page(s) as inactive — activate them to go live; skipped {$skipped} (a page with the same name already exists).",
                 restored: summary.succeeded_count,
                 skipped: summary.skipped_count
               )
             else
               dgettext(
                 "mishka_gervaz",
-                "Restored %{restored} page(s) as inactive — activate them to go live.",
+                "Restored {$restored} page(s) as inactive — activate them to go live.",
                 restored: summary.succeeded_count
               )
             end
@@ -951,14 +951,16 @@ defmodule MishkaCmsCore.Runtime.Page do
         field :content do
           ui do
             label fn -> dgettext("mishka_gervaz", "Content (JSON)") end
-            placeholder ~s({"key": "value"})
+
+            # A placeholder is an MF2 message (gervaz translates it): a brace or a backslash is escaped.
+            placeholder ~S(\{"key": "value"\})
           end
         end
 
         field :extra do
           ui do
             label fn -> dgettext("mishka_gervaz", "Extra (JSON)") end
-            placeholder ~s({"custom_field": "value"})
+            placeholder ~S(\{"custom_field": "value"\})
           end
         end
 
@@ -972,7 +974,7 @@ defmodule MishkaCmsCore.Runtime.Page do
             description fn ->
               dgettext(
                 "mishka_gervaz",
-                "A title replaces the page's title; meta and link tags each replace the default with the same name. A value may name a variable such as {{page.title}}."
+                "A title replaces the page's title; meta and link tags each replace the default with the same name. A value may name a variable such as \\{\\{page.title\\}\\}."
               )
             end
           end
@@ -989,7 +991,7 @@ defmodule MishkaCmsCore.Runtime.Page do
           nested_field :attrs, :json do
             ui do
               label fn -> dgettext("mishka_gervaz", "Attributes") end
-              placeholder ~s({"name": "description", "property": "og:title"})
+              placeholder ~S(\{"name": "description", "property": "og:title"\})
             end
           end
 
@@ -1005,7 +1007,7 @@ defmodule MishkaCmsCore.Runtime.Page do
         field :schema do
           ui do
             label fn -> dgettext("mishka_gervaz", "Schema (JSON)") end
-            placeholder ~s([{"@type": "WebPage", "name": "My Page"}])
+            placeholder ~S([\{"@type": "WebPage", "name": "My Page"\}])
 
             description fn ->
               dgettext("mishka_gervaz", "Leave empty to use the default WebPage.")
@@ -1103,7 +1105,7 @@ defmodule MishkaCmsCore.Runtime.Page do
             description fn ->
               dgettext(
                 "mishka_gervaz",
-                "Each one becomes an allow_upload/3 the page calls when a visitor opens it. Use the name in a file field: live and upload={@uploads.<name>}."
+                "Each one becomes an allow_upload/3 the page calls when a visitor opens it. Use the name in a file field: live and upload=\\{@uploads.<name>\\}."
               )
             end
           end

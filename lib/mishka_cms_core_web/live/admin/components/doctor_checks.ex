@@ -337,7 +337,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DoctorChecks do
   defp status(:ok), do: gettext("Nothing to fix")
 
   defp status({:problems, problems}),
-    do: ngettext("%{count} problem", "%{count} problems", length(problems))
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} problem}}\n* {{{$count} problems}}",
+        count: length(problems)
+      )
 
   defp status({:error, :timeout}), do: gettext("Did not answer in time")
   defp status({:error, _crashed}), do: gettext("Stopped with an error")

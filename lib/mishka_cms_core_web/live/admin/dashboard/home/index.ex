@@ -200,9 +200,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
     name = role_name(user)
 
     case Time.utc_now().hour do
-      h when h < 12 -> gettext("Good morning, %{name}", name: name)
-      h when h < 18 -> gettext("Good afternoon, %{name}", name: name)
-      _ -> gettext("Good evening, %{name}", name: name)
+      h when h < 12 -> gettext("Good morning, {$name}", name: name)
+      h when h < 18 -> gettext("Good afternoon, {$name}", name: name)
+      _ -> gettext("Good evening, {$name}", name: name)
     end
   end
 

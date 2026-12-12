@@ -242,6 +242,34 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
   defp group_of(page),
     do: Ash.get!(Page, page.id, action: :master_get, authorize?: false).language_group_id
 
+  # `has_element?/3` for text that carries the bidi isolates of a formatted message: the text of
+  # each element matching `selector`, as LiveViewTest reads it, with the isolates taken out.
+  defp has_text?(view, selector, text) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(selector)
+    |> Enum.any?(fn node ->
+      node
+      |> LazyHTML.text()
+      |> String.replace(~r/[\s]+/, " ")
+      |> String.trim()
+      |> unmarked()
+      |> Kernel.=~(text)
+    end)
+  end
+
+  # What the Archive or Delete button of the refusal alert asks before it goes ahead.
+  defp confirm_text(view) do
+    view
+    |> element(@act)
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.attribute("data-confirm")
+    |> List.first()
+    |> unmarked()
+  end
+
   describe "the list" do
     test "shows a page once, with a chip for each other language", %{
       conn: conn,
@@ -413,17 +441,15 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       assert live?(master), "the master was archived under its live translation"
       assert live?(fa)
-      assert has_element?(view, @alert, @refused)
+      assert has_text?(view, @alert, @refused)
 
       refute has_element?(view, "#flash-error"),
              "the alert's reason was repeated as an error flash"
 
-      assert has_element?(view, @act, "Archive the translations")
+      assert has_text?(view, @act, "Archive the translations")
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Persian translation of “#{master.title}”? You can restore it later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Persian translation of “#{master.title}”? You can restore it later.)
 
       act(view)
 
@@ -434,7 +460,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       assert live?(master), "the quick action archived the original too"
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
                "The Persian translation of “#{master.title}” is archived. You can delete “#{master.title}” now."
@@ -456,7 +482,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       assert live?(master), "the bulk archive archived the master under its live translation"
 
-      assert has_element?(
+      assert has_text?(
                view,
                @alert,
                "This is the original English version. Its translations in Arabic and Persian are " <>
@@ -464,10 +490,8 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
                  "first, then this one."
              )
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Arabic and Persian translations of “#{master.title}”? You can restore them later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Arabic and Persian translations of “#{master.title}”? You can restore them later.)
 
       act(view)
 
@@ -493,7 +517,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       refused(view)
 
       assert live?(master)
-      assert has_element?(view, @alert, @refused)
+      assert has_text?(view, @alert, @refused)
       assert has_element?(view, @act)
     end
 
@@ -527,21 +551,19 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       assert stored?(master), "the master was deleted for good under its live translation"
       assert live?(fa)
-      assert has_element?(view, @alert, @refused_delete)
+      assert has_text?(view, @alert, @refused_delete)
       refute has_element?(view, "#flash-error")
-      assert has_element?(view, @act, "Delete the translations for good")
+      assert has_text?(view, @act, "Delete the translations for good")
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Delete the Persian translation of “#{master.title}” for good? This can't be undone."])
-             )
+      assert confirm_text(view) ==
+               ~s(Delete the Persian translation of “#{master.title}” for good? This can't be undone.)
 
       act(view)
 
       refute stored?(fa), "the quick action left the translation stored"
       assert stored?(master), "the quick action deleted the original too"
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
                "The Persian translation of “#{master.title}” is deleted for good. You can delete " <>
@@ -566,8 +588,8 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       refused(view)
 
       assert stored?(master)
-      assert has_element?(view, @alert, @refused_delete)
-      assert has_element?(view, @act, "Delete the translations for good")
+      assert has_text?(view, @alert, @refused_delete)
+      assert has_text?(view, @act, "Delete the translations for good")
 
       act(view)
 
@@ -593,33 +615,31 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       assert live?(ar), "the quick action archived a translation its confirm did not name"
       assert live?(master)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
                "The Persian translation of “#{master.title}” is archived."
              )
 
-      refute has_element?(view, "#translations-refusal-done", "You can delete"),
+      refute has_text?(view, "#translations-refusal-done", "You can delete"),
              "the alert said the original can go while its Arabic translation is live"
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-message",
                "This is the original English version. Its Arabic translation is still live, so " <>
                  "it can't be archived yet. Archive or delete that translation first, then this one."
              )
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Arabic translation of “#{master.title}”? You can restore it later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Arabic translation of “#{master.title}”? You can restore it later.)
 
       act(view)
 
       refute live?(ar)
       assert live?(master)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
                "The Arabic translation of “#{master.title}” is archived. You can delete “#{master.title}” now."
@@ -650,10 +670,8 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       refused(view)
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Persian translation of “#{first.title}” and the Persian translation of “#{second.title}”? You can restore them later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Persian translation of “#{first.title}” and the Persian translation of “#{second.title}”? You can restore them later.)
 
       second_ar = translate!(site, second, "ar")
       act(view)
@@ -662,17 +680,15 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       refute live?(second_fa)
       assert live?(second_ar), "the quick action archived a translation its confirm did not name"
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
                "The Persian translation of “#{first.title}” and the Persian translation of " <>
                  "“#{second.title}” are archived. You can delete “#{first.title}” now."
              )
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Arabic translation of “#{second.title}”? You can restore it later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Arabic translation of “#{second.title}”? You can restore it later.)
 
       act(view)
 
@@ -680,7 +696,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       assert live?(first)
       assert live?(second)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
                "The Arabic translation of “#{second.title}” is archived. You can delete " <>
@@ -703,10 +719,10 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
         refused(view)
       end)
 
-      assert has_element?(view, @alert, @refused)
+      assert has_text?(view, @alert, @refused)
       refute has_element?(view, @act)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-failed",
                "The quick action could not be loaded just now. Close this and try the delete again."
@@ -736,7 +752,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       view |> element(~s(#{row(master)} button[phx-click="delete"])) |> render_click()
       refused(view)
 
-      assert has_element?(view, @alert, @refused)
+      assert has_text?(view, @alert, @refused)
       act(view)
 
       refute live?(fa)
@@ -765,7 +781,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       refused(view)
 
-      assert has_element?(view, @alert, @refused)
+      assert has_text?(view, @alert, @refused)
       refute has_element?(view, @act)
 
       view |> with_target("#translations-refusal") |> render_click("act", %{})
@@ -865,7 +881,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       refute live?(fa), "the translation came back under its archived master"
       refute live?(master)
-      assert has_element?(view, "#flash-error", @restore_refused)
+      assert has_text?(view, "#flash-error", @restore_refused)
     end
 
     test "and refuses for good once its master has been deleted", %{
@@ -889,7 +905,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       refute live?(fa)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#flash-error",
                "This is the Persian translation. Its original version has been deleted for " <>

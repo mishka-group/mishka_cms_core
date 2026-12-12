@@ -444,7 +444,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
       assert stored_media(media).media_category_id == videos.id
       assert stored_media(media).relative_path == media.relative_path
-      assert render(view) =~ "Moved “#{media.name}” to videos."
+      assert unmarked(render(view)) =~ "Moved “#{media.name}” to videos."
       refute has_element?(view, "#media-move-modal")
     end
 

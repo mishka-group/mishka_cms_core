@@ -133,7 +133,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
     %{"errors" => errors} = Jason.decode!(response.resp_body)
 
     Enum.find_value(errors, fn
-      %{"code" => "invalid_attribute", "detail" => detail} -> detail
+      %{"code" => "invalid_attribute", "detail" => detail} -> unmarked(detail)
       _other -> nil
     end)
   end

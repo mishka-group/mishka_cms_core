@@ -481,13 +481,15 @@ defmodule MishkaCmsCore.CaptchaTest do
 
       answer!(%{"success" => true})
 
-      assert {:ok, "Cloudflare Turnstile accepted the check — with its test keys" <> _} =
-               Captcha.test(site.id, token("dummy"), %{})
+      assert {:ok, accepted} = Captcha.test(site.id, token("dummy"), %{})
+      assert unmarked(accepted) =~ "Cloudflare Turnstile accepted the check — with its test keys"
 
       answer!(%{"success" => false, "error-codes" => ["invalid-input-secret"]})
 
-      assert {:error, "Cloudflare Turnstile could not check it: invalid-input-secret" <> _} =
-               Captcha.test(site.id, token("bad-key"), %{})
+      assert {:error, refused} = Captcha.test(site.id, token("bad-key"), %{})
+
+      assert "Cloudflare Turnstile could not check it: invalid-input-secret" <> _ =
+               unmarked(refused)
     end
 
     test "says the keys work when real keys pass", %{site: site} do

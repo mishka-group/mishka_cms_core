@@ -14,11 +14,13 @@ defmodule MishkaCmsCoreWeb.Templates.CardChromeTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
+
   import Phoenix.LiveViewTest
 
   alias MishkaCmsCoreWeb.Templates.CardChrome
 
-  defp range(state), do: CardChrome.range_label(state, 20, "0 bloggers")
+  defp range(state), do: state |> CardChrome.range_label(20, "0 bloggers") |> unmarked()
 
   describe "range_label/3" do
     test "counts the slice on a full first page" do
@@ -61,18 +63,18 @@ defmodule MishkaCmsCoreWeb.Templates.CardChromeTest do
     test "a Load more list counts from its first row, as every loaded page is on screen" do
       state = %{total_count: 136, page: 2, first_page: 1, next_offset: 40}
 
-      assert CardChrome.range_label(state, 20, nil, :load_more) == "Showing 1–40 of 136"
+      assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) == "Showing 1–40 of 136"
 
       state = %{total_count: 48, page: 3, first_page: 1, next_offset: 48}
 
-      assert CardChrome.range_label(state, 20, nil, :load_more) == "Showing 1–48 of 48"
+      assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) == "Showing 1–48 of 48"
 
-      assert CardChrome.range_label(%{total_count: 136, page: 2}, 20, nil, :numbered) ==
+      assert unmarked(CardChrome.range_label(%{total_count: 136, page: 2}, 20, nil, :numbered)) ==
                "Showing 21–40 of 136"
     end
 
     test "falls back to its own words when the card gives no empty label" do
-      assert CardChrome.range_label(%{total_count: 0, page: 1}, 20) == "Nothing found"
+      assert unmarked(CardChrome.range_label(%{total_count: 0, page: 1}, 20)) == "Nothing found"
     end
 
     test "survives a state that has not counted yet" do
@@ -85,19 +87,21 @@ defmodule MishkaCmsCoreWeb.Templates.CardChromeTest do
     test "starts at the first row shown, not at 1" do
       state = %{total_count: 136, page: 3, first_page: 3, next_offset: 60}
 
-      assert CardChrome.range_label(state, 20, nil, :load_more) == "Showing 41–60 of 136"
+      assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) ==
+               "Showing 41–60 of 136"
     end
 
     test "grows upward as Load earlier brings the pages before it" do
       state = %{total_count: 136, page: 3, first_page: 2, next_offset: 60}
 
-      assert CardChrome.range_label(state, 20, nil, :load_more) == "Showing 21–60 of 136"
+      assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) ==
+               "Showing 21–60 of 136"
     end
 
     test "ends at the rows the view really shows when the table keeps next_offset" do
       state = %{total_count: 73, page: 2, first_page: 1, next_offset: 38}
 
-      assert CardChrome.range_label(state, 20, nil, :load_more) == "Showing 1–38 of 73"
+      assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) == "Showing 1–38 of 73"
     end
 
     test "counts the rows loaded on a table that keeps them, not next_offset" do
@@ -110,13 +114,13 @@ defmodule MishkaCmsCoreWeb.Templates.CardChromeTest do
         loaded_records: Enum.to_list(1..38)
       }
 
-      assert CardChrome.range_label(state, 20, nil, :load_more) == "Showing 1–38 of 73"
+      assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) == "Showing 1–38 of 73"
     end
 
     test "counts no rows of a page past the last" do
       state = %{loading: :loaded, total_count: 136, page: 999, first_page: 1, next_offset: 0}
 
-      assert CardChrome.range_label(state, 20, nil, :load_more) == "Showing 0 of 136"
+      assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) == "Showing 0 of 136"
     end
   end
 
@@ -220,7 +224,7 @@ defmodule MishkaCmsCoreWeb.Templates.CardChromeTest do
       end)
     end
 
-    defp text(part), do: part |> LazyHTML.text() |> String.trim()
+    defp text(part), do: part |> LazyHTML.text() |> String.trim() |> unmarked()
     defp has?(part, selector), do: part |> LazyHTML.query(selector) |> Enum.count() > 0
 
     test "a Load more list puts the page-size picker, Load More and the rows shown in order" do

@@ -545,7 +545,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.HtmlTokenizer do
     do: open_block(expr, meta)
 
   defp to_tree([], _buffer, [{name, _, %{line: line, column: column}, _} | _], _opts) do
-    message = gettext("end of template reached without closing tag for <%{name}>", name: name)
+    message = gettext("end of template reached without closing tag for <{$name}>", name: name)
     {:error, line, column, message}
   end
 
@@ -619,7 +619,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.HtmlTokenizer do
          _opts
        )
        when is_binary(tag_name) and closing != tag_name do
-    message = gettext("</%{name}> does not close <%{open}>", name: closing, open: tag_name)
+    message = gettext("</{$name}> does not close <{$open}>", name: closing, open: tag_name)
     {:error, meta.line, meta.column, message}
   end
 
@@ -662,7 +662,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.HtmlTokenizer do
         open_block(expr, block_meta)
 
       nil ->
-        message = gettext("unmatched closing tag </%{name}>", name: meta.tag_name)
+        message = gettext("unmatched closing tag </{$name}>", name: meta.tag_name)
         {:error, meta.line, meta.column, message}
     end
   end
@@ -725,7 +725,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.HtmlTokenizer do
   # -- HELPERS
 
   defp open_block(expr, %{line: line, column: column, opt: opt}) do
-    message = gettext("%{tag} has no <% end %>", tag: "<%#{opt} #{expr} %>")
+    message = gettext("{$tag} has no <% end %>", tag: "<%#{opt} #{expr} %>")
     {:error, line, column, message}
   end
 

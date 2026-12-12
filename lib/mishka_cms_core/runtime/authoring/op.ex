@@ -184,19 +184,19 @@ defmodule MishkaCmsCore.Runtime.Authoring.Op do
   defp known_atom(value, allowed, field) when is_atom(value) and not is_nil(value) do
     case value in allowed do
       true -> {:ok, value}
-      false -> {:error, [%{field: field, message: gettext("unknown %{field}", field: field)}]}
+      false -> {:error, [%{field: field, message: gettext("unknown {$field}", field: field)}]}
     end
   end
 
   defp known_atom(value, allowed, field) when is_binary(value) do
     case Enum.find(allowed, &(Atom.to_string(&1) == value)) do
-      nil -> {:error, [%{field: field, message: gettext("unknown %{field}", field: field)}]}
+      nil -> {:error, [%{field: field, message: gettext("unknown {$field}", field: field)}]}
       found -> {:ok, found}
     end
   end
 
   defp known_atom(_value, _allowed, field),
-    do: {:error, [%{field: field, message: gettext("%{field} is required", field: field)}]}
+    do: {:error, [%{field: field, message: gettext("{$field} is required", field: field)}]}
 
   defp optional_atom(nil, _allowed, _field), do: {:ok, nil}
   defp optional_atom("", _allowed, _field), do: {:ok, nil}
@@ -215,7 +215,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Op do
          [
            %{
              field: hd(missing),
-             message: gettext("%{field} is required for %{kind}", field: hd(missing), kind: kind)
+             message: gettext("{$field} is required for {$kind}", field: hd(missing), kind: kind)
            }
          ]}
     end
@@ -363,25 +363,24 @@ defmodule MishkaCmsCore.Runtime.Authoring.Op do
   # `MishkaCmsCore.Runtime.Authoring.Visibility.attribute/0`, which a pattern cannot call.
   def label(%{kind: :set_attr, name: "data-pb-hidden"}), do: gettext("Hidden from visitors")
   def label(%{kind: :delete_attr, name: "data-pb-hidden"}), do: gettext("Shown to visitors")
-  def label(%{kind: :set_attr, name: name}), do: gettext("Set %{name}", name: name)
-  def label(%{kind: :delete_attr, name: name}), do: gettext("Removed %{name}", name: name)
+  def label(%{kind: :set_attr, name: name}), do: gettext("Set {$name}", name: name)
+  def label(%{kind: :delete_attr, name: name}), do: gettext("Removed {$name}", name: name)
   def label(%{kind: :set_text}), do: gettext("Edited text")
 
   def label(%{kind: :set_style, prop: prop, bucket: bucket}),
-    do: gettext("Set %{prop} (%{bucket})", prop: prop, bucket: bucket)
+    do: gettext("Set {$prop} ({$bucket})", prop: prop, bucket: bucket)
 
   def label(%{kind: :reset_styles, bucket: bucket}),
-    do: gettext("Reset %{bucket} overrides", bucket: bucket)
+    do: gettext("Reset {$bucket} overrides", bucket: bucket)
 
-  def label(%{kind: :wrap, tag: tag}), do: gettext("Wrapped in <%{tag}>", tag: tag)
+  def label(%{kind: :wrap, tag: tag}), do: gettext("Wrapped in <{$tag}>", tag: tag)
 
   def label(%{kind: :wrap_many, tag: tag, node_ids: ids}),
     do:
-      ngettext(
-        "Wrapped %{count} element in <%{tag}>",
-        "Wrapped %{count} elements in <%{tag}>",
-        length(ids),
-        tag: tag
+      gettext(
+        ".input {$count :number}\n.match $count\none {{Wrapped {$count} element in <{$tag}>}}\n* {{Wrapped {$count} elements in <{$tag}>}}",
+        tag: tag,
+        count: length(ids)
       )
 
   def label(%{kind: :unwrap}), do: gettext("Removed wrapper")

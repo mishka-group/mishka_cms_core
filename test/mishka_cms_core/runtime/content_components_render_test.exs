@@ -783,12 +783,12 @@ defmodule MishkaCmsCore.Runtime.ContentComponentsRenderTest do
           |> query(~s([data-role="content-component-unavailable"]))
           |> LazyHTML.text()
 
-        assert notice =~ "tree-#{n} cannot read #{reason}"
+        assert unmarked(notice) =~ "tree-#{n} cannot read #{reason}"
       end
 
       both = preview(~s([[component tree-#{n} nodes="x" labels='["d"]' /]]), site.name)
 
-      assert both =~ "nodes (not a JSON array), labels (not a JSON object)"
+      assert unmarked(both) =~ "nodes (not a JSON array), labels (not a JSON object)"
     end
 
     test "a slot entry's list is read the same, and named after its slot when it cannot be", %{
@@ -806,7 +806,9 @@ defmodule MishkaCmsCore.Runtime.ContentComponentsRenderTest do
       bad = ~s([[component cols-#{n}]][[slot col values='["a",' /]][[/component]])
 
       assert draw(bad, site.name) == ""
-      assert preview(bad, site.name) =~ "cols-#{n} cannot read col.values (not valid JSON)"
+
+      assert unmarked(preview(bad, site.name)) =~
+               "cols-#{n} cannot read col.values (not valid JSON)"
     end
   end
 

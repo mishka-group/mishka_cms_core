@@ -143,7 +143,7 @@ defmodule MishkaCmsCore.Runtime.ErrorStatus do
   def label(@default), do: gettext("Default")
 
   def label(code) when code in @client_codes or code in @server_codes,
-    do: gettext("%{code} · %{reason}", code: code, reason: reason(code))
+    do: gettext("{$code} · {$reason}", code: code, reason: reason(code))
 
   def label(code), do: to_string(code)
 

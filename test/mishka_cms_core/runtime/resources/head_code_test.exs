@@ -51,7 +51,7 @@ defmodule MishkaCmsCore.Runtime.HeadCodeTest do
              )
 
     error = Enum.find(errors, &(Map.get(&1, :field) == field))
-    MishkaGervaz.Errors.translate_error(error.message, error.vars)
+    error.message |> MishkaGervaz.Errors.translate_error(error.vars) |> unmarked()
   end
 
   # Read back as the admin's form reads it, under no tenant: a master's actions take none.

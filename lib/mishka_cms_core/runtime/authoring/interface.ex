@@ -112,7 +112,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Interface do
             {names, [{kind, index, unnamed(name, rule)} | faults]}
 
           MapSet.member?(names, name) ->
-            {names, [{kind, index, gettext("“%{name}” is declared twice.", name: name)} | faults]}
+            {names, [{kind, index, gettext("“{$name}” is declared twice.", name: name)} | faults]}
 
           true ->
             {MapSet.put(names, name), faults}
@@ -136,14 +136,14 @@ defmodule MishkaCmsCore.Runtime.Authoring.Interface do
   defp unnamed(name, :identifier),
     do:
       gettext(
-        "“%{name}” cannot be a name — start with a lowercase letter and use letters, numbers and _ only.",
+        "“{$name}” cannot be a name — start with a lowercase letter and use letters, numbers and _ only.",
         name: name
       )
 
   defp unnamed(name, :slot_attr),
     do:
       gettext(
-        "“%{name}” cannot be a name — start with a lowercase letter and use letters, numbers, _ and - between them only.",
+        "“{$name}” cannot be a name — start with a lowercase letter and use letters, numbers, _ and - between them only.",
         name: name
       )
 
@@ -164,7 +164,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Interface do
         type = value(attr, "type"),
         type != "",
         type not in @types,
-        do: {:attr, index, gettext("“%{type}” is not a type this can declare.", type: type)}
+        do: {:attr, index, gettext("“{$type}” is not a type this can declare.", type: type)}
   end
 
   # Phoenix's own rule, and it raises at compile time rather than reporting: "attributes should not
@@ -209,7 +209,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Interface do
         {_kind, inner, message} <- inner_faults(attrs),
         do:
           {:slot, index,
-           gettext("attribute #%{number}: %{message}", number: inner + 1, message: message)}
+           gettext("attribute \#{$number}: {$message}", number: inner + 1, message: message)}
   end
 
   defp inner_faults(attrs) do

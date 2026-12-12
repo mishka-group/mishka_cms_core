@@ -26,13 +26,17 @@ defimpl AshJsonApi.ToJsonApiError, for: AshRateLimiter.LimitExceeded do
         }
 
       limited ->
-        %{title: title, text: text} = AuthRateLimit.describe(limited)
+        %{title: title, text: text} = AuthRateLimit.describe(limited, plain: true)
 
         %AshJsonApi.Error{
           status_code: 429,
           code: "rate_limited",
           title: title,
-          detail: gettext("%{title}. %{text}", title: title, text: text),
+          detail:
+            MishkaCmsCore.Localized.plain("default", gettext_noop("{$title}. {$text}"),
+              title: title,
+              text: text
+            ),
           meta: %{
             retry_after: limited.retry_after,
             action: limited.action,

@@ -211,7 +211,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
           visible true
 
           confirm fn record ->
-            dgettext("mishka_gervaz", "Delete the draft “%{label}”? This cannot be undone.",
+            dgettext("mishka_gervaz", "Delete the draft “{$label}”? This cannot be undone.",
               label: record.label
             )
           end

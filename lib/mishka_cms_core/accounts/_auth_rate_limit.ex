@@ -320,35 +320,45 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
     max(div(wait + 999, 1000), 1)
   end
 
+  @seconds gettext_noop(
+             ".input {$count :number}\n.match $count\none {{Try again in {$count} second.}}\n* {{Try again in {$count} seconds.}}"
+           )
+  @minutes gettext_noop(
+             ".input {$count :number}\n.match $count\none {{Try again in {$count} minute.}}\n* {{Try again in {$count} minutes.}}"
+           )
+
   @doc """
   What to tell whoever was refused: a title naming what they asked for too often, and how long to
-  wait.
+  wait, in the reader's language.
 
       AuthRateLimit.describe(%{action: :sign_in, key: :account, retry_after: 90})
       #=> %{title: "Too many sign-in attempts", text: "Try again in 2 minutes."}
+
+  `plain: true` writes the text with no bidi isolates around the count
+  (`MishkaCmsCore.Localized.plain/3`), for an answer that is not a page, such as an API error.
   """
-  @spec describe(limited()) :: %{title: String.t(), text: String.t()}
-  def describe(%{action: action, key: :cooldown, retry_after: seconds})
+  @spec describe(limited(), keyword()) :: %{title: String.t(), text: String.t()}
+  def describe(limited, opts \\ [])
+
+  def describe(%{action: action, key: :cooldown, retry_after: seconds}, opts)
       when is_map_key(@cooldown_titles, action),
       do: %{
         title: Gettext.gettext(MishkaCmsCore.Gettext, Map.fetch!(@cooldown_titles, action)),
-        text: wait(seconds)
+        text: wait(seconds, opts)
       }
 
-  def describe(%{action: action, retry_after: seconds}),
+  def describe(%{action: action, retry_after: seconds}, opts),
     do: %{
       title: Gettext.gettext(MishkaCmsCore.Gettext, Map.fetch!(@titles, action)),
-      text: wait(seconds)
+      text: wait(seconds, opts)
     }
 
-  defp wait(seconds) when seconds < 60,
-    do: ngettext("Try again in %{count} second.", "Try again in %{count} seconds.", seconds)
+  defp wait(seconds, opts) when seconds < 60, do: words(@seconds, seconds, opts)
+  defp wait(seconds, opts), do: words(@minutes, div(seconds + 59, 60), opts)
 
-  defp wait(seconds),
-    do:
-      ngettext(
-        "Try again in %{count} minute.",
-        "Try again in %{count} minutes.",
-        div(seconds + 59, 60)
-      )
+  defp words(msgid, count, opts) do
+    if Keyword.get(opts, :plain, false),
+      do: MishkaCmsCore.Localized.plain("default", msgid, count: count),
+      else: Gettext.gettext(MishkaCmsCore.Gettext, msgid, count: count)
+  end
 end

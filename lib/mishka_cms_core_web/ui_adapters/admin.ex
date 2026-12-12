@@ -581,7 +581,7 @@ defmodule MishkaCmsCoreWeb.UIAdapters.Admin do
           {@add_label}
         </button>
         <span :if={@full?} class="ms-3 text-[12px] font-medium text-[#8a877f]">
-          {dgettext("mishka_gervaz", "Up to %{count}", count: @max_items)}
+          {dgettext("mishka_gervaz", "Up to {$count}", count: @max_items)}
         </span>
       </div>
     </div>

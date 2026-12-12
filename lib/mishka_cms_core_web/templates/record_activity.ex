@@ -164,9 +164,9 @@ defmodule MishkaCmsCoreWeb.Templates.RecordActivity do
 
     cond do
       seconds < 60 -> dgettext("mishka_gervaz", "now")
-      seconds < 3600 -> dgettext("mishka_gervaz", "%{n}m", n: div(seconds, 60))
-      seconds < 86_400 -> dgettext("mishka_gervaz", "%{n}h", n: div(seconds, 3600))
-      seconds < 30 * 86_400 -> dgettext("mishka_gervaz", "%{n}d", n: div(seconds, 86_400))
+      seconds < 3600 -> dgettext("mishka_gervaz", "{$n}m", n: div(seconds, 60))
+      seconds < 86_400 -> dgettext("mishka_gervaz", "{$n}h", n: div(seconds, 3600))
+      seconds < 30 * 86_400 -> dgettext("mishka_gervaz", "{$n}d", n: div(seconds, 86_400))
       true -> MishkaCmsCore.Localized.date(at, :MMMd)
     end
   end

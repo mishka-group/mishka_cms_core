@@ -51,6 +51,29 @@ defmodule MishkaCmsCore.Test.Factory do
     site
   end
 
+  @doc """
+  A site (`create_site!/1`) that publishes in `languages`, the first its primary, with its
+  `site.languages` setting dropped from the settings cache when the test ends.
+
+      site = create_site_in!(["fr", "ar", "en"])
+      MishkaCmsCore.Runtime.Languages.site(site.id) #=> ["fr", "ar", "en"]
+
+  A render under one of them is `MishkaCmsCore.Runtime.Languages.speaking/2`:
+
+      Languages.speaking("ar", fn -> render_component(&MyComponent.card/1, record: record) end)
+  """
+  @spec create_site_in!([String.t()], keyword()) :: struct()
+  def create_site_in!(languages, overrides \\ []) when is_list(languages) do
+    site = create_site!(overrides)
+
+    ExUnit.Callbacks.on_exit(fn ->
+      MishkaCmsCore.Runtime.States.SettingsState.delete(site.id, "site.languages")
+    end)
+
+    {:ok, _setting} = MishkaCmsCore.Settings.put("site.languages", languages, site_id: site.id)
+    site
+  end
+
   defp unique do
     [:positive, :monotonic]
     |> System.unique_integer()

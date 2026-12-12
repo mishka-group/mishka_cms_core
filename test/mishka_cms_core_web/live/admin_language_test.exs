@@ -137,7 +137,8 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
           do: refute(has_element?(view, "#admin-language-rest #admin-language-#{code}"))
 
       assert has_element?(view, "#admin-language-rest #admin-language-de")
-      assert has_element?(view, "#admin-language-more", "Show 1 more")
+      assert has_element?(view, "#admin-language-more")
+      assert view |> element("#admin-language-more") |> render() |> unmarked() =~ "Show 1 more"
       assert has_element?(view, "#admin-language-less.hidden")
       close(view)
     end

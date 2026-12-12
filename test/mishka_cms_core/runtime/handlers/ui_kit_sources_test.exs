@@ -20,6 +20,8 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
   """
   use ExUnit.Case, async: false
 
+  import MishkaCmsCore.Test.Text
+
   alias MishkaCmsCore.Runtime.Handlers.UiKitHandler
 
   setup do
@@ -294,8 +296,8 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
     test "download_missing names what it could not have", %{dir: dir} do
       req_options!(plug: fn conn -> Plug.Conn.send_resp(conn, 403, "rate limited") end)
 
-      assert [%{key: :release, reason: "GitHub answered HTTP 403"}] =
-               UiKitHandler.download_missing(kits_dir: dir)
+      assert [%{key: :release, reason: reason}] = UiKitHandler.download_missing(kits_dir: dir)
+      assert unmarked(reason) == "GitHub answered HTTP 403"
 
       assert File.ls!(dir) == []
     end
@@ -308,9 +310,11 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
 
       assert %{
                bundles: [%{"name" => "from-disk"}],
-               failures: [%{key: :release, reason: "GitHub answered HTTP 403"}],
+               failures: [%{key: :release, reason: reason}],
                release: nil
              } = UiKitHandler.resolve_kits(kits_dir: dir, channel: :stable)
+
+      assert unmarked(reason) == "GitHub answered HTTP 403"
     end
 
     # A developer's bundles win until they pick a version — and nothing is looked up meanwhile.
@@ -484,8 +488,10 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
 
       req_options!(plug: fn conn -> Plug.Conn.send_resp(conn, 404, "") end)
 
-      assert %{bundles: [], failures: [%{reason: "HTTP 404"}]} =
+      assert %{bundles: [], failures: [%{reason: reason}]} =
                UiKitHandler.resolve_kits(kits_dir: dir)
+
+      assert unmarked(reason) == "HTTP 404"
     end
   end
 
@@ -770,7 +776,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitSourcesTest do
       assert {:error, reason} =
                UiKitHandler.add_custom_kit("https://example.test/kit.json", kits_dir: dir)
 
-      assert reason =~ "HTTP 302"
+      assert unmarked(reason) =~ "HTTP 302"
     end
 
     # The packages we name are served from release assets on another host, and still are.

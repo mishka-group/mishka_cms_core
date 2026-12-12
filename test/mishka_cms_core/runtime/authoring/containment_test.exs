@@ -13,6 +13,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
   import Phoenix.Component, only: [sigil_H: 2, form: 1, link: 1, focus_wrap: 1]
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
@@ -144,7 +145,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       img = find(tree, "img")
 
       assert {:error, message} = Containment.can_drop?(tree, block(), img.id)
-      assert message =~ "cannot contain"
+      assert unmarked(message) =~ "cannot contain"
       assert {:error, _msg} = Containment.can_drop?(tree, text(), img.id)
     end
 
@@ -153,14 +154,14 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       node = Enum.find(Tree.walk(tree), &(&1.kind == :text))
 
       assert {:error, message} = Containment.can_drop?(tree, block(), node.id)
-      assert message =~ "text only"
+      assert unmarked(message) =~ "text only"
     end
 
     test "a missing target is refused rather than crashing" do
       assert {:error, message} =
                Containment.can_drop?(tree_of("<div></div>"), block(), "nzzzzzzzz")
 
-      assert message =~ "no longer exists"
+      assert unmarked(message) =~ "no longer exists"
     end
   end
 
@@ -170,7 +171,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       span = find(tree, "span")
 
       assert {:error, message} = Containment.can_drop?(tree, block(), span.id)
-      assert message =~ "text and inline"
+      assert unmarked(message) =~ "text and inline"
     end
 
     test "a phrasing-only element accepts text" do
@@ -206,7 +207,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
                  Containment.can_drop?(tree, Node.new(:tag, tag: arriving), target.id),
                "<#{arriving}> must not go inside <#{host}>"
 
-        assert message =~ "text and inline"
+        assert unmarked(message) =~ "text and inline"
       end
     end
 
@@ -249,8 +250,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
                  Containment.can_drop?(tree, Node.new(:tag, tag: "p"), link.id),
                "<p> must not go inside an <a> inside a <#{host}>"
 
-        assert message =~ "sits in a `<#{host}>`"
-        assert message =~ "text and inline"
+        assert unmarked(message) =~ "sits in a `<#{host}>`"
+        assert unmarked(message) =~ "text and inline"
         assert Containment.can_drop?(tree, inline(), link.id) == :ok
       end
     end
@@ -269,7 +270,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
 
       for host <- ~w(p span) do
         assert {:error, message} = Containment.can_drop?(tree, card, find(tree, host).id)
-        assert message =~ "text and inline"
+        assert unmarked(message) =~ "text and inline"
       end
 
       assert Containment.can_drop?(tree, card, find(tree, "div").id) == :ok
@@ -296,7 +297,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
 
       assert Containment.can_hold?(find(boxed, "p"), "a", tree: boxed) == :ok
       assert {:error, message} = Containment.can_hold?(find(inline, "p"), "a", tree: inline)
-      assert message =~ "sits in a `<span>`"
+      assert unmarked(message) =~ "sits in a `<span>`"
 
       # With nothing to say where it lands, the pair alone is asked, and a link takes anything.
       assert Containment.can_hold?(Node.new(:tag, tag: "p"), "a") == :ok
@@ -332,7 +333,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
 
       for host <- ~w(nav header footer) do
         assert {:error, message} = Containment.can_drop?(tree, footer(), find(tree, host).id)
-        assert message =~ "cannot hold a `<footer>`"
+        assert unmarked(message) =~ "cannot hold a `<footer>`"
       end
 
       for deep <- Enum.filter(Tree.walk(tree), &(&1.tag == "div")) do
@@ -384,7 +385,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       list = find(tree, ":list")
 
       assert {:error, message} = Containment.can_drop?(tree, footer(), navbar.id, components: kit)
-      assert message =~ "`<nav>` cannot hold a `<footer>`"
+      assert unmarked(message) =~ "`<nav>` cannot hold a `<footer>`"
       assert {:error, _message} = Containment.can_drop?(tree, footer(), list.id, components: kit)
     end
 
@@ -449,7 +450,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
 
       assert Containment.can_drop?(tree, Node.new(:tag, tag: "li"), ul.id) == :ok
       assert {:error, message} = Containment.can_drop?(tree, block(), ul.id)
-      assert message =~ "`<li>`"
+      assert unmarked(message) =~ "`<li>`"
     end
 
     test "an ordered list behaves like an unordered one" do
@@ -525,7 +526,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
         assert {:error, message} =
                  Containment.can_drop?(tree, Node.new(:tag, tag: arriving), find(tree, tag).id)
 
-        assert message == "A `<#{tag}>` holds text only.", "#{arriving} in #{tag}"
+        assert unmarked(message) == "A `<#{tag}>` holds text only.", "#{arriving} in #{tag}"
       end
     end
 
@@ -539,9 +540,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
             Node.new(:slot, tag: ":item"),
             Node.new(:html_comment, text: " note ")
           ] do
-        assert {:error, "A `<textarea>` holds text only."} =
+        assert {:error, message} =
                  Containment.can_drop?(tree, arriving, textarea.id, components: []),
                inspect(arriving)
+
+        assert unmarked(message) == "A `<textarea>` holds text only.", inspect(arriving)
       end
     end
 
@@ -558,7 +561,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
 
     test "a wrapper of one takes the same" do
       for tag <- @raw_text do
-        assert {:error, "A `<" <> _rest} = Containment.can_hold?(Node.new(:tag, tag: "b"), tag)
+        assert {:error, message} = Containment.can_hold?(Node.new(:tag, tag: "b"), tag)
+        assert "A `<" <> _rest = unmarked(message)
         assert Containment.can_hold?(text(), tag) == :ok
       end
     end
@@ -594,14 +598,14 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
 
       for tag <- ~w(main div) do
         assert {:error, message} = Containment.can_drop?(tree, td, find(tree, tag).id)
-        assert message == "A `<td>` goes only inside `<tr>` elements."
+        assert unmarked(message) == "A `<td>` goes only inside `<tr>` elements."
         assert {:error, _message} = Containment.can_drop?(tree, tr, find(tree, tag).id)
       end
 
       assert {:error, message} =
                Containment.can_drop?(tree, Node.new(:tag, tag: "thead"), find(tree, "div").id)
 
-      assert message =~ "`<table>`"
+      assert unmarked(message) =~ "`<table>`"
     end
 
     test "nor at the top of a page, while a component's own markup may open with one" do
@@ -697,7 +701,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       a = find(tree, "a")
 
       assert {:error, message} = Containment.can_drop?(tree, Node.new(:tag, tag: "button"), a.id)
-      assert message =~ "clickable"
+      assert unmarked(message) =~ "clickable"
     end
 
     test "an anchor refuses an inline subtree that merely contains a clickable element" do
@@ -706,7 +710,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       span = find(tree, "span")
 
       assert {:error, message} = Containment.can_drop?(tree, span, a.id)
-      assert message =~ "clickable"
+      assert unmarked(message) =~ "clickable"
     end
 
     test "a block subtree with a clickable element in it is refused for the clickable element" do
@@ -715,7 +719,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       section = find(tree, "section")
 
       assert {:error, message} = Containment.can_drop?(tree, section, a.id)
-      assert message =~ "clickable"
+      assert unmarked(message) =~ "clickable"
     end
 
     test "a block subtree is refused by the phrasing rule where the link is inline" do
@@ -724,7 +728,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       assert {:error, message} =
                Containment.can_drop?(tree, find(tree, "section"), find(tree, "a").id)
 
-      assert message =~ "text and inline"
+      assert unmarked(message) =~ "text and inline"
     end
 
     # NO CLICKABLE ELEMENT ANYWHERE INSIDE A LINK OR A BUTTON, which is HTML's rule for both: a link
@@ -735,12 +739,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       assert {:error, message} =
                Containment.can_drop?(tree, Node.new(:tag, tag: "button"), find(tree, "div").id)
 
-      assert message =~ "`<a>` cannot contain another clickable element"
+      assert unmarked(message) =~ "`<a>` cannot contain another clickable element"
 
       assert {:error, message} =
                Containment.can_drop?(tree, Node.new(:tag, tag: "a"), find(tree, "span").id)
 
-      assert message =~ "`<button>` cannot contain another clickable element"
+      assert unmarked(message) =~ "`<button>` cannot contain another clickable element"
     end
 
     test "an arriving subtree is read off the tree it comes in" do
@@ -751,7 +755,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       assert {:error, message} =
                Containment.can_drop?(tree, span, find(tree, "a").id, dragged_tree: arriving)
 
-      assert message =~ "clickable"
+      assert unmarked(message) =~ "clickable"
     end
 
     test "while a disclosure still takes a button deep inside it" do
@@ -793,7 +797,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       meta = [%{name: "card", slots: []}]
 
       assert {:error, message} = Containment.can_drop?(tree, block(), card.id, components: meta)
-      assert message =~ "does not declare a slot"
+      assert unmarked(message) =~ "does not declare a slot"
     end
 
     test "a component that already holds children accepts more" do
@@ -902,7 +906,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       opts = [components: [], dragged_tree: template]
 
       assert {:error, message} = Containment.can_drop?(tree, form, find(tree, "p").id, opts)
-      assert message =~ "`<p>` can only hold text and inline elements"
+      assert unmarked(message) =~ "`<p>` can only hold text and inline elements"
       assert Containment.can_drop?(tree, form, find(tree, "div").id, opts) == :ok
     end
 
@@ -947,7 +951,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       assert {:error, message} =
                Containment.can_drop?(tree, block(), find(tree, ".button").id, components: [])
 
-      assert message =~ "`<button>` can only hold text and inline elements"
+      assert unmarked(message) =~ "`<button>` can only hold text and inline elements"
     end
 
     test "a kit row by the same name is still read off its own markup" do
@@ -1055,7 +1059,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
         assert {:error, message} =
                  Containment.can_drop?(tree, form, find(tree, "p").id, components: kit)
 
-        assert message =~ "`<p>` can only hold text and inline elements", name
+        assert unmarked(message) =~ "`<p>` can only hold text and inline elements", name
         assert Containment.can_drop?(tree, form, find(tree, "div").id, components: kit) == :ok
       end
     end
@@ -1096,7 +1100,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
 
       assert {node, message} = Containment.misplaced(tree)
       assert node.tag == ".form"
-      assert message == "A `<p>` can only hold text and inline elements."
+      assert unmarked(message) == "A `<p>` can only hold text and inline elements."
     end
 
     test "names a kit form in a paragraph only where the kit's row is handed over", %{kit: kit} do
@@ -1104,7 +1108,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
 
       assert {node, message} = Containment.misplaced(tree, components: kit)
       assert Node.component_name(node) == "chelekom-form-wrapper"
-      assert message =~ "`<p>` can only hold text and inline elements"
+      assert unmarked(message) =~ "`<p>` can only hold text and inline elements"
 
       assert Containment.misplaced(tree) == nil
     end
@@ -1119,7 +1123,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
             ~s(<p><a href="/x">#{component("acme-simple")}</a></p>)
           ] do
         assert {_node, message} = Containment.misplaced(tree_of(markup), components: kit), markup
-        assert message =~ "can only hold text and inline elements", markup
+        assert unmarked(message) =~ "can only hold text and inline elements", markup
       end
     end
 
@@ -1165,7 +1169,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
         tree = tree_of(markup)
         assert {node, message} = Containment.misplaced(tree, components: kit), markup
 
-        assert message ==
+        assert unmarked(message) ==
                  "A `<#{(tree.roots |> hd() |> then(&Tree.get(tree, &1))).tag}>` can only hold text and inline elements.",
                markup
 
@@ -1223,14 +1227,15 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       assert {node, message} = Containment.misplaced(tree)
       assert node.tag == "form"
       assert node.parent_id == find(tree, "div").id
-      assert message =~ "inside another form"
+      assert unmarked(message) =~ "inside another form"
     end
 
     test "names an element put into a text-only one" do
       tree = tree_of("<div><textarea></textarea></div>")
       assert {:ok, tree} = Tree.insert(tree, tree_of("<b>x</b>"), find(tree, "textarea").id, 0)
 
-      assert {node, "A `<textarea>` holds text only."} = Containment.misplaced(tree)
+      assert {node, message} = Containment.misplaced(tree)
+      assert unmarked(message) == "A `<textarea>` holds text only."
       assert node.tag == "b"
     end
 
@@ -1303,7 +1308,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       dragged = Node.new(:component, tag: ".form")
 
       assert {:error, message} = Containment.can_drop?(tree, dragged, form.id, components: [])
-      assert message =~ "inside another form"
+      assert unmarked(message) =~ "inside another form"
     end
 
     test "and refuses anywhere below one" do
@@ -1383,7 +1388,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       assert {:error, message} =
                Containment.can_drop?(tree, wrapper_node(), row.id, components: [@wrapper])
 
-      assert message =~ "inside another form"
+      assert unmarked(message) =~ "inside another form"
     end
 
     test "and a form refuses to go inside a kit wrapper already on the canvas" do
@@ -1454,7 +1459,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       assert {:error, message} =
                Containment.can_drop?(tree, head, row.id, dragged_tree: block, components: [])
 
-      assert message =~ "inside another form"
+      assert unmarked(message) =~ "inside another form"
     end
 
     test "and a block that brings no form is welcome" do
@@ -1533,7 +1538,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
                  components: [@kit_field]
                )
 
-      assert message =~ "inside another field"
+      assert unmarked(message) =~ "inside another field"
     end
 
     test "and refuses a raw input the same way" do
@@ -1618,7 +1623,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
                  Containment.can_drop?(tree, kit_form(name), column.id, components: kit),
                name
 
-        assert message =~ "inside another form"
+        assert unmarked(message) =~ "inside another form"
 
         assert Containment.can_drop?(tree, kit_form(name), by_id(tree, "page").id,
                  components: kit
@@ -1675,7 +1680,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
       div = find(tree, "div")
 
       assert {:error, message} = Containment.can_drop?(tree, div, div.id)
-      assert message =~ "inside itself"
+      assert unmarked(message) =~ "inside itself"
     end
 
     test "a node refuses to be dropped into its own descendant" do
@@ -1766,7 +1771,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ContainmentTest do
 
       refute Containment.holds_children?(slot, opts)
       assert {:error, message} = Containment.can_drop?(tree, block(), slot.id, opts)
-      assert message =~ "set by its properties"
+      assert unmarked(message) =~ "set by its properties"
     end
 
     # Not even when something is already in it: whatever is in there is not being drawn either, so

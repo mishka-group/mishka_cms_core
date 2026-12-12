@@ -203,7 +203,11 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
       [
         %{
           id: "runtime-jobs",
-          title: ngettext("%{count} job failed", "%{count} jobs failed", count),
+          title:
+            gettext(
+              ".input {$count :number}\n.match $count\none {{{$count} job failed}}\n* {{{$count} jobs failed}}",
+              count: count
+            ),
           detail: gettext("Open the activity log to see why"),
           count: count,
           tone: :error,

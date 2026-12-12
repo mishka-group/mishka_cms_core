@@ -981,7 +981,7 @@ defmodule MishkaCmsCore.Sidebar do
         scope: :both,
         source: :plugin,
         permission: arrangers(entry.permissions),
-        label: {gettext_noop("%{label} — position"), label: entry.label},
+        label: {gettext_noop("{$label} — position"), label: entry.label},
         description: gettext_noop("Lower numbers sit higher in the sidebar.")
       ),
       Settings.define(visible_key(entry.key), :boolean,
@@ -991,7 +991,7 @@ defmodule MishkaCmsCore.Sidebar do
         scope: :both,
         source: :plugin,
         permission: arrangers(entry.permissions),
-        label: {gettext_noop("%{label} — shown"), label: entry.label},
+        label: {gettext_noop("{$label} — shown"), label: entry.label},
         description:
           gettext_noop(
             "Turn off to hide this entry from the sidebar for everyone who can see it."

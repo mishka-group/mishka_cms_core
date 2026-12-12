@@ -13,6 +13,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
+
   alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
   alias MishkaCmsCore.Runtime.Authoring.Elements
   alias MishkaCmsCore.Runtime.Authoring.Op
@@ -218,9 +220,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
 
       assert finding.severity == :blocker
       assert finding.group == :forms
-      assert finding.message == "This field is not inside a form"
+      assert unmarked(finding.message) == "This field is not inside a form"
 
-      assert finding.detail ==
+      assert unmarked(finding.detail) ==
                "Nothing submits it, so what the visitor types never leaves the page."
     end
 
@@ -233,7 +235,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
         one(~s(<section><.input field={f[:email]} type="text" /></section>), "field-no-form")
 
       assert finding.severity == :blocker
-      assert finding.detail == "Saving is refused until it is back inside a form."
+      assert unmarked(finding.detail) == "Saving is refused until it is back inside a form."
     end
 
     test "reads the binding off a name and value pair too" do
@@ -243,7 +245,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
           "field-no-form"
         )
 
-      assert finding.detail == "Saving is refused until it is back inside a form."
+      assert unmarked(finding.detail) == "Saving is refused until it is back inside a form."
     end
 
     test "covers a kit component the palette says is a field" do
@@ -314,8 +316,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
       finding = one(source, "field-no-key")
 
       assert finding.severity == :blocker
-      assert finding.message == "This field has no name"
-      assert finding.detail == "Two unnamed fields overwrite each other on submit."
+      assert unmarked(finding.message) == "This field has no name"
+      assert unmarked(finding.detail) == "Two unnamed fields overwrite each other on submit."
     end
 
     test "is not raised for a control carrying a literal name" do
@@ -390,8 +392,10 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
         )
 
       assert finding.severity == :blocker
-      assert finding.message == "This form has no name of its own"
-      assert finding.detail == "Two forms on one page would mix up each other's answers."
+      assert unmarked(finding.message) == "This form has no name of its own"
+
+      assert unmarked(finding.detail) ==
+               "Two forms on one page would mix up each other's answers."
     end
 
     test "Fix derives the name from the form's own id" do
@@ -421,8 +425,10 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
       finding = one(~s(<.form :let={f} id="q-form" as={:q}></.form>), "form-no-source")
 
       assert finding.severity == :blocker
-      assert finding.message == "This form has nowhere to keep what was typed"
-      assert finding.detail == "It comes back empty every time, and never says what was wrong."
+      assert unmarked(finding.message) == "This form has nowhere to keep what was typed"
+
+      assert unmarked(finding.detail) ==
+               "It comes back empty every time, and never says what was wrong."
     end
 
     test "Fix points it at the assign its param name derives" do
@@ -447,8 +453,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
                |> Enum.filter(&(&1.rule == "form-duplicate-seed"))
 
       assert finding.severity == :blocker
-      assert finding.message == ~s(Two forms share the name "contact")
-      assert finding.detail == "Typing in one of them shows up in the other."
+      assert unmarked(finding.message) == ~s(Two forms share the name "contact")
+      assert unmarked(finding.detail) == "Typing in one of them shows up in the other."
       assert finding.node_id == session |> forms() |> List.last() |> Map.fetch!(:id)
     end
 
@@ -508,7 +514,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
                |> Enum.filter(&(&1.rule == "form-duplicate-token"))
 
       assert finding.severity == :blocker
-      assert finding.message == "Two forms answer to the same handlers"
+      assert unmarked(finding.message) == "Two forms answer to the same handlers"
       assert finding.node_id == session |> forms() |> List.last() |> Map.fetch!(:id)
     end
 
@@ -566,8 +572,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
                |> Enum.filter(&(&1.rule == "form-duplicate-source"))
 
       assert finding.severity == :blocker
-      assert finding.message == "Two forms keep what is typed in the same place"
-      assert finding.detail == "Both read contact_form, so typing in this one empties the other."
+      assert unmarked(finding.message) == "Two forms keep what is typed in the same place"
+
+      assert unmarked(finding.detail) ==
+               "Both read contact_form, so typing in this one empties the other."
+
       assert finding.node_id == session |> forms() |> List.last() |> Map.fetch!(:id)
     end
 
@@ -634,8 +643,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
                |> Enum.filter(&(&1.rule == "field-duplicate-key"))
 
       assert finding.severity == :blocker
-      assert finding.message == ~s(Two fields share the name "email")
-      assert finding.detail =~ "replaces the first"
+      assert unmarked(finding.message) == ~s(Two fields share the name "email")
+      assert unmarked(finding.detail) =~ "replaces the first"
       assert finding.node_id == session |> inputs() |> List.last() |> Map.fetch!(:id)
     end
 
@@ -690,9 +699,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
       finding = one(@healthy, "form-no-destination")
 
       assert finding.severity == :note
-      assert finding.message == "Nothing receives this form"
+      assert unmarked(finding.message) == "Nothing receives this form"
 
-      assert finding.detail ==
+      assert unmarked(finding.detail) ==
                "Visitors see the Success message, but what they type is not kept or sent anywhere yet."
     end
 
@@ -899,8 +908,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
       finding = one(@nested, "form-in-form", record(["a_submit", "b_submit"]))
 
       assert finding.severity == :warning
-      assert finding.message == "This form is inside another form"
-      assert finding.detail =~ "everything after it stops submitting"
+      assert unmarked(finding.message) == "This form is inside another form"
+      assert unmarked(finding.detail) =~ "everything after it stops submitting"
     end
 
     test "Fix unwraps the inner one" do
@@ -947,9 +956,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
       finding = one(source, "form-no-change", record(["contact_submit"]))
 
       assert finding.severity == :warning
-      assert finding.message == "This form checks only when sent"
+      assert unmarked(finding.message) == "This form checks only when sent"
 
-      assert finding.detail ==
+      assert unmarked(finding.detail) ==
                "The visitor finds out what they got wrong after they press Send, not while they type."
     end
 
@@ -985,8 +994,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
       finding = one(@buttonless, "form-no-submit", record(["q_submit"]))
 
       assert finding.severity == :warning
-      assert finding.message == "This form has no submit button"
-      assert finding.detail == "Most visitors will have no way to send it."
+      assert unmarked(finding.message) == "This form has no submit button"
+      assert unmarked(finding.detail) == "Most visitors will have no way to send it."
     end
 
     test "is not raised for a bare button, which HTML already treats as the submit" do
@@ -1028,8 +1037,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
       finding = one(~s(<div><button type="submit">Go</button></div>), "submit-no-form")
 
       assert finding.severity == :warning
-      assert finding.message == "This submit button is not inside a form"
-      assert finding.detail == "It has nothing to send."
+      assert unmarked(finding.message) == "This submit button is not inside a form"
+      assert unmarked(finding.detail) == "It has nothing to send."
     end
 
     test "is not raised for an ordinary button with no type on it" do
@@ -1513,9 +1522,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecksTest do
       finding = one(@shadowed, "field-name-shadow", record(["q_submit"]))
 
       assert finding.severity == :warning
-      assert finding.message == "This field's name overrides its binding"
+      assert unmarked(finding.message) == "This field's name overrides its binding"
 
-      assert finding.detail ==
+      assert unmarked(finding.detail) ==
                "What the visitor types arrives under email, which nothing on this page is checking."
     end
 

@@ -118,7 +118,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacement do
 
   @doc "What the author is told after a placement, or `nil` when there is nothing to say."
   @spec told(outcome()) :: String.t() | nil
-  def told({:joined, name}), do: gettext("Added it to %{form}.", form: phrase(name))
+  def told({:joined, name}), do: gettext("Added it to {$form}.", form: phrase(name))
 
   def told(:started),
     do:
@@ -129,7 +129,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacement do
   def told(_outcome), do: nil
 
   defp joined_told(name, true),
-    do: gettext("Added it to %{form}. The empty form was removed.", form: phrase(name))
+    do: gettext("Added it to {$form}. The empty form was removed.", form: phrase(name))
 
   defp joined_told(name, false), do: told({:joined, name})
 
@@ -158,7 +158,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacement do
   end
 
   defp phrased(true, name), do: name
-  defp phrased(false, name), do: gettext("the %{name} form", name: name)
+  defp phrased(false, name), do: gettext("the {$name} form", name: name)
 
   @doc "A working form's people name (`Naming.people_name/1` of its seed), or `nil`."
   @spec form_name(Node.t() | nil) :: String.t() | nil
@@ -1464,9 +1464,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacement do
   defp moved_new_told(false), do: gettext("Moved it to a new form with a Send button.")
 
   defp moved_to_told(name, true),
-    do: gettext("Moved it to %{form}. The empty form was removed.", form: phrase(name))
+    do: gettext("Moved it to {$form}. The empty form was removed.", form: phrase(name))
 
-  defp moved_to_told(name, false), do: gettext("Moved it to %{form}.", form: phrase(name))
+  defp moved_to_told(name, false), do: gettext("Moved it to {$form}.", form: phrase(name))
 
   defp removal(old, true), do: [%{kind: :delete, node_id: old.id}]
   defp removal(_old, false), do: []
@@ -1577,7 +1577,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacement do
          into = Tree.get(session.tree, into_id),
          [_first | _rest] = units <- units(session.tree, from, session.components) || [] do
       {:ok, merged(session, from, into, units),
-       gettext("Moved its fields to %{form}. The empty form was removed.",
+       gettext("Moved its fields to {$form}. The empty form was removed.",
          form: phrase(form_name(into))
        )}
     else

@@ -43,7 +43,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimeStatusTimeline do
           </span>
         </div>
         <div class="mt-1 font-['Space_Grotesk'] text-[11.5px] text-[#a8a5a0]">
-          {gettext("Current status for %{name}", name: @record.name)}
+          {gettext("Current status for {$name}", name: @record.name)}
         </div>
       </div>
 
@@ -70,7 +70,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimeStatusTimeline do
         <.banner_glyph state={@status.state} />
         <div>
           <div class="text-[12.5px] font-bold">
-            {gettext("Currently: %{label}", label: @status.label)}
+            {gettext("Currently: {$label}", label: @status.label)}
           </div>
           <div class="mt-0.5 text-[11.5px] font-medium opacity-90">{@status.message}</div>
         </div>

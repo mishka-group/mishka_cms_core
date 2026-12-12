@@ -49,7 +49,7 @@ defmodule MishkaCmsCore.Runtime.StatefulShapeTest do
       assert {:error, error} =
                create(site, %{stateful: true, extra: %{"clauses" => [%{"match" => "%{}"}]}})
 
-      message = Exception.message(error)
+      message = unmarked(Exception.message(error))
       assert message =~ "clauses"
       assert message =~ "exactly one"
     end
@@ -111,7 +111,7 @@ defmodule MishkaCmsCore.Runtime.StatefulShapeTest do
                  }),
                "#{name} was accepted on a live component"
 
-        assert Exception.message(error) =~ name
+        assert unmarked(Exception.message(error)) =~ name
       end
     end
 
@@ -122,7 +122,7 @@ defmodule MishkaCmsCore.Runtime.StatefulShapeTest do
       assert {:error, error} =
                create(site, %{stateful: true, slots: [%{"name" => "streams", "opts" => %{}}]})
 
-      assert Exception.message(error) =~ "cannot declare streams"
+      assert unmarked(Exception.message(error)) =~ "cannot declare streams"
     end
 
     # A WRITE THAT MOVES ONLY THE SLOTS is a write that changed the declarations, so it is checked.
@@ -139,7 +139,7 @@ defmodule MishkaCmsCore.Runtime.StatefulShapeTest do
                )
                |> Ash.update(authorize?: false)
 
-      assert Exception.message(error) =~ "cannot declare streams"
+      assert unmarked(Exception.message(error)) =~ "cannot declare streams"
     end
 
     # THE COMPILER REFUSES IT TOO, for a row written around the action or before the validation

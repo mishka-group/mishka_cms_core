@@ -39,7 +39,11 @@ defmodule MishkaCmsCore.Layouts.SidebarStatus.FailedJobs do
       line = %{
         id: "core-failed-jobs",
         level: :error,
-        label: ngettext("%{count} failed job", "%{count} failed jobs", count),
+        label:
+          gettext(
+            ".input {$count :number}\n.match $count\none {{{$count} failed job}}\n* {{{$count} failed jobs}}",
+            count: count
+          ),
         count: count,
         link: @link,
         permission: @permission,

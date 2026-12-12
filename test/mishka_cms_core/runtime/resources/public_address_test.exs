@@ -45,7 +45,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PublicAddressTest do
   end
 
   defp message({:error, %Ash.Error.Invalid{errors: errors}}),
-    do: Enum.map_join(errors, " ", &Exception.message/1)
+    do: errors |> Enum.map_join(" ", &Exception.message/1) |> unmarked()
 
   describe "a page answering every language" do
     test "is refused on a path that captures no lang", %{site: site} do

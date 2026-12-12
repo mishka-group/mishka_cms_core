@@ -130,6 +130,35 @@ defmodule MishkaCmsCore.Localized do
   def list(_not_a_list, _opts), do: ""
 
   @doc """
+  The message `msgid` of `domain` in `MishkaCmsCore.Gettext`, translated and formatted with
+  `bindings` as `gettext/2` would, but with no bidi isolates (U+2066 to U+2069) around its
+  placeholders: for text that is not shown in a page, such as a mail subject, a plain-text mail or
+  an API error message, where the marks would be characters of the value.
+
+  The message is written with `gettext_noop/1` (or `dgettext_noop/2`), so it is extracted:
+
+      plain("default", gettext_noop("Test email from {$site}"), site: "Acme")
+      #=> "Test email from Acme"
+
+  A page keeps `gettext/2`: in a page the marks show a right-to-left value inside a left-to-right
+  sentence, or the reverse, the right way round.
+  """
+  @spec plain(String.t(), String.t(), keyword() | map()) :: String.t()
+  def plain(domain, msgid, bindings \\ []) do
+    source =
+      Gettext.dgettext(MishkaCmsCore.Gettext, domain, msgid, %{
+        __localize_skip_interpolation__: true
+      })
+
+    values = Map.new(bindings, fn {name, value} -> {to_string(name), value} end)
+
+    case Localize.Message.format(source, values, bidi: :none) do
+      {:ok, text} -> text
+      {:error, _not_formatted} -> source
+    end
+  end
+
+  @doc """
   `strings` in the language's alphabetical order — accents, case and its own letters where it puts
   them (CLDR collation).
   """

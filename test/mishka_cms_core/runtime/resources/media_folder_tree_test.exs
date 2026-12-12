@@ -86,7 +86,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaFolderTreeTest do
       Enum.any?(elem(result, 1).errors, &(Map.get(&1, :field) == field))
   end
 
-  defp message(result), do: result |> elem(1) |> MishkaGervaz.Errors.extract_error_message()
+  defp message(result),
+    do: result |> elem(1) |> MishkaGervaz.Errors.extract_error_message() |> unmarked()
 
   describe "a folder inside another" do
     test "is made inside a folder of its own site, and its trail reads down to it", %{

@@ -517,7 +517,7 @@ defmodule MishkaCmsCore.Runtime.RuntimePreview do
         {document(
            title(record),
            css_bundle(record),
-           note_body(gettext("No template for status %{status}.", status: status), nonce),
+           note_body(gettext("No template for status {$status}.", status: status), nonce),
            nonce
          ), "no template"}
 
@@ -534,7 +534,7 @@ defmodule MishkaCmsCore.Runtime.RuntimePreview do
 
   defp error_inner_body(_record, status, nonce, nil),
     do:
-      {note_body(gettext("No template for status %{status}.", status: status), nonce),
+      {note_body(gettext("No template for status {$status}.", status: status), nonce),
        "no template"}
 
   # The markup is the admin's own template, compiled by the runtime; the preview renders it as is.
@@ -588,7 +588,7 @@ defmodule MishkaCmsCore.Runtime.RuntimePreview do
 
       _ ->
         {document(
-           gettext("%{title} — %{status}", title: title(record), status: drawn_status(status)),
+           gettext("{$title} — {$status}", title: title(record), status: drawn_status(status)),
            css_bundle(record),
            inner,
            nonce
@@ -1026,14 +1026,24 @@ defmodule MishkaCmsCore.Runtime.RuntimePreview do
   defp maybe_row(_label, ""), do: nil
   defp maybe_row(label, value), do: {label, to_string(value)}
 
-  @doc "`n` bytes as the modal shows a size: `812 B`, `7.8 KB`, `1.2 MB`."
+  @doc """
+  `n` bytes as the modal shows a size, in the reader's digits and separators: `812 B`, `7.8 KB`,
+  `1.2 MB` (`7,8 KB` in German).
+  """
   @spec format_bytes(non_neg_integer()) :: String.t()
-  def format_bytes(n) when n < 1024, do: gettext("%{size} B", size: n)
+  def format_bytes(n) when n < 1024, do: gettext("{$size :integer} B", size: n)
 
   def format_bytes(n) when n < 1_048_576,
-    do: gettext("%{size} KB", size: Float.round(n / 1024, 1))
+    do:
+      gettext("{$size :number minimumFractionDigits=1 maximumFractionDigits=1} KB",
+        size: n / 1024
+      )
 
-  def format_bytes(n), do: gettext("%{size} MB", size: Float.round(n / 1_048_576, 1))
+  def format_bytes(n),
+    do:
+      gettext("{$size :number minimumFractionDigits=1 maximumFractionDigits=1} MB",
+        size: n / 1_048_576
+      )
 
   defp escape(value),
     do: value |> to_string() |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()

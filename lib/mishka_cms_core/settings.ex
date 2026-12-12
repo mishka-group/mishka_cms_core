@@ -740,7 +740,7 @@ defmodule MishkaCmsCore.Settings do
   built from another is `{msgid, bindings}`, each binding translated in turn:
 
       Settings.text(gettext_noop("Theme"))                                   #=> "پوسته"
-      Settings.text({gettext_noop("%{label} — position"), label: "Blog"})    #=> "وبلاگ — جایگاه"
+      Settings.text({gettext_noop("{$label} — position"), label: "Blog"})    #=> "وبلاگ — جایگاه"
   """
   @spec text(String.t() | {String.t(), keyword() | map()} | nil) :: String.t() | nil
   def text(nil), do: nil
@@ -783,7 +783,7 @@ defmodule MishkaCmsCore.Settings do
         label: gettext_noop("Tagline"),
         description:
           gettext_noop(
-            "A short line about the site. SEO tags read it as {{site.tagline}}, in the page's language when Translations has it."
+            "A short line about the site. SEO tags read it as \\{\\{site.tagline\\}\\}, in the page's language when Translations has it."
           )
       ),
       define("site.logo", :image,

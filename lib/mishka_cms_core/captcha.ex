@@ -209,13 +209,13 @@ defmodule MishkaCmsCore.Captcha do
     do:
       {:ok,
        gettext(
-         "%{provider} accepted the check — with its test keys, which pass everything. Use real keys on a live site.",
+         "{$provider} accepted the check — with its test keys, which pass everything. Use real keys on a live site.",
          provider: label(provider)
        )}
 
   defp tested(provider, {:ok, _answer}),
     do:
-      {:ok, gettext("The keys work: %{provider} accepted the check.", provider: label(provider))}
+      {:ok, gettext("The keys work: {$provider} accepted the check.", provider: label(provider))}
 
   defp tested(_provider, {:error, :missing}),
     do: {:error, gettext("Solve the check first, then press Test.")}
@@ -223,7 +223,7 @@ defmodule MishkaCmsCore.Captcha do
   defp tested(provider, {:error, {:failed, detail}}),
     do:
       {:error,
-       gettext("%{provider} refused the check: %{detail}",
+       gettext("{$provider} refused the check: {$detail}",
          provider: label(provider),
          detail: detail
        )}
@@ -231,7 +231,7 @@ defmodule MishkaCmsCore.Captcha do
   defp tested(provider, {:error, {:unavailable, detail}}),
     do:
       {:error,
-       gettext("%{provider} could not check it: %{detail}. Check the secret key.",
+       gettext("{$provider} could not check it: {$detail}. Check the secret key.",
          provider: label(provider),
          detail: detail
        )}

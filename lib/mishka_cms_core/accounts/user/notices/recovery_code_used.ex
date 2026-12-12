@@ -21,10 +21,8 @@ defmodule MishkaCmsCore.Accounts.User.Notices.RecoveryCodeUsed do
     with {:ok, user} <- Ash.get(User, user_id, tenant: site_id, authorize?: false),
          true <- Helper.may_email?(user, context) do
       line =
-        ngettext(
-          "A recovery code was used to sign in to your account. You have %{count} left.",
-          "A recovery code was used to sign in to your account. You have %{count} left.",
-          left
+        gettext_noop(
+          ".input {$count :number}\n.match $count\n* {{A recovery code was used to sign in to your account. You have {$count} left.}}"
         )
 
       next =
@@ -36,8 +34,8 @@ defmodule MishkaCmsCore.Accounts.User.Notices.RecoveryCodeUsed do
         purpose: "recovery_code_used",
         token: "#{user_id}:#{System.system_time(:nanosecond)}",
         subject: gettext("A recovery code was used"),
-        html: "<p>#{line}</p><p>#{next}</p>",
-        text: "#{line}\n\n#{next}\n"
+        html: "<p>#{Gettext.gettext(MishkaCmsCore.Gettext, line, count: left)}</p><p>#{next}</p>",
+        text: "#{MishkaCmsCore.Localized.plain("default", line, count: left)}\n\n#{next}\n"
       )
     end
 

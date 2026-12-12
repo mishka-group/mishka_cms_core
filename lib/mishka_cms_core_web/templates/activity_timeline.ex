@@ -446,7 +446,7 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
     date = DateTime.to_date(at)
 
     if date == Date.utc_today(),
-      do: dgettext("mishka_gervaz", "Today · %{date}", date: upcase(at, :MMMd)),
+      do: dgettext("mishka_gervaz", "Today · {$date}", date: upcase(at, :MMMd)),
       else: upcase(at, :yMMMd)
   end
 
@@ -456,11 +456,11 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
   # naming a total it never actually reached.
   defp event_count(count, max_cap)
        when is_integer(count) and count >= 0 and is_integer(max_cap) and count >= max_cap do
-    dgettext("mishka_gervaz", "%{count}+ events", count: MishkaCmsCore.Localized.number(max_cap))
+    dgettext("mishka_gervaz", "{$count}+ events", count: MishkaCmsCore.Localized.number(max_cap))
   end
 
   defp event_count(count, _max_cap) when is_integer(count) and count >= 0 do
-    dngettext("mishka_gervaz", "%{count} event", "%{count} events", count)
+    dngettext("mishka_gervaz", "{$count} event", "{$count} events", count)
   end
 
   defp event_count(_count, _max_cap), do: nil
@@ -625,14 +625,14 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
 
     case CardChrome.shown_range(state, page_size(state), total) do
       {first, last} ->
-        dgettext("mishka_gervaz", "Showing %{first}–%{last} of %{total}",
+        dgettext("mishka_gervaz", "Showing {$first}–{$last} of {$total}",
           first: MishkaCmsCore.Localized.number(first),
           last: MishkaCmsCore.Localized.number(last),
           total: words
         )
 
       nil ->
-        dgettext("mishka_gervaz", "Showing 0 of %{total}", total: words)
+        dgettext("mishka_gervaz", "Showing 0 of {$total}", total: words)
     end
   end
 

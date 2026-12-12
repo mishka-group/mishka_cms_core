@@ -67,7 +67,13 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeMetricsCardsTest do
   end
 
   defp text(view, selector),
-    do: view |> element(selector) |> render() |> LazyHTML.from_fragment() |> LazyHTML.text()
+    do:
+      view
+      |> element(selector)
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.text()
+      |> unmarked()
 
   describe "a module-backed record's card" do
     setup %{site: site} do

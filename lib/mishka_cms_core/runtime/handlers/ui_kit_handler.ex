@@ -254,7 +254,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitHandler do
         {:ok, releases}
 
       {:ok, %{status: status}} ->
-        {:error, gettext("GitHub answered HTTP %{status}", status: status)}
+        {:error, gettext("GitHub answered HTTP {$status}", status: status)}
 
       {:error, exception} ->
         {:error, Exception.message(exception)}
@@ -588,7 +588,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitHandler do
     case slug(name) in taken do
       true ->
         {:error,
-         gettext("A kit called %{name} is already installed. Rename it or remove the other.",
+         gettext("A kit called {$name} is already installed. Rename it or remove the other.",
            name: name
          )}
 
@@ -738,7 +738,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitHandler do
       # `{:too_large, _}` sentinel when the collector gave up (nothing for the decoder to work on),
       # and a raw binary when the response was not JSON-typed.
       {:ok, %{status: 200, body: {:too_large, limit}}} ->
-        {:error, gettext("larger than %{size}", size: mb(limit))}
+        {:error, gettext("larger than {$size}", size: mb(limit))}
 
       {:ok, %{status: 200, body: body}} when is_map(body) ->
         {:ok, body}
@@ -747,7 +747,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitHandler do
         decode_bundle(body)
 
       {:ok, %{status: status}} ->
-        {:error, gettext("HTTP %{status}", status: status)}
+        {:error, gettext("HTTP {$status}", status: status)}
 
       # Req raises the decode out as an error, so a 200 carrying an HTML error page lands here
       # rather than in `decode_bundle/1`. Same sentence either way — where it was caught is not
@@ -786,7 +786,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitHandler do
         url |> URI.merge(location) |> URI.to_string() |> download_public_bundle(redirects - 1)
 
       [] ->
-        {:error, gettext("HTTP %{status}", status: response.status)}
+        {:error, gettext("HTTP {$status}", status: response.status)}
     end
   end
 

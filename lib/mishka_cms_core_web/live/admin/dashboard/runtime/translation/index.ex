@@ -69,7 +69,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
          put_flash(
            socket,
            :success,
-           gettext("Deleted in every language (%{removed})", removed: removed)
+           gettext("Deleted in every language ({$removed})", removed: removed)
          )}
 
       {:error, :not_found} ->
@@ -147,7 +147,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
      |> close_unused()
      |> put_flash(
        :success,
-       gettext("%{removed} unused translation(s) removed", removed: removed)
+       gettext("{$removed} unused translation(s) removed", removed: removed)
      )}
   end
 
@@ -200,7 +200,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
   # sobelow_skip ["XSS.Raw"]
   defp subtitle do
     Phoenix.HTML.raw(
-      gettext("Words your templates ask for with %{code}, per language.",
+      gettext("Words your templates ask for with {$code}, per language.",
         code: ~s[<code class="font-mono">t("…")</code>]
       )
     )

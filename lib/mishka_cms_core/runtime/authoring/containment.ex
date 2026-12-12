@@ -515,7 +515,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
   defp check_container(%Node{tag: tag} = target) do
     case accepts_children?(tag) or component_like?(target) do
       true -> :ok
-      false -> {:error, gettext("%{label} cannot contain other elements.", label: label(tag))}
+      false -> {:error, gettext("{$label} cannot contain other elements.", label: label(tag))}
     end
   end
 
@@ -527,7 +527,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
     tag = String.downcase(tag)
 
     case tag in @text_only and not text_like?(dragged) do
-      true -> {:error, gettext("%{label} holds text only.", label: label(tag))}
+      true -> {:error, gettext("{$label} holds text only.", label: label(tag))}
       false -> :ok
     end
   end
@@ -555,7 +555,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
 
       false ->
         {:error,
-         gettext("%{label} is set by its properties — it does not draw content.",
+         gettext("{$label} is set by its properties — it does not draw content.",
            label: label(target.tag)
          )}
     end
@@ -574,7 +574,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
 
       true ->
         {:error,
-         gettext("%{label} does not declare a slot to put content in.", label: label(target.tag))}
+         gettext("{$label} does not declare a slot to put content in.", label: label(target.tag))}
     end
   end
 
@@ -694,7 +694,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
 
       true ->
         {:error,
-         gettext("%{label} can only contain %{list}.",
+         gettext("{$label} can only contain {$list}.",
            label: label(tag),
            list: humanize_list(allowed)
          )}
@@ -728,7 +728,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
 
   defp table_refusal(tag, homes),
     do:
-      gettext("%{label} goes only inside %{list}.",
+      gettext("{$label} goes only inside {$list}.",
         label: label(tag),
         list: humanize_list(homes)
       )
@@ -755,12 +755,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
   end
 
   defp phrasing_refusal(host, host),
-    do: gettext("%{label} can only hold text and inline elements.", label: label(host))
+    do: gettext("{$label} can only hold text and inline elements.", label: label(host))
 
   defp phrasing_refusal(target, host),
     do:
       gettext(
-        "%{label} sits in a `<%{host}>` here, so it can only hold text and inline elements.",
+        "{$label} sits in a `<{$host}>` here, so it can only hold text and inline elements.",
         label: label(target),
         host: host
       )
@@ -804,7 +804,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
     case arriving != [] and barred(tree, target, arriving, opts) do
       {host, landmark} ->
         {:error,
-         gettext("%{label} cannot hold a `<%{tag}>`. Put it next to it instead.",
+         gettext("{$label} cannot hold a `<{$tag}>`. Put it next to it instead.",
            label: label(host),
            tag: landmark
          )}
@@ -872,7 +872,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
   defp check_interactive(tree, dragged, %Node{} = target, opts) do
     with host when is_binary(host) <- clickable_host(tree, target),
          true <- interactive?(dragged, tree, opts) do
-      {:error, gettext("%{label} cannot contain another clickable element.", label: label(host))}
+      {:error, gettext("{$label} cannot contain another clickable element.", label: label(host))}
     else
       _no_clash -> :ok
     end
@@ -1074,14 +1074,14 @@ defmodule MishkaCmsCore.Runtime.Authoring.Containment do
   defp component_like?(%Node{kind: kind}), do: kind in [:component, :slot]
 
   defp label(nil), do: gettext("This element")
-  defp label(tag), do: gettext("A `<%{tag}>`", tag: tag)
+  defp label(tag), do: gettext("A `<{$tag}>`", tag: tag)
 
-  defp humanize_list([one]), do: gettext("`<%{tag}>` elements", tag: one)
+  defp humanize_list([one]), do: gettext("`<{$tag}>` elements", tag: one)
 
   defp humanize_list(tags) do
     {front, [last]} = Enum.split(tags, -1)
 
-    gettext("%{front} or `<%{last}>` elements",
+    gettext("{$front} or `<{$last}>` elements",
       front: Enum.map_join(front, ", ", &"`<#{&1}>`"),
       last: last
     )

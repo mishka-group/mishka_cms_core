@@ -346,30 +346,30 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
   """
   @spec note(entry()) :: String.t()
   def note(%{standing: :current, version: version}),
-    do: gettext("version %{version}", version: version)
+    do: gettext("version {$version}", version: version)
 
   def note(%{standing: :outdated, reason: :changed_in_place, version: version}),
     do:
-      gettext("installed from %{version}, untouched — the kit's own copy has changed since",
+      gettext("installed from {$version}, untouched — the kit's own copy has changed since",
         version: version
       )
 
   def note(%{standing: :outdated, version: version}),
-    do: gettext("installed from %{version}, untouched", version: version)
+    do: gettext("installed from {$version}, untouched", version: version)
 
   def note(%{standing: :edited, version: version}),
-    do: gettext("edited here since %{version} installed it", version: version)
+    do: gettext("edited here since {$version} installed it", version: version)
 
   def note(%{reason: :other_kit, kit: kit}),
     do:
-      gettext("installed by the %{kit} kit, so this one cannot say what it should hold",
+      gettext("installed by the {$kit} kit, so this one cannot say what it should hold",
         kit: kit
       )
 
   def note(%{reason: :no_digest, version: version}),
     do:
       gettext(
-        "installed from %{version} with no fingerprint, so an edit cannot be told from the original",
+        "installed from {$version} with no fingerprint, so an edit cannot be told from the original",
         version: version
       )
 
@@ -402,21 +402,19 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
         gettext("Every component this kit ships is up to date.")
 
       left ->
-        ngettext(
-          "Nothing updated. 1 component waiting on a choice.",
-          "Nothing updated. %{count} components waiting on a choice.",
-          length(left)
+        gettext(
+          ".input {$count :number}\n.match $count\none {{Nothing updated. 1 component waiting on a choice.}}\n* {{Nothing updated. {$count} components waiting on a choice.}}",
+          count: length(left)
         )
     end
   end
 
   def message(report) do
     [
-      ngettext(
-        "Updated 1 component to %{version}.",
-        "Updated %{count} components to %{version}.",
-        length(report.updated),
-        version: report.version
+      gettext(
+        ".input {$count :number}\n.match $count\none {{Updated 1 component to {$version}.}}\n* {{Updated {$count} components to {$version}.}}",
+        version: report.version,
+        count: length(report.updated)
       ),
       brought(report.added),
       kept(report.edited),
@@ -592,30 +590,27 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
 
   defp brought(names),
     do:
-      ngettext(
-        "1 component they are drawn with was installed too.",
-        "%{count} components they are drawn with were installed too.",
-        length(names)
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 component they are drawn with was installed too.}}\n* {{{$count} components they are drawn with were installed too.}}",
+        count: length(names)
       )
 
   defp kept([]), do: ""
 
   defp kept(names),
     do:
-      ngettext(
-        "1 component needed a choice; what each held is kept in its history.",
-        "%{count} components needed a choice; what each held is kept in its history.",
-        length(names)
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 component needed a choice; what each held is kept in its history.}}\n* {{{$count} components needed a choice; what each held is kept in its history.}}",
+        count: length(names)
       )
 
   defp still_waiting([]), do: ""
 
   defp still_waiting(names),
     do:
-      ngettext(
-        "1 component left for you to decide on.",
-        "%{count} components left for you to decide on.",
-        length(names)
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 component left for you to decide on.}}\n* {{{$count} components left for you to decide on.}}",
+        count: length(names)
       )
 
   # ---------------------------------------------------------------------------

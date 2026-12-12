@@ -30,12 +30,16 @@ defmodule MishkaCmsCore.Runtime.Message do
   alias Localize.Gettext.Interpolation
   alias Localize.Message.Parsed
 
+  # ASCII control characters but the tab and the line breaks, which a paragraph has: what a value's
+  # `no_control` sanitizing takes out, taken out before the message is parsed, as MF2 refuses them.
+  @control ~r/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/
+
   @impl Ash.Type
   def cast_input(nil, _constraints), do: {:ok, nil}
 
   def cast_input(value, constraints) do
     with {:ok, text} when is_binary(text) <- Ash.Type.cast_input(:string, value, constraints),
-         source = Interpolation.mf2_source(text),
+         source = text |> String.replace(@control, "") |> Interpolation.mf2_source(),
          {:ok, _parsed} <- Localize.Message.parse(source) do
       {:ok, source}
     else

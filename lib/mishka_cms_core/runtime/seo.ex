@@ -1768,7 +1768,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
   end
 
   defp numbered(title, number) when is_binary(title) and is_integer(number),
-    do: gettext("%{title} – Page %{number}", title: title, number: number)
+    do: gettext("{$title} – Page {$number}", title: title, number: number)
 
   defp numbered(title, _first), do: title
 

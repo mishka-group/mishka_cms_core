@@ -145,8 +145,8 @@ defmodule MishkaCmsCore.Runtime.Translation do
                       ),
                   title:
                     if(done?,
-                      do: dgettext("mishka_gervaz", "%{code} — translated", code: code),
-                      else: dgettext("mishka_gervaz", "%{code} — missing", code: code)
+                      do: dgettext("mishka_gervaz", "{$code} — translated", code: code),
+                      else: dgettext("mishka_gervaz", "{$code} — missing", code: code)
                     )
                 }
               end)

@@ -96,7 +96,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
       |> assign(:translation_group, Map.put(reread, :picked, (row && row.id) || group.picked))
       |> Phoenix.LiveView.put_flash(
         :success,
-        dgettext("mishka_gervaz", "%{language} added", language: String.upcase(code))
+        dgettext("mishka_gervaz", "{$language} added", language: String.upcase(code))
       )
     else
       {:error, reason} -> Phoenix.LiveView.put_flash(socket, :error, refused(reason, code, group))
@@ -119,7 +119,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
     do: dgettext("mishka_gervaz", "You can add languages to your own site's words.")
 
   defp refused(:not_allowed, code, _group) do
-    dgettext("mishka_gervaz", "%{language} is not one of the languages a site may publish.",
+    dgettext("mishka_gervaz", "{$language} is not one of the languages a site may publish.",
       language: String.upcase(code)
     )
   end
@@ -192,7 +192,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
             phx-value-id={row.id}
             aria-pressed={to_string(row.id == @group.picked)}
             aria-label={
-              dgettext("mishka_gervaz", "%{language}: %{value}",
+              dgettext("mishka_gervaz", "{$language}: {$value}",
                 language: String.upcase(row.language),
                 value:
                   if(filled?(row.value),

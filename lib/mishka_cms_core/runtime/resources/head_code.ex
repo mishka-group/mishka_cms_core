@@ -164,7 +164,7 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
               label:
                 case record.published do
                   true ->
-                    dgettext("mishka_gervaz", "Published v%{count}", count: record.version_count)
+                    dgettext("mishka_gervaz", "Published v{$count}", count: record.version_count)
 
                   false ->
                     dgettext("mishka_gervaz", "Draft")

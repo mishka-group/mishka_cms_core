@@ -116,7 +116,7 @@ defmodule MishkaCmsCoreWeb.Test.ErrorPageOfflineEntryTest do
         "form" => %{"error_pages" => %{"2" => %{"status" => "404"}}}
       })
 
-    assert html =~ "Entry 3 is a second 404 page"
+    assert unmarked(html) =~ "Entry 3 is a second 404 page"
   end
 
   test "the list shows the default entry among the row's codes", %{conn: conn, row: row} do
@@ -301,7 +301,7 @@ defmodule MishkaCmsCoreWeb.Test.ErrorPageOfflineEntryTest do
     html = save.("<!-- note -->\n<p>Lost words</p>\n<!-- 404 -->\n<p>Kept</p>")
 
     assert html =~ "Not saved."
-    assert html =~ "Line 2"
+    assert unmarked(html) =~ "Line 2"
     assert html =~ "Lost words", "the editor still holds what was typed"
     assert Ash.read!(Ash.Query.set_tenant(ErrorPageDraft, site.id), authorize?: false) == []
 

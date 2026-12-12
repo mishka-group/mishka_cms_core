@@ -99,8 +99,8 @@ defmodule MishkaCmsCore.Runtime.ErrorStatusTest do
                  create(site, [entry(500), entry(status), entry(again)])
 
         assert error.field == :error_pages
-        assert error.message =~ "Entry 3"
-        assert error.message =~ "#{status} page"
+        assert unmarked(error.message) =~ "Entry 3"
+        assert unmarked(error.message) =~ "#{status} page"
       end
 
       error_page = create!(site, [entry(404), entry(:default)])
@@ -139,7 +139,8 @@ defmodule MishkaCmsCore.Runtime.ErrorStatusTest do
           ] do
         assert Enum.any?(
                  changeset.errors,
-                 &(&1.field == :error_pages and &1.message =~ "Entry 2 is a second 404 page")
+                 &(&1.field == :error_pages and
+                     unmarked(&1.message) =~ "Entry 2 is a second 404 page")
                )
       end
     end
@@ -169,7 +170,7 @@ defmodule MishkaCmsCore.Runtime.ErrorStatusTest do
                |> Ash.Changeset.for_update(:publish, %{}, tenant: site.id, authorize?: false)
                |> Ash.update()
 
-      assert Exception.message(error) =~ "second 404 page"
+      assert unmarked(Exception.message(error)) =~ "second 404 page"
     end
 
     # As a row stored before the rule holds them.
@@ -198,7 +199,7 @@ defmodule MishkaCmsCore.Runtime.ErrorStatusTest do
         assert {:error, %Ash.Error.Invalid{} = error} =
                  create(site, [%{status: status, template: "<div :foo={@a}>x</div>"}])
 
-        assert Exception.message(error) =~ "The #{status} page"
+        assert unmarked(Exception.message(error)) =~ "The #{status} page"
       end
     end
 

@@ -82,7 +82,12 @@ defmodule MishkaCmsCore.Dashboard.Widgets.RecentActivity do
       icon="hero-arrow-trending-up"
       tone={:violet}
       title={gettext("Recent activity")}
-      subtitle={ngettext("%{count} event today", "%{count} events today", @data.today)}
+      subtitle={
+        gettext(
+          ".input {$count :number}\n.match $count\none {{{$count} event today}}\n* {{{$count} events today}}",
+          count: @data.today
+        )
+      }
     >
       <:right>
         <Widget.pill label={gettext("Live")} tone={:green} dot />

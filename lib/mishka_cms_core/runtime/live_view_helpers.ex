@@ -441,7 +441,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
 
     ~H"""
     <div class="text-red-600 border border-red-300 p-2 rounded">
-      {gettext("%{name} keeps state, so it needs an id — add one to its tag.",
+      {gettext("{$name} keeps state, so it needs an id — add one to its tag.",
         name: @component_name
       )}
     </div>
@@ -615,7 +615,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
   defp render_component(false, _module, _name, assigns) do
     ~H"""
     <div class="text-red-600">
-      {gettext("%{name} Component failed to render!", name: @component_name)}
+      {gettext("{$name} Component failed to render!", name: @component_name)}
     </div>
     """
   end
@@ -634,7 +634,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
 
         ~H"""
         <div class="text-red-600 border border-red-300 p-2 rounded">
-          <strong>{gettext("Slot Error in %{name}:", name: @component_name)}</strong> {@slot_error}
+          <strong>{gettext("Slot Error in {$name}:", name: @component_name)}</strong> {@slot_error}
         </div>
         """
     end
@@ -680,7 +680,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
     |> Enum.count(&(is_nil(&1[:for_slot]) || &1[:for_slot] == ""))
     |> case do
       0 -> :ok
-      count -> {:error, gettext("Missing for_slot attribute in %{count} slot(s)", count: count)}
+      count -> {:error, gettext("Missing for_slot attribute in {$count} slot(s)", count: count)}
     end
   end
 
@@ -695,7 +695,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
         {:ok, Map.new(grouped, fn {name, items} -> {declared[name], items} end)}
 
       unknown ->
-        {:error, gettext("Undeclared slot(s): %{slots}", slots: Enum.join(unknown, ", "))}
+        {:error, gettext("Undeclared slot(s): {$slots}", slots: Enum.join(unknown, ", "))}
     end
   end
 

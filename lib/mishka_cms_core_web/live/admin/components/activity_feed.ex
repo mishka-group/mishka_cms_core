@@ -411,7 +411,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed do
             {gettext("System Logs")}
           </span>
           <span class="text-[12px] font-medium text-[#a8a5a0]">
-            {ngettext("%{count} entry", "%{count} entries", @activity_count)}
+            {gettext(
+              ".input {$count :number}\n.match $count\none {{{$count} entry}}\n* {{{$count} entries}}",
+              count: @activity_count
+            )}
           </span>
         </div>
 
@@ -545,7 +548,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed do
         <div class="flex items-center justify-between gap-3 bg-[#faf9f6] px-[18px] py-3">
           <span class="text-[11.5px] font-medium text-[#a8a5a0]">
             <%= if @activity_last_updated_at do %>
-              {gettext("Last updated: %{time}",
+              {gettext("Last updated: {$time}",
                 time: Calendar.strftime(@activity_last_updated_at, "%H:%M:%S")
               )}
             <% else %>

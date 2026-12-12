@@ -156,7 +156,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
             phx-target={@target}
             phx-value-step={step.id}
             aria-pressed={to_string(step.id == @selected)}
-            aria-label={gettext("Show the record of %{step}", step: step.name)}
+            aria-label={gettext("Show the record of {$step}", step: step.name)}
             title={step.name}
             data-testid={"#{@testid}-pick-#{step.id}"}
             data-halo={halo(step, @selected)}

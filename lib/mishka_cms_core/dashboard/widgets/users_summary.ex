@@ -78,7 +78,7 @@ defmodule MishkaCmsCore.Dashboard.Widgets.UsersSummary do
     ~H"""
     <Widget.card_header icon="hero-users" tone={:violet} title={gettext("Users")}>
       <:right>
-        <Widget.pill label={gettext("%{count} total", count: @data.total)} tone={:violet} />
+        <Widget.pill label={gettext("{$count} total", count: @data.total)} tone={:violet} />
       </:right>
     </Widget.card_header>
 

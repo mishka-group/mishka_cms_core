@@ -144,14 +144,14 @@ defmodule MishkaCmsCore.Runtime.SiteHealth do
     do: %{
       state: :attention,
       label: gettext("Needs attention"),
-      message: gettext("%{count} job(s) failed — needs a look.", count: length(jobs))
+      message: gettext("{$count} job(s) failed — needs a look.", count: length(jobs))
     }
 
   defp headline(%{in_progress: [_ | _] = jobs}),
     do: %{
       state: :working,
       label: gettext("Working"),
-      message: gettext("%{count} task(s) compiling…", count: length(jobs))
+      message: gettext("{$count} task(s) compiling…", count: length(jobs))
     }
 
   defp headline(%{recovered: [_ | _] = jobs}),
@@ -159,10 +159,9 @@ defmodule MishkaCmsCore.Runtime.SiteHealth do
       state: :recovered,
       label: gettext("Recovered"),
       message:
-        ngettext(
-          "Recovered from %{count} recent error — serving normally.",
-          "Recovered from %{count} recent errors — serving normally.",
-          length(jobs)
+        gettext(
+          ".input {$count :number}\n.match $count\none {{Recovered from {$count} recent error — serving normally.}}\n* {{Recovered from {$count} recent errors — serving normally.}}",
+          count: length(jobs)
         )
     }
 
@@ -234,7 +233,7 @@ defmodule MishkaCmsCore.Runtime.SiteHealth do
 
   defp job_label(resource, action, name, type) when is_binary(resource) do
     if String.contains?(resource, "BootHandler") and is_binary(type) do
-      gettext("%{type} bundle rebuild", type: String.upcase(type))
+      gettext("{$type} bundle rebuild", type: String.upcase(type))
     else
       label = resource |> String.split(".") |> List.last()
       base = if action, do: "#{label} #{action}", else: label

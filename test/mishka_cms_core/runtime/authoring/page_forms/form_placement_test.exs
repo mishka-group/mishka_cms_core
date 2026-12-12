@@ -12,6 +12,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacementTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
+
   alias MishkaCmsCore.Runtime.Authoring.Elements
   alias MishkaCmsCore.Runtime.Authoring.Fields
   alias MishkaCmsCore.Runtime.Authoring.Op
@@ -1300,19 +1302,19 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacementTest do
 
   describe "people names" do
     test "a numbered default reads Form N, anything else in words with a capital" do
-      assert Naming.people_name("form") == "Form 1"
-      assert Naming.people_name("form_3") == "Form 3"
-      assert Naming.people_name("contact") == "Contact"
-      assert Naming.people_name("contact_us") == "Contact us"
-      assert Naming.people_name("contact_2") == "Contact 2"
-      assert Naming.people_name(nil) == nil
+      assert unmarked(Naming.people_name("form")) == "Form 1"
+      assert unmarked(Naming.people_name("form_3")) == "Form 3"
+      assert unmarked(Naming.people_name("contact")) == "Contact"
+      assert unmarked(Naming.people_name("contact_us")) == "Contact us"
+      assert unmarked(Naming.people_name("contact_2")) == "Contact 2"
+      assert unmarked(Naming.people_name(nil)) == nil
     end
 
     test "a sentence names a numbered form bare and any other as the X form" do
-      assert FormPlacement.phrase("Form 2") == "Form 2"
-      assert FormPlacement.phrase("Contact") == "the Contact form"
-      assert FormPlacement.phrase(nil) == "the form"
-      assert FormPlacement.told({:joined, "Contact"}) == "Added it to the Contact form."
+      assert unmarked(FormPlacement.phrase("Form 2")) == "Form 2"
+      assert unmarked(FormPlacement.phrase("Contact")) == "the Contact form"
+      assert unmarked(FormPlacement.phrase(nil)) == "the form"
+      assert unmarked(FormPlacement.told({:joined, "Contact"})) == "Added it to the Contact form."
       assert FormPlacement.told(:wired) == nil
     end
 
@@ -1527,7 +1529,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacementTest do
 
       moved = run(session, ops)
 
-      assert note == "Moved it to the News form."
+      assert unmarked(note) == "Moved it to the News form."
       assert keys(specs(moved)["news"]) == [:email, :agree]
       assert keys(specs(moved)["contact"]) == [:name, :plan, :email]
       assert html(moved) =~ ~s(<input type="hidden" name={w[:agree].name} value="false")
@@ -1562,12 +1564,14 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacementTest do
 
       moved =
         Enum.reduce(~w(agree-box plan-one), session, fn id, acc ->
-          assert {:run, ops, "Added it to the News form."} =
+          assert {:run, ops, note} =
                    FormPlacement.moving(acc, %{
                      "node_id" => with_id(acc, id).id,
                      "parent_id" => n_col,
                      "index" => 1
                    })
+
+          assert unmarked(note) == "Added it to the News form."
 
           run(acc, ops)
         end)
@@ -1625,7 +1629,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacementTest do
 
       moved = run(session, ops)
 
-      assert note == "Moved it to the Contact form. The empty form was removed."
+      assert unmarked(note) == "Moved it to the Contact form. The empty form was removed."
       assert Map.keys(specs(moved)) == ["contact"]
       assert keys(specs(moved)["contact"]) == [:name, :email, :email_2]
     end
@@ -1642,7 +1646,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacementTest do
 
       moved = run(session, ops)
 
-      assert note == "Moved it to a new form with a Send button."
+      assert unmarked(note) == "Moved it to a new form with a Send button."
       assert specs(moved)["form"] |> keys() == [:agree]
       assert Enum.map(PageForms.declared(html(moved)), & &1.as) == ~w(contact form news)
       assert html(moved) =~ ~s(name={f[:agree].name} value="true")
@@ -1669,7 +1673,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormPlacementTest do
 
       merged = run(session, ops)
 
-      assert note == "Moved its fields to the News form. The empty form was removed."
+      assert unmarked(note) == "Moved its fields to the News form. The empty form was removed."
       assert Map.keys(specs(merged)) == ["news"]
       assert keys(specs(merged)["news"]) == [:email, :name, :agree, :plan, :email_2]
       refute html(merged) =~ "f[:"

@@ -177,10 +177,13 @@ defmodule MishkaCmsCoreWeb.Test.SiteIndexTest do
     view = open(conn)
     details(view, other_site)
 
-    assert has_element?(
-             view,
-             ~s(button[phx-click="site_set_master"][data-confirm*="masters sign in only at #{other_site.host}"])
-           )
+    assert view
+           |> element(~s(button[phx-click="site_set_master"]))
+           |> render()
+           |> LazyHTML.from_fragment()
+           |> LazyHTML.attribute("data-confirm")
+           |> List.first()
+           |> unmarked() =~ "masters sign in only at #{other_site.host}"
   end
 
   test "a site's details link its robots.txt and sitemap on its own address", %{

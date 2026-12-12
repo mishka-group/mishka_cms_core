@@ -436,11 +436,11 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
 
     case job_detail(job, event) do
       nil -> job_message(short, event)
-      detail -> gettext("%{job} — %{detail}", job: job_message(short, event), detail: detail)
+      detail -> gettext("{$job} — {$detail}", job: job_message(short, event), detail: detail)
     end
   end
 
-  defp message_for(_job, event, _sources), do: gettext("Job %{event}", event: event)
+  defp message_for(_job, event, _sources), do: gettext("Job {$event}", event: event)
 
   @doc """
   How a job's `worker` (the module name as Oban stores it) reads in the log: the words the first of
@@ -490,16 +490,16 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
 
   defp sentence(words), do: words |> Enum.join(" ") |> String.capitalize()
 
-  defp job_message(worker, :start), do: gettext("%{worker} start", worker: worker)
-  defp job_message(worker, :stop), do: gettext("%{worker} stop", worker: worker)
-  defp job_message(worker, :exception), do: gettext("%{worker} exception", worker: worker)
-  defp job_message(worker, :completed), do: gettext("%{worker} completed", worker: worker)
-  defp job_message(worker, :discarded), do: gettext("%{worker} discarded", worker: worker)
-  defp job_message(worker, :retryable), do: gettext("%{worker} retryable", worker: worker)
-  defp job_message(worker, :skipped), do: gettext("%{worker} skipped", worker: worker)
+  defp job_message(worker, :start), do: gettext("{$worker} start", worker: worker)
+  defp job_message(worker, :stop), do: gettext("{$worker} stop", worker: worker)
+  defp job_message(worker, :exception), do: gettext("{$worker} exception", worker: worker)
+  defp job_message(worker, :completed), do: gettext("{$worker} completed", worker: worker)
+  defp job_message(worker, :discarded), do: gettext("{$worker} discarded", worker: worker)
+  defp job_message(worker, :retryable), do: gettext("{$worker} retryable", worker: worker)
+  defp job_message(worker, :skipped), do: gettext("{$worker} skipped", worker: worker)
 
   defp job_message(worker, event),
-    do: gettext("%{worker} %{event}", worker: worker, event: event)
+    do: gettext("{$worker} {$event}", worker: worker, event: event)
 
   defp job_detail(%{args: %{"transition" => transition, "site_name" => name}}, event)
        when is_binary(name) do
@@ -509,8 +509,8 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
   defp job_detail(%{args: %{"site_name" => name, "modules" => modules}}, event)
        when is_binary(name) and is_list(modules) do
     if done?(event),
-      do: gettext("Site \"%{name}\" torn down", name: name),
-      else: gettext("Site \"%{name}\" tearing down", name: name)
+      do: gettext("Site \"{$name}\" torn down", name: name),
+      else: gettext("Site \"{$name}\" tearing down", name: name)
   end
 
   defp job_detail(%{args: args}, event) when is_map(args) do
@@ -529,30 +529,30 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
 
   defp site_runtime_message(name, "recompile", event) do
     if done?(event),
-      do: gettext("Site \"%{name}\" recompiled", name: name),
-      else: gettext("Site \"%{name}\" recompiling", name: name)
+      do: gettext("Site \"{$name}\" recompiled", name: name),
+      else: gettext("Site \"{$name}\" recompiling", name: name)
   end
 
   defp site_runtime_message(name, "purge", event) do
     if done?(event),
-      do: gettext("Site \"%{name}\" disabled", name: name),
-      else: gettext("Site \"%{name}\" disabling", name: name)
+      do: gettext("Site \"{$name}\" disabled", name: name),
+      else: gettext("Site \"{$name}\" disabling", name: name)
   end
 
   defp site_runtime_message(name, "rename", event) do
     if done?(event),
-      do: gettext("Site \"%{name}\" renamed", name: name),
-      else: gettext("Site \"%{name}\" renaming", name: name)
+      do: gettext("Site \"{$name}\" renamed", name: name),
+      else: gettext("Site \"{$name}\" renaming", name: name)
   end
 
   defp site_runtime_message(name, "provision", event) do
     if done?(event),
-      do: gettext("Site \"%{name}\" given its sign-in pages", name: name),
-      else: gettext("Site \"%{name}\" getting its sign-in pages", name: name)
+      do: gettext("Site \"{$name}\" given its sign-in pages", name: name),
+      else: gettext("Site \"{$name}\" getting its sign-in pages", name: name)
   end
 
   defp site_runtime_message(name, other, _event),
-    do: gettext("Site \"%{name}\" %{transition}", name: name, transition: other)
+    do: gettext("Site \"{$name}\" {$transition}", name: name, transition: other)
 
   defp action_message(subject, %{"action" => _} = args, event) do
     cond do
@@ -566,13 +566,13 @@ defmodule MishkaCmsCore.Activity.Sources.Oban do
 
   defp purge_message("", true), do: gettext("purged")
   defp purge_message("", false), do: gettext("purging")
-  defp purge_message(subject, true), do: gettext("%{subject} purged", subject: subject)
-  defp purge_message(subject, false), do: gettext("%{subject} purging", subject: subject)
+  defp purge_message(subject, true), do: gettext("{$subject} purged", subject: subject)
+  defp purge_message(subject, false), do: gettext("{$subject} purging", subject: subject)
 
   defp compile_message("", true), do: gettext("compiled")
   defp compile_message("", false), do: gettext("compiling")
-  defp compile_message(subject, true), do: gettext("%{subject} compiled", subject: subject)
-  defp compile_message(subject, false), do: gettext("%{subject} compiling", subject: subject)
+  defp compile_message(subject, true), do: gettext("{$subject} compiled", subject: subject)
+  defp compile_message(subject, false), do: gettext("{$subject} compiling", subject: subject)
 
   defp done?(event), do: event in [:stop, :completed]
 

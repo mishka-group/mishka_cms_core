@@ -596,13 +596,13 @@ defmodule MishkaCmsCore.LanguageEditions do
     if kind == :destroy do
       dgettext(
         "mishka_gervaz",
-        "The %{language} translation of “%{title}” could not be deleted for good: %{reasons}",
+        "The {$language} translation of “{$title}” could not be deleted for good: {$reasons}",
         bindings
       )
     else
       dgettext(
         "mishka_gervaz",
-        "The %{language} translation of “%{title}” could not be archived: %{reasons}",
+        "The {$language} translation of “{$title}” could not be archived: {$reasons}",
         bindings
       )
     end

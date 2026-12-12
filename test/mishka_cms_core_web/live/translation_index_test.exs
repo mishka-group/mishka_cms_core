@@ -144,8 +144,18 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
   defp chips(translation), do: "#translations-table-languages-#{translation.id}"
 
-  defp chip(translation, code, state),
-    do: ~s(#{chips(translation)} span[title="#{code} — #{state}"])
+  # Whether a language's chip of the word, titled with its state, is in the list.
+  defp has_chip?(view, translation, code, state) do
+    title = "#{code} — #{state}"
+
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query("#{chips(translation)} span[title]")
+    |> Enum.any?(fn chip ->
+      chip |> LazyHTML.attribute("title") |> hd() |> unmarked() == title
+    end)
+  end
 
   defp picked?(view, language),
     do: has_element?(view, ~s(#translation-group-language-#{language}[aria-pressed="true"]))
@@ -192,6 +202,23 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
     {key, hd(stored(key, site_id))}
   end
 
+  # `has_element?/3` for text that carries the bidi isolates of a formatted message: the text of
+  # each element matching `selector`, as LiveViewTest reads it, with the isolates taken out.
+  defp has_text?(view, selector, text) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(selector)
+    |> Enum.any?(fn node ->
+      node
+      |> LazyHTML.text()
+      |> String.replace(~r/[\s]+/, " ")
+      |> String.trim()
+      |> unmarked()
+      |> Kernel.=~(text)
+    end)
+  end
+
   describe "the page" do
     test "draws the Gervaz table under Scan templates, Remove unused and Add translation", %{
       conn: conn
@@ -213,7 +240,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       view = conn |> as_master() |> open()
 
-      assert has_element?(view, "button[phx-click='load_more']", "Load More")
+      assert has_text?(view, "button[phx-click='load_more']", "Load More")
       refute render(view) =~ ~r/Page \d+ of \d+/
       refute has_element?(view, "button[phx-click='goto_page']")
 
@@ -257,7 +284,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       end)
     end
 
-    defp text(part), do: part |> LazyHTML.text() |> String.trim()
+    defp text(part), do: part |> LazyHTML.text() |> String.trim() |> unmarked()
 
     defp has?(part, selector), do: part |> LazyHTML.query(selector) |> Enum.count() > 0
   end
@@ -367,8 +394,8 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       assert has_element?(view, row(en))
       refute has_element?(view, row(fa)), "a word is listed once per language"
-      assert has_element?(view, chip(en, "EN", "missing"))
-      assert has_element?(view, chip(en, "FA", "missing"))
+      assert has_chip?(view, en, "EN", "missing")
+      assert has_chip?(view, en, "FA", "missing")
     end
 
     test "a word written on another site stays out, one on the picked site comes first", %{
@@ -434,7 +461,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       assert languages(key, site.id) == ["en", "fa"]
       assert [%{value: nil}] = Enum.filter(stored(key, site.id), &(&1.language == "fa"))
-      assert has_element?(view, chips(hd(stored(key, site.id))), "FA")
+      assert has_text?(view, chips(hd(stored(key, site.id))), "FA")
     end
 
     test "leaves a translation somebody already wrote exactly as it was", %{
@@ -628,7 +655,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       assert [_] = stored(used, site.id)
       refute has_element?(view, row(gone)), "the deleted row is still in the table"
       assert has_element?(view, row(kept))
-      assert has_element?(view, "#flash-success", "unused translation(s) removed")
+      assert has_text?(view, "#flash-success", "unused translation(s) removed")
     end
 
     test "says so when every word is still asked for", %{conn: conn, site: site} do
@@ -637,7 +664,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       view = conn |> as_site_admin(site) |> open()
       click(view, "#translations-purge-unused")
 
-      assert has_element?(view, "#translations-unused-summary", "Every word is still asked for")
+      assert has_text?(view, "#translations-unused-summary", "Every word is still asked for")
       refute has_element?(view, "#translations-purge-confirm")
     end
 
@@ -678,8 +705,8 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       view = conn |> as_master() |> open()
       click(view, "#translations-sync")
 
-      assert has_element?(view, chips(en), "FA"), "the new FA row did not reach the table"
-      assert has_element?(view, "#flash-success", "Templates scanned")
+      assert has_text?(view, chips(en), "FA"), "the new FA row did not reach the table"
+      assert has_text?(view, "#flash-success", "Templates scanned")
       assert languages(key, site.id) == ["en", "fa"]
     end
 
@@ -690,7 +717,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       on_exit(fn -> TranslationsState.put(site.id, "fa", key, nil) end)
 
       view = conn |> as_master() |> open()
-      assert has_element?(view, chip(en, "FA", "missing"))
+      assert has_chip?(view, en, "FA", "missing")
 
       fa
       |> Ash.Changeset.for_update(:master_update, %{value: "جای دیگر"}, authorize?: false)
@@ -699,7 +726,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       _handled = :sys.get_state(view.pid)
       render_async(view, @await)
 
-      assert has_element?(view, chip(en, "FA", "translated"))
+      assert has_chip?(view, en, "FA", "translated")
     end
   end
 
@@ -720,7 +747,10 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
     defp shown_total(view) do
       [_all, count] =
-        Regex.run(~r/Showing (\d+)/, render(element(view, "#translations-table-total")))
+        Regex.run(
+          ~r/Showing (\d+)/,
+          view |> element("#translations-table-total") |> render() |> unmarked()
+        )
 
       String.to_integer(count)
     end
@@ -789,7 +819,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
          %{conn: conn, site: site} do
       term = "Nothing yet #{System.unique_integer([:positive])}"
       view = conn |> as_master() |> open_at("?translations_search=#{URI.encode(term)}")
-      refute has_element?(view, "#translations-table-total", "Showing 1")
+      refute has_text?(view, "#translations-table-total", "Showing 1")
 
       :ok = Translations.register(site.id, [term])
       settle(view)
@@ -832,13 +862,13 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       |> element("#translation_form-form")
       |> render_change(%{"form" => %{"key" => "half.typed"}, "_target" => ["form", "key"]})
 
-      assert has_element?(view, "#translation_form-form_key", "half.typed")
+      assert has_text?(view, "#translation_form-form_key", "half.typed")
 
       view |> element("#translations-add") |> render_click()
       settle(view)
 
       assert has_element?(view, "#translation_form-form")
-      refute has_element?(view, "#translation_form-form_key", "half.typed")
+      refute has_text?(view, "#translation_form-form_key", "half.typed")
     end
   end
 
@@ -883,8 +913,8 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       assert Settings.get("site.languages", nil, site.id) == ["en", "fa", "fr"]
       assert "fr" in languages(key, site.id)
       assert has_element?(view, "#translation-group-language-fr")
-      assert has_element?(view, "#translation-group-form", "FR")
-      assert has_element?(view, chip(en, "FR", "missing")), "the list did not hear of the new row"
+      assert has_text?(view, "#translation-group-form", "FR")
+      assert has_chip?(view, en, "FR", "missing"), "the list did not hear of the new row"
     end
 
     # THE ROW STANDING FOR A WORD CAN CHANGE HANDS. It is the first by code, and `de` sorts before
@@ -902,10 +932,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       refute has_element?(view, row(en)), "the old row is still standing beside the new one"
       assert has_element?(view, row(de))
 
-      assert has_element?(
-               view,
-               ~s(#translations-table-languages-#{de.id} span[title="DE — missing"])
-             )
+      assert has_chip?(view, de, "DE", "missing")
     end
 
     test "a site admin adds one to their own site's word", %{
@@ -934,14 +961,14 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       view = conn |> as_master() |> open() |> open_word(en) |> add("fr")
 
-      assert has_element?(view, "#flash-error", "FR is not one of the languages")
+      assert has_text?(view, "#flash-error", "FR is not one of the languages")
       assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
     end
 
     test "what is not a language code is refused", %{conn: conn, site: site, en: en} do
       view = conn |> as_master() |> open() |> open_word(en) |> add("French")
 
-      assert has_element?(view, "#flash-error", "not a language code")
+      assert has_text?(view, "#flash-error", "not a language code")
       assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
     end
 
@@ -956,7 +983,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       add(view, "fr")
 
-      assert has_element?(view, "#flash-error", "no longer there")
+      assert has_text?(view, "#flash-error", "no longer there")
       assert stored(key, site.id) == []
       assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
     end
@@ -988,9 +1015,9 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
     } do
       view = conn |> as_site_admin(site) |> open() |> translate(row)
 
-      assert has_element?(view, "#translation-group-read-only", "Shared value")
+      assert has_text?(view, "#translation-group-read-only", "Shared value")
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translation-group-read-only",
                "A global word — only a master can change it."
@@ -1008,9 +1035,9 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       view = conn |> as_site_admin(site) |> open() |> translate(row)
 
-      assert has_element?(view, "#translation-group-read-only", "Missing")
+      assert has_text?(view, "#translation-group-read-only", "Missing")
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translation-group-read-only",
                "A global word — only a master can change it."
@@ -1094,8 +1121,8 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       assert has_element?(view, row(en))
       refute has_element?(view, row(fa)), "a word is listed once per language"
-      assert has_element?(view, chip(en, "EN", "missing"))
-      assert has_element?(view, chip(en, "FA", "missing"))
+      assert has_chip?(view, en, "EN", "missing")
+      assert has_chip?(view, en, "FA", "missing")
     end
 
     test "past two languages the rest fold behind +N", %{conn: conn, site: site} do
@@ -1104,7 +1131,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       view = conn |> as_master() |> open()
 
-      assert has_element?(view, "#{chips(first)} button", "+2")
+      assert has_text?(view, "#{chips(first)} button", "+2")
     end
 
     # The Site column the other runtime lists draw — one component, not a copy of it.
@@ -1114,8 +1141,8 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       view = conn |> as_master() |> open()
 
-      assert has_element?(view, "#{row(own)} svg + span", "localhost")
-      assert has_element?(view, "#{row(global)} svg + span", "Global")
+      assert has_text?(view, "#{row(own)} svg + span", "localhost")
+      assert has_text?(view, "#{row(global)} svg + span", "Global")
     end
   end
 
@@ -1133,11 +1160,11 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
     end
 
     test "opens the word in every language, the first missing one picked", %{view: view, key: key} do
-      assert has_element?(view, "#translation-group-key", key)
+      assert has_text?(view, "#translation-group-key", key)
       assert has_element?(view, "#translation-group-language-en")
       assert has_element?(view, "#translation-group-language-fa")
       assert picked?(view, "en")
-      assert has_element?(view, "#translation-group-form", "EN")
+      assert has_text?(view, "#translation-group-form", "EN")
     end
 
     test "a save writes, moves on to the next missing one, and the list's chip turns", %{
@@ -1157,10 +1184,10 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
       assert [%{value: nil}, %{value: "سلام"}] = stored(key, site.id)
       assert picked?(view, "en"), "the next missing language is not up"
-      assert has_element?(view, "#translation-group-language-fa", "سلام")
+      assert has_text?(view, "#translation-group-language-fa", "سلام")
       refute picked?(view, "fa")
 
-      assert has_element?(view, chip(en, "FA", "translated")),
+      assert has_chip?(view, en, "FA", "translated"),
              "the list's row did not hear of the save"
     end
 
@@ -1179,7 +1206,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       view |> element("#translation-group-language-en") |> render_click()
       settle(view)
 
-      assert has_element?(view, "#translation-group-form", "EN")
+      assert has_text?(view, "#translation-group-form", "EN")
       refute render(element(view, "#translation_form-form textarea")) =~ "سلام"
 
       view
@@ -1211,7 +1238,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       send(view.pid, {:row_action, "edit_translation", %{"id" => en.id}})
       settle(view)
 
-      assert has_element?(view, "#translation-group-form", "EN")
+      assert has_text?(view, "#translation-group-form", "EN")
 
       view
       |> element("#translation_form-form")
@@ -1220,7 +1247,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       settle(view)
 
       assert [%{value: "Hello"}, %{value: "سلام"}] = stored(key, site.id)
-      assert has_element?(view, "#translation-group-form", "EN")
+      assert has_text?(view, "#translation-group-form", "EN")
       assert has_element?(view, "#translation_form-form textarea[name='form[value]']")
       refute has_element?(view, "#translation_form-form [name='form[key]']")
       refute has_element?(view, "#translation_form-form [name='form[language]']")
@@ -1259,7 +1286,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
 
     settle(view)
 
-    assert has_element?(view, "#translation-group-key", key)
+    assert has_text?(view, "#translation-group-key", key)
     assert Enum.map(stored(key, nil), & &1.language) == Enum.sort(Translations.languages(nil))
   end
 
