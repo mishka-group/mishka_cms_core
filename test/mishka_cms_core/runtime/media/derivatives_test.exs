@@ -140,8 +140,9 @@ defmodule MishkaCmsCore.Runtime.MediaDerivativesTest do
                  look(on_disk(dir, Derivatives.url(media.relative_path, name)))
       end
 
-      assert %{width: 1200, height: 630} =
-               look(on_disk(dir, Derivatives.url(media.relative_path, :og)))
+      og = on_disk(dir, Derivatives.url(media.relative_path, :og))
+      assert %{width: 1200, height: 630, findings: []} = look(og)
+      assert <<0xFF, 0xD8, 0xFF, _::binary>> = File.read!(og)
     end
 
     test "turns a photo the way its EXIF says", %{dir: dir, site: site, admin: admin} do

@@ -1295,6 +1295,78 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
         do: {hd(for({"hreflang", lang} <- attrs, do: lang)), hd(for({"href", h} <- attrs, do: h))}
   end
 
+  describe "a media picture shared in a link preview" do
+    test "a stored og:image is sent as its og variant, with its size and type", %{site: site} do
+      picture = "/uploads/#{site.id}/media/covers/a.jpg"
+      variant = "#{@base}/uploads/#{site.id}/variants/covers/a.jpg/og.jpg"
+
+      head =
+        Seo.head(seo(site), base: @base, layers: [[], [meta("property", "og:image", picture)]])
+
+      assert value(head, "meta", "property", "og:image") == variant
+      assert value(head, "meta", "name", "twitter:image") == variant
+      assert value(head, "meta", "property", "og:image:width") == "1200"
+      assert value(head, "meta", "property", "og:image:height") == "630"
+      assert value(head, "meta", "property", "og:image:type") == "image/jpeg"
+      refute variant =~ "?"
+    end
+
+    test "a plugin's cover is sent as its og variant too", %{site: site} do
+      head = Seo.head(seo(site, image: "/uploads/#{site.id}/media/posts/c.png"), base: @base)
+
+      assert value(head, "meta", "property", "og:image") ==
+               "#{@base}/uploads/#{site.id}/variants/posts/c.png/og.jpg"
+
+      assert value(head, "meta", "property", "og:image:width") == "1200"
+      assert head.image == "#{@base}/uploads/#{site.id}/media/posts/c.png"
+    end
+
+    test "an external address, an SVG and stored width tags are left as they are", %{site: site} do
+      head = Seo.head(seo(site, image: "https://cdn.example.com/a.jpg"), base: @base)
+      assert value(head, "meta", "property", "og:image") == "https://cdn.example.com/a.jpg"
+      assert value(head, "meta", "property", "og:image:width") == nil
+
+      head = Seo.head(seo(site, image: "/uploads/#{site.id}/media/logos/l.svg"), base: @base)
+
+      assert value(head, "meta", "property", "og:image") ==
+               "#{@base}/uploads/#{site.id}/media/logos/l.svg"
+
+      assert value(head, "meta", "property", "og:image:width") == nil
+
+      stored = [
+        meta("property", "og:image", "/uploads/#{site.id}/media/covers/a.jpg"),
+        meta("property", "og:image:width", "800")
+      ]
+
+      head = Seo.head(seo(site), base: @base, layers: [[], stored])
+      assert value(head, "meta", "property", "og:image:width") == "800"
+      assert value(head, "meta", "property", "og:image:height") == "630"
+    end
+
+    test "costs the head no query", %{site: site} do
+      ref = :telemetry_test.attach_event_handlers(self(), [[:mishka_cms_core, :repo, :query]])
+
+      count = fn ->
+        Enum.count(
+          Stream.repeatedly(fn ->
+            receive do
+              {[:mishka_cms_core, :repo, :query], ^ref, _, _} -> 1
+            after
+              0 -> nil
+            end
+          end)
+          |> Stream.take_while(& &1)
+        )
+      end
+
+      Seo.head(seo(site, image: "https://cdn.example.com/a.jpg"), base: @base)
+      external = count.()
+
+      Seo.head(seo(site, image: "/uploads/#{site.id}/media/posts/c.png"), base: @base)
+      assert count.() == external
+    end
+  end
+
   describe "alternate_links/3" do
     test "links each edition and x-default at the primary one, as stored tags", %{site: site} do
       editions = [%{language: "en", path: "/about"}, %{language: "fa", path: "/fa/about"}]

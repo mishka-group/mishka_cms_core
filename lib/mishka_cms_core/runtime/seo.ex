@@ -128,6 +128,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
 
   alias MishkaCmsCore.Helpers
   alias MishkaCmsCore.Runtime.{Languages, ShareCard, SiteIcon}
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCore.Runtime.States.TranslationsState
   alias MishkaCmsCore.Settings
   alias MishkaInstaller.Event.Hook
@@ -1177,10 +1178,11 @@ defmodule MishkaCmsCore.Runtime.Seo do
       url: url,
       card: spec,
       tags:
-        [tags(defaults(resolved, site_title, base, opts)), stored]
+        [tags(defaults(shared(resolved, base), site_title, base, opts)), stored]
         |> stack()
         |> Enum.reject(&match?({"title", _attrs}, &1))
-        |> Enum.map(&absolute_tag(&1, base)),
+        |> Enum.map(&absolute_tag(&1, base))
+        |> Enum.map(&share_tag(&1, base)),
       schema:
         resolved
         |> schema(
@@ -1353,7 +1355,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
       meta("property", "og:locale", locale(seo.language)),
       Enum.map(others, &meta("property", "og:locale:alternate", locale(&1))),
       meta("property", "og:image", image),
-      card_size(seo[:share_card]),
+      card_size(seo[:share_card] || seo[:image_size]),
       meta("property", "og:image:alt", image && title),
       meta("name", "twitter:card", if(image, do: "summary_large_image", else: "summary")),
       meta("name", "twitter:title", title),
@@ -1380,6 +1382,62 @@ defmodule MishkaCmsCore.Runtime.Seo do
     ]
 
   defp card_size(_no_card), do: []
+
+  # THE PICTURE A LINK PREVIEW SHOWS is a media picture's `og` variant (`Media.Derivatives`), always
+  # its configured box, so its width, height and type are said with no row, query or file read. An
+  # address that is not a media picture of a site is left as it is. The JSON-LD keeps the original.
+  defp shared(%{image: image} = seo, base) do
+    {shared, size} = share_image(image, base)
+    Map.merge(seo, %{image: shared, image_size: size})
+  end
+
+  defp share_image(image, base) when is_binary(image) do
+    path = on_site_path(image, base)
+
+    case Derivatives.url(path, :og) do
+      ^path -> {image, nil}
+      variant -> {absolute(variant, base) || variant, og_size()}
+    end
+  end
+
+  defp share_image(image, _base), do: {image, nil}
+
+  defp on_site_path(url, base) when is_binary(base) and base != "" do
+    case String.split_at(url, byte_size(base)) do
+      {^base, "/" <> _ = path} -> path
+      _elsewhere -> url
+    end
+  end
+
+  defp on_site_path(url, _no_base), do: url
+
+  defp og_size do
+    with {:ok, spec} <- Derivatives.spec(:og),
+         %{width: width, height: height} when is_integer(width) and is_integer(height) <-
+           Map.new(spec),
+         :cover <- spec[:fit],
+         true <- spec[:enlarge] == true do
+      %{
+        width: width,
+        height: height,
+        type: MishkaCmsCore.Runtime.Media.get_content_type(to_string(spec[:format]))
+      }
+    else
+      _not_a_fixed_box -> nil
+    end
+  end
+
+  defp share_tag({"meta", attrs} = whole, base) do
+    with true <- {"property", "og:image"} in attrs or {"name", "twitter:image"} in attrs,
+         {"content", image} when is_binary(image) <- List.keyfind(attrs, "content", 0) do
+      {shared, _size} = share_image(image, base)
+      {"meta", List.keyreplace(attrs, "content", 0, {"content", shared})}
+    else
+      _other -> whole
+    end
+  end
+
+  defp share_tag(tag, _base), do: tag
 
   # What the share card of a public page shows — from what the head resolved and what the plugin
   # added — and the card itself once drawn (`card: true` asks for it); `{nil, nil}` for a page kept
