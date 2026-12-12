@@ -64,6 +64,14 @@ defmodule MishkaCmsCore.LocalizedTest do
     assert Localized.date(~D[2025-07-03], :yMMMd, locale: "fa") == "۳ ژوئیه ۲۰۲۵"
   end
 
+  # The field this reads was named `cldr_locale_id` before Localize 1.12, and a wider requirement let
+  # a host lock an older Localize: every value then read in English with no error.
+  test "a language other than English is formatted in it" do
+    assert {:ok, %Localize.LanguageTag{matched_locale_id: :de}} = Localize.validate_locale("de")
+    assert Localized.number(1284.5, locale: "de") == "1.284,5"
+    assert Localized.date(~D[2025-07-03], :MMMd, locale: "de") == "3. Juli"
+  end
+
   test "numbers, short numbers and lists" do
     assert Localized.number(1284) == "1,284"
     assert Localized.number(Decimal.new("1234.5")) == "1,234.5"
