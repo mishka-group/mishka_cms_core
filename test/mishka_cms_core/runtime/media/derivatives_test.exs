@@ -441,6 +441,33 @@ defmodule MishkaCmsCore.Runtime.MediaDerivativesTest do
     end
   end
 
+  describe "attributes/2" do
+    test "names each file at its real width, and the picture's own size", %{
+      dir: dir,
+      site: site,
+      admin: admin
+    } do
+      assert {:ok, media} = upload(site, admin, "wide.png", Pictures.png(700, 500))
+      assert %{success: 1} = drain()
+
+      assert %{"srcset" => srcset, "width" => 700, "height" => 500, "src" => src} =
+               Derivatives.attributes(media)
+
+      assert src == Derivatives.url(media.relative_path, :medium)
+
+      entries =
+        for entry <- String.split(srcset, ", ") do
+          [address, width] = String.split(entry, " ")
+          {address, String.to_integer(String.trim_trailing(width, "w"))}
+        end
+
+      assert length(entries) == 2
+
+      for {address, width} <- entries,
+          do: assert(look(on_disk(dir, address)).width == width, address)
+    end
+  end
+
   describe "url/3" do
     test "reads no database and no disk", %{dir: dir, site: site} do
       ref = :telemetry_test.attach_event_handlers(self(), [[:mishka_cms_core, :repo, :query]])

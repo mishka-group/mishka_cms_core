@@ -492,7 +492,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     {layout, layouts} = ensure_layout(site, brand, opts)
     :ok = ensure_tagline(site)
 
-    pages = [home(logo) | Keyword.get(opts, :extra_pages, [])]
+    pages = [home(logo.relative_path) | Keyword.get(opts, :extra_pages, [])]
 
     %{created: created, renamed: renamed, skipped: skipped} =
       site_id
@@ -740,10 +740,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
     master_id = master_site_id(site)
 
     case held_row(Media, master_id, @logo_name) do
-      %{relative_path: path} -> {path, []}
-      nil -> {store_logo!(master_id), [@logo_name]}
+      %{relative_path: _path} = row -> {logo(row), []}
+      nil -> {logo(store_logo!(master_id)), [@logo_name]}
     end
   end
+
+  defp logo(row), do: %{relative_path: row.relative_path, dimensions: row.dimensions || %{}}
 
   defp master_site_id(%{master: true, id: site_id}), do: site_id
   defp master_site_id(_site), do: master_site!().id
@@ -798,8 +800,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
       )
       |> Ash.create()
       |> case do
-        {:ok, _media} ->
-          path
+        {:ok, media} ->
+          media
 
         {:error, error} ->
           Media.delete_file_from_storage(path, site_id)
@@ -894,9 +896,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
             navigate={site_path("/:lang", @lang)}
             class="flex min-h-11 min-w-0 items-center gap-3 text-fg dark:text-fg-dark"
           >
-            <img
-              src={@logo}
+            <MishkaCmsCore.Runtime.Media.Picture.picture
+              media={%{relative_path: @logo, dimensions: assigns[:logo_size]}}
               alt=""
+              sizes="40px"
               class="size-10 shrink-0 max-w-none object-contain dark:invert-[0.92]"
             />
             <span class="truncate text-[18px] font-semibold tracking-[-0.01em]">{@brand}</span>
@@ -1255,7 +1258,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
         """,
         attrs: [
           brand_attr(brand, "The name shown on the left."),
-          logo_attr(logo),
+          logo_attr(logo.relative_path),
+          logo_size_attr(logo.dimensions),
           lang_attr(),
           user_attr(),
           path_attr(),
@@ -1271,9 +1275,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
         <footer class={["border-t border-edge dark:border-edge-dark", @class]}>
           <div class="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-4 px-8 py-[22px] text-[13px] text-subtle dark:text-subtle-dark">
             <span class="flex items-center gap-2.5">
-              <img
-                src={@logo}
+              <MishkaCmsCore.Runtime.Media.Picture.picture
+                media={%{relative_path: @logo, dimensions: assigns[:logo_size]}}
                 alt=""
+                sizes="20px"
                 class="size-5 max-w-none object-contain opacity-70 dark:invert-[0.92]"
               />
               <span>
@@ -1318,7 +1323,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </footer>
         """,
         attrs: [
-          logo_attr(logo),
+          logo_attr(logo.relative_path),
+          logo_size_attr(logo.dimensions),
           class_attr("Extra classes for the footer itself")
         ],
         slots: [slot("Anything to put beside the links")]
@@ -1345,6 +1351,18 @@ defmodule MishkaCmsCore.Install.StarterContent do
         "default" => logo,
         "doc" =>
           "The address of the logo. Defaults to the one in the master site's media library."
+      }
+    }
+  end
+
+  defp logo_size_attr(dimensions) do
+    %{
+      "name" => "logo_size",
+      "type" => "map",
+      "opts" => %{
+        "default" => Map.new(dimensions, fn {key, value} -> {to_string(key), value} end),
+        "doc" =>
+          "The logo's width and height in pixels, so the page keeps its space while it loads."
       }
     }
   end
@@ -2406,12 +2424,25 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
       header ->
         brand = attr_default(header.attrs, "brand") || site.name
-        logo = attr_default(header.attrs, "logo") || site |> ensure_logo() |> elem(0)
+        logo = held_logo(header.attrs) || site |> ensure_logo() |> elem(0)
         spec = brand |> components(logo) |> Enum.find(&(&1.name == "site-header"))
 
         rewrite_row!(header, Map.take(spec, [:template, :attrs, :slots, :description]), site_id)
         [header.name]
     end
+  end
+
+  defp held_logo(attrs) do
+    with path when is_binary(path) <- attr_default(attrs, "logo") do
+      %{relative_path: path, dimensions: map_default(attrs, "logo_size")}
+    end
+  end
+
+  defp map_default(attrs, name) do
+    Enum.find_value(attrs || [], %{}, fn
+      %{"name" => ^name, "opts" => %{"default" => value}} when is_map(value) -> value
+      _other -> nil
+    end)
   end
 
   defp attr_default(attrs, name) do

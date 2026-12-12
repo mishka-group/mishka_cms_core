@@ -198,6 +198,19 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     for name <- ["site-header", "site-footer"] do
       attr = Enum.find(component(site, name).attrs, &(&1.name == "logo"))
       assert attr.opts["default"] == logo.relative_path, name
+
+      size = Enum.find(component(site, name).attrs, &(&1.name == "logo_size"))
+      assert %{"width" => 512, "height" => 503} = size.opts["default"]
+      assert component(site, name).template =~ "Media.Picture.picture", name
+
+      img =
+        MishkaCmsCore.Runtime.Media.Derivatives.attributes(%{
+          relative_path: attr.opts["default"],
+          dimensions: size.opts["default"]
+        })
+
+      assert %{"width" => 512, "height" => 503, "srcset" => srcset} = img
+      assert srcset =~ "/variants/" and srcset =~ " 480w, " and srcset =~ " 512w"
     end
 
     assert page(site, "/:lang").template =~ ~s(src="#{logo.relative_path}")
