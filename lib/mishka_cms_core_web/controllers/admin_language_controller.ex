@@ -8,7 +8,8 @@ defmodule MishkaCmsCoreWeb.AdminLanguageController do
 
   `PUT /admin/language` with `language` and `return_to`. The language is kept in the session under
   `MishkaCmsCore.Runtime.Languages.admin_session/0` when it is one of
-  `MishkaCmsCore.Runtime.Languages.admin_choices/1` for the request's site; any other is ignored.
+  `MishkaCmsCore.Runtime.Languages.admin_choices/2` for the request's site and admin (a master may
+  choose every language the master allows sites); any other is ignored.
   The browser is then sent back to `return_to` when it is an admin page, else to the dashboard.
 
   A plugin on `web:request:admin_language_chosen` is handed the conn with the chosen language in
@@ -33,7 +34,9 @@ defmodule MishkaCmsCoreWeb.AdminLanguageController do
 
   defp choose(%{assigns: %{current_site: %{id: site_id}}} = conn, language)
        when is_binary(language) do
-    if language in Languages.admin_choices(site_id) do
+    master = MishkaCmsCore.Accounts.AdminSite.master?(conn.assigns[:current_user])
+
+    if language in Languages.admin_choices(site_id, master: master) do
       conn
       |> put_session(Languages.admin_session(), language)
       |> then(&Hook.call("web:request:admin_language_chosen", &1, meta: %{language: language}))

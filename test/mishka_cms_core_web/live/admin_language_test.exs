@@ -188,6 +188,70 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
       end
     end
 
+    # #202: a first dashboard visit reads the browser's language among the admin's choices.
+    test "before one is chosen, the browser's language among the choices", %{conn: conn} do
+      {:ok, view, _html} =
+        conn |> Plug.Conn.put_req_header("accept-language", "de,en;q=0.5") |> live(@home)
+
+      assert has_element?(view, "#admin-language-de[aria-current='true']")
+      assert has_element?(view, "#topbar-user #admin-sign-out-form", "[de] Sign out")
+      close(view)
+
+      {:ok, view, _html} =
+        conn |> Plug.Conn.put_req_header("accept-language", "ja") |> live(@home)
+
+      assert has_element?(view, "#admin-language-en[aria-current='true']")
+      close(view)
+    end
+
+    test "a chosen language wins over the browser's", %{conn: conn} do
+      conn = choose(conn, %{"language" => "fa", "return_to" => @home})
+
+      {:ok, view, _html} =
+        conn
+        |> recycle()
+        |> on_localhost()
+        |> Plug.Conn.put_req_header("accept-language", "de")
+        |> live(@home)
+
+      assert has_element?(view, "#admin-language-fa[aria-current='true']")
+      close(view)
+    end
+
+    test "a site admin reads in their site's choices only; a master in every allowed one", %{
+      site: site
+    } do
+      MishkaCmsCore.DataCase.forget_settings(~w(site.allowed_languages), [nil])
+      {:ok, _} = Settings.put("site.allowed_languages", ["fa", "de", "en", "ja"])
+
+      tenant = create_user_with_permissions!(["*"], site_id: site.id)
+
+      tenant_conn =
+        build_conn()
+        |> on_localhost()
+        |> Plug.Test.init_test_session(%{})
+        |> AshAuthentication.Plug.Helpers.store_in_session(tenant)
+
+      {:ok, view, _html} =
+        tenant_conn |> Plug.Conn.put_req_header("accept-language", "ja") |> live(@home)
+
+      refute has_element?(view, "#admin-language-ja")
+      assert has_element?(view, "#admin-language-en[aria-current='true']")
+      close(view)
+
+      master_conn =
+        choose(
+          build_conn()
+          |> on_localhost()
+          |> Plug.Test.init_test_session(%{})
+          |> Plug.Conn.put_session(:master_mode, true)
+          |> AshAuthentication.Plug.Helpers.store_in_session(create_user_with_permissions!(["*"])),
+          %{"language" => "ja", "return_to" => @home}
+        )
+
+      assert get_session(master_conn, Languages.admin_session()) == "ja"
+    end
+
     test "leaves the visitor's language alone", %{conn: conn} do
       conn =
         conn

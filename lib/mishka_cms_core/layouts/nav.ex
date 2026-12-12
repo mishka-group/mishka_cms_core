@@ -110,7 +110,10 @@ defmodule MishkaCmsCore.Layouts.Nav do
       |> assign(:current_user, with_permissions(socket.assigns[:current_user]))
       |> assign(
         admin_language: language,
-        admin_languages: Languages.admin_choices(site_id(session)),
+        admin_languages:
+          Languages.admin_choices(site_id(session),
+            master: MishkaCmsCore.Accounts.AdminSite.master?(socket.assigns[:current_user])
+          ),
         footer_credit: Sidebar.credit(socket.view),
         footer_shown: Sidebar.footer?(socket.view)
       )

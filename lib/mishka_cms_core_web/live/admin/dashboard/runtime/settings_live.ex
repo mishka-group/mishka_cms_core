@@ -62,7 +62,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   alias MishkaCmsCore.Captcha
   alias MishkaCmsCore.Captcha.Widget
   alias MishkaCmsCore.Mail
-  alias MishkaCmsCore.Runtime.ShareCard
+  alias MishkaCmsCore.Runtime.{Languages, ShareCard}
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Settings
 
@@ -361,7 +361,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   # THE TEST BOX IS DRAWN AFRESH for each scope and each change of its provider or keys: the hook
   # owns the box (`phx-update="ignore"`), so another configuration needs another element.
   defp captcha_test_id(socket, "security") do
-    case Captcha.browser(socket.assigns.active_scope, :test, Gettext.get_locale()) do
+    case Captcha.browser(socket.assigns.active_scope, :test, Languages.spoken()) do
       nil -> nil
       browser -> "captcha-test-#{:erlang.phash2({socket.assigns.active_scope, browser})}"
     end

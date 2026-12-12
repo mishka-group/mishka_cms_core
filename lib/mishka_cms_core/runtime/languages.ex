@@ -123,12 +123,18 @@ defmodule MishkaCmsCore.Runtime.Languages do
   def admin(_session), do: hd(@default)
 
   @doc """
-  The languages an admin of `site_id` may read the dashboard in: the site's own, and English.
+  The languages an admin of `site_id` may read the dashboard in: the site's own, and English. A
+  master (`master: true`) may also read it in every language the master allows sites
+  (`allowed/0`), since they work on every site.
 
-      Languages.admin_choices(site.id) #=> ["ar", "de", "en"]
+      Languages.admin_choices(site.id)               #=> ["ar", "de", "en"]
+      Languages.admin_choices(site.id, master: true) #=> ["ar", "de", "en", "fr", "he"]
   """
-  @spec admin_choices(String.t() | nil) :: [String.t()]
-  def admin_choices(site_id), do: Enum.uniq(site(site_id) ++ @default)
+  @spec admin_choices(String.t() | nil, keyword()) :: [String.t()]
+  def admin_choices(site_id, opts \\ []) do
+    master = if Keyword.get(opts, :master, false), do: allowed(), else: []
+    Enum.uniq(site(site_id) ++ @default ++ master)
+  end
 
   @doc """
   The languages a site publishes in, by its id — its own list, else the global one, else `default/0`.
@@ -525,21 +531,38 @@ defmodule MishkaCmsCore.Runtime.Languages do
   answers each word untranslated.
 
       Languages.gettext_locale("pt-BR", MyAppWeb.Gettext) #=> "pt_BR"   (or "pt", or "pt-BR")
+
+  The answer for a language and a backend is kept in `:persistent_term` once found: Localize caches
+  a match but not a miss, which costs about 20 µs, and a site whose catalog has no file for one of
+  its languages would pay it on every request. A backend's catalogs are compiled into it, so the
+  answer does not change while the node runs.
   """
   @spec gettext_locale(String.t() | Localize.LanguageTag.t(), module()) :: String.t()
-  def gettext_locale(language, backend) do
-    case Localize.Locale.gettext_locale_id(language, backend) do
-      {:ok, locale} -> locale
-      {:error, _no_catalog} -> to_string_tag(language)
+  def gettext_locale(%Localize.LanguageTag{canonical_locale_id: code} = tag, backend) do
+    key = {__MODULE__, :gettext_locale, backend, code}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        locale = catalog_locale(tag, backend)
+        :ok = :persistent_term.put(key, locale)
+        locale
+
+      locale ->
+        locale
     end
   end
 
-  defp to_string_tag(%Localize.LanguageTag{} = tag), do: Localize.LanguageTag.to_string(tag)
-
-  defp to_string_tag(language) do
-    case canonical(language) do
-      {:ok, code} -> code
+  def gettext_locale(language, backend) do
+    case cldr_tag(language) do
+      {:ok, tag} -> gettext_locale(tag, backend)
       :error -> to_string(language)
+    end
+  end
+
+  defp catalog_locale(tag, backend) do
+    case Localize.Locale.gettext_locale_id(tag, backend) do
+      {:ok, locale} -> locale
+      {:error, _no_catalog} -> Localize.LanguageTag.to_string(tag)
     end
   end
 
