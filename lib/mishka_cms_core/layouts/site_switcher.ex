@@ -162,7 +162,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
     {sites, rest} =
       others
       |> Enum.filter(&holds?(&1, needle, ids))
-      |> Enum.sort_by(&String.downcase(to_string(&1.name)))
+      |> MishkaCmsCore.Localized.sort_by(&to_string(&1.name))
       |> Enum.drop(offset)
       |> Enum.split(limit)
 

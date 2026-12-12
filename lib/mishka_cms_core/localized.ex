@@ -167,6 +167,41 @@ defmodule MishkaCmsCore.Localized do
     do: Localize.Collation.sort(strings, opts |> reader() |> Keyword.take([:locale]))
 
   @doc """
+  `items` in the language's alphabetical order of the name `name_of` reads from each (CLDR
+  collation): `élan` before `Zoe` in English, `å`, `ä` and `ö` after `z` in Swedish. Each name's sort
+  key is computed once, so a long list costs one key per item.
+
+      Localized.sort_by(sites, &to_string(&1.name))
+      Localized.sort_by(Languages.known(), &Languages.name/1, locale: "sv")
+  """
+  @spec sort_by([item], (item -> String.t()), keyword()) :: [item] when item: term()
+  def sort_by(items, name_of, opts \\ []) when is_list(items) do
+    collation =
+      opts |> reader() |> Keyword.get_lazy(:locale, &Localize.get_locale/0) |> collation()
+
+    items
+    |> Enum.map(&{sort_key(name_of.(&1), collation), &1})
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.map(&elem(&1, 1))
+  end
+
+  defp collation(locale) do
+    case Localize.Collation.Options.from_locale(locale) do
+      %Localize.Collation.Options{} = options -> options
+      {:error, _no_tailoring} -> Localize.Collation.Options.from_locale(:en)
+    end
+  end
+
+  defp sort_key(name, collation) when is_binary(name) do
+    case Localize.Collation.sort_key(name, collation) do
+      key when is_binary(key) -> key
+      {:error, _not_utf8} -> name
+    end
+  end
+
+  defp sort_key(_no_name, _collation), do: ""
+
+  @doc """
   The name of the language `code` names, in the reader's language: `language("de")` is `German`
   in English and `Deutsch` in German. A region is the language's own name where CLDR has one —
   `pt-BR` is `Brazilian Portuguese` — and in brackets where it has none, `ar-EG` is

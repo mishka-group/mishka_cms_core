@@ -19,6 +19,7 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
 
   alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Layouts.SiteSwitcher
+  alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Test.Plugins.{SiteSwitcherProbe, SiteSwitcherSearchProbe}
   alias MishkaInstaller.Event.{Event, EventHandler}
 
@@ -142,6 +143,29 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
       view = open(conn, @components)
       refute has_element?(view, "[data-testid=site-switcher]")
     end
+  end
+
+  # NAMES IN THE READER'S ALPHABET (`Localized.sort_by/3`): an accented name sits beside its
+  # letter, where a code-point sort would put it after `z`.
+  # A site's name is a slug in the table, so the cache holds these three as a renamed site would read.
+  test "lists sites by name in the admin's alphabet" do
+    sites =
+      for {name, n} <- Enum.with_index(["Zoe", "élan", "eagle"]) do
+        site = %{id: Ash.UUID.generate(), name: name, host: "alphabet-#{n}.test"}
+        :ok = SiteState.save(Map.merge(site, %{priority: 100, active: true, master: false}))
+        on_exit(fn -> SiteState.delete(site.id) end)
+        site
+      end
+
+    ids = MapSet.new(sites, & &1.id)
+    :ok = MishkaCmsCore.Runtime.Languages.speak("en")
+
+    names =
+      for %{id: id, name: name} <- SiteSwitcher.page("", nil, 0, 100).sites,
+          MapSet.member?(ids, id),
+          do: name
+
+    assert names == ["eagle", "élan", "Zoe"]
   end
 
   describe "on a CMS with more sites than a page" do

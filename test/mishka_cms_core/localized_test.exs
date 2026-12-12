@@ -144,6 +144,50 @@ defmodule MishkaCmsCore.LocalizedTest do
     end
   end
 
+  describe "sort_by/3" do
+    test "orders by the reader's alphabet, accents beside their letter" do
+      sites = for name <- ["Zoe", "élan", "eagle"], do: %{name: name}
+
+      assert Enum.map(Localized.sort_by(sites, & &1.name, locale: "en"), & &1.name) ==
+               ["eagle", "élan", "Zoe"]
+    end
+
+    test "puts å, ä and ö after z in Swedish" do
+      names = ["ögon", "zebra", "äpple", "apa", "åsna"]
+
+      assert Localized.sort_by(names, & &1, locale: "sv") == [
+               "apa",
+               "zebra",
+               "åsna",
+               "äpple",
+               "ögon"
+             ]
+
+      assert Localized.sort_by(names, & &1, locale: "en") == [
+               "apa",
+               "äpple",
+               "åsna",
+               "ögon",
+               "zebra"
+             ]
+    end
+
+    test "reads the process's language when no :locale is given" do
+      :ok = MishkaCmsCore.Runtime.Languages.speak("sv")
+
+      assert Localized.sort_by(["ö", "z"], & &1) == ["z", "ö"]
+    end
+
+    test "places an item with no name first, and sorts an empty list" do
+      assert Localized.sort_by([%{name: "b"}, %{name: nil}], & &1.name) == [
+               %{name: nil},
+               %{name: "b"}
+             ]
+
+      assert Localized.sort_by([], & &1) == []
+    end
+  end
+
   test "a value none of them can write reads as an empty string" do
     assert Localized.date(nil) == ""
     assert Localized.date("2025-07-03") == ""
