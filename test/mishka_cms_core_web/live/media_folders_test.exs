@@ -331,7 +331,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
     file =
       file_input(view, "#media_form-form", :media_files_media_form, [
-        %{name: "cover.png", content: Files.png() <> "cover bytes", type: "image/png"}
+        %{name: "cover.png", content: Files.png("cover bytes"), type: "image/png"}
       ])
 
     render_upload(file, "cover.png")
@@ -341,7 +341,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
     assert media.media_category_id == covers.id
     assert String.starts_with?(media.relative_path, "/uploads/#{site.id}/media/#{covers.id}/")
-    assert File.read!(Path.join(dir, media.relative_path)) == Files.png() <> "cover bytes"
+    assert File.read!(Path.join(dir, media.relative_path)) == Files.png("cover bytes")
   end
 
   # THE LIBRARY IS SERVED FROM THE SITE'S OWN ORIGIN, so what an editor uploads is read, not trusted

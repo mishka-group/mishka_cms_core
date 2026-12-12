@@ -59,9 +59,11 @@ defmodule MishkaCmsCore.Test.Pictures do
   """
   @spec jpeg(pos_integer(), pos_integer(), keyword()) :: binary()
   def jpeg(width \\ 64, height \\ 48, opts \\ []) do
-    image = width |> Image.new!(height, color: @color) |> p3(opts[:icc])
-    {:ok, image} = Image.mutate(image, &tag(&1, opts))
-    Image.write!(image, :memory, suffix: ".jpg", quality: 90)
+    width
+    |> Image.new!(height, color: @color)
+    |> p3(opts[:icc])
+    |> tagged(opts)
+    |> Image.write!(:memory, suffix: ".jpg", quality: 90)
   end
 
   @doc "A `width` x `height` PNG, see-through when `alpha: true`."
@@ -72,15 +74,21 @@ defmodule MishkaCmsCore.Test.Pictures do
 
   @doc """
   A `width` x `height` WebP of the given `kind`: `:lossy` (a `VP8` chunk), `:lossless`
-  (`VP8L`) or `:extended` (`VP8X`, here because it has an alpha band).
+  (`VP8L`), `:extended` (`VP8X`, here because it has an alpha band) or `:animated` (`frames:`
+  frames, default 3). `:lossy` and `:animated` take the metadata options of `jpeg/3` too.
   """
-  @spec webp(pos_integer(), pos_integer(), :lossy | :lossless | :extended) :: binary()
-  def webp(width \\ 64, height \\ 48, kind \\ :lossy)
+  @spec webp(pos_integer(), pos_integer(), :lossy | :lossless | :extended | :animated, keyword()) ::
+          binary()
+  def webp(width \\ 64, height \\ 48, kind \\ :lossy, opts \\ [])
 
-  def webp(width, height, :lossy),
-    do: width |> Image.new!(height, color: @color) |> Image.write!(:memory, suffix: ".webp")
+  def webp(width, height, :lossy, opts),
+    do:
+      width
+      |> Image.new!(height, color: @color)
+      |> tagged(opts)
+      |> Image.write!(:memory, suffix: ".webp")
 
-  def webp(width, height, :lossless) do
+  def webp(width, height, :lossless, _opts) do
     {:ok, webp} =
       Operation.webpsave_buffer(Image.new!(width, height, color: @color),
         lossless: true,
@@ -90,16 +98,28 @@ defmodule MishkaCmsCore.Test.Pictures do
     webp
   end
 
-  def webp(width, height, :extended) do
+  def webp(width, height, :extended, _opts) do
     width
     |> Image.new!(height, color: @color ++ [128], bands: 4)
+    |> Image.write!(:memory, suffix: ".webp")
+  end
+
+  def webp(width, height, :animated, opts) do
+    width
+    |> animation(height, Keyword.get(opts, :frames, 3))
+    |> tagged(opts)
     |> Image.write!(:memory, suffix: ".webp")
   end
 
   @doc "A `width` x `height` GIF, an animation of `frames:` frames (default 1)."
   @spec gif(pos_integer(), pos_integer(), keyword()) :: binary()
   def gif(width \\ 64, height \\ 48, opts \\ []) do
-    frames = Keyword.get(opts, :frames, 1)
+    width
+    |> animation(height, Keyword.get(opts, :frames, 1))
+    |> Image.write!(:memory, suffix: ".gif")
+  end
+
+  defp animation(width, height, frames) do
     colors = Stream.cycle([[255, 0, 0], [0, 160, 0], [0, 0, 255]]) |> Enum.take(frames)
 
     {:ok, strip} =
@@ -111,7 +131,7 @@ defmodule MishkaCmsCore.Test.Pictures do
         MutableImage.set(image, "delay", :VipsArrayInt, List.duplicate(100, frames))
       end)
 
-    Image.write!(animation, :memory, suffix: ".gif")
+    animation
   end
 
   @doc "A `width` x `height` AVIF."
@@ -148,8 +168,9 @@ defmodule MishkaCmsCore.Test.Pictures do
 
   defp p3(image, _srgb), do: image
 
-  defp tag(image, opts) do
-    Enum.each(opts, &put(image, &1))
+  defp tagged(image, opts) do
+    {:ok, tagged} = Image.mutate(image, fn mutable -> Enum.each(opts, &put(mutable, &1)) end)
+    tagged
   end
 
   defp put(image, {:gps, true}) do

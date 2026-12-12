@@ -93,6 +93,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     "email" =>
       {gettext_noop("Email"), gettext_noop("Provider, sender, test email and history"),
        "hero-envelope"},
+    "media" =>
+      {gettext_noop("Media"), gettext_noop("What uploaded pictures keep of their metadata"),
+       "hero-photo"},
     "seo" =>
       {gettext_noop("SEO"), gettext_noop("Search engines, robots.txt and the sitemap"),
        "hero-magnifying-glass"},

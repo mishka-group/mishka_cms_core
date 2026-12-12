@@ -2098,7 +2098,10 @@ defmodule MishkaCmsCore.Runtime.Media do
 
     * `[:mishka_cms, :media, :inspect, :start | :stop]`, a span around the peer's read of a
       picture; `:stop` metadata has `:site_id`, `:extension` and `:outcome` (`:ok`,
-      `:too_many_pixels`, `:unreadable`)
+      `:too_many_pixels`, `:not_cleaned`, `:unreadable`)
+
+  A picture is stored with the metadata the site's `media.privacy` setting leaves it
+  (`privacy/1`): by default without its GPS position, serial numbers and hidden data.
   """
   @spec validate_and_process_file(%{
           required(:file) => term(),
@@ -2115,7 +2118,8 @@ defmodule MishkaCmsCore.Runtime.Media do
          {:ok, size} <- get_file_size(path),
          :ok <- validate_file_size(size),
          :ok <- validate_signature(path, ext),
-         {:ok, picture} <- inspect_picture(path, type, ext, Map.get(upload, :site_id)) do
+         {:ok, picture} <- inspect_picture(path, type, ext, Map.get(upload, :site_id)),
+         {:ok, size} <- stored_size(path, ext, size, picture) do
       {:ok,
        %{
          name: upload_name(filename),
@@ -2129,10 +2133,22 @@ defmodule MishkaCmsCore.Runtime.Media do
     end
   end
 
+  # A picture rewritten without its metadata is a new file: its size is read again, and its first
+  # bytes checked again, before the row describes it.
+  defp stored_size(path, ext, _size, %{privacy: %{rewritten?: true}}) do
+    with {:ok, size} <- get_file_size(path),
+         :ok <- validate_file_size(size),
+         :ok <- validate_signature(path, ext) do
+      {:ok, size}
+    end
+  end
+
+  defp stored_size(_path, _ext, size, _picture), do: {:ok, size}
+
   @inspect_event [:mishka_cms, :media, :inspect]
 
   defp inspect_picture(path, :images, ext, site_id) do
-    opts = [max_pixels: max_pixels()]
+    opts = [max_pixels: max_pixels(), privacy: privacy(site_id), suffix: ext]
 
     :telemetry.span(@inspect_event, %{site_id: site_id, extension: ext}, fn ->
       result = MishkaCmsCore.Isolated.run(Inspect, :read, [path, opts], nice: 10, timeout: 30_000)
@@ -2165,6 +2181,16 @@ defmodule MishkaCmsCore.Runtime.Media do
     {{:error, file_error(message, pixel_bindings(size))}, :too_many_pixels}
   end
 
+  defp inspected({:ok, {:error, {:not_cleaned, _kinds}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "This picture carries its location, camera serial numbers or other hidden data, and they could not be removed, so it was not stored."
+      )
+
+    {{:error, file_error(message)}, :not_cleaned}
+  end
+
   defp inspected(_unreadable_or_peer_failed) do
     message = dgettext_noop("errors", "This file is not a picture the site can read.")
     {{:error, file_error(message)}, :unreadable}
@@ -2195,6 +2221,19 @@ defmodule MishkaCmsCore.Runtime.Media do
   """
   @spec max_pixels() :: pos_integer()
   def max_pixels, do: Application.get_env(:mishka_cms_core, :media_max_pixels, 250_000_000)
+
+  @doc """
+  How much metadata the site `site_id` removes from an uploaded picture: its `media.privacy`
+  setting, `"remove_sensitive"`, `"strip_all"` or `"keep"` (see
+  `MishkaCmsCore.Runtime.Media.Inspect`). Read from the settings cache, no query.
+  """
+  @spec privacy(String.t() | nil) :: String.t()
+  def privacy(site_id) do
+    case MishkaCmsCore.Settings.get("media.privacy", "remove_sensitive", site_id) do
+      mode when mode in ["remove_sensitive", "strip_all", "keep"] -> mode
+      _unknown -> "remove_sensitive"
+    end
+  end
 
   @doc """
   Writes what `validate_and_process_file/1` measured on a picture (its `:picture`) onto the row

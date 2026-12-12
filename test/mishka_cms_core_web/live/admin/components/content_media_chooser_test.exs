@@ -237,7 +237,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
 
     file =
       file_input(view, "#chooser-upload", :file, [
-        %{name: "cover.png", content: Files.png() <> "cover bytes", type: "image/png"}
+        %{name: "cover.png", content: Files.png("cover bytes"), type: "image/png"}
       ])
 
     render_upload(file, "cover.png")
@@ -246,7 +246,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
     [media] = Ash.read!(Media, tenant: ctx.site.id, authorize?: false)
 
     assert media.type == :images
-    assert File.read!(Path.join(ctx.dir, media.relative_path)) == Files.png() <> "cover bytes"
+    assert File.read!(Path.join(ctx.dir, media.relative_path)) == Files.png("cover bytes")
     assert has_element?(view, "#chooser-file-#{media.id}")
   end
 
@@ -256,7 +256,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
 
     file =
       file_input(view, "#chooser-upload", :file, [
-        %{name: "logo.png", content: Files.png() <> "logo bytes", type: "image/png"}
+        %{name: "logo.png", content: Files.png("logo bytes"), type: "image/png"}
       ])
 
     render_upload(file, "logo.png")

@@ -94,8 +94,8 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
   end
 
   # A file of the kind its name says, which `validate_and_process_file/1` reads from its first bytes.
-  defp png(text), do: Files.png() <> text
-  defp jpeg(text), do: Files.jpeg() <> text
+  defp png(text), do: Files.png(text)
+  defp jpeg(text), do: Files.jpeg(text)
 
   # An upload as `validate_and_process_file/1` hands it to storage.
   defp file_info(content), do: %{source_path: upload("new.png", content).path, extension: ".png"}

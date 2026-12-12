@@ -212,7 +212,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaEditFormTest do
 
     file =
       file_input(view, "#media_form-form", :media_files_media_form, [
-        %{name: "new.png", content: Files.png() <> "new", type: "image/png"}
+        %{name: "new.png", content: Files.png("new"), type: "image/png"}
       ])
 
     render_upload(file, "new.png")
@@ -224,6 +224,6 @@ defmodule MishkaCmsCoreWeb.Test.MediaEditFormTest do
     saved = stored(row)
     assert saved.description == "Replaced", "the save did not go through"
     assert saved.relative_path == row.relative_path
-    assert File.read!(own) == Files.png() <> "new"
+    assert File.read!(own) == Files.png("new")
   end
 end

@@ -1174,6 +1174,22 @@ defmodule MishkaCmsCore.Settings do
             "Off: nobody is asked for a code, even with an authenticator set up. Optional: each admin chooses. Recommended: admins without one are reminded at each sign-in and on the dashboard. Required: an admin without one sets one up before using the dashboard. A master's choice for every site comes first."
           )
       ),
+      # Read at each picture upload — see `MishkaCmsCore.Runtime.Media.privacy/1`.
+      define("media.privacy", :select,
+        default: "remove_sensitive",
+        category: "media",
+        scope: :site,
+        options: [
+          {gettext_noop("Remove location, serial numbers and hidden data"), "remove_sensitive"},
+          {gettext_noop("Remove all metadata"), "strip_all"},
+          {gettext_noop("Keep everything"), "keep"}
+        ],
+        label: gettext_noop("Metadata in uploaded pictures"),
+        description:
+          gettext_noop(
+            "A photo can carry where it was taken, the serial numbers of the camera and a small copy of the picture before it was cropped, and anyone who downloads it can read them. Remove location, serial numbers and hidden data takes those out and keeps the rest, such as the copyright. Remove all metadata takes everything out. Keep everything stores the file as it came. A picture is only re-saved when there is something to take out."
+          )
+      ),
       # Read on every request for /robots.txt — see `MishkaCmsCoreWeb.SeoController`.
       define("seo.robots.extra", :text,
         default: "",

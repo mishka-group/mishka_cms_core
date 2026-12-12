@@ -40,6 +40,28 @@ defmodule MishkaCmsCore.Test.Files do
   @spec jpeg() :: binary()
   def jpeg, do: @jpeg
 
+  @doc """
+  A 1x1 JPEG that carries `text` in a comment segment, so two of them are told apart by their
+  bytes. A comment is not sensitive, so an upload stores the file as it is.
+  """
+  @spec jpeg(String.t()) :: binary()
+  def jpeg(text) do
+    <<0xFF, 0xD8, rest::binary>> = @jpeg
+    <<0xFF, 0xD8, 0xFF, 0xFE, byte_size(text) + 2::16, text::binary, rest::binary>>
+  end
+
+  @doc """
+  A 1x1 PNG that carries `text` in a `tEXt` chunk, so two of them are told apart by their bytes. A
+  text chunk is not sensitive, so an upload stores the file as it is.
+  """
+  @spec png(String.t()) :: binary()
+  def png(text) do
+    <<head::binary-size(33), rest::binary>> = @png
+    data = "Comment" <> <<0>> <> text
+    chunk = <<byte_size(data)::32, "tEXt", data::binary, :erlang.crc32("tEXt" <> data)::32>>
+    head <> chunk <> rest
+  end
+
   @doc "A 1x1 GIF."
   @spec gif() :: binary()
   def gif, do: @gif

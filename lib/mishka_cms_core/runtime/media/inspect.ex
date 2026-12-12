@@ -31,10 +31,28 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   turned). Only the header is read for that, so a picture over the pixel limit is refused before a
   single pixel is decoded.
 
+  It then scans the metadata (`Image.Privacy.scan/1`) and, by the site's `media.privacy` setting,
+  rewrites the file in place without what it gives away. Rewriting re-encodes the picture, so a
+  file is rewritten only when it carries something to remove; anything else is stored byte for
+  byte. A rewrite is written beside the upload and renamed over it, so a failed one never leaves a
+  half-written file.
+
+    * `"remove_sensitive"` (the default): the GPS position, camera and lens serial numbers,
+      tracking identifiers and hidden data (an EXIF thumbnail, bytes after the end of the picture)
+      are removed; the rest of the metadata, the colour profile and the orientation stay
+    * `"strip_all"`: every metadata block is removed; the pixels are first turned as the EXIF
+      orientation says and moved into sRGB, so the picture looks the same without them
+    * `"keep"`: the file is stored as it came
+
+  The scan does not read a camera maker's own block (maker notes); only `"strip_all"` removes it.
+
   Options, given by the server since the peer reads no configuration:
 
     * `:max_pixels`: the most pixels a picture may have, every frame of an animation counted (a
       browser decodes them all); default `250_000_000`
+    * `:privacy`: one of the modes above; default `"remove_sensitive"`
+    * `:suffix`: the file's extension (`".jpg"`), which a rewrite is written as; the upload's own
+      path may have none
   """
 
   @picture_loaders [:jpeg, :png, :webp, :gif]
@@ -52,12 +70,32 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   def allow_loaders!(:picture), do: :ok = Vix.Vips.allow_loaders(@picture_loaders)
   def allow_loaders!(:logo), do: :ok = Vix.Vips.allow_loaders([:svg | @picture_loaders])
 
-  @typedoc "What `read/2` found in an upload, in the shape the row stores it."
-  @type facts :: %{dimensions: %{width: pos_integer(), height: pos_integer(), unit: String.t()}}
+  @typedoc """
+  What `read/2` found in an upload: `dimensions` in the shape the row stores it, and `privacy`,
+  the kinds of `Image.Privacy.Finding` the file carried (`found`), the ones taken out of it
+  (`removed`) and whether it was rewritten. `privacy` is for the editor's message only and is never
+  stored.
+  """
+  @type facts :: %{
+          dimensions: %{width: pos_integer(), height: pos_integer(), unit: String.t()},
+          privacy: %{found: [atom()], removed: [atom()], rewritten?: boolean()}
+        }
+
+  @typedoc "The `media.privacy` setting's values."
+  @type privacy :: String.t()
+
+  @sensitive [:location, :device_id, :tracking_id, :hidden_data]
+
+  @removable_sources [:iptc, :exif, :xmp, :png_text]
+
+  @metadata_fields ["exif-data", "xmp-data", "iptc-data", "jpeg-thumbnail-data"]
+
+  @lossy_suffixes [".jpg", ".jpeg", ".webp", ".avif"]
 
   @typedoc "Why `read/2` refused a picture."
   @type refusal ::
           :unreadable
+          | {:not_cleaned, [atom()]}
           | {:too_many_pixels,
              %{
                width: pos_integer(),
@@ -72,7 +110,9 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   Reads the uploaded picture at `path`. Runs inside `MishkaCmsCore.Isolated.run/4`.
 
   `{:ok, facts}`, or `{:error, refusal}`: `:unreadable` for a file libvips cannot open as a
-  picture, `{:too_many_pixels, %{width:, height:, frames:, max:}}` for one over `:max_pixels`.
+  picture, `{:too_many_pixels, %{width:, height:, frames:, max:}}` for one over `:max_pixels`,
+  `{:not_cleaned, kinds}` for one that carries `kinds` the setting removes but could not be
+  rewritten without them.
   """
   @spec read(Path.t(), keyword()) :: {:ok, facts()} | {:error, refusal()}
   def read(path, opts \\ []) do
@@ -80,18 +120,96 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
 
     with {:ok, image} <- open(path),
          dimensions = shown_size(image),
-         :ok <-
-           within_limit(dimensions, frames(image), Keyword.get(opts, :max_pixels, @max_pixels)) do
-      {:ok, %{dimensions: dimensions}}
+         frames = frames(image),
+         :ok <- within_limit(dimensions, frames, Keyword.get(opts, :max_pixels, @max_pixels)),
+         {:ok, findings} <- scan(path),
+         mode = Keyword.get(opts, :privacy, "remove_sensitive"),
+         {:ok, privacy} <-
+           clean(path, image, findings, mode, {frames, Keyword.get(opts, :suffix)}) do
+      {:ok, %{dimensions: dimensions, privacy: privacy}}
     end
   end
 
-  defp open(path) do
-    case Image.open(path) do
+  defp open(path, opts \\ []) do
+    case Image.open(path, opts) do
       {:ok, image} -> {:ok, image}
       {:error, _reason} -> {:error, :unreadable}
     end
   end
+
+  defp scan(path) do
+    case Image.Privacy.scan(path) do
+      {:ok, findings} -> {:ok, findings}
+      {:error, _reason} -> {:error, :unreadable}
+    end
+  end
+
+  defp clean(_path, _image, findings, "keep", _file),
+    do: {:ok, %{found: kinds(findings), removed: [], rewritten?: false}}
+
+  defp clean(path, image, findings, "strip_all", file) do
+    case findings != [] or metadata?(image) do
+      true -> rewrite(path, findings, findings, :strip, file)
+      false -> {:ok, %{found: [], removed: [], rewritten?: false}}
+    end
+  end
+
+  defp clean(path, _image, findings, _remove_sensitive, file) do
+    case Enum.filter(findings, &(&1.kind in @sensitive)) do
+      [] -> {:ok, %{found: kinds(findings), removed: [], rewritten?: false}}
+      sensitive -> rewrite(path, findings, sensitive, :remove, file)
+    end
+  end
+
+  defp rewrite(path, findings, removed, how, {frames, suffix}) do
+    with {:ok, image} <- open(path, pages(frames)),
+         {:ok, image} <- without(image, removed, how, frames),
+         {:ok, bytes} <- Image.write(image, :memory, write_options(suffix, how)),
+         :ok <- File.write(path <> ".clean", bytes),
+         :ok <- File.rename(path <> ".clean", path) do
+      {:ok, %{found: kinds(findings), removed: kinds(removed), rewritten?: true}}
+    else
+      _not_written ->
+        File.rm(path <> ".clean")
+        {:error, {:not_cleaned, kinds(removed)}}
+    end
+  end
+
+  defp without(image, removed, :remove, _frames),
+    do: Image.Privacy.remove(image, Enum.filter(removed, &(&1.source in @removable_sources)))
+
+  defp without(image, _removed, :strip, 1) do
+    with {:ok, image} <- srgb(image),
+         {:ok, {image, _flags}} <- Image.autorotate(image) do
+      {:ok, image}
+    end
+  end
+
+  defp without(image, _removed, :strip, _animation), do: srgb(image)
+
+  defp srgb(image) do
+    case Vix.Vips.Image.header_value(image, "icc-profile-data") do
+      {:ok, _profile} -> Vix.Vips.Operation.icc_transform(image, "srgb", embedded: true)
+      {:error, _none} -> {:ok, image}
+    end
+  end
+
+  defp write_options(suffix, how) do
+    quality = if suffix in @lossy_suffixes, do: [quality: 92], else: []
+    [suffix: suffix, strip_metadata: how == :strip] ++ quality
+  end
+
+  defp pages(1), do: []
+  defp pages(_animation), do: [pages: :all]
+
+  defp metadata?(image) do
+    case Vix.Vips.Image.header_field_names(image) do
+      {:ok, names} -> Enum.any?(names, &(&1 in @metadata_fields))
+      {:error, _unreadable} -> false
+    end
+  end
+
+  defp kinds(findings), do: findings |> Enum.map(& &1.kind) |> Enum.uniq()
 
   defp within_limit(%{width: width, height: height}, frames, max)
        when width * height * frames <= max,
