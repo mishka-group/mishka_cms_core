@@ -21,6 +21,7 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
   use MishkaCmsCore.DataCase, async: false
 
   alias MishkaCmsCore.Runtime.Media
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCore.Test.Files
   alias MishkaCmsCore.Test.Plugins.MediaPathRefused
   alias MishkaInstaller.Event.{Event, EventHandler}
@@ -113,6 +114,15 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
   defp under_uploads("/uploads/" <> relative), do: relative
 
   # What the gallery hands a column's `render`: only the fields it `requires`, as `MediaGallery` does.
+  # The `thumb` variant the job would have made for `path`, which archiving keeps beside the file.
+  defp thumb!(site_id, path, bytes) do
+    {:ok, dir} = Derivatives.dir(site_id, path)
+    {:ok, spec} = Derivatives.spec(:thumb)
+    file = Derivatives.file(dir, {:thumb, spec})
+    File.mkdir_p!(Path.dirname(file))
+    File.write!(file, bytes)
+  end
+
   defp rendered(column_name, row) do
     column = MishkaGervaz.Resource.Info.Table.column(Media, column_name)
     column.render.(Map.new(column.requires, &{&1, Map.get(row, &1)}))
@@ -463,17 +473,34 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
       refute File.exists?(live)
     end
 
-    test "is shown while archived as a data URL", %{dir: dir, site: site, admin: admin} do
+    test "is shown while archived by its kept thumbnail, never the file itself", %{
+      dir: dir,
+      site: site,
+      admin: admin
+    } do
       path = own_path(site)
       on_disk!(dir, "uploads", under_uploads(path), "png bytes")
+      thumb!(site.id, path, "thumb bytes")
 
       archived = site |> row!(path) |> archive!(admin)
 
       assert Media.get_archived_image_data_uri(path, site.id, "png") ==
-               "data:image/png;base64," <> Base.encode64("png bytes")
+               "data:image/webp;base64," <> Base.encode64("thumb bytes")
 
-      assert %{archived_data_url: "data:image/png;base64," <> _} =
+      assert %{archived_data_url: "data:image/webp;base64," <> _} =
                Ash.load!(archived, :archived_data_url, authorize?: false)
+    end
+
+    test "has no preview while archived when it had no thumbnail", %{
+      dir: dir,
+      site: site,
+      admin: admin
+    } do
+      path = own_path(site)
+      on_disk!(dir, "uploads", under_uploads(path), "png bytes")
+      site |> row!(path) |> archive!(admin)
+
+      assert Media.get_archived_image_data_uri(path, site.id, "png") == nil
     end
 
     test "is replaced in place by a new upload", %{dir: dir, site: site, admin: admin} do
@@ -614,8 +641,9 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
     } do
       path = own_path(site)
       on_disk!(dir, "uploads", under_uploads(path), "png bytes")
+      thumb!(site.id, path, "thumb bytes")
       archived = site |> row!(path) |> archive!(admin)
-      data_url = "data:image/png;base64," <> Base.encode64("png bytes")
+      data_url = "data:image/webp;base64," <> Base.encode64("thumb bytes")
 
       assert rendered(:relative_path, archived) == data_url
 
@@ -632,9 +660,11 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
     } do
       theirs = own_path(other, "theirs.png")
       on_disk!(dir, "uploads_archived", under_uploads(theirs), "their bytes")
+      on_disk!(dir, "uploads_archived", under_uploads(theirs) <> ".thumb.webp", "their thumb")
       archived = site |> row!(theirs) |> archive!(admin)
 
-      assert rendered(:relative_path, archived) == theirs
+      assert rendered(:relative_path, archived) == nil
+      assert Media.get_archived_image_data_uri(theirs, site.id, "png") == nil
 
       refute :thumbnail
              |> rendered(archived)
