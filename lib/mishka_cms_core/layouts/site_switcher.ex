@@ -334,7 +334,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
         type="button"
         data-testid="site-switcher-button"
         aria-haspopup="listbox"
-        phx-click={JS.toggle(to: "#" <> @panel)}
+        phx-click={JS.toggle(to: "#" <> @panel) |> JS.focus(to: "#" <> @id <> "-query")}
         aria-label={gettext("Site: %{name}", name: name(@chosen, @pinned))}
         class="flex h-[39px] items-center gap-[9px] rounded-[11px] border border-[#ecebe6] bg-white px-3 text-[12.5px] font-bold text-[#17161a] pointer-coarse:h-11 max-[640px]:size-11 max-[640px]:justify-center max-[640px]:gap-1 max-[640px]:px-0 max-[560px]:size-10!"
       >
@@ -373,6 +373,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
           class="mb-1.5 px-1"
         >
           <input
+            id={@id <> "-query"}
             type="search"
             name="query"
             value={@query}

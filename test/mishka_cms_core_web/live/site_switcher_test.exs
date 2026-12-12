@@ -72,6 +72,18 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
       assert has_element?(view, "[data-testid=site-switcher-site-#{ctx.other.id}]")
     end
 
+    test "opening it focuses its search box", ctx do
+      view = open(ctx.conn, @components)
+
+      click = view |> element("[data-testid=site-switcher-button]") |> render()
+      assert click =~ "&quot;focus&quot;,{&quot;to&quot;:&quot;#admin-site-switcher-query&quot;}"
+
+      assert has_element?(
+               view,
+               "input#admin-site-switcher-query[data-testid=site-switcher-search]"
+             )
+    end
+
     test "a master has it on a page that does not follow the pick", ctx do
       view = open(ctx.conn, @settings)
       assert has_element?(view, "[data-testid=site-switcher-button]")
