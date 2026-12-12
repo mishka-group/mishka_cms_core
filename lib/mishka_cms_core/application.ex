@@ -119,10 +119,12 @@ defmodule MishkaCmsCore.Application do
   # given up on in the window (`MishkaCmsCore.Layouts.SidebarStatus`).
   @sidebar_status_plugins [MishkaCmsCore.Layouts.SidebarStatus.FailedJobs]
 
-  # `agent:operations` plugins — the installer steps the core keeps receipts for. An extension
-  # declares its own operations the same way (see `MishkaCmsCore.Agent.Operation`).
+  # `agent:operations` plugins — the installer steps and the runtime's own records the core keeps
+  # receipts for. An extension declares its own operations the same way (see
+  # `MishkaCmsCore.Agent.Operation`).
   @agent_operations [
-    MishkaCmsCore.Agent.Installer
+    MishkaCmsCore.Agent.Installer,
+    MishkaCmsCore.Agent.Runtime
   ]
 
   # `installer:seed` plugins — the core's own parts, first and run once, which every extension's

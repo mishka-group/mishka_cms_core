@@ -37,7 +37,8 @@ Anything else:
 ```
 
 Neither changes what the operation returns or raises. The core's installer steps already have
-wrappers: `MishkaCmsCore.Agent.Installer`.
+wrappers: `MishkaCmsCore.Agent.Installer`, and its runtime's pages, layouts, components and
+redirects are declared by `MishkaCmsCore.Agent.Runtime`.
 
 ## What a receipt holds
 
