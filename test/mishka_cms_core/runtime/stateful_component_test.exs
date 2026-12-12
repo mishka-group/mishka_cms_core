@@ -264,6 +264,35 @@ defmodule MishkaCmsCore.Runtime.StatefulComponentTest do
       assert counts(view) == ["1", "0"], "the count was rebuilt from the parent's assigns"
     end
 
+    # `send_update/2` to `@myself` names the component by its cid, so the update's assigns carry
+    # no `:id`; the component keeps the id it was mounted with, and `@id` still draws it.
+    test "keeps its id when an update to itself names none" do
+      module =
+        compile!(%{
+          helpers: [
+            %{
+              name: "mount",
+              args: "socket",
+              code: "{:ok, Phoenix.Component.assign(socket, :count, 0)}"
+            },
+            %{
+              name: "handle_event",
+              args: ~s|"bump", _params, socket|,
+              code:
+                ~s|Phoenix.LiveView.send_update(socket.assigns.myself, label: "Moved")\n| <>
+                  "{:noreply, socket}"
+            }
+          ]
+        })
+
+      {:ok, view, _html} = mount_host(module)
+
+      view |> element(~s(#counter-one button), "more") |> render_click()
+
+      assert has_element?(view, ~s(#counter-one [data-role="label"]), "Moved"),
+             "the update reached the component and its root still carries the id it was mounted with"
+    end
+
     # THE KIT'S OWN `update/2` RUNS. `Phoenix.LiveView.Diff` does
     # `if function_exported?(component, :update_many, 1)` and takes one branch OR the other, so the
     # compiler's `update_many/1` REPLACES `update/2` rather than running before it — a kit that wrote

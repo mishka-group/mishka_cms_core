@@ -609,8 +609,10 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompiler do
         |> Phoenix.Component.assign(Map.take(given, declared))
         |> Phoenix.Component.assign(Map.new(slots))
         # `:id` is what a live component is identified by, and the stored template may read `@id`.
+        # An update sent to `@myself` names the component by its cid and carries no `:id`, so the
+        # id it was mounted with stays.
         # credo:disable-for-next-line Jump.CredoChecks.UnusedLiveViewAssign
-        |> Phoenix.Component.assign(:id, Map.get(var!(assigns), :id))
+        |> Phoenix.Component.assign(:id, Map.get(var!(assigns), :id, var!(socket).assigns[:id]))
         # THE DISPATCH'S OWN KEYS, PUT BACK FROM WHAT THIS MODULE WAS COMPILED WITH. `live/3`
         # drops `site` and `component_name` before calling `live_component/1`, because a live
         # component sweeps every undeclared key into its global attr and both were being rendered
