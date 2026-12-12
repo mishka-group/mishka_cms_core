@@ -881,7 +881,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       uploads do
         upload :media_files do
-          accept ~w(.jpg .jpeg .png .gif .webp .mp4 .webm .mov .pdf .doc .docx .xls .xlsx .ppt .pptx .txt .csv .woff2)
+          accept ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif .mp4 .webm .mov .pdf .doc .docx .xls .xlsx .ppt .pptx .txt .csv .woff2)
           max_entries 1
           max_file_size 50_000_000
           style :dropzone
@@ -2087,10 +2087,12 @@ defmodule MishkaCmsCore.Runtime.Media do
   defdelegate allow_loaders!(kind), to: MishkaCmsCore.Runtime.Media.Inspect
 
   @allowed_extensions %{
-    images: ~w(.jpg .jpeg .png .gif .webp),
+    images: ~w(.jpg .jpeg .png .gif .webp .avif),
     videos: ~w(.mp4 .webm .mov),
     documents: ~w(.pdf .doc .docx .xls .xlsx .ppt .pptx .txt .csv .woff2)
   }
+
+  @undecodable_extensions ~w(.heic .heif)
 
   @max_file_size 50_000_000
 
@@ -2336,6 +2338,16 @@ defmodule MishkaCmsCore.Runtime.Media do
     do: dgettext("errors", "hidden data such as a small copy of the uncropped picture")
 
   defp kind_phrase(:person), do: dgettext("errors", "the name of a person")
+
+  defp validate_extension(ext) when ext in @undecodable_extensions do
+    message =
+      dgettext_noop(
+        "errors",
+        "HEIC photos cannot be read by this site yet. Save the photo as JPEG and upload it again: on an iPhone, Settings, Camera, Formats, Most Compatible."
+      )
+
+    {:error, file_error(message)}
+  end
 
   defp validate_extension(ext) do
     all_extensions =
@@ -2775,6 +2787,7 @@ defmodule MishkaCmsCore.Runtime.Media do
     "png" => "image/png",
     "gif" => "image/gif",
     "webp" => "image/webp",
+    "avif" => "image/avif",
     "svg" => "image/svg+xml",
     "mp4" => "video/mp4",
     "webm" => "video/webm",

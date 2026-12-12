@@ -280,6 +280,21 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
     refute has_element?(view, ~s([data-role="privacy-notice"]))
   end
 
+  test "a HEIC photo is refused with the words that say why", ctx do
+    view = open(ctx, %{})
+
+    file =
+      file_input(view, "#chooser-upload", :file, [
+        %{name: "phone.heic", content: Pictures.heic(), type: "image/heic"}
+      ])
+
+    render_upload(file, "phone.heic")
+    render_async(view, @await)
+
+    assert render(view) =~ "HEIC photos cannot be read by this site yet"
+    assert [] = Ash.read!(Media, tenant: ctx.site.id, authorize?: false)
+  end
+
   test "a master's upload goes to the record's site", ctx do
     master = create_user_with_permissions!(["*"])
     view = open(%{ctx | user: master}, %{})

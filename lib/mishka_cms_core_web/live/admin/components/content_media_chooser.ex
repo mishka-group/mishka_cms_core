@@ -40,7 +40,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   alias MishkaCmsCoreWeb.Live.Admin.Components.{ContentComponentPicker, SearchPicker}
   alias Phoenix.LiveView.AsyncResult
 
-  @extensions %{images: ~w(.jpg .jpeg .png .gif .webp), videos: ~w(.mp4 .webm .mov)}
+  @extensions %{
+    images: ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif),
+    videos: ~w(.mp4 .webm .mov)
+  }
   @shown 48
   @folders_shown 100
 
@@ -300,16 +303,22 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
 
         {:noreply, new_socket}
 
-      {:error, _reason} ->
-        {:noreply,
-         assign(socket,
-           failure: gettext("The file could not be added to Media Manager."),
-           notice: nil
-         )}
+      {:error, reason} ->
+        {:noreply, assign(socket, failure: refusal(reason), notice: nil)}
     end
   end
 
   defp handle_progress(:file, _entry, socket), do: {:noreply, socket}
+
+  # Why the library would not take the file, in the words the upload refused it with (too many
+  # pixels, a HEIC photo, a file that is not the picture it is named as).
+  defp refusal(%Ash.Error.Invalid{
+         errors: [%Ash.Error.Changes.InvalidAttribute{field: :file, message: message} | _]
+       })
+       when is_binary(message),
+       do: message
+
+  defp refusal(_reason), do: gettext("The file could not be added to Media Manager.")
 
   defp upload(%{site_id: nil} = user, site_id, path, name, folder) do
     Media

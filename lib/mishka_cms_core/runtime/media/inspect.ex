@@ -19,7 +19,8 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   and the site icons (`MishkaCmsCore.Runtime.ShareCard`), and set once in the server BEAM when the
   application starts (`MishkaCmsCore.Runtime.Media.allow_loaders!/1`):
 
-    * `:picture`: JPEG, PNG, WebP and GIF
+    * `:picture`: JPEG, PNG, WebP, GIF and AVIF (the HEIF loader); a HEIC photo is refused by its
+      extension before this, since the precompiled libvips that `vix` ships has no HEVC decoder
     * `:logo`: the same and SVG, for a share card or a home-screen icon that draws a site's logo;
       only ever set inside a peer
 
@@ -55,7 +56,7 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
       path may have none
   """
 
-  @picture_loaders [:jpeg, :png, :webp, :gif]
+  @picture_loaders [:jpeg, :png, :webp, :gif, :heif]
 
   @typedoc "Which loaders `allow_loaders!/1` leaves on."
   @type loaders :: :picture | :logo

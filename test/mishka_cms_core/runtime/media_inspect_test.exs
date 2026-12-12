@@ -229,6 +229,52 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
     end
   end
 
+  describe "AVIF and HEIC" do
+    test "an AVIF is taken on every path, measured, and served as image/avif", %{
+      site: site,
+      admin: admin
+    } do
+      master = create_user_with_permissions!(["*"])
+
+      assert {:ok, a} = upload(site, admin, "a.avif", Pictures.avif(40, 30))
+      assert {:ok, b} = form_upload(site, admin, "b.avif", Pictures.avif(40, 30))
+      assert {:ok, c} = master_upload(master, site, "c.avif", Pictures.avif(40, 30))
+
+      for media <- [a, b, c] do
+        assert %{width: 40, height: 30} = media.dimensions
+        assert media.format == "avif"
+        assert String.ends_with?(media.relative_path, ".avif")
+      end
+
+      assert Media.get_content_type("avif") == "image/avif"
+    end
+
+    test "a HEIC photo is refused in plain words, on every path, and nothing is stored", %{
+      site: site,
+      admin: admin
+    } do
+      master = create_user_with_permissions!(["*"])
+
+      for {fun, user, name} <- [
+            {&upload/4, admin, "phone.heic"},
+            {&form_upload/4, admin, "phone2.heic"},
+            {fn site, master, name, bytes -> master_upload(master, site, name, bytes) end, master,
+             "phone3.heif"}
+          ] do
+        assert {:error, error} = fun.(site, user, name, Pictures.heic())
+        assert Exception.message(error) =~ "HEIC photos cannot be read by this site yet"
+      end
+
+      assert [] = Ash.read!(Media, tenant: site.id, authorize?: false)
+    end
+
+    test "a HEIC named .avif is refused by its bytes", %{site: site, admin: admin} do
+      assert {:error, error} = upload(site, admin, "phone.avif", Pictures.heic())
+      refute Exception.message(error) =~ "HEIC photos"
+      assert [] = Ash.read!(Media, tenant: site.id, authorize?: false)
+    end
+  end
+
   describe "the placeholder and the dominant colour" do
     test "are stored for a picture, and are the new picture's after a replace", %{
       site: site,
