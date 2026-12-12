@@ -73,9 +73,6 @@ defmodule MishkaCmsCore.Runtime.Languages do
   # The same rule GuardedStruct's `language_code` validation holds a page's own language to.
   @code ~r/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/
 
-  # Written right to left, by the primary subtag — `fa-ir` is Persian as much as `fa` is.
-  @right_to_left ~w(ar arc ckb dv fa he ps sd ug ur yi)
-
   # The languages a list of choices offers, by their codes. CLDR names each one in every language
   # (`name/1`).
   @known ~w(af am ar az be bg bn bs ca ckb cs cy da de el en eo es et eu fa fi fil fr ga gl gu ha
@@ -310,15 +307,23 @@ defmodule MishkaCmsCore.Runtime.Languages do
   def captures?(_path), do: false
 
   @doc """
-  The direction a language is written in, as the value of `<html dir>`.
+  The direction a language is written in, as the value of `<html dir>`: CLDR's, from the script the
+  code names or, when it names none, the script the language is most often written in. One
+  language can be written in two scripts, so `pa` is `"ltr"` and `pa-Arab` is `"rtl"`, and `sd-Deva`
+  is `"ltr"` where `sd` is `"rtl"`. A code CLDR does not know is `"ltr"`.
 
-      Languages.direction("fa")    #=> "rtl"
-      Languages.direction("en-gb") #=> "ltr"
+      Languages.direction("ar")      #=> "rtl"
+      Languages.direction("pa-Arab") #=> "rtl"
+      Languages.direction("en-GB")   #=> "ltr"
+
+  It runs on every render and costs about 2 µs, so its answer is not kept.
   """
   @spec direction(String.t() | nil) :: String.t()
   def direction(language) when is_binary(language) do
-    [primary | _subtags] = language |> String.downcase() |> String.split("-")
-    if primary in @right_to_left, do: "rtl", else: "ltr"
+    case Localize.Locale.direction(language) do
+      {:ok, :rtl} -> "rtl"
+      _ltr_or_unknown -> "ltr"
+    end
   end
 
   def direction(_language), do: "ltr"

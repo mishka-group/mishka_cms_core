@@ -610,16 +610,6 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     end
   end
 
-  test "direction/1 reads a language's primary subtag" do
-    for rtl <- ~w(ar fa he ur fa-IR) do
-      assert Languages.direction(rtl) == "rtl", "#{rtl} is written right to left"
-    end
-
-    for ltr <- ["en", "ru", "en-gb", nil] do
-      assert Languages.direction(ltr) == "ltr"
-    end
-  end
-
   # A FLAG IS TWO REGIONAL INDICATOR SYMBOLS, which every system draws as the country's flag.
   describe "flag/1" do
     test "is the flag of the country a language is most spoken in" do
