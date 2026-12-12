@@ -265,6 +265,17 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
       {:ok, [r, g, b | _alpha]} = Image.get_pixel(image, 1150, 315)
       assert r + g + b > 3 * 150, "the far side is #{inspect([r, g, b])}, not light"
     end
+
+    # Image 1.0 names a one-band picture `:bw`; a card's see-through layers are a colour joined to
+    # one such band, and must still come out sRGB with an alpha band to be laid over the card.
+    test "a one-band mask joined to a colour is still an sRGB layer with alpha" do
+      mask = Image.new!(8, 8, color: [0], bands: 1)
+      layer = Vix.Vips.Operation.bandjoin!([Image.new!(8, 8, color: [124, 77, 255]), mask])
+
+      assert Image.colorspace(mask) == :bw
+      assert {Image.colorspace(layer), Vix.Vips.Image.bands(layer)} == {:srgb, 4}
+      assert Image.has_alpha?(layer)
+    end
   end
 
   describe "the description" do
