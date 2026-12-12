@@ -669,7 +669,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
           lang: "en"
         })
 
-      assert html =~ MishkaCmsCore.Runtime.Languages.name("fa")
+      assert html =~ "فارسی"
     end
   end
 
@@ -884,8 +884,11 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert html =~ ~s(hreflang="en")
       assert html =~ MishkaCmsCore.Runtime.Languages.flag("fa")
       assert html =~ MishkaCmsCore.Runtime.Languages.flag("en")
-      assert html =~ MishkaCmsCore.Runtime.Languages.name("fa")
-      assert html =~ MishkaCmsCore.Runtime.Languages.name("en")
+      # Each language named in itself, with its own lang and dir (`Languages.switcher/2`).
+      assert [fa] = Regex.scan(~r/<a [^>]*hreflang="fa"[^>]*>.*?<\/a>/s, html)
+      assert hd(fa) =~ ~s( lang="fa") and hd(fa) =~ ~s(dir="rtl") and hd(fa) =~ "فارسی"
+      assert [en] = Regex.scan(~r/<a [^>]*hreflang="en"[^>]*>.*?<\/a>/s, html)
+      assert hd(en) =~ ~s( lang="en") and hd(en) =~ ~s(dir="ltr") and hd(en) =~ "English"
     end
 
     test "marks the language the visitor is reading, and only that one", %{site: site, both: both} do

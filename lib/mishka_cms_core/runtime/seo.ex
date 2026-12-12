@@ -1551,6 +1551,10 @@ defmodule MishkaCmsCore.Runtime.Seo do
   language (`MishkaCmsCore.Runtime.Languages.primary/1`), when there is one. `[]` for fewer than two
   editions, which have no alternate to offer.
 
+  `Localize.HTML.Hreflang.alternates/2` writes each `hreflang` as its canonical tag (`pt-BR`,
+  `zh-Hant`), sorted by tag with `x-default` last, and leaves out, with a warning in the log, an
+  edition whose code names no language or whose address is not absolute.
+
   `editions` is `[%{language: language, path: path}]`, each `path` a public address —
   `MishkaCmsCore.Runtime.Languages.url/3`'s. The head's own are `:languages` of `head/2`; a plugin
   answering for a record puts the record's in its `tags` from here.
@@ -1563,23 +1567,23 @@ defmodule MishkaCmsCore.Runtime.Seo do
   """
   @spec alternate_links([map()], String.t() | nil, String.t() | nil) :: [map()]
   def alternate_links([_, _ | _] = editions, base, site_id) do
-    primary = Languages.primary(site_id)
+    urls =
+      for %{language: language, path: path} <- editions,
+          url = absolute(path, base),
+          is_binary(url),
+          do: {language, url}
 
-    links =
-      Enum.flat_map(editions, fn %{language: language, path: path} ->
-        link(%{"rel" => "alternate", "hreflang" => language}, absolute(path, base))
-      end)
-
-    fallback =
-      case Enum.find(editions, &(&1.language == primary)) do
-        %{path: path} ->
-          link(%{"rel" => "alternate", "hreflang" => "x-default"}, absolute(path, base))
-
-        nil ->
-          []
+    pairs =
+      case List.keyfind(urls, Languages.primary(site_id), 0) do
+        {_primary, url} -> Map.put(Map.new(urls), "x-default", url)
+        nil -> Map.new(urls)
       end
 
-    links ++ fallback
+    # A MAP CANNOT FAIL WITH `invalid: :skip`: an entry that is not a language is logged and left out.
+    {:ok, alternates} = Localize.HTML.Hreflang.alternates(pairs, invalid: :skip)
+
+    for {hreflang, href} <- alternates,
+        do: %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => hreflang, "href" => href}}
   end
 
   def alternate_links(_one_edition, _base, _site_id), do: []

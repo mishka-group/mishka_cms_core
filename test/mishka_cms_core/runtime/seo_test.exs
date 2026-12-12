@@ -1405,5 +1405,41 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
       assert Seo.alternate_links([%{language: "en", path: "/about"}], @base, site.id) == []
       assert Seo.alternate_links([], @base, site.id) == []
     end
+
+    # `Localize.HTML.Hreflang` writes the canonical tag, and an edition naming no language is logged
+    # and left out instead of reaching a crawler.
+    @tag :capture_log
+    test "writes canonical tags and leaves out a code that is not a language", %{site: site} do
+      editions = [
+        %{language: "en", path: "/about"},
+        %{language: "pt-br", path: "/pt-br/about"},
+        %{language: "zh-hant", path: "/zh-hant/about"},
+        %{language: "xx", path: "/xx/about"}
+      ]
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          send(self(), {:links, Seo.alternate_links(editions, @base, site.id)})
+        end)
+
+      assert_received {:links, links}
+
+      assert Enum.map(links, &{&1.attrs["hreflang"], &1.attrs["href"]}) == [
+               {"en", "#{@base}/about"},
+               {"pt-BR", "#{@base}/pt-br/about"},
+               {"zh-Hant", "#{@base}/zh-hant/about"},
+               {"x-default", "#{@base}/about"}
+             ]
+
+      assert log =~ "xx"
+    end
+
+    test "leaves out an edition with no absolute address, with no warning", %{site: site} do
+      editions = [%{language: "en", path: "/about"}, %{language: "fr", path: "/fr/about"}]
+
+      assert ExUnit.CaptureLog.capture_log(fn ->
+               assert Seo.alternate_links(editions, nil, site.id) == []
+             end) == ""
+    end
   end
 end

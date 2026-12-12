@@ -1031,27 +1031,29 @@ defmodule MishkaCmsCore.Install.StarterContent do
                         the `site-main` layout carries an element that sets both when the new page
                         mounts, for this click as for Back, Forward and any other link. An
                         `http(s)://` address is another site: a plain `href`, and a full load. --%>
+                  <%!-- EACH LANGUAGE NAMED IN ITSELF, with its own `lang` and `dir`, so a reader finds
+                        theirs whatever the page is in (`Languages.switcher/2`). --%>
                   <.link
-                    :for={edition <- @editions}
+                    :for={edition <- MishkaCmsCore.Runtime.Languages.switcher(@editions, @lang)}
                     {if(String.starts_with?(edition.path, "/"), do: [navigate: edition.path], else: [href: edition.path])}
                     role="menuitem"
-                    hreflang={edition.language}
+                    hreflang={edition.lang}
+                    lang={edition.lang}
+                    dir={edition.dir}
                     title={Map.get(edition, :title)}
-                    aria-current={edition.language == @lang && "true"}
+                    aria-current={edition.current? && "true"}
                     class={[
                       "flex min-h-11 items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] hover:bg-wash dark:hover:bg-wash-dark",
-                      (edition.language == @lang && "font-semibold text-brand") ||
+                      (edition.current? && "font-semibold text-brand") ||
                         "font-medium text-fg dark:text-fg-dark"
                     ]}
                   >
                     <span aria-hidden="true" class="text-[16px] leading-none">
                       {MishkaCmsCore.Runtime.Languages.flag(edition.language)}
                     </span>
-                    <span class="flex-1">
-                      {Map.get(edition, :name) || MishkaCmsCore.Runtime.Languages.name(edition.language)}
-                    </span>
+                    <span class="flex-1">{edition.name}</span>
                     <svg
-                      :if={edition.language == @lang}
+                      :if={edition.current?}
                       width="15"
                       height="15"
                       viewBox="0 0 24 24"

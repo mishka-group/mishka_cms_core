@@ -144,6 +144,28 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       assert PageEditions.alternates(editions(fa, site), %{}, site.id) == expected
     end
 
+    test "lists the editions in the site's order of languages, not by code", %{site: site} do
+      {:ok, _} = Settings.put("site.languages", ["en", "fa", "de"], site_id: site.id)
+      master = create_page!(site_id: site.id, name: "team", path: "/team", language: "en")
+
+      for language <- ["de", "fa"] do
+        create_page!(
+          site_id: site.id,
+          name: "team-#{language}",
+          path: "/#{language}/team",
+          language: language,
+          language_group_id: master.id
+        )
+      end
+
+      assert PageEditions.alternates(editions(master, site), %{}, site.id) ==
+               [
+                 %{language: "en", path: "/team"},
+                 %{language: "fa", path: "/fa/team"},
+                 %{language: "de", path: "/de/team"}
+               ]
+    end
+
     test "swaps the lang capture of a pattern page, first, middle or last", %{site: site} do
       prefix_all!(site)
 
@@ -155,7 +177,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
         page = create_page!(site_id: site.id, path: path, extra: @every_language)
 
         assert PageEditions.alternates(editions(page, site), %{"lang" => "fa"}, site.id) ==
-                 Enum.map(~w(ar en fa), &%{language: &1, path: url.(&1)}),
+                 Enum.map(~w(en fa ar), &%{language: &1, path: url.(&1)}),
                "#{path} did not make the same page in each language"
       end
     end
@@ -224,9 +246,9 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       )
 
       assert PageEditions.alternates(editions(master, site), %{"lang" => "en"}, site.id) == [
-               %{language: "ar", path: "/ar/guide"},
                %{language: "en", path: "/guide"},
-               %{language: "fa", path: "/fa/rahnama"}
+               %{language: "fa", path: "/fa/rahnama"},
+               %{language: "ar", path: "/ar/guide"}
              ]
     end
 

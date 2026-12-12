@@ -175,8 +175,8 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   end
 
   @doc """
-  Every language a page answers in, each at its URL, sorted by language — `[]` when there is only
-  one, because a page with no other language has no alternate to offer.
+  Every language a page answers in, each at its URL, in the order of the site's languages — `[]`
+  when there is only one, because a page with no other language has no alternate to offer.
 
   `editions` is `editions/2` of the page, `captured` what its pattern captured for this request.
 
@@ -219,7 +219,7 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
     |> Enum.reject(fn {language, url} -> is_nil(url) or language in [nil, ""] end)
     |> Enum.uniq_by(&elem(&1, 0))
     |> Enum.map(fn {language, url} -> %{language: language, path: url} end)
-    |> Enum.sort_by(& &1.language)
+    |> Languages.in_site_order(site_id)
     |> case do
       [_, _ | _] = alternates -> alternates
       _one_or_none -> []

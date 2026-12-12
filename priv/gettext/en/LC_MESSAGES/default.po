@@ -7181,7 +7181,7 @@ msgstr ""
 msgid "The browser tab and the headline of a search result. Empty uses the record's title, else the page's."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:1713
+#: lib/mishka_cms_core/runtime/seo.ex:1717
 #, elixir-autogen, elixir-format
 msgid "{$title} – Page {$number}"
 msgstr ""

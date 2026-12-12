@@ -219,7 +219,8 @@ defmodule MishkaCmsCore.LanguageEditions do
 
   The variants relationship is a self-join on `language_group_id`, so it returns the record itself, and
   every ungrouped record when the group is nil. Both have to go before this is a list of siblings.
-  Sorted by language so a card's chips keep their order between renders.
+  In the order of the site's languages (`MishkaCmsCore.Runtime.Languages.in_site_order/3`), so a
+  card's chips keep their order between renders and read as the site lists its languages.
 
   `extra` builds whatever else a chip shows beyond its language — pass a function of the variant.
   """
@@ -238,7 +239,7 @@ defmodule MishkaCmsCore.LanguageEditions do
       |> Map.merge(%{id: variant.id, language: to_string(variant.language)})
     end)
     |> Enum.uniq_by(& &1.language)
-    |> Enum.sort_by(& &1.language)
+    |> Languages.in_site_order(Map.get(record, :site_id))
   end
 
   # Only one of the two relationships is ever loaded — which one depends on who is looking — and the

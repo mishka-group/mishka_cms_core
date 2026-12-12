@@ -639,7 +639,7 @@ msgstr ""
 msgid "Infos (handle_info)"
 msgstr ""
 
-#: lib/mishka_cms_core/language_editions.ex:435
+#: lib/mishka_cms_core/language_editions.ex:436
 #, elixir-autogen, elixir-format
 msgid "Its translations are no longer live, so it can be deleted now."
 msgstr ""
@@ -1105,12 +1105,12 @@ msgstr ""
 msgid "That word is no longer there."
 msgstr ""
 
-#: lib/mishka_cms_core/language_editions.ex:603
+#: lib/mishka_cms_core/language_editions.ex:604
 #, elixir-autogen, elixir-format
 msgid "The {$language} translation of “{$title}” could not be archived: {$reasons}"
 msgstr ""
 
-#: lib/mishka_cms_core/language_editions.ex:597
+#: lib/mishka_cms_core/language_editions.ex:598
 #, elixir-autogen, elixir-format
 msgid "The {$language} translation of “{$title}” could not be deleted for good: {$reasons}"
 msgstr ""
@@ -1259,7 +1259,7 @@ msgstr ""
 msgid "You can delete {$titles} now."
 msgstr ""
 
-#: lib/mishka_cms_core/language_editions.ex:550
+#: lib/mishka_cms_core/language_editions.ex:551
 #, elixir-autogen, elixir-format
 msgid "You can't archive or delete these translations."
 msgstr ""
@@ -1269,7 +1269,7 @@ msgstr ""
 msgid "missing"
 msgstr ""
 
-#: lib/mishka_cms_core/language_editions.ex:615
+#: lib/mishka_cms_core/language_editions.ex:616
 #, elixir-autogen, elixir-format
 msgid "something went wrong."
 msgstr ""

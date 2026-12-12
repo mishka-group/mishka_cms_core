@@ -628,6 +628,66 @@ defmodule MishkaCmsCore.Runtime.Languages do
     do: for(<<letter <- country>>, into: "", do: <<0x1F1E6 + letter - ?A::utf8>>)
 
   @doc """
+  A page's language switcher: each of `editions` (`%{language: code, path: address}`, with any other
+  keys it carries) with `:name`, the language's name in itself ("Français", "العربية"), `:lang` and
+  `:dir` for the link, and `:current?`, whether it is `current`, the page's language, from
+  `Localize.HTML.LanguageSwitcher.links/2`. An edition with a `:name` of its own keeps it. The order
+  is the editions' (`in_site_order/3` puts them in the site's), and an edition whose code names no
+  language is left out.
+
+      Languages.switcher([%{language: "en", path: "/about"}, %{language: "ar", path: "/ar/about"}], "en")
+      #=> [%{language: "en", path: "/about", name: "English", lang: "en", dir: "ltr", current?: true},
+      #    %{language: "ar", path: "/ar/about", name: "العربية", lang: "ar", dir: "rtl", current?: false}]
+  """
+  @spec switcher([map()], String.t() | nil) :: [map()]
+  def switcher(editions, current) do
+    entries =
+      for %{language: language, path: path} = edition <- editions,
+          cldr_tag(language) != :error,
+          do: %{locale: language, url: path, edition: edition}
+
+    case Localize.HTML.LanguageSwitcher.links(entries, current: switcher_current(current)) do
+      {:ok, links} -> Enum.map(links, &switcher_entry/1)
+      {:error, _not_a_list} -> []
+    end
+  end
+
+  defp switcher_current(current) do
+    case cldr_tag(current) do
+      {:ok, tag} -> tag
+      :error -> Localize.get_locale()
+    end
+  end
+
+  defp switcher_entry(%{data: %{edition: edition}} = link) do
+    Map.merge(edition, %{
+      name: Map.get(edition, :name) || link.name,
+      lang: link.lang,
+      dir: link.dir,
+      current?: link.current?
+    })
+  end
+
+  @doc """
+  `items` in the order of the site's languages (`site/1`), the primary first, each placed by the
+  code `language_of` reads from it (`& &1.language` by default). An item in a language the site does
+  not list comes after them, in the order of the codes.
+
+      Languages.in_site_order([%{language: "de"}, %{language: "en"}, %{language: "fa"}], site_id)
+      #=> [%{language: "fa"}, %{language: "en"}, %{language: "de"}]   # a site in ["fa", "en", "de"]
+  """
+  @spec in_site_order([item], String.t() | nil, (item -> String.t())) :: [item] when item: term()
+  def in_site_order(items, site_id, language_of \\ & &1.language) do
+    positions = site_id |> site() |> Enum.with_index() |> Map.new()
+    last = map_size(positions)
+
+    Enum.sort_by(items, fn item ->
+      language = language_of.(item)
+      {Map.get(positions, language, last), language}
+    end)
+  end
+
+  @doc """
   The languages a list of choices offers, by their codes: every language and script variant CLDR
   holds data for (`Localize.all_locale_ids/0`), with no regional duplicates — `zh-Hant`, `sr-Latn`,
   `nb` and `yi` are here, `en-AU` is not — in the order of the codes. Read once, when the core

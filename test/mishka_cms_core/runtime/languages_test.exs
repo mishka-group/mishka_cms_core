@@ -568,4 +568,53 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
       refute Languages.implied(["blog"], site.id)
     end
   end
+
+  describe "in_site_order/3" do
+    test "is the site's order, the primary first, other languages after by code", %{site: site} do
+      {:ok, _} = Settings.put("site.languages", ["fa", "en", "de"], site_id: site.id)
+      items = for language <- ["de", "zz", "en", "ar", "fa"], do: %{language: language}
+
+      assert Enum.map(Languages.in_site_order(items, site.id), & &1.language) ==
+               ["fa", "en", "de", "ar", "zz"]
+    end
+
+    test "reads the code with the function given", %{site: site} do
+      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
+
+      assert Languages.in_site_order(["en", "fa"], site.id, & &1) == ["fa", "en"]
+    end
+  end
+
+  describe "switcher/2" do
+    test "names each language in itself, with its lang and dir, the current one marked" do
+      editions = [
+        %{language: "en", path: "/about", title: "About"},
+        %{language: "ar", path: "/ar/about"},
+        %{language: "pt-BR", path: "/pt-BR/about", name: "Português"}
+      ]
+
+      assert [en, ar, pt] = Languages.switcher(editions, "ar")
+
+      assert %{name: "English", lang: "en", dir: "ltr", current?: false, title: "About"} = en
+      assert %{name: "العربية", lang: "ar", dir: "rtl", current?: true, path: "/ar/about"} = ar
+      assert %{name: "Português", lang: "pt-BR", current?: false} = pt
+    end
+
+    test "keeps the editions' order and leaves out a code that names no language" do
+      editions = [
+        %{language: "fr", path: "/fr"},
+        %{language: "xx", path: "/xx"},
+        %{language: "en", path: "/"}
+      ]
+
+      assert Enum.map(Languages.switcher(editions, "en"), & &1.lang) == ["fr", "en"]
+    end
+
+    test "marks none current for a page language that is not one" do
+      editions = [%{language: "en", path: "/"}, %{language: "fr", path: "/fr"}]
+      :ok = Languages.speak("de")
+
+      refute Enum.any?(Languages.switcher(editions, "xx"), & &1.current?)
+    end
+  end
 end
