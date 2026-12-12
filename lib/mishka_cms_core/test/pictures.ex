@@ -66,7 +66,7 @@ defmodule MishkaCmsCore.Test.Pictures do
     |> Image.write!(:memory, suffix: ".jpg", quality: 90)
   end
 
-  @doc "A `width` x `height` PNG, see-through when `alpha: true`."
+  @doc "A `width` x `height` PNG of one `color:` (`[r, g, b]`), see-through when `alpha: true`."
   @spec png(pos_integer(), pos_integer(), keyword()) :: binary()
   def png(width \\ 64, height \\ 48, opts \\ []) do
     width |> Image.new!(height, color: color(opts)) |> Image.write!(:memory, suffix: ".png")
@@ -159,7 +159,10 @@ defmodule MishkaCmsCore.Test.Pictures do
   defp chunk(type, data),
     do: <<byte_size(data)::32, type::binary, data::binary, :erlang.crc32(type <> data)::32>>
 
-  defp color(opts), do: if(opts[:alpha], do: @color ++ [128], else: @color)
+  defp color(opts) do
+    color = Keyword.get(opts, :color, @color)
+    if opts[:alpha], do: color ++ [128], else: color
+  end
 
   defp p3(image, :p3) do
     {:ok, p3} = Operation.icc_transform(image, "p3")

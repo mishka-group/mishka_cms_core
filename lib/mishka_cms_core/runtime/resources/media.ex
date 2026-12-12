@@ -1870,6 +1870,20 @@ defmodule MishkaCmsCore.Runtime.Media do
       description "Dimensions of the media (width, height, unit)"
     end
 
+    attribute :placeholder, :string do
+      allow_nil? true
+      public? true
+      constraints max_length: 16_384, trim?: false, allow_empty?: false
+      description "A tiny WebP of the picture as a data: URI, shown behind it while it loads"
+    end
+
+    attribute :dominant_color, :string do
+      allow_nil? true
+      public? true
+      constraints match: ~r/\A#[0-9a-f]{6}\z/
+      description "The picture's main colour as #rrggbb, for the background of its tile"
+    end
+
     attribute :relative_path, :string do
       allow_nil? false
       public? true
@@ -2235,19 +2249,24 @@ defmodule MishkaCmsCore.Runtime.Media do
     end
   end
 
+  @picture_attributes [dimensions: %{}, placeholder: nil, dominant_color: nil]
+
   @doc """
   Writes what `validate_and_process_file/1` measured on a picture (its `:picture`) onto the row
-  `changeset` makes: its `dimensions`. Only ever from the server: the actions take it as the private
-  argument `picture`, so a form or a JSON:API request cannot set it.
+  `changeset` makes: its `dimensions`, `placeholder` and `dominant_color`, each empty when the
+  picture did not give it (a document gives none). Only ever from the server: the actions take it
+  as the private argument `picture`, so a form or a JSON:API request cannot set it.
   """
   @spec put_picture(Ash.Changeset.t(), map() | nil) :: Ash.Changeset.t()
-  def put_picture(changeset, picture) when is_map(picture),
-    do:
+  def put_picture(changeset, picture) when is_map(picture) do
+    Enum.reduce(@picture_attributes, changeset, fn {attribute, empty}, changeset ->
       Ash.Changeset.force_change_attribute(
         changeset,
-        :dimensions,
-        Map.get(picture, :dimensions, %{})
+        attribute,
+        Map.get(picture, attribute, empty)
       )
+    end)
+  end
 
   def put_picture(changeset, nil), do: put_picture(changeset, %{})
 

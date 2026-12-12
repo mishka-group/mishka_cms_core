@@ -71,13 +71,17 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   def allow_loaders!(:logo), do: :ok = Vix.Vips.allow_loaders([:svg | @picture_loaders])
 
   @typedoc """
-  What `read/2` found in an upload: `dimensions` in the shape the row stores it, and `privacy`,
+  What `read/2` found in an upload: `dimensions` in the shape the row stores it, a `placeholder`
+  (a 16 pixel wide WebP as a `data:` URI, to show while the picture loads) and its
+  `dominant_color` (`"#rrggbb"`), both `nil` when the pixels cannot be read; and `privacy`,
   the kinds of `Image.Privacy.Finding` the file carried (`found`), the ones taken out of it
   (`removed`) and whether it was rewritten. `privacy` is for the editor's message only and is never
   stored.
   """
   @type facts :: %{
           dimensions: %{width: pos_integer(), height: pos_integer(), unit: String.t()},
+          placeholder: String.t() | nil,
+          dominant_color: String.t() | nil,
           privacy: %{found: [atom()], removed: [atom()], rewritten?: boolean()}
         }
 
@@ -91,6 +95,10 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   @metadata_fields ["exif-data", "xmp-data", "iptc-data", "jpeg-thumbnail-data"]
 
   @lossy_suffixes [".jpg", ".jpeg", ".webp", ".avif"]
+
+  @look_size 64
+
+  @placeholder_size 16
 
   @typedoc "Why `read/2` refused a picture."
   @type refusal ::
@@ -126,9 +134,32 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
          mode = Keyword.get(opts, :privacy, "remove_sensitive"),
          {:ok, privacy} <-
            clean(path, image, findings, mode, {frames, Keyword.get(opts, :suffix)}) do
-      {:ok, %{dimensions: dimensions, privacy: privacy}}
+      {:ok, Map.merge(%{dimensions: dimensions, privacy: privacy}, look(path))}
     end
   end
+
+  # A tiny WebP to show while the picture loads, and its main colour, from one small thumbnail of
+  # the stored file (libvips shrinks a JPEG or WebP as it decodes it), held in memory since a
+  # thumbnail streamed from a file can be read only once. A file cut short leaves both empty. Pixels that cannot be read
+  # leave both empty; the picture itself is still taken.
+  defp look(path) do
+    with {:ok, streamed} <-
+           Vix.Vips.Operation.thumbnail(path, @look_size, "fail-on": :VIPS_FAIL_ON_TRUNCATED),
+         {:ok, thumb} <- Vix.Vips.Image.copy_memory(streamed),
+         {:ok, [r, g, b | _alpha]} <- Image.dominant_color(thumb),
+         {:ok, tiny} <- Image.thumbnail(thumb, @placeholder_size),
+         {:ok, webp} <-
+           Image.write(tiny, :memory, suffix: ".webp", quality: 50, strip_metadata: true) do
+      %{
+        placeholder: "data:image/webp;base64," <> Base.encode64(webp),
+        dominant_color: hex([r, g, b])
+      }
+    else
+      _unreadable -> %{placeholder: nil, dominant_color: nil}
+    end
+  end
+
+  defp hex(rgb), do: "#" <> Base.encode16(:erlang.list_to_binary(rgb), case: :lower)
 
   defp open(path, opts \\ []) do
     case Image.open(path, opts) do

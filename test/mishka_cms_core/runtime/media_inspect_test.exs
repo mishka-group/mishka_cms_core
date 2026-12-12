@@ -229,6 +229,59 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
     end
   end
 
+  describe "the placeholder and the dominant colour" do
+    test "are stored for a picture, and are the new picture's after a replace", %{
+      site: site,
+      admin: admin
+    } do
+      assert {:ok, media} =
+               form_upload(site, admin, "warm.png", Pictures.png(400, 300, color: [200, 120, 40]))
+
+      assert "data:image/webp;base64," <> encoded = media.placeholder
+      assert byte_size(media.placeholder) < 2_048
+      assert {:ok, <<"RIFF", _size::32, "WEBP", _rest::binary>>} = Base.decode64(encoded)
+      assert media.dominant_color =~ ~r/\A#[0-9a-f]{6}\z/
+      assert near?(media.dominant_color, [200, 120, 40])
+
+      assert {:ok, replaced} =
+               replace(media, admin, "warm.png", Pictures.png(400, 300, color: [20, 60, 200]))
+
+      assert near?(replaced.dominant_color, [20, 60, 200])
+      assert replaced.placeholder != media.placeholder
+    end
+
+    test "are left empty when the pixels cannot be read, and the upload still stands", %{
+      site: site,
+      admin: admin
+    } do
+      assert {:ok, media} = upload(site, admin, "header.png", Pictures.huge_png(400, 300))
+      assert %{width: 400, height: 300} = media.dimensions
+      assert media.placeholder == nil
+      assert media.dominant_color == nil
+    end
+
+    test "are never an input a request can set", %{site: site, admin: admin} do
+      assert {:ok, media} = upload(site, admin, "cover.png", Files.png())
+
+      for input <- [%{placeholder: "data:image/webp;base64,AAAA"}, %{dominant_color: "#000000"}] do
+        assert {:error, %Ash.Error.Invalid{errors: errors}} =
+                 media
+                 |> Ash.Changeset.for_update(:update, input, actor: admin, tenant: site.id)
+                 |> Ash.update()
+
+        assert Enum.any?(errors, &match?(%Ash.Error.Invalid.NoSuchInput{}, &1))
+      end
+    end
+  end
+
+  defp near?("#" <> hex, rgb) do
+    hex
+    |> Base.decode16!(case: :lower)
+    |> :binary.bin_to_list()
+    |> Enum.zip(rgb)
+    |> Enum.all?(fn {a, b} -> abs(a - b) <= 8 end)
+  end
+
   describe "Inspect.read/2 in a peer" do
     test "reads a picture with no application started there" do
       path = staged("photo.jpg", Pictures.jpeg(20, 10))
