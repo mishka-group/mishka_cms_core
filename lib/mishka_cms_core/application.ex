@@ -174,6 +174,7 @@ defmodule MishkaCmsCore.Application do
   def start(_type, _args) do
     :ok = MishkaCmsCore.Runtime.Handlers.BootHandler.new_boot_id()
     :ok = put_time_zone_database()
+    :ok = MishkaCmsCore.Runtime.Media.allow_loaders!(:picture)
 
     # Runtime module compilation picks its supervisor partition off this counter, so it exists
     # before anything can compile a page, layout or component.

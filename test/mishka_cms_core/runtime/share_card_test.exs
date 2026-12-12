@@ -266,6 +266,23 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
       assert r + g + b > 3 * 150, "the far side is #{inspect([r, g, b])}, not light"
     end
 
+    # The peer allows the picture loaders and SVG alone, and SVG is what a logo often is.
+    test "draws a site's SVG logo on its tile", %{site: site, dir: dir} do
+      folder = Path.join([dir, "uploads", site.id, "media", "brand"])
+      File.mkdir_p!(folder)
+
+      File.write!(
+        Path.join(folder, "logo.svg"),
+        ~s(<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#ff0000"/></svg>)
+      )
+
+      card = %{"title" => "A logo", "logo" => "/uploads/#{site.id}/media/brand/logo.svg"}
+      assert {:ok, image} = drawn(site, card)
+
+      assert {:ok, [r, g, b]} = Image.get_pixel(image, 100, 82)
+      assert r > 200 and g < 60 and b < 60, "the logo tile is #{inspect([r, g, b])}, not the logo"
+    end
+
     # Image 1.0 names a one-band picture `:bw`; a card's see-through layers are a colour joined to
     # one such band, and must still come out sRGB with an alpha band to be laid over the card.
     test "a one-band mask joined to a colour is still an sRGB layer with alpha" do

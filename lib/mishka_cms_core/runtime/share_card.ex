@@ -90,6 +90,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   require Logger
 
   alias MishkaCmsCore.Isolated
+  alias MishkaCmsCore.Runtime.Media.Inspect
   alias MishkaCmsCore.Runtime.{Languages, Layout, Media, Page, PageEditions, PageUpload, Seo}
   alias MishkaCmsCore.Runtime.States.{AssetsState, SiteState}
   alias MishkaCmsCore.Runtime.Workers.{ShareCardPlanWorker, ShareCardRefreshWorker}
@@ -736,16 +737,15 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   def site_file(_not_a_path, _site_id), do: nil
 
   # The fonts in `priv/share_card`, found through fontconfig on every system — macOS included,
-  # whose own text backend cannot load a font file — and every loader allowed: only the formats
-  # `image?/2` checked are read.
+  # whose own text backend cannot load a font file. Each entry point allows only the picture
+  # loaders and SVG (`Media.Inspect.allow_loaders!/1`) before it reads a file.
   defp env do
     [
       {~c"FONTCONFIG_FILE",
        String.to_charlist(Application.app_dir(:mishka_cms_core, "priv/share_card/fonts.conf"))},
       {~c"PANGOCAIRO_BACKEND", ~c"fc"},
       {~c"VIPS_CONCURRENCY", ~c"1"},
-      {~c"XDG_CACHE_HOME", String.to_charlist(System.tmp_dir!())},
-      {~c"VIPS_BLOCK_UNTRUSTED", false}
+      {~c"XDG_CACHE_HOME", String.to_charlist(System.tmp_dir!())}
     ]
   end
 
@@ -753,6 +753,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   # Runs in the separate process `perform/1` starts; `card` is what `with_files/2` made of it.
   @spec draw(map()) :: {:ok, binary()} | {:error, term()}
   def draw(card) do
+    :ok = Inspect.allow_loaders!(:logo)
     rtl? = rtl?(card["title"])
     picture = picture(card["picture"], rtl?)
     text_width = if picture, do: 700, else: @width - 2 * @margin
@@ -781,6 +782,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   # Runs in the separate process `layout/1` starts.
   @spec measure(map()) :: map()
   def measure(card) do
+    :ok = Inspect.allow_loaders!(:logo)
     text_width = if card["picture"], do: 700, else: @width - 2 * @margin
     texts = texts(card, text_width)
 
@@ -821,6 +823,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   @spec draw_squares(Path.t(), [pos_integer()]) ::
           {:ok, %{pos_integer() => binary()}} | {:error, term()}
   def draw_squares(path, sizes) do
+    :ok = Inspect.allow_loaders!(:logo)
+
     Enum.reduce_while(sizes, {:ok, %{}}, fn size, {:ok, pngs} ->
       case square(path, size) do
         {:ok, png} -> {:cont, {:ok, Map.put(pngs, size, png)}}

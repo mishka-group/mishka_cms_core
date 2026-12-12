@@ -2041,6 +2041,15 @@ defmodule MishkaCmsCore.Runtime.Media do
     end)
   end
 
+  @doc """
+  Blocks every libvips loader in this operating-system process but the ones `kind` names:
+  `:picture` (JPEG, PNG, WebP, GIF) or `:logo` (those and SVG). The one list every picture reader
+  uses; see `MishkaCmsCore.Runtime.Media.Inspect`. The application sets `:picture` in the server
+  when it starts, so nothing there can reach another decoder.
+  """
+  @spec allow_loaders!(MishkaCmsCore.Runtime.Media.Inspect.loaders()) :: :ok
+  defdelegate allow_loaders!(kind), to: MishkaCmsCore.Runtime.Media.Inspect
+
   @allowed_extensions %{
     images: ~w(.jpg .jpeg .png .gif .webp),
     videos: ~w(.mp4 .webm .mov),
