@@ -1139,7 +1139,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
         wide? = width(logo) > height(logo) * 1.6
         padding = 8
         tile_w = width(logo) + 2 * padding
-        tile = layer([255, 255, 255], rounded_mask(tile_w, @logo, 14))
+        tile = tile_w |> Image.new!(@logo, color: [255, 255, 255]) |> Image.rounded!(radius: 14)
         {compose(tile, logo, padding, div(@logo - height(logo), 2)), wide?}
 
       _no_logo ->
@@ -1170,7 +1170,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
       x = i * step
 
       canvas
-      |> compose(layer(@background, rounded_mask(ring, ring, ring / 2)), x, 0)
+      |> compose(ring |> Image.new!(ring, color: @background) |> Image.circle!(), x, 0)
       |> compose(avatar(person), x + 3, 3)
     end)
     |> Op.extract_area!(0, 3, w, @avatar)
@@ -1182,7 +1182,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     with true <- image?(path, false),
          {:ok, img} <- Image.thumbnail(path, @avatar, crop: :attention),
          {:ok, img} <- opaque(img),
-         {:ok, img} <- Op.bandjoin([img, rounded_mask(@avatar, @avatar, @avatar / 2)]) do
+         {:ok, img} <- Image.circle(img) do
       img
     else
       _unreadable -> initial(name, @avatar, @avatar / 2)
@@ -1193,7 +1193,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     letter =
       name |> to_string() |> String.trim() |> String.first() |> to_string() |> String.upcase()
 
-    disc = layer([124, 77, 255], rounded_mask(size, size, radius))
+    disc = size |> Image.new!(size, color: [124, 77, 255]) |> Image.rounded!(radius: radius)
 
     case letter do
       "" ->
@@ -1257,7 +1257,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
       else: img
   end
 
-  # --- drawing, with libvips arithmetic: SVG is not loaded for anything a card draws itself ------
+  # --- drawing, with libvips arithmetic and Image's computed masks: no SVG is loaded for anything a
+  # card draws itself ---------------------------------------------------------------------------
 
   defp backdrop do
     Image.new!(@width, @height, color: @background)
@@ -1319,34 +1320,6 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   end
 
   defp scale(alpha, factor), do: alpha |> Op.linear!([factor], [0.0]) |> uchar()
-
-  # 255 inside a `w`×`h` rectangle with corners of `radius`, antialiased at the edge.
-  defp rounded_mask(w, h, radius) do
-    {x, y} = axes(w, h)
-    dx = outside(x, (w - 1) / 2, w / 2 - radius)
-    dy = outside(y, (h - 1) / 2, h / 2 - radius)
-
-    distance =
-      Op.math2_const!(
-        Op.add!(Op.multiply!(dx, dx), Op.multiply!(dy, dy)),
-        :VIPS_OPERATION_MATH2_POW,
-        [0.5]
-      )
-
-    distance |> Op.linear!([-255.0], [255.0 * (radius + 0.5)]) |> uchar()
-  end
-
-  # How far past the straight part of an edge a coordinate is; 0 along it.
-  defp outside(v, centre, half) do
-    past = v |> Op.linear!([1.0], [-centre]) |> Op.abs!() |> Op.linear!([1.0], [-half])
-
-    positive =
-      past
-      |> Op.relational_const!(:VIPS_OPERATION_RELATIONAL_MORE, [0.0])
-      |> Op.linear!([1 / 255], [0.0])
-
-    Op.multiply!(past, positive)
-  end
 
   defp axes(w, h) do
     xyz = Op.xyz!(w, h)

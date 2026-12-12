@@ -209,6 +209,28 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
       assert {Image.width(image), Image.height(image)} == {1200, 630}
     end
 
+    # Three people with no picture are three initial discs, 60 px tall, 46 px apart, from the left
+    # margin at x = 72 to 72 + 66 + 2 * 46, on the bottom margin: the stack keeps its width and height.
+    test "the avatar stack keeps its width and height", %{site: site} do
+      card = %{
+        "title" => "Three people",
+        "people" => [%{"name" => "Mona"}, %{"name" => "Bob"}, %{"name" => "Ali"}]
+      }
+
+      assert {:ok, image} = drawn(site, card)
+
+      disc? = fn x, y ->
+        {:ok, [r, _g, b | _]} = Image.get_pixel(image, x, y)
+        r > 90 and b > 200
+      end
+
+      for i <- 0..2, do: assert(disc?.(105 + 46 * i, 550), "disc #{i} is not where it was")
+
+      refute disc?.(105, 494), "the stack grew taller"
+      refute disc?.(105, 562), "the stack grew taller"
+      refute disc?.(72 + 66 + 2 * 46 + 4, 528), "the stack grew wider"
+    end
+
     test "draws right-to-left text", %{site: site} do
       card = %{
         "title" => "معرفی میشکا چلکم",
