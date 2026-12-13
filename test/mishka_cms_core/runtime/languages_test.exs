@@ -123,6 +123,31 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
       assert Languages.primary(site.id) == "en"
       assert Languages.primary(nil) == "en"
     end
+
+    # Every builder editor session asks it when it opens, so it reads the settings cache alone.
+    test "reads the cached settings with no query", %{site: site} do
+      forget_settings(~w(site.allowed_languages site.required_languages), [nil])
+      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "fa", "fr"])
+      {:ok, _} = Settings.put("site.required_languages", ["en"])
+
+      handler = "languages-primary-#{System.unique_integer([:positive])}"
+      parent = self()
+
+      :ok =
+        :telemetry.attach(
+          handler,
+          [:mishka_cms_core, :repo, :query],
+          fn _event, _measure, _meta, _config -> send(parent, {:query, handler}) end,
+          nil
+        )
+
+      primaries = for _open <- 1..5, do: Languages.primary(site.id)
+      :telemetry.detach(handler)
+
+      assert primaries == List.duplicate("fa", 5)
+      refute_received {:query, ^handler}
+    end
   end
 
   describe "remembered/2 — a session outlives the setting that justified it" do
