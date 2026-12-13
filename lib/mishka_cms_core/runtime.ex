@@ -419,6 +419,13 @@ defmodule MishkaCmsCore.Runtime do
   resources do
     resource MishkaCmsCore.Runtime.Setting
 
+    resource MishkaCmsCore.Runtime.RuntimeArtifact do
+      define :runtime_status, action: :status, args: [:source, :id]
+      define :master_runtime_status, action: :master_status, args: [:source, :id]
+      define :compile_runtime_record, action: :compile, args: [:source, :id]
+      define :master_compile_runtime_record, action: :master_compile, args: [:source, :id]
+    end
+
     resource MishkaCmsCore.Runtime.SiteSetting do
       define :read_site_settings, action: :read
       define :master_read_site_settings, action: :master_read
