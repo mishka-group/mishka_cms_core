@@ -127,6 +127,10 @@ defmodule MishkaCmsCore.Application do
     MishkaCmsCore.Agent.Runtime
   ]
 
+  # `agent:actions` plugins — every action of the core's own domains an agent may call, each left
+  # out with its reason (see `MishkaCmsCore.Agent.Actions`). An extension declares its own the same way.
+  @agent_actions [MishkaCmsCore.Agent.CoreActions]
+
   # `installer:seed` plugins — the core's own parts, first and run once, which every extension's
   # parts build on (`MishkaCmsCore.Install.Seeds`).
   @seed_plugins [MishkaCmsCore.Install.CoreSeed]
@@ -146,7 +150,8 @@ defmodule MishkaCmsCore.Application do
         @head_code_plugins ++
         @mail_providers ++
         @captcha_providers ++
-        @account_notices ++ @agent_operations ++ @sidebar_status_plugins ++ @seed_plugins
+        @account_notices ++
+        @agent_operations ++ @agent_actions ++ @sidebar_status_plugins ++ @seed_plugins
 
   @doc """
   The parts of `mishka_installer`'s own tree this application has to supervise, in the library's

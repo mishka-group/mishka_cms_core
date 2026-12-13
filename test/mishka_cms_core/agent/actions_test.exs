@@ -196,7 +196,9 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
       assert_received {[:mishka_cms, :agent_actions, :derived], ^ref, %{count: count},
                        %{plugin: Plugin}}
 
-      assert count == length(first)
+      own = Actions.actions(Plugin)
+      assert count == length(own)
+      assert Enum.all?(own, &(&1 in first))
       refute_received {[:mishka_cms, :agent_actions, :derived], ^ref, _, _}
     end
 

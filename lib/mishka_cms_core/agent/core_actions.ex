@@ -1,0 +1,186 @@
+# SPDX-FileCopyrightText: 2026 Mishka Group contributors <https://github.com/mishka-group/mishka_cms_core/graphs/contributors>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+defmodule MishkaCmsCore.Agent.CoreActions do
+  @moduledoc """
+  The core's own actions an agent may call, on the `"agent:actions"` event
+  (`MishkaCmsCore.Agent.Actions`): every action of `MishkaCmsCore.Runtime`,
+  `MishkaCmsCore.Accounts`, `MishkaCmsCore.Notify`, `MishkaCmsCore.Mail` and
+  `MishkaCmsCore.Activity.Domain`, less the ones below, each skipped with its reason. The
+  hand-written operations of `MishkaCmsCore.Agent.Runtime` stay for their receipts; a derived map
+  and an operation of the same name meet by that name.
+
+  ## Left out
+
+    * sign-in tokens, recovery codes and the identities a sign-in provider writes, whole;
+    * the account's own sign-in, password and two-step actions, which only the person signing in
+      runs;
+    * the paper trail's history rows, written by the trail and read through a record's
+      `list_versions`;
+    * the system's reads across every site (`read_any`, `get_any`), a preview link's token reads
+      (`by_token`) and the stylesheet compiler's read;
+    * what only the system writes: a template's registered words, a notification's delivery and an
+      email's record, and their retention sweeps;
+    * the raw setting rows, which an agent reads and writes through `MishkaCmsCore.Runtime.SiteSetting`
+      instead, so every value is cast by its definition and a secret is never answered.
+
+  ## Rules
+
+    * `:never` — removing a site for good.
+    * `:person` — what changes a person's sign-in or who is a master: removing or archiving a site,
+      making a site the master, an account's removal, update (which may set its password),
+      confirmation and turning off its authenticator; and removing a
+      record for good.
+    * `:ask` — every other destructive write: archiving a record, removing a draft, a translation
+      or a notification, restoring an old version, publishing a draft, switching a site off, and
+      every change of who holds a permission.
+  """
+
+  alias MishkaCmsCore.Accounts.{
+    Permission,
+    RecoveryCode,
+    Token,
+    User,
+    UserIdentity,
+    UserPermission
+  }
+
+  alias MishkaCmsCore.Mail.Delivery
+  alias MishkaCmsCore.Notify.Notification
+
+  alias MishkaCmsCore.Runtime.{
+    Component,
+    ErrorPage,
+    ErrorPageDraft,
+    HeadCode,
+    JsHook,
+    Layout,
+    LayoutDraft,
+    Media,
+    MediaCategory,
+    Page,
+    PageDraft,
+    Redirect,
+    Setting,
+    Site,
+    Stylesheet,
+    Translation
+  }
+
+  @domains [
+    MishkaCmsCore.Runtime,
+    MishkaCmsCore.Accounts,
+    MishkaCmsCore.Notify,
+    MishkaCmsCore.Mail,
+    MishkaCmsCore.Activity.Domain
+  ]
+
+  @versioned [
+    Component,
+    ErrorPage,
+    HeadCode,
+    JsHook,
+    Layout,
+    Media,
+    MediaCategory,
+    Page,
+    Redirect,
+    Stylesheet
+  ]
+  @drafts [PageDraft, LayoutDraft, ErrorPageDraft]
+  @site_rows @versioned ++ @drafts ++ [Setting, Translation, Site]
+
+  @sign_in ~w(sign_in_with_password sign_in_with_token sign_in_with_second_factor
+              sign_in_with_magic_link request_magic_link register_with_password
+              register_with_provider claim_unconfirmed clear_unconfirmed confirm logout
+              get_by_subject get_by_email log_out_everywhere)a
+  @password ~w(change_password set_password request_password_reset_token reset_password_api
+               reset_password_with_token)a
+  @two_step ~w(verify_with_totp verify_with_recovery_code setup_with_totp confirm_setup_with_totp
+               disable_totp record_totp_use generate_recovery_codes)a
+
+  @record_rules [
+    destroy: :ask,
+    permanent_destroy: :person,
+    restore_version: :ask,
+    restore_version_api: :ask
+  ]
+
+  @skip [
+          {Token, :all, "sign-in tokens are never an agent's"},
+          {RecoveryCode, :all, "recovery codes are never an agent's"},
+          {UserIdentity, :all, "written by the sign-in provider"},
+          {User, @sign_in, "run by the person signing in, never on their behalf"},
+          {User, @password, "a password is typed by its own person"},
+          {User, @two_step, "two-step secrets stay with their own person"},
+          {Setting, :all,
+           "read and written through MishkaCmsCore.Runtime.SiteSetting, which casts each value by its definition and never answers a secret"},
+          {Translation, [:register], "written when a template is saved, refused to every actor"},
+          {Notification, [:deliver, :prunable, :prune],
+           "written by MishkaCmsCore.Notify.deliver/2 and swept by the retention worker"},
+          {Delivery, [:record, :mark, :prunable, :prune],
+           "written by MishkaCmsCore.Mail.deliver/2 and swept by the retention worker"},
+          {Stylesheet, [:for_compiler], "read by the stylesheet compiler"}
+        ] ++
+          for(
+            resource <- @versioned,
+            do:
+              {Module.concat(resource, Version), :all,
+               "history written by the paper trail, read through the record's list_versions"}
+          ) ++
+          for(
+            resource <- @site_rows,
+            names = Enum.filter([:read_any, :get_any], &Ash.Resource.Info.action(resource, &1)),
+            names != [],
+            do:
+              {resource, names, "the system's read across every site, for caches and the engine"}
+          ) ++
+          for(
+            resource <- @site_rows,
+            Ash.Resource.Info.action(resource, :by_token),
+            do: {resource, [:by_token], "found by a preview link's token, not by a person"}
+          )
+
+  @rules for(
+           resource <- @versioned,
+           {action, rule} <- @record_rules,
+           found =
+             Enum.find([action, :"master_#{action}"], &Ash.Resource.Info.action(resource, &1)),
+           found != nil,
+           do: {resource, found, rule}
+         ) ++
+           for(
+             resource <- @drafts,
+             {action, rule} <- [destroy: :ask, publish: :ask],
+             do: {resource, action, rule}
+           ) ++
+           [
+             {Site, :permanent_destroy, :never},
+             {Site, :destroy, :person},
+             {Site, :set_as_master, :person},
+             {Site, :unset_as_master, :person},
+             {Site, :deactivate, :ask},
+             {Translation, :destroy, :ask},
+             {Notification, :destroy, :ask},
+             {User, :destroy, :person},
+             {User, :tenant_destroy, :person},
+             {User, :table_destroy, :person},
+             {User, :update, :person},
+             {User, :tenant_update, :person},
+             {User, :master_form_update, :person},
+             {User, :confirm_by_admin, :person},
+             {User, :confirm_pending, :person},
+             {User, :turn_off_totp, :person},
+             {User, :assign_permissions, :ask},
+             {User, :add_permission, :ask},
+             {User, :remove_permission, :ask},
+             {UserPermission, :create, :ask},
+             {UserPermission, :assign, :ask},
+             {UserPermission, :destroy, :ask},
+             {Permission, :update, :ask},
+             {Permission, :destroy, :ask}
+           ]
+
+  use MishkaCmsCore.Agent.Actions, domains: @domains, skip: @skip, rules: @rules
+end
