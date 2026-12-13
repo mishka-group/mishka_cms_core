@@ -120,9 +120,13 @@ defmodule MishkaCmsCore.Runtime.LanguageCodesTest do
     test "is the country CLDR gives a language as its most likely" do
       assert Languages.flag("en") == "\u{1F1FA}\u{1F1F8}"
       assert Languages.flag("pt") == "\u{1F1E7}\u{1F1F7}"
-      assert Languages.flag("ar") == "\u{1F1EA}\u{1F1EC}"
       assert Languages.flag("de") == "\u{1F1E9}\u{1F1EA}"
       assert Languages.flag("zh-Hant") == "\u{1F1F9}\u{1F1FC}"
+    end
+
+    test "a bare ar draws the United Arab Emirates, and a named country still wins" do
+      assert Languages.flag("ar") == "\u{1F1E6}\u{1F1EA}"
+      assert Languages.flag("ar-SA") == "\u{1F1F8}\u{1F1E6}"
     end
 
     test "is a globe for a language of no one country, and for what is not a language" do
