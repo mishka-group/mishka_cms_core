@@ -73,6 +73,9 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
     |> Ash.update()
   end
 
+  # The sentence as the editor reads it: a page draws the bidi isolates around each number.
+  defp refusal(error), do: error |> Exception.message() |> MishkaCmsCore.Localized.unmark()
+
   defp on_disk(dir), do: Path.wildcard(Path.join([dir, "**", "*"])) |> Enum.reject(&File.dir?/1)
 
   describe "dimensions" do
@@ -179,8 +182,8 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
             form_upload(site, admin, "huge.png", huge),
             master_upload(master, site, "huge.png", huge)
           ] do
-        message = Exception.message(error)
-        assert message =~ "60000 x 60000"
+        message = refusal(error)
+        assert message =~ "60,000 x 60,000"
         assert message =~ "3,600,000,000"
         assert message =~ "250,000,000"
       end
@@ -199,7 +202,7 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
 
       assert {:ok, _media} = upload(site, admin, "small.png", Pictures.png(40, 25))
       assert {:error, error} = upload(site, admin, "big.png", Pictures.png(40, 26))
-      assert Exception.message(error) =~ "40 x 26"
+      assert refusal(error) =~ "40 x 26 pixels (1,040)"
     end
 
     test "counts every frame of an animation", %{site: site, admin: admin} do
@@ -207,7 +210,7 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
 
       assert {:ok, _media} = upload(site, admin, "one.gif", Pictures.gif(20, 10, frames: 5))
       assert {:error, error} = upload(site, admin, "many.gif", Pictures.gif(20, 10, frames: 6))
-      assert Exception.message(error) =~ "6 frames"
+      assert refusal(error) =~ "6 frames"
     end
   end
 

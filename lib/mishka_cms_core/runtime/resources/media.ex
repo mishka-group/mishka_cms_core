@@ -2240,23 +2240,9 @@ defmodule MishkaCmsCore.Runtime.Media do
     {{:error, file_error(message)}, :unreadable}
   end
 
-  defp pixel_bindings(%{width: width, height: height, frames: frames, max: max}) do
-    [
-      width: width,
-      height: height,
-      frames: frames,
-      pixels: grouped(width * height * frames),
-      max: grouped(max)
-    ]
-  end
-
-  defp grouped(number) do
-    number
-    |> Integer.to_string()
-    |> String.reverse()
-    |> String.replace(~r/(\d{3})(?=\d)/, "\\1,")
-    |> String.reverse()
-  end
+  # Numbers, so the message writes them as the reader's language groups digits.
+  defp pixel_bindings(%{width: width, height: height, frames: frames, max: max}),
+    do: [width: width, height: height, frames: frames, pixels: width * height * frames, max: max]
 
   @doc """
   The most pixels a picture may have, every frame of an animation counted: the
