@@ -1455,7 +1455,8 @@ defmodule MishkaCmsCore.Runtime.Seo do
             site: site_title,
             host: host,
             logo: Settings.get("site.logo", nil, seo.site_id),
-            picture: seo.image
+            picture: seo.image,
+            language: seo.language
           },
           card
         )

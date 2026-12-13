@@ -22,6 +22,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
       sentence, else at a word, with `…` (`shorten/1`)
     * `eyebrow` — a short label above the title: a post's category, "Team", "Author"
     * `site`, `host` — the site's name, in the page's language, and its address
+    * `language` — the page's language: it decides the card's direction and how the names of
+      `people` are joined
     * `logo` — the `site.logo` setting, on a white tile; the site's first letter without one
     * `people` — `[%{name: name, image: path}]`: round photos, the names beside them; up to four
     * `byline`, `meta` — a line under the names: a team, a date, a reading time
@@ -34,7 +36,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   WebP or GIF (`picture_type/1`); the logo may be an SVG too. One it cannot read is left out, and
   the card is drawn without it.
 
-  Text written right to left — Persian, Arabic, Hebrew — puts everything on the right. The fonts
+  A page in a language written right to left (`MishkaCmsCore.Runtime.Languages.direction/1`)
+  puts everything on the right, whatever script its title starts with. The fonts
   are in `priv/share_card`: Plus Jakarta Sans for Latin text and Vazirmatn for Arabic script, both
   under the SIL Open Font License 1.1 (`priv/share_card/OFL.txt`).
 
@@ -89,7 +92,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   require Ash.Query
   require Logger
 
-  alias MishkaCmsCore.Isolated
+  alias MishkaCmsCore.{Isolated, Localized}
   alias MishkaCmsCore.Runtime.Media.Inspect
   alias MishkaCmsCore.Runtime.{Languages, Layout, Media, Page, PageEditions, PageUpload, Seo}
   alias MishkaCmsCore.Runtime.States.{AssetsState, SiteState}
@@ -111,7 +114,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   @avatar 60
   @logo 52
 
-  @texts ~w(title description eyebrow site host logo byline picture)
+  @texts ~w(title description eyebrow site host logo byline picture language)
 
   @photo_types ~w(image/jpeg image/png image/webp image/gif)
 
@@ -682,7 +685,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   # The site's share folder plus `key/1`, a hex SHA-256 digest; this module enqueued both.
   def perform(%Oban.Job{args: %{"site_id" => site_id, "key" => key, "card" => card}}) do
     target = disk_path(site_id, key)
-    card = with_files(card, site_id)
+    card = prepare(card, site_id)
 
     with {:ok, {:ok, jpeg}} <-
            Isolated.run(__MODULE__, :draw, [card], env: env(), nice: 10, timeout: 60_000),
@@ -697,8 +700,14 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     end
   end
 
-  # The site's own files a card names, as paths on disk; anything else is left out.
-  defp with_files(card, site_id) do
+  @doc false
+  # What the drawing needs that only the server can say, since the peer starts no application:
+  # the site's own files a card names, as paths on disk (anything else left out), the direction of
+  # the page's language, and the names of its people joined as that language writes a list.
+  @spec prepare(map(), String.t()) :: map()
+  def prepare(card, site_id) do
+    language = card["language"]
+
     people =
       for person <- Map.get(card, "people", []),
           do: Map.put(person, "image", site_file(person["image"], site_id))
@@ -707,6 +716,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     |> Map.put("picture", site_file(card["picture"], site_id))
     |> Map.put("logo", site_file(card["logo"], site_id))
     |> Map.put("people", people)
+    |> Map.put("direction", Languages.direction(language))
+    |> Map.put("names", Localized.list(Enum.map(people, & &1["name"]), locale: language))
   end
 
   @doc """
@@ -755,11 +766,11 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   end
 
   @doc false
-  # Runs in the separate process `perform/1` starts; `card` is what `with_files/2` made of it.
+  # Runs in the separate process `perform/1` starts; `card` is what `prepare/2` made of it.
   @spec draw(map()) :: {:ok, binary()} | {:error, term()}
   def draw(card) do
     :ok = Inspect.allow_loaders!(:logo)
-    rtl? = rtl?(card["title"])
+    rtl? = card["direction"] == "rtl"
     picture = picture(card["picture"], rtl?)
     text_width = if picture, do: 700, else: @width - 2 * @margin
 
@@ -867,8 +878,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   defp footer(canvas, %{"people" => [_ | _] = people} = card, rtl?) do
     stack = avatar_stack(people)
-    names = Enum.map_join(people, if(rtl?, do: "، ", else: ", "), & &1["name"])
-    names = text!(names, "Bold", 24, "#f1eeff", 620)
+    names = text!(card["names"], "Bold", 24, "#f1eeff", 620)
     second = byline(card)
     second = second && text!(second, "Regular", 21, "#a7a2cc", 620)
 
@@ -1082,7 +1092,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   # How tall `lines` lines are, in the script `string` is written in — Arabic script stands taller.
   defp tallest(string, weight, size, lines) do
-    sample = if rtl?(string), do: "سلام", else: "Ag"
+    sample = if arabic_script?(string), do: "سلام", else: "Ag"
 
     sample
     |> List.duplicate(max(lines, 1))
@@ -1111,10 +1121,11 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     |> String.replace(">", "&gt;")
   end
 
-  defp rtl?(string) when is_binary(string),
+  # Which glyphs set a line's height; the direction is the page language's, never this.
+  defp arabic_script?(string) when is_binary(string),
     do: Regex.match?(~r/^[^\p{L}]*[\p{Arabic}\p{Hebrew}]/u, string)
 
-  defp rtl?(_no_text), do: false
+  defp arabic_script?(_no_text), do: false
 
   # --- pictures ----------------------------------------------------------------------------------
 

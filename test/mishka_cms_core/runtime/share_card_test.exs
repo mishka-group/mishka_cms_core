@@ -242,6 +242,54 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
       assert Image.width(image) == 1200
     end
 
+    # The page's language decides the direction, never the first letter of its title: an Arabic
+    # page whose title starts with a Latin brand is drawn from the right, an English page whose
+    # title starts with an Arabic name from the left. The three discs sit on the bottom margin, at
+    # x = 105 + 46 * i from the left, or mirrored from the right.
+    test "an Arabic page is drawn right to left, whatever script its title starts with", %{
+      site: site
+    } do
+      disc? = &disc?/3
+      people = [%{"name" => "Mona"}, %{"name" => "Bob"}, %{"name" => "Ali"}]
+
+      assert {:ok, arabic} =
+               drawn(site, %{
+                 "title" => "Mishka 1.0 is out",
+                 "language" => "ar",
+                 "people" => people
+               })
+
+      for i <- 0..2, do: assert(disc?.(arabic, 1200 - 105 - 46 * i, 550), "disc #{i}")
+      refute disc?.(arabic, 105, 550), "an Arabic page drawn from the left"
+
+      assert {:ok, english} =
+               drawn(site, %{
+                 "title" => "مونا on the new release",
+                 "language" => "en",
+                 "people" => people
+               })
+
+      for i <- 0..2, do: assert(disc?.(english, 105 + 46 * i, 550), "disc #{i}")
+      refute disc?.(english, 1200 - 105, 550), "an English page drawn from the right"
+    end
+
+    test "joins the names as the page's language writes a list, and says its direction", %{
+      site: site
+    } do
+      people = [%{"name" => "Mona"}, %{"name" => "Bob"}]
+
+      assert %{"direction" => "rtl", "names" => arabic} =
+               ShareCard.prepare(%{"language" => "ar", "people" => people}, site.id)
+
+      assert arabic == MishkaCmsCore.Localized.list(["Mona", "Bob"], locale: "ar")
+      refute arabic =~ ","
+
+      assert %{"direction" => "ltr", "names" => "Mona and Bob"} =
+               ShareCard.prepare(%{"language" => "en", "people" => people}, site.id)
+
+      assert %{"direction" => "ltr"} = ShareCard.prepare(%{"title" => "مونا"}, site.id)
+    end
+
     test "draws the site's own pictures and leaves out what it cannot read", %{
       site: site,
       dir: dir
@@ -482,7 +530,8 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
                "title" => "About the studio",
                "description" => "What we make.",
                "site" => "Acme Studio",
-               "host" => "cards.test"
+               "host" => "cards.test",
+               "language" => "en"
              }
 
       :ok = perform_job(ShareCard, job.args)
@@ -653,6 +702,7 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
       assert spec.description == "What we make."
       assert spec.site == "Acme Studio"
       assert spec.host == "cards.test"
+      assert spec.language == "en"
     end
 
     test "leaves a page that shows records to them, and shows none for a private page", %{
@@ -903,6 +953,11 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
   end
 
   defp mtime(file), do: File.stat!(file, time: :posix).mtime
+
+  defp disc?(image, x, y) do
+    {:ok, [r, _g, b | _]} = Image.get_pixel(image, x, y)
+    r > 90 and b > 200
+  end
 
   # What `perform/1` draws for `card`, read back.
   defp drawn(site, card) do
