@@ -11,8 +11,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   on months-old components and months-old pages for ever. This is the other half, and it has two
   halves of its own because a site has two things to fall behind on:
 
-    * `MishkaCmsCore.Runtime.Handlers.UiKitUpgrade` says where each of the kit's COMPONENTS stands,
-      and writes the ones the admin chooses;
+    * `MishkaCmsCore.Runtime.UiKit`'s `plan` and `upgrade` actions say where each of the kit's
+      COMPONENTS stands and write the ones the admin chooses, the same actions an agent runs (a
+      master through the `master_` twins, on the site they picked);
     * `MishkaCmsCore.Runtime.PageSamples` says where each of the extension's sample PAGES stands,
       and offers the newer ones as drafts. A page is somebody's work in a way a kit component is
       not — it is what their readers are looking at — so nothing here writes a live page at all.
@@ -31,7 +32,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
 
       socket =
         KitUpgradePanel.setup(socket,
-          bundle: MishkaBlog.Kit.bundle_path(),
+          kit: "mishka_blog",
+          app: "mishka_blog",
           noun: "blog components",
           pages: &MishkaBlog.Provision.sample_pages/2,
           draft_label: "Blog sample page"
@@ -54,7 +56,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
 
   ## Why the two component buttons are two
 
-  The write is `upgrade!/3` with `:safe` or `:all`, and nothing here presses `:all` on the
+  The write is the `upgrade` action with `include` `:safe` or `:all`, and nothing here presses `:all` on the
   admin's behalf. A row whose fingerprint no longer matches what the kit installed is a row
   somebody worked on, and the only honest thing to do with it is to say so and wait — which is why
   the second button spells out that the version being replaced stays in the component's history.
@@ -68,7 +70,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
-  alias MishkaCmsCore.Runtime.Handlers.UiKitUpgrade
+  alias MishkaCmsCore.Runtime
   alias MishkaCmsCore.Runtime.PageSamples
 
   require Logger
@@ -78,7 +80,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
 
   ## Options
 
-    * `:bundle` — the extension's bundle path, e.g. `MishkaBlog.Kit.bundle_path()`.
+    * `:kit` — the kit's name, as `MishkaCmsCore.Runtime.UiKit`'s `kits` action lists it, e.g.
+      `"mishka_blog"`: never a path.
+    * `:app` — the extension that ships the kit, e.g. `"mishka_blog"`, or `nil` for a kit of the
+      kits directory.
     * `:noun` — what this kit's components are called in a sentence ("blog components"), used
       when a read or a write fails and the admin is told which of them it was about.
     * `:pages` — a two-argument function from a site id and the actor to the extension's sample
@@ -89,7 +94,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   @spec setup(Phoenix.LiveView.Socket.t(), keyword()) :: Phoenix.LiveView.Socket.t()
   def setup(socket, opts) do
     assign(socket, :kit_upgrade, %{
-      bundle: Keyword.fetch!(opts, :bundle),
+      kit: Keyword.fetch!(opts, :kit),
+      app: Keyword.get(opts, :app),
       noun: Keyword.fetch!(opts, :noun),
       pages: Keyword.fetch!(opts, :pages),
       draft_label: Keyword.fetch!(opts, :draft_label),
@@ -121,8 +127,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   def check(socket, site_id, _allowed) when is_binary(site_id) do
     setup = socket.assigns.kit_upgrade
 
-    case UiKitUpgrade.plan(setup.bundle, site_id, actor(socket)) do
-      {:ok, plan} -> checked(socket, setup, site_id, plan)
+    case plan(setup, site_id, actor(socket)) do
+      {:ok, plan} -> checked(socket, setup, site_id, grouped(plan))
       {:error, reason} -> failed(socket, setup, "read against the bundle", reason)
     end
   rescue
@@ -173,14 +179,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   def upgrade(socket, mode, _allowed) do
     setup = socket.assigns.kit_upgrade
 
-    case UiKitUpgrade.upgrade!(setup.bundle, setup.site_id,
-           include: include(mode),
-           actor: actor(socket)
-         ) do
+    case upgrade_kit(setup, setup.site_id, include(mode), actor(socket)) do
       {:ok, report} ->
         socket
         |> check(setup.site_id, true)
-        |> announce(:message, UiKitUpgrade.message(report))
+        |> announce(:message, report.message)
 
       {:error, reason} ->
         failed(socket, setup, "updated", reason)
@@ -221,6 +224,44 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
     error -> refused_pages(socket, socket.assigns.kit_upgrade, "offered as drafts", error)
   end
 
+  # A MASTER (`site_id` nil) RUNS THE TWINS on the site they picked, a site's admin the tenant
+  # actions on their own, so the policies an agent meets are the ones this page meets.
+  defp plan(setup, site_id, %{site_id: nil} = actor),
+    do: Runtime.master_plan_ui_kit(site_id, setup.kit, %{app: setup.app}, actor: actor)
+
+  defp plan(setup, site_id, actor),
+    do: Runtime.plan_ui_kit(setup.kit, %{app: setup.app}, actor: actor, tenant: site_id)
+
+  defp upgrade_kit(setup, site_id, include, %{site_id: nil} = actor),
+    do:
+      Runtime.master_upgrade_ui_kit(site_id, setup.kit, %{app: setup.app, include: include},
+        actor: actor
+      )
+
+  defp upgrade_kit(setup, site_id, include, actor),
+    do:
+      Runtime.upgrade_ui_kit(setup.kit, %{app: setup.app, include: include},
+        actor: actor,
+        tenant: site_id
+      )
+
+  # The action answers one list; the standings are drawn in groups, a choice being an edited row or
+  # one of unknown origin.
+  defp grouped(%{kit: kit, version: version, components: components}) do
+    by_standing = Enum.group_by(components, & &1.standing)
+    taken = &Enum.flat_map(&1, fn standing -> Map.get(by_standing, standing, []) end)
+
+    %{
+      kit: kit,
+      version: version,
+      current: taken.([:current]),
+      outdated: taken.([:outdated]),
+      choice: taken.([:edited, :unknown]),
+      archived: taken.([:archived]),
+      absent: taken.([:absent])
+    }
+  end
+
   # A REFUSED WRITE IS NOT AN `{:error, _}`. Both calls reach Ash through `read!`, `create!` and
   # `update!`, and `Ash.transaction/3` re-raises whatever they raise — so a template the bundle
   # cannot compile, a stateful component with nowhere to sit or a check constraint arrives here as
@@ -228,7 +269,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   # reconnect. The Repair button in the same modal rescues for the same reason and says the same
   # kind of thing.
   defp failed(socket, setup, what, reason) do
-    Logger.error("[KitUpgradePanel] #{setup.bundle} could not be #{what}: #{detail(reason)}")
+    Logger.error("[KitUpgradePanel] kit #{setup.kit} could not be #{what}: #{detail(reason)}")
 
     refuse(socket, failed_message(what, setup.noun))
   end
@@ -244,7 +285,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   # to know which half to read about.
   defp refused_pages(socket, setup, what, reason) do
     Logger.error(
-      "[KitUpgradePanel] #{setup.bundle} sample pages could not be #{what}: #{detail(reason)}"
+      "[KitUpgradePanel] kit #{setup.kit} sample pages could not be #{what}: #{detail(reason)}"
     )
 
     refuse(socket, refused_pages_message(what))
@@ -284,7 +325,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
         id={"#{@id}-ready"}
         label={gettext("Ready to update")}
         entries={@setup.plan.outdated}
-        note={&UiKitUpgrade.note/1}
+        note={& &1.note}
       >
         <button
           id={"#{@id}-safe"}
@@ -305,7 +346,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
         id={"#{@id}-choice"}
         label={gettext("Edited here since install")}
         entries={@setup.plan.choice}
-        note={&UiKitUpgrade.note/1}
+        note={& &1.note}
       >
         <div class="mt-[7px] text-[11.5px] font-medium text-[#6d6a63]">
           {gettext(
@@ -332,20 +373,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
         id={"#{@id}-current"}
         label={gettext("Up to date")}
         entries={@setup.plan.current}
-        note={&UiKitUpgrade.note/1}
+        note={& &1.note}
       />
       <.group
         id={"#{@id}-archived"}
         label={gettext("Archived here")}
         entries={@setup.plan.archived}
-        note={&UiKitUpgrade.note/1}
+        note={& &1.note}
       />
 
       <.group
         id={"#{@id}-absent"}
         label={gettext("Not on this site")}
         entries={@setup.plan.absent}
-        note={&UiKitUpgrade.note/1}
+        note={& &1.note}
       >
         <div class="mt-[7px] text-[11.5px] font-medium text-[#6d6a63]">
           {gettext("An update never installs a component a site does not have — Repair, below, does.")}

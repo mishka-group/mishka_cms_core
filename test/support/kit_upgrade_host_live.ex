@@ -13,7 +13,8 @@ defmodule MishkaCmsCore.Test.KitUpgradeHostLive do
   `kit_check` form that fill them in live there: a host with a picker of its own would be testing
   its own markup.
 
-  The session carries the bundle to compare against (`"bundle"`), the sites the page offers
+  The session carries the name of the kit to compare against (`"kit"`, a bundle in the kits
+  directory the test points `:ui_kits_dir` at), the sites the page offers
   (`"sites"`, `[{label, id}]`), the sample pages this "version" ships (`"pages"`, `[{path,
   template}]`) and whether this admin may write them (`"may_upgrade?"`), so one host covers a master
   picking from several sites and a page that refuses.
@@ -26,8 +27,9 @@ defmodule MishkaCmsCore.Test.KitUpgradeHostLive do
   The flash is rendered here because there is no admin layout around an isolated view, and a refusal
   this answers with is the whole of what some of these tests assert.
 
-  `"actor_id"` names the admin the modal's checks (`MishkaCmsCore.Install.DoctorChecks`) are run
-  as and `"site_id"` the site it opens on; the button `#open-doctor`
+  `"actor_id"` names the admin the modal's checks (`MishkaCmsCore.Install.DoctorChecks`) and the
+  kit's `MishkaCmsCore.Runtime.UiKit` actions are run as, the dashboard's `current_user`, and
+  `"site_id"` the site it opens on; the button `#open-doctor`
   opens it the way a dashboard's wrench does (`ExtensionInstallerPanel.show_doctor/2`).
   """
 
@@ -38,15 +40,17 @@ defmodule MishkaCmsCore.Test.KitUpgradeHostLive do
 
   @impl true
   def mount(_params, session, socket) do
+    actor = actor(session["actor_id"])
+
     {:ok,
      socket
      |> assign(:sites, session["sites"] || [])
      |> assign(:may_upgrade?, Map.get(session, "may_upgrade?", true))
-     |> assign(:actor, actor(session["actor_id"]))
+     |> assign(actor: actor, current_user: actor)
      |> ExtensionInstallerPanel.setup(app: :mishka_kit_host, noun: "test extension")
      |> on_site(session["site_id"])
      |> KitUpgradePanel.setup(
-       bundle: session["bundle"],
+       kit: session["kit"],
        noun: "test components",
        pages: &sample_pages(session["pages"] || [], &1, &2),
        draft_label: "Test sample page"
