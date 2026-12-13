@@ -419,6 +419,21 @@ defmodule MishkaCmsCore.Runtime do
   resources do
     resource MishkaCmsCore.Runtime.Setting
 
+    resource MishkaCmsCore.Runtime.SiteSetting do
+      define :read_site_settings, action: :read
+      define :master_read_site_settings, action: :master_read
+      define :put_site_settings, action: :put, args: [:values]
+      define :master_put_site_settings, action: :master_put, args: [:site_id, :values]
+      define :clear_site_secret, action: :clear_secret, args: [:key]
+      define :master_clear_site_secret, action: :master_clear_secret, args: [:site_id, :key]
+      define :reset_site_settings, action: :reset, args: [:keys]
+      define :master_reset_site_settings, action: :master_reset, args: [:site_id, :keys]
+      define :send_test_email, action: :send_test_email, args: [:to]
+      define :master_send_test_email, action: :master_send_test_email, args: [:site_id, :to]
+      define :test_captcha, action: :test_captcha, args: [:token]
+      define :master_test_captcha, action: :master_test_captcha, args: [:site_id, :token]
+    end
+
     resource MishkaCmsCore.Runtime.Translation do
       define :sync_translations, action: :sync
       define :master_sync_translations, action: :master_sync

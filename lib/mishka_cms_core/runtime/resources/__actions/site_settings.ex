@@ -1,0 +1,375 @@
+# SPDX-FileCopyrightText: 2026 Mishka Group contributors <https://github.com/mishka-group/mishka_cms_core/graphs/contributors>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
+  @moduledoc """
+  The body of `MishkaCmsCore.Runtime.SiteSetting`'s actions, and the rules the settings page draws
+  its fields by, so the page and the actions read a setting the same way: `reach/2` (editable,
+  read-only or hidden in a scope) and `current/3` (the value a scope holds now).
+
+  ## Answers
+
+    * `:read` — `%{site_id: site_id | nil, settings: [setting]}`, each setting
+      `%{key, label, category, type, scope, editable, value, stored}`. `value` is `nil` and `stored`
+      one of `:set`, `:unset` or `:unreadable` for a secret; `stored` is `nil` for any other.
+    * `:put`, `:reset` — `%{site_id: site_id | nil, saved: [key], unchanged: [key]}`.
+    * `:clear_secret` — `%{site_id: site_id | nil, key: key}`.
+    * `:send_test_email` — `%{to: address, message_id: id | nil}`.
+    * `:test_captcha` — `%{passed: boolean, message: text}`.
+
+  ## Refusals
+
+  A refused save is an `Ash.Error.Invalid` holding one `Ash.Error.Changes.InvalidArgument` per
+  key, on the `:values` field with the key as its path; a save that would shut the actor out is one
+  with no path, carrying `locks_out/0`. A test email the provider refused is one on `:to` with the
+  provider's words.
+
+  ## Telemetry
+
+    * `[:mishka_cms, :settings, :saved]` — a save or a reset wrote. Measurements: `count` (keys
+      written). Metadata: `site_id`, `keys`, `step` (`:put`, `:reset` or `:clear_secret`). Never a
+      value.
+  """
+  use Ash.Resource.Actions.Implementation
+  use Gettext, backend: MishkaCmsCore.Gettext
+
+  alias Ash.Error.Changes.InvalidArgument
+  alias MishkaCmsCore.Accounts.AuthGate
+  alias MishkaCmsCore.{Captcha, Mail, Settings}
+
+  @most 200
+
+  @unknown dgettext_noop("errors", "is not a setting")
+  @not_yours dgettext_noop("errors", "is not yours to change")
+  @read_only dgettext_noop("errors", "cannot be changed here")
+  @refused dgettext_noop("errors", "is not a value this setting takes")
+  @not_secret dgettext_noop("errors", "is not a secret")
+  @secret dgettext_noop("errors", "is a secret, cleared with clear_secret")
+  @too_many dgettext_noop("errors", "holds more settings than one save takes")
+  @locks_out dgettext_noop(
+               "errors",
+               "would shut you out too: add your permission or email to Still allowed first"
+             )
+
+  @doc "The message a save refused for shutting its actor out carries."
+  @spec locks_out() :: String.t()
+  def locks_out, do: @locks_out
+
+  @impl true
+  def run(input, opts, context) do
+    site_id = scope(input.arguments, context.tenant)
+    step(Keyword.fetch!(opts, :step), input, site_id, context.actor)
+  end
+
+  defp scope(_arguments, tenant) when is_binary(tenant), do: tenant
+  defp scope(arguments, _no_tenant), do: Map.get(arguments, :site_id)
+
+  @doc """
+  Whether `definition` is `:editable`, `:readonly` or `:hidden` where `site_id` is in view (`nil`
+  for Global): a `:master` setting lives in Global alone, a `:site` one on a site alone, a `:global`
+  one is read on a site and written in Global, and one declared `editable?: false` is read-only
+  everywhere.
+  """
+  @spec reach(Settings.definition(), String.t() | nil) :: :editable | :readonly | :hidden
+  def reach(definition, site_id) do
+    case {scoped(definition.scope, site_id), definition.editable?} do
+      {:editable, false} -> :readonly
+      {reach, _editable} -> reach
+    end
+  end
+
+  defp scoped(:master, nil), do: :editable
+  defp scoped(:master, _site_id), do: :hidden
+  defp scoped(:site, nil), do: :hidden
+  defp scoped(:global, site_id) when is_binary(site_id), do: :readonly
+  defp scoped(_scope, _site_id), do: :editable
+
+  @doc """
+  The value `definition` holds where `site_id` is in view, as the settings page shows it: a site's
+  own value for a setting it resolves on its own, the actor's own preference for a `:user` one, and
+  `""` for a secret, which is never read back.
+  """
+  @spec current(Settings.definition(), String.t() | nil, map() | nil) :: term()
+  def current(%{type: :secret}, _site_id, _actor), do: ""
+
+  def current(%{resolve: resolve} = definition, site_id, _actor)
+      when resolve in [:own, :any] and is_binary(site_id),
+      do: Settings.get_own(definition.key, definition.default, site_id)
+
+  def current(%{scope: :user} = definition, _site_id, %{id: user_id}),
+    do: Settings.get_user(definition.key, user_id, definition.default)
+
+  def current(definition, site_id, _actor),
+    do: Settings.get(definition.key, definition.default, site_id)
+
+  defp step(:read, %{arguments: arguments}, site_id, actor) do
+    settings =
+      arguments
+      |> Map.get(:category)
+      |> definitions()
+      |> Enum.filter(&Settings.writable?(&1, actor))
+      |> Enum.flat_map(&shown(&1, site_id, actor))
+
+    answered = %{site_id: site_id, settings: settings}
+    {:ok, answered}
+  end
+
+  defp step(:put, %{arguments: %{values: values}}, _site_id, _actor)
+       when map_size(values) > @most,
+       do: {:error, refusal(:values, nil, @too_many)}
+
+  defp step(:put, %{arguments: %{values: values}}, site_id, actor) do
+    values
+    |> Enum.map(fn {key, raw} -> planned(to_string(key), raw, site_id, actor, :cast) end)
+    |> saved(site_id, actor, :put)
+  end
+
+  defp step(:reset, %{arguments: %{keys: keys}}, site_id, actor) do
+    keys
+    |> Enum.uniq()
+    |> Enum.map(&planned(&1, :default, site_id, actor, :default))
+    |> saved(site_id, actor, :reset)
+  end
+
+  defp step(:clear_secret, %{arguments: %{key: key}}, site_id, actor) do
+    with {:ok, definition} <- secret(key, site_id, actor),
+         {:ok, _cleared} <- write(definition, "", site_id, actor) do
+      written(:clear_secret, site_id, [key])
+
+      answered = %{site_id: site_id, key: key}
+      {:ok, answered}
+    end
+  end
+
+  defp step(:send_test_email, %{arguments: %{to: to}} = input, site_id, actor) do
+    with :ok <- may(input, "mailer.provider", actor) do
+      case Mail.send_test(site_id, to, actor: actor) do
+        {:ok, message_id} ->
+          answered = %{to: to, message_id: message_id}
+          {:ok, answered}
+
+        {:error, why} ->
+          {:error, InvalidArgument.exception(field: :to, value: to, message: why)}
+      end
+    end
+  end
+
+  defp step(:test_captcha, %{arguments: arguments} = input, site_id, actor) do
+    with :ok <- may(input, "security.captcha.provider", actor) do
+      {passed, message} =
+        case Captcha.test(site_id, Map.get(arguments, :token), %{remote_ip: nil}) do
+          {:ok, text} -> {true, text}
+          {:error, text} -> {false, text}
+        end
+
+      answered = %{passed: passed, message: message}
+      {:ok, answered}
+    end
+  end
+
+  defp definitions(nil), do: Settings.definitions()
+  defp definitions(category), do: Settings.definitions(category)
+
+  defp shown(definition, site_id, actor) do
+    case reach(definition, site_id) do
+      :hidden -> []
+      reach -> [entry(definition, reach, site_id, actor)]
+    end
+  end
+
+  defp entry(%{type: :secret} = definition, reach, site_id, _actor),
+    do:
+      definition
+      |> described(reach)
+      |> Map.merge(%{value: nil, stored: stored(Settings.secret_hint(definition.key, site_id))})
+
+  defp entry(definition, reach, site_id, actor),
+    do:
+      definition
+      |> described(reach)
+      |> Map.merge(%{value: current(definition, site_id, actor), stored: nil})
+
+  defp described(definition, reach),
+    do: %{
+      key: definition.key,
+      label: Settings.text(definition.label),
+      category: definition.category,
+      type: definition.type,
+      scope: definition.scope,
+      editable: reach == :editable
+    }
+
+  defp stored(nil), do: :unset
+  defp stored(:unreadable), do: :unreadable
+  defp stored(_last_four), do: :set
+
+  defp planned(key, raw, site_id, actor, how) do
+    with {:ok, definition} <- defined(key),
+         :ok <- writable(definition, actor),
+         :ok <- editable(definition, site_id),
+         {:ok, value} <- valued(definition, raw, how) do
+      unchanged(definition, value, site_id, actor)
+    else
+      {:error, message} -> {:refused, key, message}
+    end
+  end
+
+  defp defined(key) do
+    case Settings.definition(key) do
+      nil -> {:error, @unknown}
+      definition -> {:ok, definition}
+    end
+  end
+
+  defp writable(definition, actor) do
+    case Settings.writable?(definition, actor) do
+      true -> :ok
+      false -> {:error, @not_yours}
+    end
+  end
+
+  defp editable(definition, site_id) do
+    case reach(definition, site_id) do
+      :editable -> :ok
+      _not_here -> {:error, @read_only}
+    end
+  end
+
+  defp valued(%{type: :secret}, :default, :default), do: {:error, @secret}
+  defp valued(definition, :default, :default), do: {:ok, definition.default}
+
+  defp valued(definition, raw, :cast) do
+    with true <- in_bounds?(definition, raw),
+         {:ok, value} <- Settings.cast(definition, raw) do
+      {:ok, value}
+    else
+      _refused -> {:error, @refused}
+    end
+  end
+
+  @doc """
+  Whether `raw` is inside the `min`/`max` its `:integer` definition declares, where
+  `MishkaCmsCore.Settings.cast/2` would bound it without a word. Any other definition, or a value
+  that does not parse, is in bounds here and refused by the cast.
+  """
+  @spec in_bounds?(Settings.definition(), term()) :: boolean()
+  def in_bounds?(%{type: :integer} = definition, raw) do
+    case Settings.cast(Map.drop(definition, [:min, :max]), raw) do
+      {:ok, number} -> Settings.cast(definition, raw) == {:ok, number}
+      :error -> true
+    end
+  end
+
+  def in_bounds?(_definition, _raw), do: true
+
+  defp unchanged(definition, value, site_id, actor) do
+    case current(definition, site_id, actor) == value do
+      true -> {:unchanged, definition.key}
+      false -> {:write, definition, value}
+    end
+  end
+
+  defp saved(plan, site_id, actor, step) do
+    with :ok <- refused(plan),
+         :ok <- locked_out(plan, site_id, actor),
+         :ok <- write_all(plan, site_id, actor) do
+      keys = for {:write, definition, _value} <- plan, do: definition.key
+      written(step, site_id, keys)
+
+      answered = %{
+        site_id: site_id,
+        saved: keys,
+        unchanged: for({:unchanged, key} <- plan, do: key)
+      }
+
+      {:ok, answered}
+    end
+  end
+
+  defp refused(plan) do
+    case for({:refused, key, message} <- plan, do: refusal(:values, key, message)) do
+      [] -> :ok
+      errors -> {:error, Ash.Error.Invalid.exception(errors: errors)}
+    end
+  end
+
+  defp locked_out(plan, site_id, actor) do
+    pending =
+      for {:write, definition, value} <- plan, into: %{}, do: {{site_id, definition.key}, value}
+
+    case map_size(pending) > 0 and AuthGate.locks_out?(site_id, actor, pending) do
+      true -> {:error, refusal(:values, nil, @locks_out)}
+      false -> :ok
+    end
+  end
+
+  defp write_all(plan, site_id, actor) do
+    Enum.reduce_while(plan, :ok, fn
+      {:write, definition, value}, :ok ->
+        case write(definition, value, site_id, actor) do
+          {:ok, _stored} -> {:cont, :ok}
+          {:error, error} -> {:halt, {:error, error}}
+        end
+
+      _left, :ok ->
+        {:cont, :ok}
+    end)
+  end
+
+  defp write(%{scope: :user} = definition, value, _site_id, %{id: user_id}),
+    do: Settings.put_user(definition.key, value, user_id)
+
+  defp write(definition, value, site_id, actor),
+    do:
+      Settings.put_as(actor, definition.key, value,
+        site_id: site_id,
+        category: definition.category,
+        source: definition.source,
+        editable?: definition.editable?
+      )
+
+  defp secret(key, site_id, actor) do
+    with {:ok, definition} <- defined(key),
+         :ok <- secret_type(definition),
+         :ok <- writable(definition, actor),
+         :ok <- editable(definition, site_id) do
+      {:ok, definition}
+    else
+      {:error, message} -> {:error, refusal(:key, key, message)}
+    end
+  end
+
+  defp secret_type(%{type: :secret}), do: :ok
+  defp secret_type(_definition), do: {:error, @not_secret}
+
+  defp may(input, key, actor) do
+    case Settings.definition(key) do
+      %{} = definition when is_map(actor) ->
+        if Settings.writable?(definition, actor), do: :ok, else: forbidden(input)
+
+      _none ->
+        forbidden(input)
+    end
+  end
+
+  defp forbidden(input),
+    do:
+      {:error,
+       Ash.Error.Forbidden.Policy.exception(resource: input.resource, action: input.action.name)}
+
+  defp refusal(field, nil, message), do: InvalidArgument.exception(field: field, message: message)
+
+  defp refusal(field, key, message),
+    do: InvalidArgument.exception(field: field, value: key, message: message, path: [key])
+
+  defp written(_step, _site_id, []), do: :ok
+
+  defp written(step, site_id, keys),
+    do:
+      :telemetry.execute([:mishka_cms, :settings, :saved], %{count: length(keys)}, %{
+        site_id: site_id,
+        keys: keys,
+        step: step
+      })
+end

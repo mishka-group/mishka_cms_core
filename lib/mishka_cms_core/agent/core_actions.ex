@@ -64,6 +64,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     Redirect,
     Setting,
     Site,
+    SiteSetting,
     Stylesheet,
     Translation
   }
@@ -163,6 +164,10 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {Site, :deactivate, :ask},
              {Translation, :destroy, :ask},
              {Translation, :purge_unused, :ask},
+             {SiteSetting, :put, :ask},
+             {SiteSetting, :reset, :ask},
+             {SiteSetting, :clear_secret, :ask},
+             {SiteSetting, :send_test_email, :ask},
              {Notification, :destroy, :ask},
              {User, :destroy, :person},
              {User, :tenant_destroy, :person},
