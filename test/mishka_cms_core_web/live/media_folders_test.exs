@@ -462,6 +462,39 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
       assert length(on_disk(dir)) == 2, "one file for each row, none left by a refused upload"
     end
+
+    test "a refused picture's sentence goes once another file is picked", %{
+      conn: conn,
+      site: site,
+      dir: dir,
+      covers: covers
+    } do
+      master = log_in(conn, create_admin("master@example.com"))
+
+      for {who, conn} <- [{"site admin", tenant_conn(conn, site)}, {"master", master}] do
+        view = open(conn, covers)
+
+        upload(view, "huge.png", Pictures.huge_png(60_000, 60_000), "image/png")
+        assert has_element?(view, "#media_form-form-errors", "60000 x 60000"), who
+
+        view |> element("#media_form-form button[phx-click='cancel_upload']") |> render_click()
+        refute has_element?(view, "#media_form-form-errors"), who
+
+        upload(view, "huge.png", Pictures.huge_png(60_000, 60_000), "image/png")
+        assert has_element?(view, "#media_form-form-errors"), who
+
+        file =
+          file_input(view, "#media_form-form", :media_files_media_form, [
+            %{name: "cover.png", content: Files.png("cover"), type: "image/png"}
+          ])
+
+        view |> form("#media_form-form") |> render_change(file)
+        refute has_element?(view, "#media_form-form-errors"), who
+
+        assert Ash.read!(Media, tenant: site.id, authorize?: false) == [], who
+        assert on_disk(dir) == [], who
+      end
+    end
   end
 
   describe "moving" do
