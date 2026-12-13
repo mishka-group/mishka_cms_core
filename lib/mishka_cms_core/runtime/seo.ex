@@ -106,8 +106,8 @@ defmodule MishkaCmsCore.Runtime.Seo do
   a `/…` path is written on the same base.
 
   No address ends in a slash and each is percent-encoded once (`MishkaCmsCore.Helpers.url_path/1`):
-  the home page is the site's address alone, `https://example.com`, and `/fa/داستان` is
-  `/fa/%D8%AF…`, as the sitemap lists it, in the canonical address, `og:url`, the `hreflang`
+  the home page is the site's address alone, `https://example.com`, and `/ar/قصة` is
+  `/ar/%D8%AF…`, as the sitemap lists it, in the canonical address, `og:url`, the `hreflang`
   alternates and the JSON-LD alike.
 
   ## Pages kept out of an index
@@ -920,7 +920,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
       absolute("/en/about/", "https://example.com") #=> "https://example.com/en/about"
       absolute("/", "https://example.com") #=> "https://example.com"
       absolute("https://example.com/", "https://example.com") #=> "https://example.com"
-      absolute("/fa/ما", "https://example.com") #=> "https://example.com/fa/%D9%85%D8%A7"
+      absolute("/ar/ما", "https://example.com") #=> "https://example.com/ar/%D9%85%D8%A7"
       absolute("//cdn.example.com/a.png", "https://example.com") #=> nil
   """
   @spec absolute(term(), String.t() | nil) :: String.t() | nil
@@ -964,7 +964,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
 
       locale("pt-br")  #=> "pt_BR"
       locale("en")     #=> "en_US"
-      locale("fa")     #=> "fa_IR"
+      locale("ar")     #=> "ar_EG"
       locale("es-419") #=> "es"
   """
   @spec locale(String.t() | nil) :: String.t() | nil
@@ -1526,7 +1526,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
   hold that title in `language` (`MishkaCmsCore.Runtime.States.TranslationsState`), `nil` when the
   setting is empty.
 
-      site_name(site_id, "fa") #=> "میشکا"
+      site_name(site_id, "ar") #=> "ميشكا"
   """
   @spec site_name(String.t() | nil, String.t() | nil) :: String.t() | nil
   def site_name(site_id, language), do: translated_setting("site.title", site_id, language)
@@ -1560,10 +1560,10 @@ defmodule MishkaCmsCore.Runtime.Seo do
   `MishkaCmsCore.Runtime.Languages.url/3`'s. The head's own are `:languages` of `head/2`; a plugin
   answering for a record puts the record's in its `tags` from here.
 
-      Seo.alternate_links([%{language: "en", path: "/about"}, %{language: "fa", path: "/fa/about"}],
+      Seo.alternate_links([%{language: "en", path: "/about"}, %{language: "ar", path: "/ar/about"}],
         "https://acme.test", site.id)
       #=> [%{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => "en", "href" => "https://acme.test/about"}},
-      #    %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => "fa", "href" => "https://acme.test/fa/about"}},
+      #    %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => "ar", "href" => "https://acme.test/ar/about"}},
       #    %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => "x-default", "href" => "https://acme.test/about"}}]
   """
   @spec alternate_links([map()], String.t() | nil, String.t() | nil) :: [map()]

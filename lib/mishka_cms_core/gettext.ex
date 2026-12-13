@@ -52,8 +52,8 @@ defmodule MishkaCmsCore.Gettext do
   behind the marker `"[<locale>] "`, so a test sees that a word went through Gettext in the locale of
   the reader without a `.po` for that locale:
 
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
-      dgettext("mishka_gervaz", "Guest") #=> "[fa] Guest"
+      Gettext.put_locale(MishkaCmsCore.Gettext, "ar")
+      dgettext("mishka_gervaz", "Guest") #=> "[ar] Guest"
 
   The marker applies to every locale except `"en"`, to plural messages, and to text with a missing
   binding, which is still reported as the default does. A message with the context `"alphabet"` is a

@@ -34,7 +34,7 @@ defmodule MishkaCmsCore.Install.Bootstrap do
   changeset is tagged with `mishka_install: true` so the confirmation sender skips the email (see
   `MishkaCmsCore.Accounts.User.Senders.SendNewUserConfirmationEmail`).
 
-  Essential settings are written through the `Settings` façade with the category/source declared for
+  Essential settings are written through the `Settings` arçade with the category/source declared for
   each key in the registry, so each lands on the right tab of the settings page; unregistered keys
   are ignored.
 

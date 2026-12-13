@@ -46,7 +46,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
 
       def load(socket) do
         MishkaGervaz.Messages.start_async(socket, :links, fn ->
-          %{about: site_path("/:lang/about", "fa"), label: t("About")}
+          %{about: site_path("/:lang/about", "ar"), label: t("About")}
         end)
       end
 

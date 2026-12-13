@@ -73,10 +73,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.SetLanguageGroupId do
   # Result: id = "abc123", language_group_id = "abc123"
   ```
 
-  ### Creating a translation (Persian):
+  ### Creating a translation (Arabic):
   ```elixir
   # User provides: language_group_id = "abc123" (master's ID)
-  Ash.create(Collection, %{name: "فناوری", language: "fa", language_group_id: "abc123", ...})
+  Ash.create(Collection, %{name: "تقنية", language: "ar", language_group_id: "abc123", ...})
   # After insert: language_group_id remains "abc123"
   # Result: id = "def456", language_group_id = "abc123"
   ```

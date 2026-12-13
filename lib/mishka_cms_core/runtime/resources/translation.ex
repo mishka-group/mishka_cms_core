@@ -448,8 +448,8 @@ defmodule MishkaCmsCore.Runtime.Translation do
   # stored key that differed by one stripped character would never be asked for again.
   #
   # THE VALUE LOSES CONTROL CHARACTERS AND NOTHING ELSE. `no_zero_width` is deliberately absent: its
-  # class `\x{200B}-\x{200D}` includes U+200C, the zero-width non-joiner Persian spells with, and it
-  # would turn `قیمت‌گذاری` into a different word without a sound.
+  # class `\x{200B}-\x{200D}` includes U+200C, the zero-width non-joiner some Arabic-script languages spell with, and it
+  # would turn `قائمة‌الأسعار` into a different word without a sound.
   guardedstruct do
     auto_wire true
 

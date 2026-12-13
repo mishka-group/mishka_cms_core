@@ -142,7 +142,7 @@ defmodule MishkaCmsCore.Runtime.PageProvision do
   # `MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState` reads this: a routing row with no language
   # answers whichever the URL captured, while a row that names one answers only that one. Without the
   # mark a static English page and a component-driven one are the same row to the router, and the
-  # rule that keeps `/fa/about` from serving English would take `/fa/blog` down with it.
+  # rule that keeps `/ar/about` from serving English would take `/ar/blog` down with it.
   @any_language_key "serves_all_languages"
 
   @doc """
@@ -202,7 +202,7 @@ defmodule MishkaCmsCore.Runtime.PageProvision do
   language the URL captured".
 
   The boot pass and the worker that runs after every save both ask this. Decided in each of them,
-  the two disagreed: `/fa/blog` answered after a restart and 404ed after the page was edited.
+  the two disagreed: `/ar/blog` answered after a restart and 404ed after the page was edited.
   """
   @spec routing_language(map()) :: String.t() | nil
   def routing_language(page) do

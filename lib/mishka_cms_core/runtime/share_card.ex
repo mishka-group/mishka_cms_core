@@ -1092,7 +1092,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   # How tall `lines` lines are, in the script `string` is written in — Arabic script stands taller.
   defp tallest(string, weight, size, lines) do
-    sample = if arabic_script?(string), do: "سلام", else: "Ag"
+    sample = if arabic_script?(string), do: "مرحبا", else: "Ag"
 
     sample
     |> List.duplicate(max(lines, 1))

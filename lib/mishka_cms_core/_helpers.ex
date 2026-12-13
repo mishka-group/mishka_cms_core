@@ -194,14 +194,14 @@ defmodule MishkaCmsCore.Helpers do
   percent-encoded: a character a path segment may hold as it is (RFC 3986 `pchar`: letters, digits,
   `-._~!$&'()*+,;=:@`) stands as it is, every other byte — a non-ASCII letter, a space, or a `%`
   that starts no escape — is `%XX` with upper-case hex, and an escape already there is never
-  encoded twice. A browser asks for `/fa/داستان` as `/fa/%D8%AF…`, so a stored path and the path a
+  encoded twice. A browser asks for `/ar/قصة` as `/ar/%D8%AF…`, so a stored path and the path a
   visit came on name one URL.
 
   What `site_url/2` and `MishkaCmsCore.Runtime.Seo.absolute/2` write, so the canonical address,
   `og:url`, every `hreflang` alternate, the sitemap's `<loc>` and a feed's links agree.
 
-      url_path("/fa/ما/")           #=> "/fa/%D9%85%D8%A7"
-      url_path("/fa/%d9%85%D8%A7")  #=> "/fa/%D9%85%D8%A7"
+      url_path("/ar/ما/")           #=> "/ar/%D9%85%D8%A7"
+      url_path("/ar/%d9%85%D8%A7")  #=> "/ar/%D9%85%D8%A7"
       url_path("/a%3Ab/50%")        #=> "/a:b/50%25"
       url_path("/blog?q=ما")        #=> "/blog?q=ما"
   """

@@ -21,7 +21,7 @@ defmodule MishkaCmsCoreWeb.SeoController do
        `/_preview/` — and the sign-in page with a query and the pages under it, at `/auth` and at
        its address in each language the site publishes in
        (`MishkaCmsCore.Runtime.Plugs.SiteLookupPlug.auth_address/3`): `Disallow: /auth$`,
-       `Disallow: /auth?` and `Disallow: /auth/`, then the same for `/fa/auth`…, which leave an
+       `Disallow: /auth?` and `Disallow: /auth/`, then the same for `/ar/auth`…, which leave an
        address that only starts the same way, such as `/authors`, open;
     2. what a plugin on `seo:robots:lines` makes of them: it is handed `%{site: site, lines: lines}`
        and returns the map with its `lines`;

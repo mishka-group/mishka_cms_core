@@ -356,7 +356,7 @@ defmodule MishkaCmsCore.Install.Extensions do
     :ok
   end
 
-  # THE SETTINGS FAÇADE ALREADY HAS BOTH DOORS — see `MishkaCmsCore.Settings.put_as/4`, which picks
+  # THE SETTINGS ARÇADE ALREADY HAS BOTH DOORS — see `MishkaCmsCore.Settings.put_as/4`, which picks
   # the master or the tenant action from the actor. Writing the system one for an admin's own click
   # was the whole of what was wrong here: the row said a site was set up and nothing said who.
   defp write_installed(nil, key, value, site_id), do: Settings.put(key, value, site_id: site_id)

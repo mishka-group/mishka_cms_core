@@ -12,7 +12,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PagePath do
 
   It is stored as `MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState.canonical_path/1` writes it,
   its `%XX` escapes decoded and in Unicode NFC, which is the form the resolver matches a request in:
-  a page pasted as `/fa/%D9%88...` is stored, and served, as `/fa/و...`.
+  a page pasted as `/ar/%D9%88...` is stored, and served, as `/ar/و...`.
 
   Any other mistake in a path, no leading `/` or a `?` or a `#` in it, is `Validations.PathFormat`'s
   to refuse on the `path` field.

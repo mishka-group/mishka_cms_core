@@ -6,14 +6,14 @@ defmodule MishkaCmsCore.LanguageAccent do
   @moduledoc """
   The colour a language's badge wears on an admin card.
 
-  The design names five — EN indigo, FA green, RU amber, FR pink, DE blue — but `language` is a free
-  ISO-639-1 string, so an unnamed one (`ar`, `zh`, `pt`) is *hashed* into the same five rather than all
+  The design names five — EN indigo, AR green, RU amber, FR pink, DE blue — but `language` is a free
+  ISO-639-1 string, so an unnamed one (`he`, `zh`, `pt`) is *hashed* into the same five rather than all
   falling back to one. `:erlang.phash2/2` is stable, so a language keeps its colour for good (the same
   trick `MishkaCmsCore.Activity.Helpers.avatar_tone/1` uses for actor avatars).
 
-  Colour is what makes an editions row legible: `EN · Primary` beside `FA · 100%` only reads if the two
+  Colour is what makes an editions row legible: `EN · Primary` beside `AR · 100%` only reads if the two
   differ. An archived record ignores its language and goes grey — archived reads as inactive before it
-  reads as Farsi.
+  reads as Arabic.
 
   Every value is a Tailwind class, not a hex string: the runtime CSS compiler only emits a class it can
   see written out, so the palette has to be literal.
@@ -74,7 +74,7 @@ defmodule MishkaCmsCore.LanguageAccent do
   ]
 
   # The five the design names, in palette order; everything else hashes.
-  @named %{"en" => 0, "fa" => 1, "ru" => 2, "fr" => 3, "de" => 4}
+  @named %{"en" => 0, "ar" => 1, "ru" => 2, "fr" => 3, "de" => 4}
 
   @archived %{
     bar: "bg-[#9a978f]",

@@ -673,8 +673,8 @@ defmodule MishkaCmsCore.Runtime.Languages do
   code `language_of` reads from it (`& &1.language` by default). An item in a language the site does
   not list comes after them, in the order of the codes.
 
-      Languages.in_site_order([%{language: "de"}, %{language: "en"}, %{language: "fa"}], site_id)
-      #=> [%{language: "fa"}, %{language: "en"}, %{language: "de"}]   # a site in ["fa", "en", "de"]
+      Languages.in_site_order([%{language: "de"}, %{language: "en"}, %{language: "he"}], site_id)
+      #=> [%{language: "he"}, %{language: "en"}, %{language: "de"}]   # a site in ["he", "en", "de"]
   """
   @spec in_site_order([item], String.t() | nil, (item -> String.t())) :: [item] when item: term()
   def in_site_order(items, site_id, language_of \\ & &1.language) do

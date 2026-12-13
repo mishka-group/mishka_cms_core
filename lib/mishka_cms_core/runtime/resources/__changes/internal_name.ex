@@ -8,9 +8,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.InternalName do
   which becomes an Elixir module segment, a CSS or JS name and a file name.
 
   The name is the `MishkaSlug.slugify/2` slug of what was typed with `options/0`: Latin letters and
-  `0-9` only (Persian, Arabic-Indic and Devanagari digits become `0-9`, so `Header ۱۲۳` is `header-123`), accents removed (`Café Crème` is `cafe-creme`), and every other character a word
+  `0-9` only (Arabic-Indic, Extended Arabic-Indic and Devanagari digits become `0-9`, so `Header ۱۲۳` is `header-123`), accents removed (`Café Crème` is `cafe-creme`), and every other character a word
   break, `_` and `.` too, so a name is always lowercase `a-z`, `0-9` and single inner `-`. Letters
-  of other scripts are dropped, so `Hello قیمت` is `hello`. A name with nothing Latin left is
+  of other scripts are dropped, so `Hello سعر` is `hello`. A name with nothing Latin left is
   refused with this module's own message on the field the admin typed, whatever reason the slug
   gives and whatever the site languages are, never stored empty.
 
@@ -37,7 +37,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.InternalName do
   The name a save stores for `text`, or `nil` when nothing Latin is left in it.
 
       InternalName.slug("Café Crème") #=> "cafe-creme"
-      InternalName.slug("قیمت")       #=> nil
+      InternalName.slug("سعر")       #=> nil
   """
   @spec slug(String.t()) :: String.t() | nil
   def slug(text) when is_binary(text) do

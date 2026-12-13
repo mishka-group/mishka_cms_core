@@ -657,7 +657,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
   def load_web_metadata do
     # BEFORE THE ROUTING ROWS ARE BUILT FROM THEM, because the mark is what decides the `language`
     # each row is stored with — see `MishkaCmsCore.Runtime.PageProvision.routing_language/1`. A
-    # site provisioned before extensions carried the mark would otherwise boot with `/fa/blog`
+    # site provisioned before extensions carried the mark would otherwise boot with `/ar/blog`
     # answering nothing until it was provisioned again. It is a no-op on the second boot and every
     # boot after it.
     case MishkaCmsCore.Runtime.PageLanguageBackfill.mark_extension_pages() do

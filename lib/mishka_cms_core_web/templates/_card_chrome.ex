@@ -467,7 +467,7 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   def toggle_all_js(_select_all?), do: Gervaz.check_all_gallery(JS.push("toggle_select_all"))
 
   @doc """
-  The tooltip on an edition chip — "Open the FA edition".
+  The tooltip on an edition chip — "Open the AR edition".
 
   Every card that lists sibling editions words this the same way, so the string is translated once.
   """

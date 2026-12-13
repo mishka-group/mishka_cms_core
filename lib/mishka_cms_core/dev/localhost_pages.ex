@@ -195,7 +195,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           id="showcase-stat-languages"
           title="Languages here"
           value="2"
-          description="English and Persian, both on /:lang"
+          description="English and Arabic, both on /:lang"
         />
         <.component
           component_name="chelekom-stat"
@@ -249,41 +249,41 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         </div>
       </section>
       """,
-      translations: %{"fa" => showcase_fa()}
+      translations: %{"ar" => showcase_ar()}
     }
   end
 
-  defp showcase_fa do
+  defp showcase_ar do
     %{
-      title: "ویترین",
-      description: "هر آنچه یک صفحهٔ زمان‌اجرا می‌تواند، و راهی به هر صفحهٔ نمونه.",
+      title: "واجهة العرض",
+      description: "كل ما تستطيع صفحة وقت التشغيل فعله، وطريق إلى كل صفحة تجريبية.",
       template: ~S"""
       <section
         id="localhost-showcase"
         phx-hook="LocalhostConsoleLogger"
         class="rounded-card border border-line bg-white px-8 py-14 text-center"
       >
-        <p class="text-[12px] font-bold uppercase tracking-[0.18em] text-accent">داده‌های آزمایشی</p>
+        <p class="text-[12px] font-bold uppercase tracking-[0.18em] text-accent">بيانات تجريبية</p>
         <h1 class="mt-3 font-display text-[38px] font-bold leading-[1.15] tracking-[-0.03em] text-ink">
-          هر آنچه یک صفحهٔ زمان‌اجرا می‌تواند
+          كل ما تستطيع صفحة وقت التشغيل فعله
         </h1>
         <p class="mx-auto mt-4 max-w-[620px] text-[15px] leading-relaxed text-ink-soft">
-          هر آدرس در این سایت یک ردیف در پایگاه داده است که به یک ماژول Phoenix کامپایل می‌شود — هیچ
-          مسیری به هیچ‌کدام پاسخ نمی‌دهد. این صفحه هوک دارد، بنابراین کنسول لحظهٔ بارگذاری آن را اعلام
-          می‌کند.
+          كل عنوان في هذا الموقع هو صف في قاعدة البيانات يُترجم إلى وحدة Phoenix — ولا
+          يوجد مسار يجيب عن أي منها. لهذه الصفحة خطّاف، لذا تعلن وحدة التحكم لحظة تحميلها
+          بنفسها.
         </p>
         <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
           <.link
             navigate={site_path("/:lang/gallery", @page.language)}
             class="rounded-[9px] bg-[#17161a] px-4 py-2 text-[12px] font-bold text-white"
           >
-            گالری را باز کنید
+            افتح المعرض
           </.link>
           <.link
             navigate={site_path("/:lang/pricing", @page.language)}
             class="rounded-[9px] border border-line px-4 py-2 text-[12px] font-bold text-ink"
           >
-            قیمت‌گذاری
+            التسعير
           </.link>
         </div>
       </section>
@@ -293,25 +293,25 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           component_name="chelekom-stat"
           site="Global"
           id="showcase-stat-sites"
-          title="سایت‌های نمونه"
+          title="المواقع التجريبية"
           value="3"
-          description="localhost، site-a و site-b، هرکدام یک مستأجر مستقل"
+          description="localhost وsite-a وsite-b، كل منها مستأجر مستقل"
         />
         <.component
           component_name="chelekom-stat"
           site="Global"
           id="showcase-stat-languages"
-          title="زبان‌های این سایت"
+          title="لغات هذا الموقع"
           value="2"
-          description="انگلیسی و فارسی، هر دو روی /:lang"
+          description="الإنجليزية والعربية، كلتاهما على /:lang"
         />
         <.component
           component_name="chelekom-stat"
           site="Global"
           id="showcase-stat-hooks"
-          title="هوک‌های جاوااسکریپت"
+          title="خطّافات جافاسكريبت"
           value="3"
-          description="دو هوک مخصوص این سایت و یکی مشترک میان کل نود"
+          description="خطّافان خاصان بهذا الموقع وخطّاف مشترك بين العقدة كلها"
         />
       </.component>
 
@@ -319,9 +319,9 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         <.link
           :for={
             {title, body, path} <- [
-              {"کیت، ترکیب‌شده", "زبانه، جدول، مُدال، کشو، استپر و صفحه‌بندی.", "/gallery"},
-              {"رویدادها و اطلاعیه‌ها", "رویدادهای صفحه، یک زمان‌سنج، pb:say و ناحیهٔ پیام.", "/messages"},
-              {"فرم‌ها و بارگذاری", "دو فرم روی یک صفحه و یک فیلد فایل زنده.", "/forms"}
+              {"المجموعة، مركّبة", "تبويبات وجدول ونافذة منبثقة ودرج ومراحل وترقيم الصفحات.", "/gallery"},
+              {"الأحداث والإشعارات", "أحداث الصفحة ومؤقّت وpb:say ومنطقة الرسائل.", "/messages"},
+              {"النماذج والرفع", "نموذجان في صفحة واحدة وحقل ملف مباشر.", "/forms"}
             ]
           }
           navigate={site_path("/:lang#{path}", @page.language)}
@@ -335,10 +335,10 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
       <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-white p-6">
         <div>
           <h2 class="font-display text-[20px] font-bold tracking-[-0.02em] text-ink">
-            بخش‌های متغیر هم
+            أقسام متغيرة أيضًا
           </h2>
           <p class="mt-1 text-[13.5px] text-ink-soft">
-            یک صفحه به همهٔ ویژگی‌ها پاسخ می‌دهد و یک صفحه به مسیری با هر عمقی.
+            صفحة واحدة تجيب عن كل الميزات، وصفحة تجيب عن مسار بأي عمق.
           </p>
         </div>
         <div class="flex flex-wrap gap-3">
@@ -346,13 +346,13 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
             navigate={site_path("/:lang/features/multi-tenant", @page.language)}
             class="rounded-[9px] border border-line px-4 py-2 text-[12px] font-bold text-ink"
           >
-            یک صفحهٔ :param
+            صفحة :param
           </.link>
           <.link
             navigate={site_path("/:lang/handbook/getting-started/install", @page.language)}
             class="rounded-[9px] bg-accent px-4 py-2 text-[12px] font-bold text-white"
           >
-            یک صفحهٔ *rest
+            صفحة *rest
           </.link>
         </div>
       </section>
@@ -471,20 +471,20 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         </.link>
       </p>
       """,
-      translations: %{"fa" => pricing_fa()}
+      translations: %{"ar" => pricing_ar()}
     }
   end
 
-  defp pricing_fa do
+  defp pricing_ar do
     %{
-      title: "قیمت‌گذاری",
-      description: "زبانه‌ها، جدول مقایسه و آکاردئون — سه مؤلفه از کیت روی یک صفحه.",
+      title: "التسعير",
+      description: "تبويبات وجدول مقارنة وأكورديون — ثلاثة مكوّنات من المجموعة في صفحة واحدة.",
       template: ~S"""
       <section class="rounded-card border border-line bg-white px-7 py-8">
-        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">قیمت‌گذاری</h1>
+        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">التسعير</h1>
         <p class="mt-2 max-w-[620px] text-[13.5px] leading-relaxed text-ink-soft">
-          هر چیزی که در این صفحه می‌بینید یک مؤلفهٔ ذخیره‌شده در پایگاه داده است. آن را در صفحه‌ساز باز
-          کنید؛ زبانه‌ها، جدول و آکاردئون همچنان همان مؤلفه‌ها هستند.
+          كل ما تراه في هذه الصفحة مكوّن محفوظ في قاعدة البيانات. افتحه في منشئ الصفحات
+          وعدّله؛ ستبقى التبويبات والجدول والأكورديون هي المكوّنات نفسها.
         </p>
       </section>
 
@@ -497,16 +497,16 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           color="primary"
           size="medium"
         >
-          <:tab>ماهانه</:tab>
-          <:tab>سالانه</:tab>
+          <:tab>شهري</:tab>
+          <:tab>سنوي</:tab>
           <:panel>
             <div class="grid gap-5 md:grid-cols-3">
               <article
                 :for={
                   {plan, price, line} <- [
-                    {"استارتر", "€۰", "یک سایت، یک ویرایشگر، همهٔ امکانات."},
-                    {"تیمی", "€۲۹", "پنج سایت و یک مرحلهٔ بازبینی پیش‌نویس."},
-                    {"آژانس", "€۹۹", "سایت نامحدود و کیت‌های اختصاصی خودتان."}
+                    {"المبتدئ", "€٠", "موقع واحد، محرر واحد، كل الإمكانات."},
+                    {"الفريق", "€٢٩", "خمسة مواقع ومرحلة مراجعة للمسودات."},
+                    {"الوكالة", "€٩٩", "مواقع غير محدودة ومجموعاتك الخاصة."}
                   ]
                 }
                 class="rounded-card border border-line p-5"
@@ -521,7 +521,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           </:panel>
           <:panel>
             <p class="text-[13.5px] text-ink-soft">
-              در همهٔ طرح‌ها دو ماه رایگان هدیه می‌گیرید. جز این، اعداد همان‌هایی هستند که دیدید.
+              في كل الخطط تحصل على شهرين مجانًا. عدا ذلك، الأرقام هي نفسها التي رأيتها.
             </p>
           </:panel>
         </.component>
@@ -529,19 +529,19 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
 
       <section class="mt-6 rounded-card border border-line bg-white p-6">
         <h2 class="mb-4 font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-          هر طرح چه امکاناتی دارد
+          ما تتضمنه كل خطة
         </h2>
         <.component component_name="chelekom-table" site="Global" id="pricing-table" color="natural">
-          <:header>امکان</:header>
-          <:header>استارتر</:header>
-          <:header>تیمی</:header>
-          <:header>آژانس</:header>
+          <:header>الميزة</:header>
+          <:header>المبتدئ</:header>
+          <:header>الفريق</:header>
+          <:header>الوكالة</:header>
           <.component component_name="chelekom-tr" site="Global" :for={
             {feature, starter, team, agency} <- [
-              {"سایت‌ها", "۱", "۵", "نامحدود"},
-              {"صفحه‌ساز", "بله", "بله", "بله"},
-              {"بازبینی پیش‌نویس", "خیر", "بله", "بله"},
-              {"کیت اختصاصی", "خیر", "خیر", "بله"}
+              {"المواقع", "١", "٥", "غير محدود"},
+              {"منشئ الصفحات", "نعم", "نعم", "نعم"},
+              {"مراجعة المسودات", "لا", "نعم", "نعم"},
+              {"مجموعة خاصة", "لا", "لا", "نعم"}
             ]
           }>
             <.component component_name="chelekom-td" site="Global">{feature}</.component>
@@ -554,7 +554,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
 
       <section class="mt-6 rounded-card border border-line bg-white p-6">
         <h2 class="mb-4 font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-          پرسش‌ها
+          الأسئلة
         </h2>
         <.component
           component_name="chelekom-accordion"
@@ -563,21 +563,21 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           variant="bordered"
           color="natural"
         >
-          <:item id="faq-billing" title="آیا می‌توانم بعداً طرحم را عوض کنم؟">
-            بله. تغییر از صورت‌حساب بعدی اعمال می‌شود و چیزی از دست نمی‌رود.
+          <:item id="faq-billing" title="هل يمكنني تغيير خطتي لاحقًا؟">
+            نعم. يسري التغيير من الفاتورة التالية ولا يضيع شيء.
           </:item>
-          <:item id="faq-data" title="محتوای من کجا نگهداری می‌شود؟">
-            در پایگاه دادهٔ خودتان. هر صفحه، چیدمان و مؤلفه یک ردیف است که می‌توانید از آن خروجی بگیرید.
+          <:item id="faq-data" title="أين يُحفظ محتواي؟">
+            في قاعدة بياناتك أنت. كل صفحة وتخطيط ومكوّن هو صف يمكنك تصديره.
           </:item>
-          <:item id="faq-cancel" title="اگر پرداخت را متوقف کنم چه می‌شود؟">
-            سایت‌ها تا زمانی که خودتان تصمیم بگیرید، با محدودیت‌های طرح رایگان منتشر باقی می‌مانند.
+          <:item id="faq-cancel" title="ماذا يحدث إذا أوقفت الدفع؟">
+            تبقى المواقع منشورة بحدود الخطة المجانية إلى أن تقرر غير ذلك.
           </:item>
         </.component>
       </section>
 
       <p class="mt-6 text-[13px]">
         <.link navigate={site_path("/:lang/gallery", @page.language)} class="font-bold text-accent">
-          باقی کیت را ببینید ←
+          شاهد بقية المجموعة ←
         </.link>
       </p>
       """
@@ -784,34 +784,34 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         </ul>
       </section>
       """,
-      translations: %{"fa" => gallery_fa()}
+      translations: %{"ar" => gallery_ar()}
     }
   end
 
-  defp gallery_fa do
+  defp gallery_ar do
     %{
-      title: "گالری",
-      description: "هر بخش تعاملی کیت در یک‌جا، و راه رسیدن به باقی صفحه‌های توسعه.",
+      title: "المعرض",
+      description: "كل جزء تفاعلي من المجموعة في مكان واحد، وطريق إلى بقية صفحات التطوير.",
       template: ~S"""
       <.component component_name="chelekom-breadcrumb" site="Global" id="gallery-crumbs">
-        <:item link={site_path("/:lang", @page.language)} title="خانه">خانه</:item>
-        <:item title="گالری">گالری</:item>
+        <:item link={site_path("/:lang", @page.language)} title="الرئيسية">الرئيسية</:item>
+        <:item title="المعرض">المعرض</:item>
       </.component>
 
       <section class="mt-5 rounded-card border border-line bg-white px-7 py-8">
         <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">
-          کیت، در حال کار
+          المجموعة قيد العمل
         </h1>
         <p class="mt-2 max-w-[620px] text-[13.5px] leading-relaxed text-ink-soft">
-          روی همه‌چیز کلیک کنید. یک مُدال، یک کشو، یک راهنمای شناور، یک نوتیفیکیشن، یک استپر و یک
-          صفحه‌بندی — هرکدام مؤلفه‌ای برگرفته از پایگاه داده.
+          انقر على كل شيء. نافذة منبثقة، درج، تلميح عائم، إشعار، مراحل، و
+          ترقيم صفحات — كلٌّ منها مكوّن مأخوذ من قاعدة البيانات.
         </p>
       </section>
 
       <section class="mt-6 grid gap-5 md:grid-cols-2">
         <div class="rounded-card border border-line bg-white p-6">
           <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-            لایه‌های روی صفحه
+            طبقات فوق الصفحة
           </h2>
           <div class="mt-4 flex flex-wrap items-center gap-3">
             <button
@@ -820,7 +820,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
               phx-click={JS.exec("data-pb-open", to: "#gallery-modal")}
               class="rounded-[9px] bg-[#17161a] px-4 py-2 text-[12px] font-bold text-white"
             >
-              باز کردن مُدال
+              فتح النافذة المنبثقة
             </button>
             <button
               type="button"
@@ -828,15 +828,15 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
               phx-click={JS.exec("data-pb-open", to: "#gallery-drawer")}
               class="rounded-[9px] border border-line px-4 py-2 text-[12px] font-bold text-ink"
             >
-              باز کردن کشو
+              فتح الدرج
             </button>
             <.component component_name="chelekom-tooltip" site="Global" id="gallery-tip" color="dark">
               <:trigger>
                 <span class="rounded-[9px] border border-line px-4 py-2 text-[12px] font-bold text-ink">
-                  نشانگر را نگه دارید
+                  مرّر المؤشر فوقي
                 </span>
               </:trigger>
-              <:content>یک راهنمای شناور که کیت خودش آن را جای‌گذاری می‌کند.</:content>
+              <:content>تلميح عائم تضعه المجموعة بنفسها.</:content>
             </.component>
           </div>
 
@@ -844,12 +844,12 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
             component_name="chelekom-modal"
             site="Global"
             id="gallery-modal"
-            title="مُدالی از پایگاه داده"
+            title="نافذة منبثقة من قاعدة البيانات"
             color="natural"
           >
             <p class="text-[13.5px] text-ink-soft">
-              هیچ‌چیز اینجا به الیکسیر نوشته نشده. مؤلفه، استایل آن و همین متن، همگی ردیف‌هایی در
-              پایگاه داده‌اند.
+              لم يُكتب شيء هنا بلغة إليكسير. المكوّن وأسلوبه وهذا النص نفسه كلها صفوف في
+              قاعدة البيانات.
             </p>
           </.component>
 
@@ -857,18 +857,18 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
             component_name="chelekom-drawer"
             site="Global"
             id="gallery-drawer"
-            title="یک کشو"
+            title="درج"
             position="right"
           >
             <p class="text-[13.5px] text-ink-soft">
-              کشوها، مُدال‌ها و نوتیفیکیشن‌ها همگی از فرمان‌های نمایش و پنهان‌سازی یکسان کیت استفاده
-              می‌کنند.
+              الأدراج والنوافذ المنبثقة والإشعارات كلها تستخدم أوامر الإظهار والإخفاء نفسها
+              في المجموعة.
             </p>
           </.component>
         </div>
 
         <div class="rounded-card border border-line bg-white p-6">
-          <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">پیشرفت</h2>
+          <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">التقدم</h2>
           <.component
             component_name="chelekom-stepper"
             site="Global"
@@ -877,13 +877,13 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
             class="mt-4"
           >
             <.component component_name="chelekom-stepper-section" site="Global" id="step-1">
-              نوشتن
+              الكتابة
             </.component>
             <.component component_name="chelekom-stepper-section" site="Global" id="step-2">
-              بازبینی
+              المراجعة
             </.component>
             <.component component_name="chelekom-stepper-section" site="Global" id="step-3">
-              انتشار
+              النشر
             </.component>
           </.component>
           <.component
@@ -895,19 +895,19 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
             class="mt-6"
           />
           <div class="mt-6 flex flex-wrap items-center gap-2">
-            <.component component_name="chelekom-badge" site="Global" color="success">فعال</.component>
+            <.component component_name="chelekom-badge" site="Global" color="success">نشط</.component>
             <.component component_name="chelekom-badge" site="Global" color="warning">
-              پیش‌نویس
+              مسودة
             </.component>
             <.component component_name="chelekom-badge" site="Global" color="danger">
-              بایگانی‌شده
+              مؤرشف
             </.component>
           </div>
         </div>
       </section>
 
       <section class="mt-6 rounded-card border border-line bg-white p-6">
-        <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">صفحه‌بندی</h2>
+        <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">ترقيم الصفحات</h2>
         <.component
           component_name="chelekom-pagination"
           site="Global"
@@ -922,10 +922,10 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
       <section class="mt-6 grid gap-5 md:grid-cols-2">
         <div class="rounded-card border border-line bg-white p-6">
           <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-            هوک جاوااسکریپت اختصاصی این سایت
+            خطّاف جافاسكريبت خاص بهذا الموقع
           </h2>
           <p class="mt-2 text-[13px] text-ink-soft">
-            کنسول را باز کنید و کلیک کنید. این هوک فقط متعلق به localhost است.
+            افتح وحدة التحكم وانقر. هذا الخطّاف يخص localhost فقط.
           </p>
           <button
             type="button"
@@ -933,15 +933,15 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
             phx-hook="LocalhostConsoleLogger"
             class="mt-4 rounded-[9px] bg-accent px-4 py-2 text-[12px] font-bold text-white"
           >
-            ثبت در کنسول
+            تسجيل في وحدة التحكم
           </button>
         </div>
         <div class="rounded-card border border-line bg-white p-6">
           <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-            یک هوک جاوااسکریپت سراسری
+            خطّاف جافاسكريبت عام
           </h2>
           <p class="mt-2 text-[13px] text-ink-soft">
-            هوک کلیپ‌بورد کیت یک‌بار برای همهٔ سایت‌های این نود نصب می‌شود.
+            يُثبَّت خطّاف الحافظة في المجموعة مرة واحدة لكل مواقع هذه العقدة.
           </p>
           <.component
             component_name="chelekom-clipboard"
@@ -952,7 +952,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           >
             <:trigger>
               <span class="rounded-[9px] border border-line px-4 py-2 text-[12px] font-bold text-ink">
-                کپی کردن دستور seed
+                نسخ أمر seed
               </span>
             </:trigger>
           </.component>
@@ -961,18 +961,18 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
 
       <section class="mt-6 rounded-card border border-line bg-white p-6">
         <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-          باقی صفحه‌های توسعه
+          بقية صفحات التطوير
         </h2>
         <ul class="mt-4 grid gap-2 text-[13.5px] sm:grid-cols-2">
           <li :for={
             {label, path} <- [
-              {"قیمت‌گذاری — زبانه، جدول، آکاردئون", "/pricing"},
-              {"پیام‌ها — رویدادها، اطلاعیه‌ها و پیام‌های فوری", "/messages"},
-              {"فرم‌ها — دو فرم مستقل", "/forms"},
-              {"بارگذاری — فیلد آپلود زنده", "/upload"},
-              {"یک صفحهٔ :param", "/features/multi-tenant"},
-              {"یک صفحهٔ *rest", "/handbook/getting-started/install"},
-              {"شرایط استفاده", "/terms"}
+              {"التسعير — تبويبات وجدول وأكورديون", "/pricing"},
+              {"الرسائل — أحداث وإشعارات ورسائل فورية", "/messages"},
+              {"النماذج — نموذجان مستقلان", "/forms"},
+              {"الرفع — حقل رفع مباشر", "/upload"},
+              {"صفحة :param", "/features/multi-tenant"},
+              {"صفحة *rest", "/handbook/getting-started/install"},
+              {"شروط الاستخدام", "/terms"}
             ]
           }>
             <.link
@@ -1097,49 +1097,48 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         This toast is a kit component the page shows and hides itself.
       </.component>
       """,
-      translations: %{"fa" => messages_fa()}
+      translations: %{"ar" => messages_ar()}
     }
   end
 
-  defp messages_fa do
+  defp messages_ar do
     %{
-      title: "پیام‌ها",
-      description:
-        "رویدادهای صفحه، اطلاعیه‌های صفحه، pb:say و نوتیفیکیشنی که خود صفحه باز و بسته می‌کند.",
+      title: "الرسائل",
+      description: "أحداث الصفحة وإشعارات الصفحة وpb:say وإشعار تفتحه الصفحة نفسها وتغلقه.",
       template: ~S"""
       <section class="rounded-card border border-line bg-white px-7 py-8">
-        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">پیام‌ها</h1>
+        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">الرسائل</h1>
         <p class="mt-2 max-w-[620px] text-[13.5px] leading-relaxed text-ink-soft">
-          سه راه که یک صفحه با خوانندهٔ خودش حرف می‌زند. نواری که این پیام‌ها در آن ظاهر می‌شوند
-          متعلق به چیدمان است، به همین دلیل هیچ صفحه‌ای نیازی به نوار اختصاصی خودش ندارد.
+          ثلاث طرق تتحدث بها الصفحة مع قارئها. الشريط الذي تظهر فيه هذه الرسائل
+          يتبع التخطيط، ولذلك لا تحتاج أي صفحة إلى شريط خاص بها.
         </p>
       </section>
 
       <section class="mt-6 grid gap-5 md:grid-cols-3">
         <div class="rounded-card border border-line bg-white p-6">
           <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-            یک پیام فوری
+            رسالة فورية
           </h2>
           <p class="mt-2 text-[13px] text-ink-soft">
-            اینجا هیچ هندلری وجود ندارد — خودِ کلیک پیام را با خود می‌برد.
+            لا يوجد هنا أي معالج — النقرة نفسها تحمل الرسالة معها.
           </p>
           <button
             type="button"
             id="say-something-good"
             phx-click={
-              JS.push("pb:say", value: %{"kind" => "info", "message" => "این پیام از خود صفحه گفته شده است."})
+              JS.push("pb:say", value: %{"kind" => "info", "message" => "قالت الصفحة هذه الرسالة بنفسها."})
             }
             class="mt-4 rounded-[9px] bg-[#17161a] px-4 py-2 text-[12px] font-bold text-white"
           >
-            یک حرف خوب بزن
+            قل كلمة طيبة
           </button>
         </div>
 
         <div class="rounded-card border border-line bg-white p-6">
-          <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">یک رویداد</h2>
+          <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">حدث</h2>
           <p class="mt-2 text-[13px] text-ink-soft">
-            هندلر اختصاصی `demo_count` این صفحه می‌شمارد، سپس از خودش می‌خواهد یک و نیم ثانیه بعد
-            حرف بزند.
+            يعدّ المعالج الخاص `demo_count` في هذه الصفحة، ثم يطلب من نفسه أن يتكلم بعد ثانية
+            ونصف.
           </p>
           <button
             type="button"
@@ -1147,16 +1146,16 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
             phx-click="demo_count"
             class="mt-4 rounded-[9px] bg-accent px-4 py-2 text-[12px] font-bold text-white"
           >
-            من را بشمار ({assigns[:demo_count] || 0})
+            عُدّني ({assigns[:demo_count] || 0})
           </button>
         </div>
 
         <div class="rounded-card border border-line bg-white p-6">
           <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">
-            یک نوتیفیکیشن
+            إشعار
           </h2>
           <p class="mt-2 text-[13px] text-ink-soft">
-            کاملاً در مرورگر نمایش و پنهان می‌شود، بدون هیچ رفت‌وبرگشتی به سرور.
+            يظهر ويختفي بالكامل في المتصفح، دون أي ذهاب وإياب إلى الخادم.
           </p>
           <div class="mt-4 flex flex-wrap gap-2">
             <button
@@ -1165,7 +1164,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
               phx-click={JS.show(to: "#demo-toast")}
               class="rounded-[9px] border border-line px-4 py-2 text-[12px] font-bold text-ink"
             >
-              باز کردن نوتیفیکیشن
+              فتح الإشعار
             </button>
             <button
               type="button"
@@ -1173,7 +1172,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
               phx-click={JS.hide(to: "#demo-toast")}
               class="rounded-[9px] border border-line px-4 py-2 text-[12px] font-bold text-ink"
             >
-              بستن آن
+              إغلاقه
             </button>
           </div>
         </div>
@@ -1186,7 +1185,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         color="success"
         class="hidden"
       >
-        این نوتیفیکیشن یک مؤلفهٔ کیت است که خودِ صفحه آن را نمایش و پنهان می‌کند.
+        هذا الإشعار مكوّن من المجموعة، والصفحة نفسها هي التي تُظهره وتُخفيه.
       </.component>
       """
     }
@@ -1341,20 +1340,20 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         </button>
       </.form>
       """,
-      translations: %{"fa" => forms_fa()}
+      translations: %{"ar" => forms_ar()}
     }
   end
 
-  defp forms_fa do
+  defp forms_ar do
     %{
-      title: "فرم‌ها",
-      description: "دو فرم مستقل، برای آزمودن سازوکار فرم در محیط توسعه.",
+      title: "النماذج",
+      description: "نموذجان مستقلان لتجربة آلية النماذج في بيئة التطوير.",
       template: ~S"""
       <section class="rounded-card border border-line bg-white px-7 py-8">
-        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">فرم‌ها</h1>
+        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">النماذج</h1>
         <p class="mt-2 max-w-[620px] text-[13.5px] leading-relaxed text-ink-soft">
-          دو فرم روی یک صفحه، هرکدام با نام، رویدادها و خطاهای اختصاصی خودش. تایپ در یکی نباید هرگز
-          دیگری را نشان‌دار کند.
+          نموذجان في صفحة واحدة، لكل منهما اسمه وأحداثه وأخطاؤه الخاصة. الكتابة في أحدهما يجب ألا
+          تُعلّم الآخر أبدًا.
         </p>
       </section>
 
@@ -1365,16 +1364,16 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         for={assigns[:signup_form]}
         phx-change="signup_validate"
         phx-submit="signup_submit"
-        data-success="ثبت‌نام انجام شد."
+        data-success="تم التسجيل."
         class="mt-6 space-y-5 rounded-card border border-line bg-white p-7"
       >
-        <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">ثبت‌نام</h2>
+        <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">التسجيل</h2>
         <.component
           component_name="chelekom-text-field"
           site="Global"
           id="signup-full-name"
           field={f[:full_name]}
-          label="نام کامل"
+          label="الاسم الكامل"
           required
           minlength="2"
           maxlength="80"
@@ -1384,7 +1383,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           site="Global"
           id="signup-email"
           field={f[:email]}
-          label="ایمیل"
+          label="البريد الإلكتروني"
           required
           data-format="email"
         />
@@ -1393,7 +1392,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           site="Global"
           id="signup-age"
           field={f[:age]}
-          label="سن"
+          label="العمر"
           min="13"
           max="120"
         />
@@ -1402,7 +1401,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           site="Global"
           id="signup-site"
           field={f[:site]}
-          label="وب‌سایت"
+          label="الموقع"
           data-format="url"
         />
         <.component
@@ -1410,24 +1409,24 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           site="Global"
           id="signup-plan"
           field={f[:plan]}
-          label="طرح"
+          label="الخطة"
           required
         >
-          <:option :for={plan <- ["رایگان", "تیمی", "آژانس"]} value={plan}>{plan}</:option>
+          <:option :for={plan <- ["مجانية", "الفريق", "الوكالة"]} value={plan}>{plan}</:option>
         </.component>
         <.component
           component_name="chelekom-checkbox-field"
           site="Global"
           id="signup-terms"
           field={f[:terms]}
-          label="قوانین را می‌پذیرم"
+          label="أوافق على الشروط"
           required
         />
         <button
           type="submit"
           class="rounded-[9px] bg-[#17161a] px-4 py-2 text-[12px] font-bold text-white"
         >
-          ساخت حساب
+          إنشاء حساب
         </button>
       </.form>
 
@@ -1438,18 +1437,18 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         for={assigns[:feedback_form]}
         phx-change="feedback_validate"
         phx-submit="feedback_submit"
-        data-success="بابت بازخورد شما سپاسگزاریم."
+        data-success="شكرًا على ملاحظاتك."
         class="mt-6 space-y-5 rounded-card border border-line bg-white p-7"
       >
-        <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">بازخورد</h2>
+        <h2 class="font-display text-[17px] font-bold tracking-[-0.02em] text-ink">الملاحظات</h2>
         <fieldset class="space-y-4 rounded-[12px] border border-line p-5">
-          <legend class="px-1 text-[12.5px] font-bold text-ink">دربارهٔ شما</legend>
+          <legend class="px-1 text-[12.5px] font-bold text-ink">عنك</legend>
           <.component
             component_name="chelekom-text-field"
             site="Global"
             id="feedback-name"
             field={f[:name]}
-            label="نام"
+            label="الاسم"
             minlength="2"
           />
           <.component
@@ -1457,7 +1456,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
             site="Global"
             id="feedback-reply-to"
             field={f[:reply_to]}
-            label="ایمیل پاسخ"
+            label="بريد الرد"
             data-format="email"
           />
         </fieldset>
@@ -1466,7 +1465,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           site="Global"
           id="feedback-subject"
           field={f[:subject]}
-          label="موضوع"
+          label="الموضوع"
           required
           minlength="3"
         />
@@ -1475,7 +1474,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           site="Global"
           id="feedback-body"
           field={f[:body]}
-          label="پیام"
+          label="الرسالة"
           required
           minlength="10"
           maxlength="2000"
@@ -1484,7 +1483,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           type="submit"
           class="rounded-[9px] bg-accent px-4 py-2 text-[12px] font-bold text-white"
         >
-          ارسال بازخورد
+          إرسال الملاحظات
         </button>
       </.form>
       """
@@ -1544,20 +1543,20 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         </button>
       </.form>
       """,
-      translations: %{"fa" => upload_fa()}
+      translations: %{"ar" => upload_ar()}
     }
   end
 
-  defp upload_fa do
+  defp upload_ar do
     %{
-      title: "بارگذاری",
-      description: "یک فیلد آپلود زنده، اعلام‌شده توسط خود صفحه و مصرف‌شده در فرمش.",
+      title: "الرفع",
+      description: "حقل رفع مباشر، تعلنه الصفحة نفسها ويستهلكه نموذجها.",
       template: ~S"""
       <section class="rounded-card border border-line bg-white px-7 py-8">
-        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">بارگذاری</h1>
+        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">الرفع</h1>
         <p class="mt-2 max-w-[620px] text-[13.5px] leading-relaxed text-ink-soft">
-          صفحه آپلود را اعلام می‌کند و فیلد فایل کیت به آن سپرده می‌شود. با ارسال فرم، فایل‌ها مصرف
-          می‌شوند و توصیف‌گر آن‌ها همراه بقیهٔ مقادیر می‌رود.
+          تعلن الصفحة عن الرفع ويُسلَّم إليها حقل الملف في المجموعة. عند إرسال النموذج تُستهلك
+          الملفات ويذهب واصفها مع بقية القيم.
         </p>
       </section>
 
@@ -1568,7 +1567,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         for={assigns[:attachment_form]}
         phx-change="attachment_validate"
         phx-submit="attachment_submit"
-        data-success="بارگذاری شد."
+        data-success="تم الرفع."
         class="mt-6 space-y-5 rounded-card border border-line bg-white p-7"
       >
         <.component
@@ -1576,7 +1575,7 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           site="Global"
           id="attachment-note"
           field={f[:note]}
-          label="این چیست؟"
+          label="ما هذا؟"
           required
           minlength="3"
         />
@@ -1586,13 +1585,13 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
           id="attachment-field"
           live
           upload={@uploads.attachment}
-          label="یک عکس یا PDF انتخاب کنید"
+          label="اختر صورة أو ملف PDF"
         />
         <button
           type="submit"
           class="rounded-[9px] bg-[#17161a] px-4 py-2 text-[12px] font-bold text-white"
         >
-          ارسال کن
+          إرسال
         </button>
       </.form>
       """
@@ -1628,23 +1627,23 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         </div>
       </article>
       """,
-      translations: %{"fa" => feature_fa()}
+      translations: %{"ar" => feature_ar()}
     }
   end
 
-  defp feature_fa do
+  defp feature_ar do
     %{
-      title: "ویژگی",
-      description: "یک صفحه برای همهٔ ویژگی‌ها — گرفتن پارامتر :param مستقیماً از آدرس.",
+      title: "ميزة",
+      description: "صفحة واحدة لكل الميزات — تلتقط المعامل :param مباشرة من العنوان.",
       template: ~S"""
       <article class="rounded-card border border-line bg-white px-7 py-8">
-        <p class="text-[12px] font-bold uppercase tracking-[0.18em] text-accent">ویژگی</p>
+        <p class="text-[12px] font-bold uppercase tracking-[0.18em] text-accent">ميزة</p>
         <h1 id="feature-slug" class="mt-3 font-display text-[30px] font-bold tracking-[-0.03em] text-ink">
           {@query_params["slug"]}
         </h1>
         <p class="mt-3 max-w-[620px] text-[13.5px] leading-relaxed text-ink-soft">
-          همین یک صفحه به هر آدرسی زیر <code>/features/</code> پاسخ می‌دهد. بخش گرفته‌شده از آدرس،
-          دقیقاً مثل یک پارامتر کوئری، زیر نام خودش در <code>@query_params</code> در دسترس است.
+          هذه الصفحة الواحدة تجيب عن كل عنوان تحت <code>/features/</code>. الجزء الملتقط من العنوان،
+          تمامًا مثل معامل الاستعلام، متاح تحت اسمه في <code>@query_params</code>.
         </p>
         <div class="mt-6 flex flex-wrap gap-2 text-[13px]">
           <.link
@@ -1689,22 +1688,22 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         </ul>
       </article>
       """,
-      translations: %{"fa" => handbook_fa()}
+      translations: %{"ar" => handbook_ar()}
     }
   end
 
-  defp handbook_fa do
+  defp handbook_ar do
     %{
-      title: "کتابچهٔ راهنما",
-      description: "همه‌چیز زیر یک آدرس — یک گرفتنِ *rest، به هر عمقی که باشد.",
+      title: "الدليل",
+      description: "كل شيء تحت عنوان واحد — التقاط *rest، بأي عمق كان.",
       template: ~S"""
       <article class="rounded-card border border-line bg-white px-7 py-8">
-        <p class="text-[12px] font-bold uppercase tracking-[0.18em] text-accent">کتابچهٔ راهنما</p>
+        <p class="text-[12px] font-bold uppercase tracking-[0.18em] text-accent">الدليل</p>
         <h1 id="handbook-rest" class="mt-3 font-display text-[26px] font-bold tracking-[-0.03em] text-ink">
           {@query_params["rest"]}
         </h1>
         <p class="mt-3 max-w-[620px] text-[13.5px] leading-relaxed text-ink-soft">
-          یک گرفتنِ rest کل دنبالهٔ آدرس را می‌گیرد، پس یک ردیف به یک درخت کامل از آن‌ها پاسخ می‌دهد.
+          التقاط rest يأخذ ما تبقى من العنوان كله، فيجيب صف واحد عن شجرة كاملة منها.
         </p>
         <ul class="mt-6 space-y-2 text-[13px]">
           <li :for={rest <- ["getting-started/install", "getting-started/first-page", "recipes/seo"]}>
@@ -1743,24 +1742,24 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         </p>
       </article>
       """,
-      translations: %{"fa" => terms_fa()}
+      translations: %{"ar" => terms_ar()}
     }
   end
 
-  defp terms_fa do
+  defp terms_ar do
     %{
-      title: "شرایط استفاده",
-      description: "صفحهٔ حقوقیِ دیگر، در کنار صفحهٔ حریم خصوصیِ سایت آغازین.",
+      title: "شروط الاستخدام",
+      description: "صفحة قانونية أخرى، بجانب صفحة الخصوصية في الموقع المبدئي.",
       template: ~S"""
       <article class="rounded-card border border-line bg-white p-8">
-        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">شرایط استفاده</h1>
+        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">شروط الاستخدام</h1>
         <p class="mt-4 text-[15px] leading-relaxed text-ink-soft">
-          متن جای‌نگه‌دار برای صفحه‌ای که هر سایتی به آن نیاز دارد و کسی آن را نمی‌خواند. بگویید چه
-          چیزی را تعهد می‌کنید و چه چیزی را نه.
+          نص نائب لصفحة يحتاجها كل موقع ولا يقرؤها أحد. قل ما تلتزم به
+          وما لا تلتزم به.
         </p>
         <p class="mt-8 text-[13px]">
           <.link navigate={site_path("/:lang/privacy", @page.language)} class="font-bold text-accent">
-            حریم خصوصی ←
+            الخصوصية ←
           </.link>
         </p>
       </article>
@@ -1787,20 +1786,20 @@ defmodule MishkaCmsCore.Dev.LocalhostPages do
         </p>
       </article>
       """,
-      translations: %{"fa" => coming_soon_fa()}
+      translations: %{"ar" => coming_soon_ar()}
     }
   end
 
-  defp coming_soon_fa do
+  defp coming_soon_ar do
     %{
-      title: "به‌زودی",
-      description: "از عمد غیرفعال — باید ۴۰۴ همین سایت را نشان دهد.",
+      title: "قريبًا",
+      description: "معطّلة عمدًا — يجب أن تُظهر 404 هذا الموقع.",
       template: ~S"""
       <article class="rounded-card border border-line bg-white p-8">
-        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">به‌زودی</h1>
+        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink">قريبًا</h1>
         <p class="mt-4 text-[15px] text-ink-soft">
-          اگر این متن را می‌خوانید، یعنی صفحه منتشر شده است. این صفحه از ابتدا و به‌عمد غیرفعال
-          ایجاد شده است.
+          إذا كنت تقرأ هذا النص فهذا يعني أن الصفحة منشورة. هذه الصفحة معطّلة منذ البداية
+          عن قصد.
         </p>
       </article>
       """

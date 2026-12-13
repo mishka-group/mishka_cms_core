@@ -105,7 +105,7 @@ defmodule MishkaCmsCore.Dev.Seeds do
       mode: :hybrid,
       master: true,
       priority: 0,
-      languages: ["en", "fa"],
+      languages: ["en", "ar"],
       language_urls: "prefix_others",
       pages: MishkaCmsCore.Dev.LocalhostPages
     },
@@ -396,7 +396,7 @@ defmodule MishkaCmsCore.Dev.Seeds do
   # every reseed.
   #
   # ASKED OF THE ROW, not of `Settings.get/3`: a site with no value of its own reads the global one,
-  # so the façade can never answer "this site has none" and a run would either write over a
+  # so the arçade can never answer "this site has none" and a run would either write over a
   # developer's edit every time or never write at all.
   defp seed_languages(%{id: site_id}, config) do
     for {key, value} <- [
@@ -737,14 +737,14 @@ defmodule MishkaCmsCore.Dev.Seeds do
   end
 
   # ONLY A LANGUAGE THIS PAGE WAS ACTUALLY WRITTEN IN. A sibling carrying the English text under a
-  # Persian address is not a translation — it is the same page served twice, and the language
+  # Arabic address is not a translation — it is the same page served twice, and the language
   # switcher offering it is a lie. So a page is translated when its definition says what it says in
   # that language, and passed over when it does not.
   defp translate_page(master, by_path, languages, site_id, admin) do
     written = by_path |> Map.fetch!(master.path) |> Map.get(:translations, %{})
 
     # WRITTEN EVERY RUN, NOT ONLY THE FIRST. Skipping a sibling that merely EXISTS leaves whatever an
-    # earlier run put there — and an earlier run put the English text under a Persian address. A
+    # earlier run put there — and an earlier run put the English text under an Arabic address. A
     # reseed is how a developer takes a correction, so the text is written again and the row
     # converges; creating it is the only part that has to happen once.
     for language <- languages, translation = Map.get(written, language) do
@@ -781,16 +781,16 @@ defmodule MishkaCmsCore.Dev.Seeds do
   end
 
   # A TRANSLATION IS BORN INACTIVE AND HOLDING THE ORIGINAL'S TEXT — `PageEditions.translate/4` says
-  # why: until somebody edits it, it is the English page under a Persian address. This IS that edit.
+  # why: until somebody edits it, it is the English page under an Arabic address. This IS that edit.
   # The seed writes what the definition says in that language and then publishes it.
   #
   # AS ACTIVE AS ITS MASTER, NOT SIMPLY ACTIVE. `/:lang/coming-soon` ships inactive on purpose — it
-  # is what an unpublished page looks like — and an earlier version of this published its Persian
-  # sibling regardless, so `/en/coming-soon` 404'd while `/fa/coming-soon` answered. The demo was
+  # is what an unpublished page looks like — and an earlier version of this published its Arabic
+  # sibling regardless, so `/en/coming-soon` 404'd while `/ar/coming-soon` answered. The demo was
   # exactly inverted.
   #
-  # THE NAME STAYS THE ONE `PageEditions.translate/4` GAVE IT (`localhost-showcase-fa`). A name is
-  # Latin only (`Changes.InternalName`), so a Persian page's name has nothing to be made from; what
+  # THE NAME STAYS THE ONE `PageEditions.translate/4` GAVE IT (`localhost-showcase-ar`). A name is
+  # Latin only (`Changes.InternalName`), so an Arabic page's name has nothing to be made from; what
   # the language changes is the title, the description and the template.
   defp write!(page, translation, master, site_id, admin) do
     attrs =

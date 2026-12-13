@@ -9,10 +9,10 @@ defmodule MishkaCmsCore.LanguageEditions do
   A translated record is several rows of the same resource sharing a `language_group_id`, and the
   group's key *is* the master's own id — so the master is the row where `language_group_id == id`, and
   a record with no group at all is trivially its own master. Listing every row means listing
-  "Mishka CMS" beside "میشکا سی ام اس", which is the same document twice. The list shows masters; the
+  "Mishka CMS" beside "ميشكا سي إم إس", which is the same document twice. The list shows masters; the
   card's editions row reaches the rest.
 
-  Searching lifts the collapse. Someone typing Persian is looking for the Persian edition, and hiding
+  Searching lifts the collapse. Someone typing Arabic is looking for the Arabic edition, and hiding
   it behind its English master would mean their search found nothing — so a search sees every row and
   each result opens its own language.
 
@@ -160,7 +160,7 @@ defmodule MishkaCmsCore.LanguageEditions do
 
   Two things lift the collapse, and both mean the same thing — someone is looking *for* a translation:
 
-  - a search, because typing Persian and being shown only its English master finds nothing;
+  - a search, because typing Arabic and being shown only its English master finds nothing;
   - a language filter, because "show me Arabic" collapsed to masters would return nothing at all,
     every master being its own group's original.
   """
@@ -179,7 +179,7 @@ defmodule MishkaCmsCore.LanguageEditions do
 
   Which relationship holds the siblings depends on who is looking: a master reaches them through the
   tenancy-bypassing one. `loads` is the nested load each variant needs — a workspace's chip reads its
-  `health_metrics` to say "FA · 76%", a collection's needs nothing beyond the record itself.
+  `health_metrics` to say "AR · 76%", a collection's needs nothing beyond the record itself.
   """
   @spec load_variants(Ash.Query.t(), map(), list()) :: Ash.Query.t()
   def load_variants(query, state, loads \\ [])

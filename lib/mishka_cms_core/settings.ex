@@ -739,8 +739,8 @@ defmodule MishkaCmsCore.Settings do
   words marked with `gettext_noop/1`, and the settings page translates them as it draws them. A text
   built from another is `{msgid, bindings}`, each binding translated in turn:
 
-      Settings.text(gettext_noop("Theme"))                                   #=> "پوسته"
-      Settings.text({gettext_noop("{$label} — position"), label: "Blog"})    #=> "وبلاگ — جایگاه"
+      Settings.text(gettext_noop("Theme"))                                   #=> "السمة"
+      Settings.text({gettext_noop("{$label} — position"), label: "Blog"})    #=> "المدونة — الموضع"
   """
   @spec text(String.t() | {String.t(), keyword() | map()} | nil) :: String.t() | nil
   def text(nil), do: nil

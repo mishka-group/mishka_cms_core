@@ -2477,9 +2477,9 @@ defmodule MishkaCmsCore.Runtime.Media do
   inner `-`. `form_upload` sets the name in a `before_action`, after `Changes.InternalName` has run,
   so this function, not that change, is what makes the stored name a slug there.
 
-  A filename with no Latin letter or digit left (`عکس.jpg`) never fails the upload: it gets a
+  A filename with no Latin letter or digit left (`صورة.jpg`) never fails the upload: it gets a
   generated name, `media-` and eight random hex characters, so two such files do not collide on
-  `unique_name_per_site`. A name with a Latin part keeps it (`photo عکس.jpg` is `photo`). This is
+  `unique_name_per_site`. A name with a Latin part keeps it (`photo صورة.jpg` is `photo`). This is
   the one place that rule lives; names typed by an admin keep `Changes.InternalName`'s refusal.
 
   Public because that name is the row's own key — `unique_name_per_site` — so anything asking whether

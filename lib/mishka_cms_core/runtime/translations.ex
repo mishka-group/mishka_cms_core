@@ -555,7 +555,7 @@ defmodule MishkaCmsCore.Runtime.Translations do
   def may_write?(actor, site_id), do: writable(actor, site_id) != :none
 
   # ONE ROW STANDS FOR ITS KEY, AMONG THE ROWS THE FILTERS KEPT: the one in the first language by
-  # code. With no filter that is the key's first language; filtered to FA and FR it is the FA row, so a
+  # code. With no filter that is the key's first language; filtered to AR and FR it is the AR row, so a
   # word shows once whatever is picked — listing a row per matching language would draw the same word
   # twice. Every row of a key shares its site, so whoever may read one may read them all.
   #
@@ -738,14 +738,14 @@ defmodule MishkaCmsCore.Runtime.Translations do
   The languages a row for `site_id` is registered in and may be written in.
 
   A site's row takes the site's own list. A global row takes every language any site publishes in,
-  and the global list besides: it serves every site, so a global component rendered on a Persian
-  site asks for Persian whatever the global list says.
+  and the global list besides: it serves every site, so a global component rendered on an Arabic
+  site asks for Arabic whatever the global list says.
 
   Read from the sites' own settings, not from the translations — a language nobody has translated
   into yet has no cached value to be found by. Two ETS reads per site, no query.
 
-      Translations.languages(site_id) #=> ["en", "fa"]
-      Translations.languages(nil)     #=> ["de", "en", "fa"]
+      Translations.languages(site_id) #=> ["en", "ar"]
+      Translations.languages(nil)     #=> ["de", "en", "ar"]
   """
   @spec languages(String.t() | nil) :: [String.t()]
   def languages(nil) do
@@ -758,7 +758,7 @@ defmodule MishkaCmsCore.Runtime.Translations do
 
   def languages(site_id), do: Languages.site(site_id)
 
-  @doc ~s|`languages(nil)` as the admin's pickers want it: `{"FA", "fa"}`.|
+  @doc ~s|`languages(nil)` as the admin's pickers want it: `{"AR", "ar"}`.|
   @spec language_options() :: [{String.t(), String.t()}]
   def language_options, do: options(languages(nil))
 

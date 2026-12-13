@@ -77,7 +77,7 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
   @spec refresh_key(term(), String.t()) :: :ok
   def refresh_key(site_id, key), do: GenServer.call(__MODULE__, {:refresh_key, site_id, key})
 
-  @doc "Upsert a setting into the cache directly (test/seed helper; the façade uses `refresh_key/2`)."
+  @doc "Upsert a setting into the cache directly (test/seed helper; the arçade uses `refresh_key/2`)."
   @spec put(term(), String.t(), term()) :: :ok
   def put(site_id, key, value), do: GenServer.call(__MODULE__, {:put, site_id, key, value})
 
