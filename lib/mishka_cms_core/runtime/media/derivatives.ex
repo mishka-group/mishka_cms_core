@@ -32,7 +32,8 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
   always exactly its box and the others are never wider than the picture. Every variant is turned
   as the EXIF orientation says, moved into sRGB and written without metadata. An animated picture
   gets its `fit: :cover` variants from its first frame and no others, so `small`, `medium` and
-  `large` answer with the original, which keeps the animation.
+  `large` answer with the original, which keeps the animation; `attributes/2` names the original
+  itself for one (its row's `dimensions` count its `frames`), so a page never asks for those.
 
   ## Addresses and files
 
@@ -175,8 +176,10 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
   The attributes an `<img>` for the media row `media` carries: `src` (the `medium` variant),
   `srcset` from `small`, `medium` and `large` with their true widths (`min(variant, source)` from
   the row's dimensions, equal ones dropped), `sizes`, `width` and `height`. A row with no
-  dimensions gets `src` only; a row that is not a media picture of a site (an SVG, an external
-  address) gets its own address as `src` and nothing else.
+  dimensions gets `src` only; an animation (`frames` above 1 in its dimensions) gets its original
+  as `src`, with `width` and `height`, since those three variants are never made for it; a row
+  that is not a media picture of a site (an SVG, an external address) gets its own address as
+  `src` and nothing else.
 
   `media` is a Media row or a map with `relative_path` and `dimensions`. `opts`: `sizes:` (default
   `"100vw"`), `tag:` (`"img"`, the default, or `"source"`, which has no `src`).
@@ -193,8 +196,13 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
   defp img(_media, path, path, _opts), do: %{"src" => path}
 
   defp img(media, path, src, opts) do
-    case size(field(media, :dimensions)) do
-      {width, height} ->
+    dimensions = field(media, :dimensions)
+
+    case {size(dimensions), animated?(dimensions)} do
+      {{width, height}, true} ->
+        %{"src" => path, "width" => width, "height" => height}
+
+      {{width, height}, false} ->
         %{
           "src" => src,
           "srcset" => srcset(path, width),
@@ -203,8 +211,15 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
           "height" => height
         }
 
-      nil ->
+      {nil, _animated?} ->
         %{"src" => src}
+    end
+  end
+
+  defp animated?(dimensions) do
+    case field(dimensions, :frames) do
+      frames when is_integer(frames) and frames > 1 -> true
+      _still -> false
     end
   end
 

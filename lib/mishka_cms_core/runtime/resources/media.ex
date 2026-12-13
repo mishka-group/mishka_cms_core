@@ -1865,10 +1865,14 @@ defmodule MishkaCmsCore.Runtime.Media do
                     unit: [
                       type: :string,
                       allow_nil?: true
+                    ],
+                    frames: [
+                      type: :integer,
+                      allow_nil?: true
                     ]
                   ]
 
-      description "Dimensions of the media (width, height, unit)"
+      description "Dimensions of the media (width, height, unit, and frames for an animation)"
     end
 
     attribute :placeholder, :string do

@@ -80,7 +80,8 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   def allow_loaders!(:logo), do: :ok = Vix.Vips.allow_loaders([:svg | @picture_loaders])
 
   @typedoc """
-  What `read/2` found in an upload: `dimensions` in the shape the row stores it, a `placeholder`
+  What `read/2` found in an upload: `dimensions` in the shape the row stores it (with `frames`
+  for an animation), a `placeholder`
   (a 16 pixel wide WebP as a `data:` URI, to show while the picture loads) and its
   `dominant_color` (`"#rrggbb"`), both `nil` when the pixels cannot be read; and `privacy`,
   the `media.privacy` mode it was read under, the kinds of `Image.Privacy.Finding` the file
@@ -89,7 +90,12 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   """
   @type facts :: %{
           optional(:converted) => String.t(),
-          dimensions: %{width: pos_integer(), height: pos_integer(), unit: String.t()},
+          dimensions: %{
+            required(:width) => pos_integer(),
+            required(:height) => pos_integer(),
+            required(:unit) => String.t(),
+            optional(:frames) => pos_integer()
+          },
           placeholder: String.t() | nil,
           dominant_color: String.t() | nil,
           privacy: %{
@@ -225,7 +231,7 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
          {:ok, privacy} <-
            clean(path, image, findings, mode, {frames, Keyword.get(opts, :suffix)}) do
       facts =
-        %{dimensions: shown_size(image), privacy: Map.put(privacy, :mode, mode)}
+        %{dimensions: dimensions(image, frames), privacy: Map.put(privacy, :mode, mode)}
         |> Map.merge(look(path))
         |> Map.merge(Map.new(Keyword.take(opts, [:converted])))
 
@@ -384,6 +390,11 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
       _one -> 1
     end
   end
+
+  # An animation's dimensions say how many frames it has, so a page draws it from the original,
+  # which keeps the animation its variants do not (`MishkaCmsCore.Runtime.Media.Derivatives`).
+  defp dimensions(image, 1), do: shown_size(image)
+  defp dimensions(image, frames), do: Map.put(shown_size(image), :frames, frames)
 
   # EXIF orientations 5 to 8 turn the picture a quarter, so a browser shows it the other way round.
   defp shown_size(image) do

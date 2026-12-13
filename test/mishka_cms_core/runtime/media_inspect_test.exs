@@ -91,7 +91,10 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
           ] do
         {width, height} = size
         assert {:ok, media} = upload(site, admin, name, bytes), name
-        assert media.dimensions == %{width: width, height: height, unit: "px"}, name
+
+        expected = %{width: width, height: height, unit: "px"}
+        expected = if name == "anim.gif", do: Map.put(expected, :frames, 3), else: expected
+        assert media.dimensions == expected, name
       end
     end
 

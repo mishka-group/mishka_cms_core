@@ -466,6 +466,30 @@ defmodule MishkaCmsCore.Runtime.MediaDerivativesTest do
       for {address, width} <- entries,
           do: assert(look(on_disk(dir, address)).width == width, address)
     end
+
+    # Only an animation's cropped variants are made, so a srcset naming small, medium or large would
+    # be three 302s to the original on every visit. It is drawn from the original itself.
+    test "an animation is drawn from its original, so nothing it names answers a 302", %{
+      site: site,
+      admin: admin
+    } do
+      assert {:ok, media} = upload(site, admin, "moving.gif", Pictures.gif(200, 100, frames: 3))
+      assert %{success: 1} = drain()
+      assert %{width: 200, height: 100, frames: 3} = media.dimensions
+
+      attributes = Derivatives.attributes(media)
+
+      assert %{"src" => src, "width" => 200, "height" => 100} = attributes
+      assert src == media.relative_path
+      refute Map.has_key?(attributes, "srcset")
+      refute Map.has_key?(attributes, "sizes")
+      assert get(src).status == 200
+    end
+
+    test "a still picture keeps no frames in its dimensions", %{site: site, admin: admin} do
+      assert {:ok, media} = upload(site, admin, "still.gif", Pictures.gif(200, 100))
+      assert media.dimensions == %{width: 200, height: 100, unit: "px"}
+    end
   end
 
   describe "url/3" do
