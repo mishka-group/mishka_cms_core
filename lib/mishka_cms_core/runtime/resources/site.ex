@@ -1138,8 +1138,19 @@ defmodule MishkaCmsCore.Runtime.Site do
     publish :permanent_destroy, [[nil, :_pkey], "destroyed"]
   end
 
+  # A Phoenix Only site answers no cross-origin request, so it keeps no origin to allow: whatever
+  # writes the site, the form, the JSON:API or code, a switch back to Hybrid or API Only starts
+  # with none instead of the ones it had before.
   changes do
     change {Changes.ScheduleSiteRuntime, []}, on: [:create, :update, :destroy]
+
+    change set_attribute(:frontend_domain, nil),
+      on: [:create, :update],
+      where: attribute_equals(:mode, :phoenix_only)
+
+    change set_attribute(:allowed_origins, []),
+      on: [:create, :update],
+      where: attribute_equals(:mode, :phoenix_only)
   end
 
   attributes do

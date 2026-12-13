@@ -437,6 +437,64 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteTest do
     end
   end
 
+  # #176: the admin form emptied these while it was open; the actions themselves kept them.
+  describe "a Phoenix Only site" do
+    test "keeps no frontend domain or allowed origins, from the update and back again" do
+      site =
+        create_site!(
+          name: "partnered",
+          mode: :hybrid,
+          frontend_domain: "app.example.com",
+          allowed_origins: ["https://partner.example"]
+        )
+
+      assert site.allowed_origins == ["https://partner.example"]
+
+      site =
+        site
+        |> Ash.Changeset.for_update(:update, %{mode: :phoenix_only}, authorize?: false)
+        |> Ash.update!()
+
+      assert %{frontend_domain: nil, allowed_origins: []} = site
+
+      site =
+        site
+        |> Ash.Changeset.for_update(:update, %{mode: :hybrid}, authorize?: false)
+        |> Ash.update!()
+
+      assert %{frontend_domain: nil, allowed_origins: []} =
+               Ash.get!(Site, site.id, action: :get_any, authorize?: false)
+    end
+
+    test "is created with none, and an update that names some while it stays one keeps none" do
+      site =
+        Site
+        |> Ash.Changeset.for_create(
+          :create,
+          %{
+            name: "phoenix-only",
+            host: "phoenix-only.example.com",
+            mode: :phoenix_only,
+            frontend_domain: "app.example.com",
+            allowed_origins: ["https://partner.example"]
+          },
+          authorize?: false
+        )
+        |> Ash.create!()
+
+      assert %{frontend_domain: nil, allowed_origins: []} = site
+
+      site =
+        site
+        |> Ash.Changeset.for_update(:update, %{allowed_origins: ["https://partner.example"]},
+          authorize?: false
+        )
+        |> Ash.update!()
+
+      assert site.allowed_origins == []
+    end
+  end
+
   describe "master activate/deactivate actions" do
     test "activate sets active to true" do
       site = create_site!(active: false)
