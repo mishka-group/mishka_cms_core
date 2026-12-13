@@ -39,7 +39,8 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
       remembered: it serves another address's page where it stands.
     * A first segment that names one of the site's languages in another form than its address
       writes it — `/AR/about`, the alias `/ara/about` — is a 301 to `/ar/about`, so a page never has
-      a second address.
+      a second address. It is one hop: `/EN/blog` goes straight to `/blog` when the first language
+      goes unprefixed.
     * The language is set for Localize and every Gettext backend through
       `MishkaCmsCore.Runtime.Languages.speak/1`, whose catalog match is memoized, and kept in
       `conn.assigns.site_language`.
@@ -108,7 +109,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
   defp page(%Plug.Conn{private: %{mishka_cms_rewrite: _target}} = conn, _opts), do: conn
 
   defp page(conn, opts) do
-    case written(conn.path_info, LocaleRouting.locales(conn)) do
+    case written(conn.path_info, Request.from_conn(conn)) do
       {:moved, path} when conn.method in ["GET", "HEAD"] -> moved(conn, path)
       _written -> conn |> LocalePrefix.call(opts.prefix) |> remembered(opts.session)
     end
@@ -140,6 +141,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
       target(["ar", "pricing"], {"localhost", id}, nil) #=> {:serve, "ar"}
       target(["en", "blog"], {"localhost", id}, nil)    #=> {:redirect, "/blog", 301}
       target(["AR", "blog"], {"localhost", id}, nil)    #=> {:redirect, "/ar/blog", 301}
+      target(["EN", "blog"], {"localhost", id}, nil)    #=> {:redirect, "/blog", 301}
 
       # site.language_urls "prefix_all"
       target(["blog"], {"localhost", id}, "ar")         #=> {:redirect, "/ar/blog", 302}
@@ -148,15 +150,16 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
           {:serve, String.t()} | {:redirect, String.t(), 301 | 302}
   def target(segments, {name, id}, visitor) do
     request = %Request{path: path(segments), assigns: %{current_site: %{name: name, id: id}}}
-    languages = LocaleRouting.locales(request)
 
-    case written(segments, languages) do
+    case written(segments, request) do
       {:moved, path} -> {:redirect, path, 301}
-      :written -> prefix_target(request, languages, Languages.remembered(visitor, id))
+      :written -> prefix_target(request, Languages.remembered(visitor, id))
     end
   end
 
-  defp prefix_target(request, [primary | _others] = languages, visitor) do
+  defp prefix_target(request, visitor) do
+    [primary | _others] = languages = LocaleRouting.locales(request)
+
     request.path
     |> Prefix.target(visitor,
       mode: LocaleRouting.url_mode(request),
@@ -172,18 +175,30 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
     end
   end
 
-  # A first segment naming one of the site's languages in a form other than its address's.
-  defp written([first | rest], languages) do
+  # A first segment naming one of the site's languages in a form other than its address's, moved
+  # straight to where the site's form of the address goes: `/EN/blog` to `/blog` when en is the
+  # unprefixed first language, never through `/en/blog`. Only the first segment is rewritten; the
+  # others are the request's own, as sent.
+  defp written([first | rest], request) do
     with {:ok, code} <- Languages.canonical(first),
-         true <- code in languages,
+         true <- code in LocaleRouting.locales(request),
          segment when segment != first <- Languages.segment(code) do
-      {:moved, path([segment | rest])}
+      {:moved, settled(path([segment | rest]), request)}
     else
       _written_or_not_a_language -> :written
     end
   end
 
-  defp written([], _languages), do: :written
+  defp written([], _request), do: :written
+
+  # A prefixed address is moved again only off the first language's prefix, a 301 that depends on
+  # nobody's choice; one that names any other language is served where it is.
+  defp settled(path, request) do
+    case prefix_target(%{request | path: path}, nil) do
+      {:redirect, unprefixed, 301} -> unprefixed
+      _served -> path
+    end
+  end
 
   defp moved(conn, path) do
     query = if conn.query_string == "", do: "", else: "?" <> conn.query_string

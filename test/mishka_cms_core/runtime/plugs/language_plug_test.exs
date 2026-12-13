@@ -79,6 +79,13 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
     do: {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
 
   defp location(conn), do: get_resp_header(conn, "location")
+
+  # The redirect a browser follows: the same site, the address it was sent to.
+  defp follow(site, to) do
+    [path | query] = String.split(to, "?", parts: 2)
+    request(site, if(query == [], do: path, else: path <> "?" <> hd(query)))
+  end
+
   defp vary(conn), do: conn |> get_resp_header("vary") |> Enum.flat_map(&String.split(&1, ", "))
 
   describe "a site that leaves its first language unprefixed" do
@@ -258,6 +265,58 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
       end
     end
 
+    test "the first language written in another form goes to its unprefixed address in one hop",
+         %{
+           site: site
+         } do
+      route!(site, "/:lang/blog")
+
+      for {path, to} <- [
+            {"/EN/blog?page=2&q=ash", "/blog?page=2&q=ash"},
+            {"/eng/blog", "/blog"},
+            {"/EN", "/"},
+            {"/AR/blog", "/ar/blog"}
+          ] do
+        conn = request(site, path)
+
+        assert conn.status == 301, path
+        assert location(conn) == [to], path
+        refute follow(site, to).status in [301, 302], path
+      end
+
+      prefix_all!(site)
+      assert location(request(site, "/EN/blog?x=1")) == ["/en/blog?x=1"]
+    end
+
+    # The one hop builds its address from the request's own segments, so it must never become an
+    # address of another host: no `//host`, no `/\\host`, nothing a browser reads as an authority.
+    test "the one hop never leaves the site, whatever the path holds, and keeps the query as sent",
+         %{site: site} do
+      route!(site, "/:lang/blog")
+
+      for mode <- ["prefix_others", "prefix_all"],
+          path <- [
+            "/EN//evil.com",
+            "/EN/%2F%2Fevil.com",
+            "/EN/%5Cevil.com",
+            "/EN/%2F%5Cevil.com",
+            "/EN/%2Fevil.com/x",
+            "/EN/blog?next=//evil.com"
+          ] do
+        {:ok, _} = Settings.put("site.language_urls", mode, site_id: site.id)
+        conn = request(site, path)
+
+        assert conn.status == 301, inspect({mode, path})
+        assert [to] = location(conn)
+        assert String.starts_with?(to, "/"), inspect({mode, path, to})
+        refute String.starts_with?(to, "//"), inspect({mode, path, to})
+        refute String.starts_with?(to, "/\\"), inspect({mode, path, to})
+        assert %URI{host: nil, scheme: nil} = URI.parse(to), inspect({mode, path, to})
+      end
+
+      assert location(request(site, "/EN/blog?next=//evil.com")) == ["/en/blog?next=//evil.com"]
+    end
+
     test "only a GET or a HEAD is redirected", %{site: site} do
       route!(site, "/:lang/form")
 
@@ -348,6 +407,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
       assert LanguagePlug.target(["en", "blog"], where, "ar") == {:redirect, "/blog", 301}
       assert LanguagePlug.target(["blog"], where, "ar") == {:serve, "en"}
       assert LanguagePlug.target(["AR", "blog"], where, nil) == {:redirect, "/ar/blog", 301}
+      assert LanguagePlug.target(["EN", "blog"], where, nil) == {:redirect, "/blog", 301}
       assert LanguagePlug.target(["zz", "blog"], where, nil) == {:serve, "en"}
 
       prefix_all!(site)
