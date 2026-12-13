@@ -7,14 +7,15 @@ defmodule MishkaCmsCore.LocalizedTest do
   `MishkaCmsCore.Localized`: each kind of value in the reader's language, English when the
   language's data is not there, and `""` for what none of them can write.
 
-  English ships with `Localize`, so these read no downloaded data. The Gettext locale the reader's
-  language comes from is the test process's own, so each test sets it and the module runs async.
+  English ships with `Localize`, so most of these read no downloaded data. The Localize locale the
+  reader's language comes from is the test process's own, so each test sets it and the module runs
+  async.
   """
   use ExUnit.Case, async: true
   alias MishkaCmsCore.Localized
 
   setup do
-    Gettext.put_locale(MishkaCmsCore.Gettext, "en")
+    :ok = MishkaCmsCore.Runtime.Languages.speak("en")
     :ok
   end
 
@@ -50,18 +51,27 @@ defmodule MishkaCmsCore.LocalizedTest do
              "4y ago"
   end
 
-  # Persian's CLDR data is downloaded into priv/localize the first time a test reads it.
+  # Egyptian Arabic's CLDR data is downloaded into priv/localize the first time a test reads it. It
+  # writes Arabic-Indic digits, which CLDR's relative-time patterns already hold.
   test "a count in how long ago is written in the language's own digits" do
     now = ~U[2025-07-03 18:00:00Z]
+    arabic_indic = ~r/[\x{0660}-\x{0669}]/u
 
-    assert Localized.ago(DateTime.add(now, -26), relative_to: now, locale: "fa") ==
-             "۲۶ ثانیه پیش"
+    for seconds <- [-26, -3 * 3600, -3 * 86_400] do
+      ago = Localized.ago(DateTime.add(now, seconds), relative_to: now, locale: "ar-EG")
+      assert ago =~ arabic_indic, ago
+      refute ago =~ ~r/[0-9]/, ago
+    end
 
-    assert Localized.ago(DateTime.add(now, -3 * 86_400), relative_to: now, locale: "fa") ==
-             "۳ روز پیش"
+    assert Localized.number(1284, locale: "ar-EG") == "\u0661\u066C\u0662\u0668\u0664"
+  end
 
-    assert Localized.number(1284, locale: "fa") == "۱٬۲۸۴"
-    assert Localized.date(~D[2025-07-03], :yMMMd, locale: "fa") == "۳ ژوئیه ۲۰۲۵"
+  # The field this reads was named `cldr_locale_id` before Localize 1.12, and a wider requirement let
+  # a host lock an older Localize: every value then read in English with no error.
+  test "a language other than English is formatted in it" do
+    assert {:ok, %Localize.LanguageTag{matched_locale_id: :de}} = Localize.validate_locale("de")
+    assert Localized.number(1284.5, locale: "de") == "1.284,5"
+    assert Localized.date(~D[2025-07-03], :MMMd, locale: "de") == "3. Juli"
   end
 
   test "numbers, short numbers and lists" do
@@ -73,33 +83,108 @@ defmodule MishkaCmsCore.LocalizedTest do
     assert Localized.compact(1_240_000) == "1.2M"
     assert Localized.list([]) == ""
     assert Localized.list(["French"]) == "French"
-    assert Localized.list(["French", "Persian"]) == "French and Persian"
+    assert Localized.list(["French", "Arabic"]) == "French and Arabic"
     assert Localized.list(["a", "b", "c"]) == "a, b, and c"
     assert Localized.list(["a", "b"], list_style: :or) == "a or b"
   end
 
   test "language names, and a sort by the language's alphabet" do
-    assert Localized.language("fa") == "Persian"
+    assert Localized.language("ar") == "Arabic"
     assert Localized.language("pt-BR") == "Brazilian Portuguese"
-    assert Localized.language("fa-IR") == "Persian (Iran)"
+    assert Localized.language("ar-EG") == "Arabic (Egypt)"
     assert Localized.language("xx") == nil
 
-    assert Localized.sort(["Persian", "french", "Ängel", "English"]) ==
-             ["Ängel", "English", "french", "Persian"]
+    assert Localized.sort(["Swedish", "french", "Ängel", "English"]) ==
+             ["Ängel", "English", "french", "Swedish"]
   end
 
-  test "the reader's language is the Gettext locale, else :locale" do
-    assert Localized.locale() == "en"
-    assert Localized.locale(locale: "de") == "de"
-    assert Localized.cldr_locale(locale: "en_US") == :en
-    assert Localized.cldr_locale(locale: "pt_BR") in [:pt, :en]
+  test "the reader's language is the process's, else :locale" do
+    :ok = MishkaCmsCore.Runtime.Languages.speak("de")
+
+    assert Localized.number(1284.5) == "1.284,5"
+    assert Localized.number(1284.5, locale: "en") == "1,284.5"
   end
 
-  test "a language CLDR does not know, or has no data for here, writes in English" do
+  test "a :locale CLDR does not know writes in the process's language" do
     for locale <- ["xx", "tlh", "not a language", ""] do
-      assert Localized.cldr_locale(locale: locale) == :en
       assert Localized.date(~D[2025-07-03], :medium, locale: locale) == "Jul 3, 2025"
       assert Localized.number(1284, locale: locale) == "1,284"
+    end
+  end
+
+  describe "gervaz_date/2" do
+    test "a format that names a month or a weekday is written in the reader's language" do
+      assert Localized.gervaz_date(~D[2026-08-13], "%b %d, %Y") == "Aug 13, 2026"
+      assert Localized.gervaz_date(~U[2026-08-13 18:04:00Z], "%b %d, %Y") == "Aug 13, 2026"
+
+      :ok = MishkaCmsCore.Runtime.Languages.speak("de")
+      assert Localized.gervaz_date(~D[2026-08-13], "%b %d, %Y") == "13. Aug. 2026"
+      assert Localized.gervaz_date(~D[2026-08-13], "%A %B %-d") =~ "Donnerstag"
+    end
+
+    test "a format of numbers alone stays as written, in every language" do
+      :ok = MishkaCmsCore.Runtime.Languages.speak("de")
+
+      assert Localized.gervaz_date(~D[2026-08-13], "%Y-%m-%d") == "2026-08-13"
+
+      assert Localized.gervaz_date(~U[2026-08-13 18:04:00Z], "%Y-%m-%d %H:%M") ==
+               "2026-08-13 18:04"
+    end
+
+    test "is empty for what is not a date or a time" do
+      assert Localized.gervaz_date(nil, "%b %d") == ""
+      assert Localized.gervaz_date("2026-08-13", "%b %d") == ""
+    end
+
+    test "is the hook the core gives MishkaGervaz" do
+      assert MishkaCmsCore.Application.put_gervaz_date_formatter() == :ok
+
+      assert Application.get_env(:mishka_gervaz, :date_formatter) ==
+               {MishkaCmsCore.Localized, :gervaz_date}
+    end
+  end
+
+  describe "sort_by/3" do
+    test "orders by the reader's alphabet, accents beside their letter" do
+      sites = for name <- ["Zoe", "élan", "eagle"], do: %{name: name}
+
+      assert Enum.map(Localized.sort_by(sites, & &1.name, locale: "en"), & &1.name) ==
+               ["eagle", "élan", "Zoe"]
+    end
+
+    test "puts å, ä and ö after z in Swedish" do
+      names = ["ögon", "zebra", "äpple", "apa", "åsna"]
+
+      assert Localized.sort_by(names, & &1, locale: "sv") == [
+               "apa",
+               "zebra",
+               "åsna",
+               "äpple",
+               "ögon"
+             ]
+
+      assert Localized.sort_by(names, & &1, locale: "en") == [
+               "apa",
+               "äpple",
+               "åsna",
+               "ögon",
+               "zebra"
+             ]
+    end
+
+    test "reads the process's language when no :locale is given" do
+      :ok = MishkaCmsCore.Runtime.Languages.speak("sv")
+
+      assert Localized.sort_by(["ö", "z"], & &1) == ["z", "ö"]
+    end
+
+    test "places an item with no name first, and sorts an empty list" do
+      assert Localized.sort_by([%{name: "b"}, %{name: nil}], & &1.name) == [
+               %{name: nil},
+               %{name: "b"}
+             ]
+
+      assert Localized.sort_by([], & &1) == []
     end
   end
 
@@ -112,5 +197,21 @@ defmodule MishkaCmsCore.LocalizedTest do
     assert Localized.number("12") == ""
     assert Localized.list(nil) == ""
     assert Localized.language(nil) == nil
+    assert Localized.unmark(nil) == ""
+  end
+
+  describe "unmark/1" do
+    test "takes out every bidi isolate and leaves the rest of the text as it is" do
+      marked = "\u2066a\u2069 \u2067عربي\u2069 \u2068GitHub\u2069 \u200Fmark"
+
+      assert Localized.unmark(marked) == "a عربي GitHub \u200Fmark"
+    end
+
+    test "is what a page message is without its marks" do
+      label = Gettext.gettext(MishkaCmsCore.Gettext, "Continue with {$provider}", provider: "x")
+
+      assert label =~ "\u2068"
+      assert Localized.unmark(label) == "Continue with x"
+    end
   end
 end

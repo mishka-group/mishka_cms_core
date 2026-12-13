@@ -302,7 +302,7 @@ defmodule MishkaCmsCore.Accounts.Helper do
 
   ## Options
 
-    * `:return_to` — a path of this site (`"/library"`, `"/fa/account/orders"`) the visitor lands on
+    * `:return_to` — a path of this site (`"/library"`, `"/ar/account/orders"`) the visitor lands on
       once the link has done its work: a password set from a `"password-reset"` link, a sign-in from
       a `"magic-link"` one, an address confirmed from a `"confirm-new-user"` one. The page each link
       opens carries it into its form. It travels as a `MishkaCmsCoreWeb.ReturnTo` token that lasts a

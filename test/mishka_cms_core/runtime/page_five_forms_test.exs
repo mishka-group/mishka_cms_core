@@ -43,6 +43,8 @@ defmodule MishkaCmsCore.Runtime.PageFiveFormsTest do
   """
   use ExUnit.Case, async: false
 
+  import MishkaCmsCore.Test.Text
+
   import ExUnit.CaptureLog
 
   alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
@@ -154,7 +156,7 @@ defmodule MishkaCmsCore.Runtime.PageFiveFormsTest do
   defp errors(module, socket, seed) do
     module
     |> found(socket, "##{seed}-form p")
-    |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim()))
+    |> Enum.map(&(&1 |> LazyHTML.text() |> String.trim() |> unmarked()))
   end
 
   defp quiet?(module, socket, seed), do: errors(module, socket, seed) == []

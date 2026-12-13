@@ -123,7 +123,7 @@ defmodule MishkaCmsCore.Settings do
           max: integer() | nil,
           attention_on_default: boolean(),
           permission: AccessPermissions.requirement() | [AccessPermissions.requirement()] | nil,
-          validate: (term() -> boolean()) | nil,
+          validate: (term() -> boolean() | {:ok, term()} | :error) | nil,
           resolve: :override | :any | :own,
           global_label: String.t() | nil,
           visible: boolean() | (map() -> boolean()),
@@ -493,6 +493,7 @@ defmodule MishkaCmsCore.Settings do
   defp validated(%{validate: validate}, value) when is_function(validate, 1) do
     case validate.(value) do
       true -> {:ok, value}
+      {:ok, stored} -> {:ok, stored}
       _refused -> :error
     end
   end
@@ -595,8 +596,9 @@ defmodule MishkaCmsCore.Settings do
   (everyone when `nil`) and written by its user alone. A tab whose every setting is gated away
   disappears with them — and
   `:validate` (default `nil`), a one-argument function answering whether a value `cast/2` has
-  already typed may be stored, for a rule the type alone does not hold: `site.languages` is a list of
-  strings, and only language codes — `:resolve` (default `:override`, a site's value replaces the
+  already typed may be stored, for a rule the type alone does not hold — `true` or `false`, or
+  `{:ok, value}` to store `value` in its place and `:error` to refuse: `site.languages` is a list of
+  strings, only language codes, each stored as its canonical tag (`Languages.cast/1`) — `:resolve` (default `:override`, a site's value replaces the
   global one), set to `:any` for a boolean whose global and site values are OR-ed, as `cms.offline`'s
   are: a site's view then shows the site's own value and says when the global one holds it on, or
   `:own` for a value each scope sets for itself and never takes from the global one, as a site's
@@ -737,8 +739,8 @@ defmodule MishkaCmsCore.Settings do
   words marked with `gettext_noop/1`, and the settings page translates them as it draws them. A text
   built from another is `{msgid, bindings}`, each binding translated in turn:
 
-      Settings.text(gettext_noop("Theme"))                                   #=> "پوسته"
-      Settings.text({gettext_noop("%{label} — position"), label: "Blog"})    #=> "وبلاگ — جایگاه"
+      Settings.text(gettext_noop("Theme"))                                   #=> "السمة"
+      Settings.text({gettext_noop("{$label} — position"), label: "Blog"})    #=> "المدونة — الموضع"
   """
   @spec text(String.t() | {String.t(), keyword() | map()} | nil) :: String.t() | nil
   def text(nil), do: nil
@@ -781,7 +783,7 @@ defmodule MishkaCmsCore.Settings do
         label: gettext_noop("Tagline"),
         description:
           gettext_noop(
-            "A short line about the site. SEO tags read it as {{site.tagline}}, in the page's language when Translations has it."
+            "A short line about the site. SEO tags read it as \\{\\{site.tagline\\}\\}, in the page's language when Translations has it."
           )
       ),
       define("site.logo", :image,
@@ -862,13 +864,13 @@ defmodule MishkaCmsCore.Settings do
       ),
       define("site.languages", :list,
         default: MishkaCmsCore.Runtime.Languages.default(),
-        validate: &MishkaCmsCore.Runtime.Languages.valid?/1,
+        validate: &MishkaCmsCore.Runtime.Languages.cast/1,
         category: "general",
         scope: :both,
         label: gettext_noop("Languages"),
         description:
           gettext_noop(
-            "The languages this site publishes in, as codes separated by commas — en, fa, ar. A page path's :lang segment answers only these. Only languages the master allows can be saved, and the ones the master requires are always included."
+            "The languages this site publishes in, as codes separated by commas — en, de, es. A page path's :lang segment answers only these. Only languages the master allows can be saved, and the ones the master requires are always included."
           )
       ),
       # Read on every request — see `MishkaCmsCore.Runtime.Languages.url_mode/1`.
@@ -877,8 +879,8 @@ defmodule MishkaCmsCore.Settings do
         category: "general",
         scope: :both,
         options: [
-          {gettext_noop("The first language has no prefix — /blog, /fa/blog"), "prefix_others"},
-          {gettext_noop("Every language has a prefix — /en/blog, /fa/blog"), "prefix_all"}
+          {gettext_noop("The first language has no prefix — /blog, /de/blog"), "prefix_others"},
+          {gettext_noop("Every language has a prefix — /en/blog, /de/blog"), "prefix_all"}
         ],
         label: gettext_noop("Language in addresses"),
         description:
@@ -888,7 +890,7 @@ defmodule MishkaCmsCore.Settings do
       ),
       define("site.allowed_languages", :list,
         default: [],
-        validate: &MishkaCmsCore.Runtime.Languages.codes_or_empty?/1,
+        validate: &MishkaCmsCore.Runtime.Languages.cast_master/1,
         category: "general",
         scope: :master,
         label: gettext_noop("Languages sites may publish"),
@@ -899,7 +901,7 @@ defmodule MishkaCmsCore.Settings do
       ),
       define("site.required_languages", :list,
         default: [],
-        validate: &MishkaCmsCore.Runtime.Languages.codes_or_empty?/1,
+        validate: &MishkaCmsCore.Runtime.Languages.cast_master/1,
         category: "general",
         scope: :master,
         label: gettext_noop("Languages every site publishes"),
@@ -1172,6 +1174,22 @@ defmodule MishkaCmsCore.Settings do
         description:
           gettext_noop(
             "Off: nobody is asked for a code, even with an authenticator set up. Optional: each admin chooses. Recommended: admins without one are reminded at each sign-in and on the dashboard. Required: an admin without one sets one up before using the dashboard. A master's choice for every site comes first."
+          )
+      ),
+      # Read at each picture upload — see `MishkaCmsCore.Runtime.Media.privacy/1`.
+      define("media.privacy", :select,
+        default: "remove_sensitive",
+        category: "media",
+        scope: :site,
+        options: [
+          {gettext_noop("Remove location, serial numbers and hidden data"), "remove_sensitive"},
+          {gettext_noop("Remove all metadata"), "strip_all"},
+          {gettext_noop("Keep everything"), "keep"}
+        ],
+        label: gettext_noop("Metadata in uploaded pictures"),
+        description:
+          gettext_noop(
+            "A photo can carry where it was taken, the serial numbers of the camera and a small copy of the picture before it was cropped, and anyone who downloads it can read them. Remove location, serial numbers and hidden data takes those out and keeps the rest, such as the copyright. Remove all metadata takes everything out. Keep everything stores the file as it came. A picture is only re-saved when there is something to take out."
           )
       ),
       # Read on every request for /robots.txt — see `MishkaCmsCoreWeb.SeoController`.

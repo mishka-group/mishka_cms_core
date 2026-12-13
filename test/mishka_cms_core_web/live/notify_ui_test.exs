@@ -277,7 +277,7 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     :sys.resume(view.pid)
 
     html = settle(view)
-    assert html =~ "16 unread"
+    assert unmarked(html) =~ "16 unread"
     counted = collect_counted([])
     assert [_, _] = counted
     refute view.pid in counted

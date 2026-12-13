@@ -403,10 +403,10 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
     test "in a non-Latin script is stored decoded and in NFC, however it was written" do
       site = create_site!()
 
-      assert {:ok, %{path: "/fa/وردپرس"}} =
-               create(site, "/fa/%D9%88%D8%B1%D8%AF%D9%BE%D8%B1%D8%B3")
+      assert {:ok, %{path: "/ar/ووردبريس"}} =
+               create(site, "/ar/%D9%88%D9%88%D8%B1%D8%AF%D8%A8%D8%B1%D9%8A%D8%B3")
 
-      assert {:ok, %{path: "/fa/می\u200Cخواهم"}} = create(site, "/fa/می\u200Cخواهم/")
+      assert {:ok, %{path: "/ar/كل\u200Cيوم"}} = create(site, "/ar/كل\u200Cيوم/")
 
       # Alef with hamza above, written as alef and a combining hamza.
       assert {:ok, %{path: path}} = create(site, "/ar/أخبار")
@@ -493,7 +493,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
 
       attrs = %{
         name: "Pricing",
-        title: "قیمت‌گذاری",
+        title: "قائمة‌الأسعار",
         path: "/pricing",
         template: "<div class='pricing'></div>"
       }
@@ -503,7 +503,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
                |> Ash.Changeset.for_create(:create, attrs, tenant: site.id)
                |> Ash.create(authorize?: false)
 
-      assert page.title == "قیمت‌گذاری"
+      assert page.title == "قائمة‌الأسعار"
       assert page.name == "pricing"
     end
 
@@ -551,18 +551,18 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       assert page.title == "Café Pricing"
     end
 
-    test "a page with a Persian title is named after its path, the title kept as written" do
+    test "a page with an Arabic title is named after its path, the title kept as written" do
       site = create_site!()
 
-      attrs = %{title: "قیمت‌گذاری", path: "/fa/pricing", template: "<div class='p'></div>"}
+      attrs = %{title: "قائمة‌الأسعار", path: "/ar/pricing", template: "<div class='p'></div>"}
 
       assert {:ok, page} =
                Page
                |> Ash.Changeset.for_create(:create, attrs, tenant: site.id)
                |> Ash.create(authorize?: false)
 
-      assert page.name == "fa-pricing"
-      assert page.title == "قیمت‌گذاری"
+      assert page.name == "ar-pricing"
+      assert page.title == "قائمة‌الأسعار"
     end
 
     test "the second page with the same title is numbered rather than refused" do
@@ -616,15 +616,15 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
 
       assert {:ok, retitled} =
                page
-               |> Ash.Changeset.for_update(:update, %{title: "قیمت‌گذاری"}, tenant: site.id)
+               |> Ash.Changeset.for_update(:update, %{title: "قائمة‌الأسعار"}, tenant: site.id)
                |> Ash.update(authorize?: false)
 
       assert retitled.name == "plans-and-pricing"
-      assert retitled.title == "قیمت‌گذاری"
+      assert retitled.title == "قائمة‌الأسعار"
     end
 
     # The reason there is a title at all: renaming re-slugifies the name on every save, and a title
-    # that went through the same change would lose its Persian letters the first time an author
+    # that went through the same change would lose its Arabic letters the first time an author
     # touched anything else on the page.
     test "renaming the page re-slugifies the name and leaves the title alone" do
       site = create_site!()
@@ -633,7 +633,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
         create_page!(
           site_id: site.id,
           name: "Pricing",
-          title: "قیمت‌گذاری",
+          title: "قائمة‌الأسعار",
           path: "/pricing"
         )
 
@@ -643,7 +643,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
                |> Ash.update(authorize?: false)
 
       assert renamed.name == "plans-and-pricing"
-      assert renamed.title == "قیمت‌گذاری"
+      assert renamed.title == "قائمة‌الأسعار"
     end
   end
 

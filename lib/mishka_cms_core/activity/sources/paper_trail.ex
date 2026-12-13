@@ -204,46 +204,46 @@ defmodule MishkaCmsCore.Activity.Sources.PaperTrail do
   defp stored_title(_), do: nil
 
   defp unnamed_message(label, action) when action in [:create, :master_create],
-    do: gettext("%{label} created", label: label)
+    do: gettext("{$label} created", label: label)
 
   defp unnamed_message(label, action) when action in [:update, :master_update],
-    do: gettext("%{label} updated", label: label)
+    do: gettext("{$label} updated", label: label)
 
   defp unnamed_message(label, :restore_version),
-    do: gettext("%{label} restored to previous version", label: label)
+    do: gettext("{$label} restored to previous version", label: label)
 
   defp unnamed_message(label, action) when action in [:unarchive, :master_unarchive],
-    do: gettext("%{label} restored", label: label)
+    do: gettext("{$label} restored", label: label)
 
   defp unnamed_message(label, action) when action in [:destroy, :master_destroy],
-    do: gettext("%{label} archived", label: label)
+    do: gettext("{$label} archived", label: label)
 
   defp unnamed_message(label, action)
        when action in [:permanent_destroy, :master_permanent_destroy],
-       do: gettext("%{label} permanently deleted", label: label)
+       do: gettext("{$label} permanently deleted", label: label)
 
   defp unnamed_message(label, action),
-    do: gettext("%{label} %{action}", label: label, action: action)
+    do: gettext("{$label} {$action}", label: label, action: action)
 
   defp named_message(label, name, action) when action in [:create, :master_create],
-    do: gettext("%{label} \"%{name}\" created", label: label, name: name)
+    do: gettext("{$label} \"{$name}\" created", label: label, name: name)
 
   defp named_message(label, name, action) when action in [:update, :master_update],
-    do: gettext("%{label} \"%{name}\" updated", label: label, name: name)
+    do: gettext("{$label} \"{$name}\" updated", label: label, name: name)
 
   defp named_message(label, name, :restore_version),
-    do: gettext("%{label} \"%{name}\" restored to previous version", label: label, name: name)
+    do: gettext("{$label} \"{$name}\" restored to previous version", label: label, name: name)
 
   defp named_message(label, name, action) when action in [:unarchive, :master_unarchive],
-    do: gettext("%{label} \"%{name}\" restored", label: label, name: name)
+    do: gettext("{$label} \"{$name}\" restored", label: label, name: name)
 
   defp named_message(label, name, action) when action in [:destroy, :master_destroy],
-    do: gettext("%{label} \"%{name}\" archived", label: label, name: name)
+    do: gettext("{$label} \"{$name}\" archived", label: label, name: name)
 
   defp named_message(label, name, action)
        when action in [:permanent_destroy, :master_permanent_destroy],
-       do: gettext("%{label} \"%{name}\" permanently deleted", label: label, name: name)
+       do: gettext("{$label} \"{$name}\" permanently deleted", label: label, name: name)
 
   defp named_message(label, name, action),
-    do: gettext("%{label} \"%{name}\" %{action}", label: label, name: name, action: action)
+    do: gettext("{$label} \"{$name}\" {$action}", label: label, name: name, action: action)
 end

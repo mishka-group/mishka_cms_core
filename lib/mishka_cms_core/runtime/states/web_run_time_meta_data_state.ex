@@ -348,7 +348,7 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
   stored string, so typing that pattern into the address bar matched the index EXACTLY and was
   served as though it were a literal page: `/:lang/blog` and `/:lang/blog/tags` answered 200, in
   no language, from a row nobody could reach that way on purpose. The dynamic matcher was never
-  consulted, which is why `Languages.admits?/3` did not stop it — `/xyz/blog` was refused all
+  consulted, which is why `Languages.admitted/3` did not stop it — `/xyz/blog` was refused all
   along, and only the pattern's own text got through.
 
   Every capture is refused, not just `lang`: `/post/:slug` would otherwise answer with `:slug` as
@@ -385,7 +385,7 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
   pattern that matches, in the order `resolve/2` picks its first by. A caller that learns the first
   has nothing to show for the address (`MishkaCmsCore.Runtime.PageSource.missing/0`) tries the next.
 
-  The path is read as `canonical_path/1` writes it, so `/fa/وردپرس` and its `%`-escaped form are one
+  The path is read as `canonical_path/1` writes it, so `/ar/ووردبريس` and its `%`-escaped form are one
   request.
   """
   @spec resolve_all(String.t(), String.t()) :: [{map(), map()}]
@@ -400,12 +400,12 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
 
   @doc """
   A path as pages are stored under it and requests are matched against it: every `%XX` escape
-  decoded and the text in Unicode NFC. `/fa/وردپرس` typed, pasted percent-escaped from WordPress, or
+  decoded and the text in Unicode NFC. `/ar/ووردبريس` typed, pasted percent-escaped from WordPress, or
   composed with other code points by another keyboard is one address. A `%` not followed by two hex
   digits stays as it is, and a path whose escapes decode to bytes that are not UTF-8 is returned as
   written, which no page is stored under.
 
-      canonical_path("/fa/%D9%88%D8%B1%D8%AF%D9%BE%D8%B1%D8%B3") #=> "/fa/وردپرس"
+      canonical_path("/ar/%D9%88%D9%88%D8%B1%D8%AF%D8%A8%D8%B1%D9%8A%D8%B3") #=> "/ar/ووردبريس"
   """
   @spec canonical_path(String.t()) :: String.t()
   def canonical_path(path) when is_binary(path) do
@@ -437,7 +437,7 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
   end
 
   defp unprefixed(path, segments, primary, site) do
-    prefixed = [primary | segments]
+    prefixed = [Languages.segment(primary) | segments]
 
     with [] <- stored(path, site),
          [] <- stored("/" <> Enum.join(prefixed, "/"), site) do
@@ -576,9 +576,9 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
       {chain, rest} = Enum.split(segments, taken)
       value = Enum.join(chain, "/")
 
-      with true <- Languages.admits?(name, value, languages),
+      with {:ok, admitted} <- Languages.admitted(name, value, languages),
            {:ok, captured} <- match(pattern, rest, languages) do
-        {:ok, Map.put(captured, name, value)}
+        {:ok, Map.put(captured, name, admitted)}
       else
         _no_match -> nil
       end
@@ -586,9 +586,9 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
   end
 
   defp match([":" <> name | pattern], [value | rest], languages) when value != "" do
-    with true <- Languages.admits?(name, value, languages),
+    with {:ok, admitted} <- Languages.admitted(name, value, languages),
          {:ok, captured} <- match(pattern, rest, languages) do
-      {:ok, Map.put(captured, name, value)}
+      {:ok, Map.put(captured, name, admitted)}
     else
       _no_match -> :error
     end
@@ -612,14 +612,14 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
   end
 
   # A PAGE ANSWERS ITS OWN LANGUAGE AND NO OTHER. `/:lang/about` written in English IS the English
-  # edition — it says so in its `language` — and for as long as `fa` was one of the site's languages
-  # it answered `/fa/about` with English text. Its Persian edition is a row of its own, and
+  # edition — it says so in its `language` — and for as long as `ar` was one of the site's languages
+  # it answered `/ar/about` with English text. Its Arabic edition is a row of its own, and
   # `MishkaCmsCore.Runtime.PageEditions.translation_path/2` gives that row the LITERAL path
-  # `/fa/about`, which `stored_or_dynamic/2` answers before this function is ever reached. So the
+  # `/ar/about`, which `stored_or_dynamic/2` answers before this function is ever reached. So the
   # rule needs no sibling lookup: a pattern speaks for one language, its own.
   #
   # REJECTED IS NOT FOUND-AND-REFUSED. Returning `[]` leaves the candidate out of the sort, so a
-  # request still falls through to a less specific pattern — `/fa/guide` can still reach
+  # request still falls through to a less specific pattern — `/ar/guide` can still reach
   # `/:slug/guide` — which is the fall-through `find_by_dynamic_path/2` has always had.
   #
   # A ROW WITH NO LANGUAGE ANSWERS ANY OF THEM: a layout and an error page are not editions of
@@ -707,7 +707,7 @@ defmodule MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState do
   not an answer. With none, a page that answers every language wins. Ties go to the higher
   `priority`, then to the id.
 
-      path_for_record("mishka", "blog:post", "fa") #=> {:ok, "/:lang/blog/:slug"}
+      path_for_record("mishka", "blog:post", "ar") #=> {:ok, "/:lang/blog/:slug"}
   """
   @spec path_for_record(String.t(), String.t(), String.t() | nil) ::
           {:ok, String.t()} | {:error, :not_found}

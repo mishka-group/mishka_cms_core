@@ -40,7 +40,7 @@ SPDX-License-Identifier: Apache-2.0
           class="inline-flex h-10 items-center gap-2 rounded-[11px] border border-[#ecebe6] bg-[#f7f6f3] px-3.5 text-[12.5px] font-semibold text-[#3a382f]"
         >
           <.icon name="hero-globe-alt" class="size-[14px] text-[#a8a5a0]" />
-          {gettext("Editing: %{scope}", scope: gettext("this site"))}
+          {gettext("Editing: {$scope}", scope: gettext("this site"))}
         </span>
 
         <button
@@ -492,7 +492,7 @@ SPDX-License-Identifier: Apache-2.0
                 producer={producer}
                 allowed?={@can_redraw_cards?}
                 title={producer_label(producer)}
-                blurb={gettext("Only the cards %{name} draws.", name: producer)}
+                blurb={gettext("Only the cards {$name} draws.", name: producer)}
                 action={gettext("Redraw these")}
               />
             </div>

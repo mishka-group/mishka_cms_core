@@ -153,12 +153,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ShareCardRedraw do
   defp status(:queuing, _counts), do: gettext("Queuing…")
 
   defp status(:queued, %{cards: cards, sites: 1}),
-    do: ngettext("Queued 1 share card.", "Queued %{count} share cards.", cards)
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{Queued 1 share card.}}\n* {{Queued {$count} share cards.}}",
+        count: cards
+      )
 
   defp status(:queued, %{cards: cards, sites: sites}),
     do:
-      gettext("Queued %{cards} on %{sites} sites.",
-        cards: ngettext("1 share card", "%{count} share cards", cards),
+      gettext("Queued {$cards} on {$sites} sites.",
+        cards:
+          gettext(
+            ".input {$count :number}\n.match $count\none {{1 share card}}\n* {{{$count} share cards}}",
+            count: cards
+          ),
         sites: sites
       )
 

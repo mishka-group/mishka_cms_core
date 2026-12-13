@@ -4,10 +4,10 @@
 
 defmodule MishkaCmsCore.Runtime.Authoring.DraftsTest do
   @moduledoc """
-  The draft façade's own rules, as against the resources'.
+  The draft arçade's own rules, as against the resources'.
 
   Everything here is about the CAP: one row per editing session means the count grows with use, so
-  the façade drops the oldest as a new one is made. The resources themselves are uncapped on
+  the arçade drops the oldest as a new one is made. The resources themselves are uncapped on
   purpose — a migration, a seed or a test may write as many as it likes — which is why these tests
   go through `Drafts` rather than through `Ash.create`.
   """
@@ -132,7 +132,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.DraftsTest do
                  element_css: %{"pb-1a2b3c4d" => "color: red; } body { display: none;"}
                )
 
-      assert Exception.message(error) =~
+      assert unmarked(Exception.message(error)) =~
                "That CSS has an error on line 1, column 13, at `}`: This `}` closes the block"
 
       assert {:error, _not_a_scope} =
@@ -313,7 +313,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.DraftsTest do
       assert "Sitting 4" in kept
     end
 
-    # THE RESOURCE IS UNCAPPED, the façade is not: a seed or a migration may write more drafts than
+    # THE RESOURCE IS UNCAPPED, the arçade is not: a seed or a migration may write more drafts than
     # one page of the list read holds (50). Listing only that page left the rest out of the editor's
     # picker and out of the prune, so the cap kept thirty rows instead of twenty.
     test "past one page of the list read, every draft is listed and the cap still holds", %{
@@ -423,13 +423,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.DraftsTest do
       translation =
         create_page!(
           site_id: site.id,
-          path: "/fa/drafts-#{System.unique_integer([:positive])}",
-          language: "fa",
+          path: "/ar/drafts-#{System.unique_integer([:positive])}",
+          language: "ar",
           language_group_id: original.id,
           layout_id: layout.id,
           section: "company",
           active: false,
-          seo_tags: [%{tag: "meta", attrs: %{"name" => "description"}, content: "درباره"}]
+          seo_tags: [%{tag: "meta", attrs: %{"name" => "description"}, content: "حول"}]
         )
 
       %{translation: translation, layout: layout}
@@ -438,10 +438,10 @@ defmodule MishkaCmsCore.Runtime.Authoring.DraftsTest do
     test "are every one its create accepts", %{translation: translation, master: master} do
       draft = save!(translation, master, "Sitting")
 
-      assert %{language: "fa", section: "company", active: false} = draft
+      assert %{language: "ar", section: "company", active: false} = draft
       assert draft.language_group_id == translation.language_group_id
       assert draft.layout_id == translation.layout_id
-      assert [%{"content" => "درباره"}] = Enum.map(draft.seo_tags, &stringify/1)
+      assert [%{"content" => "حول"}] = Enum.map(draft.seo_tags, &stringify/1)
     end
 
     test "so publishing one changes the template and nothing else", %{

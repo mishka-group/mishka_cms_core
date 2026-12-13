@@ -74,7 +74,12 @@ defmodule MishkaCmsCore.Captcha.Widget do
       assign(assigns,
         id: assigns.id || "captcha-#{form}",
         field: assigns.form[:captcha_token],
-        browser: MishkaCmsCore.Captcha.browser(assigns.tenant, form, Gettext.get_locale())
+        browser:
+          MishkaCmsCore.Captcha.browser(
+            assigns.tenant,
+            form,
+            MishkaCmsCore.Runtime.Languages.spoken()
+          )
       )
 
     ~H"""

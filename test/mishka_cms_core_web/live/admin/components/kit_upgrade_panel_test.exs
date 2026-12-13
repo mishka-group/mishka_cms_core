@@ -305,8 +305,8 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
       view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
       html = view |> element("#kit-pages-offer") |> render_click()
 
-      assert html =~ "Created 1 draft"
-      assert html =~ "nothing live has changed"
+      assert unmarked(html) =~ "Created 1 draft"
+      assert unmarked(html) =~ "nothing live has changed"
 
       assert [draft] = drafts(page)
       assert draft.template == @shipped

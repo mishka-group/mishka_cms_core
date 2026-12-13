@@ -121,9 +121,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.Naming do
     end
   end
 
-  @doc "The name of form number `number`, as a person reads it: \"Form 3\"."
+  @doc """
+  The name of form number `number`, as a person reads it: "Form 3". It is stored as the form's name,
+  so it carries no bidi isolates (`MishkaCmsCore.Localized.plain/3`).
+  """
   @spec numbered_name(pos_integer() | String.t()) :: String.t()
-  def numbered_name(number), do: gettext("Form %{number}", number: number)
+  def numbered_name(number),
+    do: MishkaCmsCore.Localized.plain("default", gettext_noop("Form {$number}"), number: number)
 
   @doc """
   `people_name/1` for a name an author typed rather than a seed: `"Contáct Us"` is "Contact us", and

@@ -28,16 +28,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   @moduletag :integration
 
-  @backend MishkaCmsCore.Gettext
-
   defp unique(label), do: "#{label} #{System.unique_integer([:positive])}"
-
-  defp site_in!(languages) do
-    site = create_site!()
-    forget_settings(~w(site.languages), [site.id])
-    {:ok, _} = Settings.put("site.languages", languages, site_id: site.id)
-    site
-  end
 
   # `site_in!/1`, and known to `SiteState` besides, as a booted site is — `Translations.languages/1`
   # reads a global row's languages from the sites the cache knows. A host of its own keeps it from
@@ -70,7 +61,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
   end
 
   defp answering(language, site_id) do
-    Gettext.put_locale(@backend, language)
+    MishkaCmsCore.Runtime.Languages.speak(language)
     Translations.put_site(site_id)
   end
 
@@ -190,45 +181,49 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     # The key is matched byte for byte at render, so a zero-width non-joiner dropped here would be a
     # key no template ever asks for again.
     test "keeps a key exactly as written, zero-width non-joiners included" do
-      [key] = Translations.keys(~s|{t("دسته‌بندی‌ها")}|)
+      [key] = Translations.keys(~s|{t("קטגוריות‌ותגיות‌יחד")}|)
 
-      assert key == "دسته‌بندی‌ها"
+      assert key == "קטגוריות‌ותגיות‌יחד"
       assert length(String.split(key, "\u200C")) == 3
     end
   end
 
   describe "translate/2 — which row answers" do
     setup do
-      %{site: create_site!(), other_site: create_site!(), key: unique("Categories")}
+      %{
+        site: create_site_in!(["en", "he", "ar"]),
+        other_site: create_site_in!(["en", "he", "ar"]),
+        key: unique("Categories")
+      }
     end
 
     test "is the site's own row before the global one", %{site: site, key: key} do
-      cache!(site.id, "fa", key, "دسته‌های این سایت")
-      cache!(nil, "fa", key, "دسته‌ها")
-      answering("fa", site.id)
+      cache!(site.id, "he", key, "קטגוריות האתר הזה")
+      cache!(nil, "he", key, "קטגוריות")
+      answering("he", site.id)
 
-      assert Translations.translate(key) == "دسته‌های این سایت"
+      assert Translations.translate(key) == "קטגוריות האתר הזה"
     end
 
     test "is the global row when the site has none", %{site: site, key: key} do
-      cache!(nil, "fa", key, "دسته‌ها")
-      answering("fa", site.id)
+      cache!(nil, "he", key, "קטגוריות")
+      answering("he", site.id)
 
-      assert Translations.translate(key) == "دسته‌ها"
+      assert Translations.translate(key) == "קטגוריות"
     end
 
     test "is the key itself when nothing is written", %{site: site, key: key} do
-      answering("fa", site.id)
+      answering("he", site.id)
 
       assert Translations.translate(key) == key
     end
 
     test "is in the language Gettext answers in", %{site: site, key: key} do
-      cache!(site.id, "fa", key, "دسته‌ها")
+      cache!(site.id, "he", key, "קטגוריות")
       cache!(site.id, "ar", key, "الفئات")
 
-      answering("fa", site.id)
-      assert Translations.translate(key) == "دسته‌ها"
+      answering("he", site.id)
+      assert Translations.translate(key) == "קטגוריות"
 
       answering("ar", site.id)
       assert Translations.translate(key) == "الفئات"
@@ -239,16 +234,16 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
     # A site admin writes their own site's words; another site's must never render in its place.
     test "never reads another site's row", %{site: site, other_site: other_site, key: key} do
-      cache!(other_site.id, "fa", key, "the other site's")
-      answering("fa", site.id)
+      cache!(other_site.id, "he", key, "the other site's")
+      answering("he", site.id)
 
       assert Translations.translate(key) == key
     end
 
     test "reads the global row alone when no site is named", %{site: site, key: key} do
-      cache!(site.id, "fa", key, "the site's")
-      cache!(nil, "fa", key, "global")
-      Gettext.put_locale(@backend, "fa")
+      cache!(site.id, "he", key, "the site's")
+      cache!(nil, "he", key, "global")
+      MishkaCmsCore.Runtime.Languages.speak("he")
 
       assert Translations.translate(key) == "global"
 
@@ -259,25 +254,25 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     # The same path `t/1` takes on a real page: written through the resource, carried to the cache
     # by its broadcast, read back by `translate/2`.
     test "renders what the admin wrote, zero-width non-joiners intact" do
-      site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
       key = unique("Categories")
       :ok = Translations.register(site.id, [key])
 
-      site.id |> row!(key, "fa") |> write!("دسته‌بندی‌ها")
-      answering("fa", site.id)
+      site.id |> row!(key, "he") |> write!("קטגוריות‌ותגיות‌יחד")
+      answering("he", site.id)
 
-      assert Translations.translate(key) == "دسته‌بندی‌ها"
+      assert Translations.translate(key) == "קטגוריות‌ותגיות‌יחד"
       assert length(String.split(Translations.translate(key), "\u200C")) == 3
     end
 
     # Clearing a value means "show the key again", so the old word must not outlive it.
     test "is the key again once its value is emptied" do
-      site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
       key = unique("Tags")
       :ok = Translations.register(site.id, [key])
-      row = site.id |> row!(key, "fa") |> write!("برچسب‌ها")
-      answering("fa", site.id)
-      assert Translations.translate(key) == "برچسب‌ها"
+      row = site.id |> row!(key, "he") |> write!("תגיות")
+      answering("he", site.id)
+      assert Translations.translate(key) == "תגיות"
 
       write!(row, nil)
 
@@ -287,7 +282,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "translate/2 — what comes back" do
     setup do
-      Gettext.put_locale(@backend, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("he")
       Translations.put_site(nil)
       %{key: unique("Read %{count} posts")}
     end
@@ -304,9 +299,13 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     end
 
     test "fills the placeholders of the translation, not only of the key", %{key: key} do
-      cache!(nil, "fa", key, "خواندن %{count} نوشته")
+      cache!(nil, "he", key, "קרא %{count} פוסטים")
 
-      assert Translations.translate(key, count: 3) == "خواندن 3 نوشته"
+      # An MF2 message writes the count in the language's digits, isolated for the direction.
+      assert key
+             |> Translations.translate(count: 3)
+             |> unmarked() ==
+               "קרא 3 פוסטים"
     end
 
     test "fills every placeholder that has a binding, however often it appears" do
@@ -333,7 +332,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
     # The value is whatever an admin typed, so it is text to HEEx, never markup.
     test "is a plain string that HEEx escapes, never safe HTML", %{key: key} do
-      cache!(nil, "fa", key, "<script>alert(1)</script>")
+      cache!(nil, "he", key, "<script>alert(1)</script>")
 
       value = Translations.translate(key)
       assert value == "<script>alert(1)</script>"
@@ -358,7 +357,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
       site = create_site!()
       :ok = Supervisor.terminate_child(MishkaCmsCore.TestSupervisor, TranslationsState)
       on_exit(fn -> Supervisor.restart_child(MishkaCmsCore.TestSupervisor, TranslationsState) end)
-      answering("fa", site.id)
+      answering("he", site.id)
 
       %{site: site, key: unique("Categories")}
     end
@@ -369,15 +368,15 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     end
 
     test "finds no row and no language", %{site: site, key: key} do
-      assert TranslationsState.lookup(site.id, "fa", key) == nil
-      assert TranslationsState.lookup(nil, "fa", key) == nil
+      assert TranslationsState.lookup(site.id, "he", key) == nil
+      assert TranslationsState.lookup(nil, "he", key) == nil
       assert TranslationsState.languages() == []
     end
   end
 
   describe "register/2" do
     setup do
-      %{site: site_in!(["en", "fa"])}
+      %{site: create_site_in!(["en", "he"])}
     end
 
     test "gives every key an empty row in every language the site publishes in", %{site: site} do
@@ -388,7 +387,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
       assert shape(rows([hello, bye])) ==
                Enum.sort(
                  for key <- [hello, bye],
-                     language <- ["en", "fa"],
+                     language <- ["en", "he"],
                      do: {site.id, key, language, nil}
                )
     end
@@ -408,26 +407,26 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     test "never touches a value somebody wrote", %{site: site} do
       key = unique("Categories")
       :ok = Translations.register(site.id, [key])
-      site.id |> row!(key, "fa") |> write!("دسته‌بندی‌ها")
+      site.id |> row!(key, "he") |> write!("קטגוריות‌ותגיות‌יחד")
 
       :ok = Translations.register(site.id, [key])
 
-      assert row!(site.id, key, "fa").value == "دسته‌بندی‌ها"
+      assert row!(site.id, key, "he").value == "קטגוריות‌ותגיות‌יחד"
       assert row!(site.id, key, "en").value == nil
     end
 
     test "fills in a language the site gained, and leaves the others as they were", %{site: site} do
       key = unique("Tags")
       :ok = Translations.register(site.id, [key])
-      site.id |> row!(key, "fa") |> write!("برچسب‌ها")
+      site.id |> row!(key, "he") |> write!("תגיות")
 
-      {:ok, _} = Settings.put("site.languages", ["en", "fa", "ar"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he", "ar"], site_id: site.id)
       :ok = Translations.register(site.id, [key])
 
       assert shape(rows([key])) == [
                {site.id, key, "ar", nil},
                {site.id, key, "en", nil},
-               {site.id, key, "fa", "برچسب‌ها"}
+               {site.id, key, "he", "תגיות"}
              ]
     end
 
@@ -450,7 +449,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     end
 
     # A GLOBAL COMPONENT RENDERS ON EVERY SITE. Registered in the global list alone, its words had no
-    # Persian row on a site that publishes Persian — and `published_language/2` refused one added by
+    # Hebrew row on a site that publishes Hebrew — and `published_language/2` refused one added by
     # hand — so a global component could never be translated into a language only a site speaks.
     test "a global row is registered in a language only a site publishes in" do
       published_site!(["en", "ku"])
@@ -463,12 +462,12 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
     # Matched byte for byte against the literal in `t("…")` — a trimmed key is never asked for.
     test "stores a key exactly as given", %{site: site} do
-      [padded, persian] = ["  #{unique("Padded")}  ", "دسته‌بندی‌ها #{unique("")}"]
+      [padded, hebrew] = ["  #{unique("Padded")}  ", "קטגוריות‌ותגיות‌יחד #{unique("")}"]
 
-      :ok = Translations.register(site.id, [padded, persian])
+      :ok = Translations.register(site.id, [padded, hebrew])
 
-      assert rows([padded, persian]) |> Enum.map(& &1.key) |> Enum.uniq() |> Enum.sort() ==
-               Enum.sort([padded, persian])
+      assert rows([padded, hebrew]) |> Enum.map(& &1.key) |> Enum.uniq() |> Enum.sort() ==
+               Enum.sort([padded, hebrew])
     end
   end
 
@@ -477,8 +476,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
   # keeps a re-registration of rows already there from announcing anything at all.
   describe "register/2 on the resource's PubSub" do
     setup do
-      site = site_in!(["en", "fa"])
-      other = site_in!(["en"])
+      site = create_site_in!(["en", "he"])
+      other = create_site_in!(["en"])
       key = unique("Announced")
 
       Phoenix.PubSub.subscribe(MishkaCmsCore.PubSub, "translation:#{site.id}:updated")
@@ -493,7 +492,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
       :ok = Translations.register(site.id, [key])
 
-      for language <- ["en", "fa"] do
+      for language <- ["en", "he"] do
         assert_receive %Phoenix.Socket.Broadcast{
           topic: ^site_topic,
           payload: %{data: %{key: ^key, language: ^language}}
@@ -526,13 +525,13 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     test "only the language the site gained, when it gains one", %{site: site, key: key} do
       :ok = Translations.register(site.id, [key])
       flush_broadcasts()
-      {:ok, _} = Settings.put("site.languages", ["en", "fa", "de"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he", "de"], site_id: site.id)
 
       :ok = Translations.register(site.id, [key])
 
       assert_receive %Phoenix.Socket.Broadcast{payload: %{data: %{language: "de"}}}
       refute_receive %Phoenix.Socket.Broadcast{payload: %{data: %{language: "en"}}}, 200
-      refute_receive %Phoenix.Socket.Broadcast{payload: %{data: %{language: "fa"}}}, 200
+      refute_receive %Phoenix.Socket.Broadcast{payload: %{data: %{language: "he"}}}, 200
     end
   end
 
@@ -546,8 +545,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "unused_ids/2 — what Remove unused lists" do
     setup do
-      site = site_in!(["en", "fa"])
-      other = site_in!(["en"])
+      site = create_site_in!(["en", "he"])
+      other = create_site_in!(["en"])
       [kept, gone, theirs] = [unique("Kept"), unique("Gone"), unique("Theirs")]
 
       create_component!(site_id: site.id, template: template([kept]))
@@ -619,7 +618,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
       refute Translations.may_write?(page_admin, site.id)
       assert Translations.unused_ids(page_admin, site.id) == []
       assert Translations.purge_unused(page_admin, site.id) == 0
-      assert {:error, :forbidden} = Translations.add_language(page_admin, site.id, gone, "fa")
+      assert {:error, :forbidden} = Translations.add_language(page_admin, site.id, gone, "he")
 
       assert Translations.may_write?(translator, site.id)
       assert MapSet.new(Translations.unused_ids(translator, site.id)) == ids_of([gone])
@@ -747,7 +746,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
   # and quotes there — is as used as one the template asks for.
   describe "a key only the code asks for" do
     setup do
-      site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
 
       keys = %{
         event: unique("Event key"),
@@ -813,7 +812,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
       :ok = Translations.sync(site.id)
 
       assert shape(rows(code_keys)) ==
-               Enum.sort(for key <- code_keys, l <- ["en", "fa"], do: {site.id, key, l, nil})
+               Enum.sort(for key <- code_keys, l <- ["en", "he"], do: {site.id, key, l, nil})
     end
 
     test "is a component's word for the builder's sheet" do
@@ -856,7 +855,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "sync/1" do
     setup do
-      site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
       [own, global] = [unique("Own"), unique("Shared")]
 
       create_component!(site_id: site.id, template: template([own]))
@@ -871,7 +870,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     test "puts each key under its own template's site", %{site: site, own: own, global: global} do
       assert Translations.sync(:all) == :ok
 
-      assert shape(rows([own])) == [{site.id, own, "en", nil}, {site.id, own, "fa", nil}]
+      assert shape(rows([own])) == [{site.id, own, "en", nil}, {site.id, own, "he", nil}]
 
       assert shape(rows([global])) ==
                for(language <- Translations.languages(nil), do: {nil, global, language, nil})
@@ -884,7 +883,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     } do
       :ok = Translations.sync(site.id)
 
-      assert shape(rows([own])) == [{site.id, own, "en", nil}, {site.id, own, "fa", nil}]
+      assert shape(rows([own])) == [{site.id, own, "en", nil}, {site.id, own, "he", nil}]
       assert rows([global]) == []
     end
 
@@ -896,14 +895,14 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     end
 
     test ":all reaches every site", %{site: site, own: own} do
-      other_site = site_in!(["en"])
+      other_site = create_site_in!(["en"])
       theirs = unique("Theirs")
       create_page!(site_id: other_site.id, template: template([theirs]))
       unregister!([theirs])
 
       :ok = Translations.sync(:all)
 
-      assert shape(rows([own])) == [{site.id, own, "en", nil}, {site.id, own, "fa", nil}]
+      assert shape(rows([own])) == [{site.id, own, "en", nil}, {site.id, own, "he", nil}]
       assert shape(rows([theirs])) == [{other_site.id, theirs, "en", nil}]
     end
 
@@ -911,15 +910,15 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     test "fills in a language the site gained, keeping what was written", %{site: site} do
       key = unique("Gained")
       create_component!(site_id: site.id, template: template([key]))
-      site.id |> row!(key, "fa") |> write!("به‌دست‌آمده")
+      site.id |> row!(key, "he") |> write!("התקבל")
 
-      {:ok, _} = Settings.put("site.languages", ["en", "fa", "ar"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he", "ar"], site_id: site.id)
       :ok = Translations.sync(site.id)
 
       assert shape(rows([key])) == [
                {site.id, key, "ar", nil},
                {site.id, key, "en", nil},
-               {site.id, key, "fa", "به‌دست‌آمده"}
+               {site.id, key, "he", "התקבל"}
              ]
     end
   end
@@ -927,7 +926,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
   # `Seo.site_name/2` reads the title's translation, so it is a key of its site like any other.
   describe "the site's title" do
     setup do
-      site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
       title = unique("Studio")
       forget_settings(~w(site.title), [site.id])
       {:ok, _} = Settings.put("site.title", title, site_id: site.id)
@@ -940,7 +939,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     test "sync/1 registers it in each of the site's languages", %{site: site, title: title} do
       :ok = Translations.sync(site.id)
 
-      assert shape(rows([title])) == [{site.id, title, "en", nil}, {site.id, title, "fa", nil}]
+      assert shape(rows([title])) == [{site.id, title, "en", nil}, {site.id, title, "he", nil}]
     end
 
     test "used_keys/1 counts it, so Remove unused keeps it", %{site: site, title: title} do
@@ -950,8 +949,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "purge_unused/2" do
     setup do
-      site = site_in!(["en", "fa"])
-      other_site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
+      other_site = create_site_in!(["en", "he"])
       [kept, gone] = [unique("Kept"), unique("Gone")]
 
       create_component!(site_id: site.id, template: template([kept]))
@@ -1036,9 +1035,9 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     # A purged key a template asks for again gets a new, empty row — and must render as the key,
     # not as the translation the purged row carried.
     test "a purged translation stops rendering", %{master: master, site: site, gone: gone} do
-      site.id |> row!(gone, "fa") |> write!("رفته")
-      answering("fa", site.id)
-      assert Translations.translate(gone) == "رفته"
+      site.id |> row!(gone, "he") |> write!("נעלם")
+      answering("he", site.id)
+      assert Translations.translate(gone) == "נעלם"
 
       Translations.purge_unused(master, site.id)
       _ = :sys.get_state(TranslationsState)
@@ -1053,7 +1052,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     @collapsed %{archive_status: :active, filter_values: %{}, static: %{filters: []}}
 
     setup do
-      site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
       key = unique("Collapsed")
       :ok = Translations.register(site.id, [key])
       %{site: site, key: key}
@@ -1088,27 +1087,27 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
       site: site,
       key: key
     } do
-      state = %{@collapsed | filter_values: %{language: ["fa"]}}
+      state = %{@collapsed | filter_values: %{language: ["he"]}}
 
       # The list query applies the filter itself; this is the rows it would keep, collapsed.
-      assert listed_where(state, key, language: ["fa"]) == [{site.id, "fa"}]
+      assert listed_where(state, key, language: ["he"]) == [{site.id, "he"}]
     end
 
     test "filtered by two languages, still one row for the word", %{site: site, key: key} do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa", "fr"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he", "fr"], site_id: site.id)
       :ok = Translations.register(site.id, [key])
-      state = %{@collapsed | filter_values: %{language: ["fa", "fr"]}}
+      state = %{@collapsed | filter_values: %{language: ["he", "fr"]}}
 
-      assert listed_where(state, key, language: ["fa", "fr"]) == [{site.id, "fa"}]
+      assert listed_where(state, key, language: ["he", "fr"]) == [{site.id, "fr"}]
     end
 
-    # Searching a Persian word finds its FA row; its English row does not match, so it is not the
+    # Searching a Hebrew word finds its HE row; its English row does not match, so it is not the
     # one standing for the word.
     test "searching by a translation keeps the row that matched", %{site: site, key: key} do
-      write!(row!(site.id, key, "fa"), "جستجو")
-      state = %{@collapsed | filter_values: %{search: "جستجو"}}
+      write!(row!(site.id, key, "he"), "חיפוש")
+      state = %{@collapsed | filter_values: %{search: "חיפוש"}}
 
-      assert listed_where(state, key, search: "جستجو") == [{site.id, "fa"}]
+      assert listed_where(state, key, search: "חיפוש") == [{site.id, "he"}]
     end
 
     test "searching by the key keeps one row, not one per language", %{site: site, key: key} do
@@ -1118,7 +1117,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     end
 
     # THE TABLE SEARCHES WITHOUT CASE, SO THE COLLAPSE MUST TOO. Matched with case, the English row
-    # would not count as a match for "collapsed", and the Persian row would stand beside it.
+    # would not count as a match for "collapsed", and the Hebrew row would stand beside it.
     test "a search in another case still keeps one row", %{site: site, key: key} do
       state = %{@collapsed | filter_values: %{search: "  collapsed  "}}
 
@@ -1126,12 +1125,12 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     end
 
     # A `%` is that character. Read as a wildcard it would make the English row match too, and the
-    # Persian row — the only one that holds a `%` — would be hidden behind a row the search dropped.
+    # Hebrew row — the only one that holds a `%` — would be hidden behind a row the search dropped.
     test "a % in the search is matched as itself", %{site: site, key: key} do
-      write!(row!(site.id, key, "fa"), "۵۰%")
+      write!(row!(site.id, key, "he"), "50%")
       state = %{@collapsed | filter_values: %{search: "%"}}
 
-      assert listed_where(state, key, search: "%") == [{site.id, "fa"}]
+      assert listed_where(state, key, search: "%") == [{site.id, "he"}]
     end
   end
 
@@ -1154,19 +1153,19 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "language_states/1 — a word's chips" do
     test "every language the site publishes, in its order, translated or missing" do
-      site = site_in!(["fa", "en"])
+      site = create_site_in!(["he", "en"])
       key = unique("Chips")
       :ok = Translations.register(site.id, [key])
-      write!(row!(site.id, key, "fa"), "واژه")
+      write!(row!(site.id, key, "he"), "מילה")
 
-      assert [[%{language: "fa", translated?: true}, %{language: "en", translated?: false}]] =
+      assert [[%{language: "he", translated?: true}, %{language: "en", translated?: false}]] =
                Translations.language_states([row!(site.id, key, "en")])
     end
 
     # The site gained a language after the word was registered: no row, and exactly the chip that
     # says so.
     test "a language the site publishes with no row yet is a missing chip" do
-      site = site_in!(["en"])
+      site = create_site_in!(["en"])
       key = unique("Gained")
       :ok = Translations.register(site.id, [key])
       {:ok, _} = Settings.put("site.languages", ["en", "de"], site_id: site.id)
@@ -1176,17 +1175,17 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     end
 
     test "a language it has a row in but the site dropped still shows, after the rest" do
-      site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
       key = unique("Dropped")
       :ok = Translations.register(site.id, [key])
       {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
 
-      assert [[%{language: "en"}, %{language: "fa"}]] =
+      assert [[%{language: "en"}, %{language: "he"}]] =
                Translations.language_states([row!(site.id, key, "en")])
     end
 
     test "another site's rows of the same word are not this word's chips" do
-      [site, other] = [site_in!(["en"]), site_in!(["en", "fa"])]
+      [site, other] = [create_site_in!(["en"]), create_site_in!(["en", "he"])]
       key = unique("Shared text")
       :ok = Translations.register(site.id, [key])
       :ok = Translations.register(other.id, [key])
@@ -1201,8 +1200,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "group/2 — a word in every language, for the modal" do
     setup do
-      site = site_in!(["fa", "en"])
-      other = site_in!(["en"])
+      site = create_site_in!(["he", "en"])
+      other = create_site_in!(["en"])
 
       %{
         site: site,
@@ -1221,7 +1220,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
                Translations.group(master, row!(site.id, key, "en").id)
 
       assert site_id == site.id
-      assert Enum.map(rows, &{&1.language, &1.value}) == [{"fa", nil}, {"en", "Group"}]
+      assert Enum.map(rows, &{&1.language, &1.value}) == [{"he", nil}, {"en", "Group"}]
     end
 
     test "registers a language the site gained, so the modal can offer it", %{
@@ -1265,8 +1264,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "delete_key/2 — a word in every language" do
     setup do
-      site = site_in!(["en", "fa"])
-      other = site_in!(["en"])
+      site = create_site_in!(["en", "he"])
+      other = create_site_in!(["en"])
 
       %{
         site: site,
@@ -1279,13 +1278,13 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     test "deletes every language and the cache forgets them", %{master: master, site: site} do
       key = unique("Gone")
       :ok = Translations.register(site.id, [key])
-      write!(row!(site.id, key, "fa"), "رفته")
+      write!(row!(site.id, key, "he"), "נעלם")
 
       assert Translations.delete_key(master, row!(site.id, key, "en").id) == {:ok, 2}
       assert rows([key]) == []
 
       _handled = :sys.get_state(TranslationsState)
-      assert TranslationsState.lookup(site.id, "fa", key) == nil
+      assert TranslationsState.lookup(site.id, "he", key) == nil
     end
 
     test "leaves the same word on another site alone", %{master: master, site: site, other: other} do
@@ -1401,8 +1400,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "add_language/4 — a word in one more language" do
     setup do
-      site = site_in!(["en", "fa"])
-      other = site_in!(["en"])
+      site = create_site_in!(["en", "he"])
+      other = create_site_in!(["en"])
       forget_settings(~w(site.allowed_languages site.languages), [nil])
       key = unique("Grow")
       :ok = Translations.register(site.id, [key])
@@ -1431,8 +1430,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     } do
       assert Translations.add_language(master, site.id, key, " FR ") == :ok
 
-      assert Settings.get("site.languages", nil, site.id) == ["en", "fa", "fr"]
-      assert langs(key, site.id) == ["en", "fa", "fr"]
+      assert Settings.get("site.languages", nil, site.id) == ["en", "he", "fr"]
+      assert langs(key, site.id) == ["en", "fr", "he"]
     end
 
     test "a site admin, on their own site", %{site_admin: site_admin, site: site, key: key} do
@@ -1466,11 +1465,11 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
       site: site,
       key: key
     } do
-      :ok = Translations.delete_key(master, row!(site.id, key, "fa").id) |> elem(0)
+      :ok = Translations.delete_key(master, row!(site.id, key, "he").id) |> elem(0)
       :ok = Translations.register(site.id, [key])
 
-      assert Translations.add_language(master, site.id, key, "fa") == :ok
-      assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
+      assert Translations.add_language(master, site.id, key, "he") == :ok
+      assert Settings.get("site.languages", nil, site.id) == ["en", "he"]
     end
 
     test "outside the master's allowed languages is refused", %{
@@ -1478,7 +1477,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
       site: site,
       key: key
     } do
-      {:ok, _} = Settings.put("site.allowed_languages", ["en", "fa", "de"])
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "he", "de"])
 
       assert Translations.add_language(master, site.id, key, "fr") == {:error, :not_allowed}
       assert Translations.add_language(master, site.id, key, "de") == :ok
@@ -1486,22 +1485,22 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
     test "what is not a language code is refused", %{master: master, site: site, key: key} do
       assert Translations.add_language(master, site.id, key, "French") == {:error, :invalid}
-      assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
+      assert Settings.get("site.languages", nil, site.id) == ["en", "he"]
     end
 
     test "addable_languages/1 offers the allowed ones, else every site's, less what the word has" do
-      published_site!(["en", "fa", "tr"])
-      assert "tr" in Translations.addable_languages(["en", "fa"])
-      refute "en" in Translations.addable_languages(["en", "fa"])
+      published_site!(["en", "he", "tr"])
+      assert "tr" in Translations.addable_languages(["en", "he"])
+      refute "en" in Translations.addable_languages(["en", "he"])
 
-      {:ok, _} = Settings.put("site.allowed_languages", ["en", "fa", "de"])
-      assert Translations.addable_languages(["en"]) == ["fa", "de"]
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "he", "de"])
+      assert Translations.addable_languages(["en"]) == ["he", "de"]
     end
   end
 
   describe "language_options_for/1 — what the Add form's Language field offers" do
     test "a master: nothing until a site is picked, the site's for a site, every site's for Global" do
-      site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
 
       assert Translations.language_options_for(%{master_user?: true, field_values: %{}}) == []
 
@@ -1509,7 +1508,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
                master_user?: true,
                field_values: %{site_id: site.id}
              }) ==
-               [{"EN", "en"}, {"FA", "fa"}]
+               [{"EN", "en"}, {"HE", "he"}]
 
       assert Translations.language_options_for(%{
                master_user?: true,
@@ -1519,8 +1518,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
     end
 
     test "a site admin: their own site's, whatever the field values say" do
-      site = site_in!(["fa", "en"])
-      other = site_in!(["de"])
+      site = create_site_in!(["he", "en"])
+      other = create_site_in!(["de"])
 
       state = %{
         master_user?: false,
@@ -1528,7 +1527,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
         field_values: %{site_id: other.id}
       }
 
-      assert Translations.language_options_for(state) == [{"FA", "fa"}, {"EN", "en"}]
+      assert Translations.language_options_for(state) == [{"HE", "he"}, {"EN", "en"}]
     end
   end
 
@@ -1547,7 +1546,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   describe "published_language/2" do
     test "admits a language the row's site publishes in, and refuses any other" do
-      site = site_in!(["en", "fa"])
+      site = create_site_in!(["en", "he"])
 
       in_language = fn language ->
         Ash.Changeset.for_create(
@@ -1558,7 +1557,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
         )
       end
 
-      assert in_language.("fa").valid?
+      assert in_language.("he").valid?
       refute in_language.("de").valid?
     end
 
@@ -1581,14 +1580,14 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
 
   # A LANGUAGE NOBODY HAS TRANSLATED INTO YET IS THE ONE AN ADMIN IS LOOKING FOR. It has no cached
   # value to be found by, so the picker learns it from the site that publishes in it — the admin's
-  # Language filter used to offer EN alone on a site whose Persian rows were all still empty.
+  # Language filter used to offer EN alone on a site whose Hebrew rows were all still empty.
   test "language_options/0 offers every language a site publishes in, translated or not" do
-    published_site!(["en", "fa", "ku"])
+    published_site!(["en", "he", "ku"])
 
     options = Translations.language_options()
 
     assert {"KU", "ku"} in options
-    assert {"FA", "fa"} in options
+    assert {"HE", "he"} in options
 
     for language <- Languages.site(nil),
         do: assert({String.upcase(language), language} in options)

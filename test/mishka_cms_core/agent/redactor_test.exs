@@ -89,6 +89,29 @@ defmodule MishkaCmsCore.Agent.RedactorTest do
     end
   end
 
+  describe "secret?/1" do
+    test "a key that names a password, a secret, a token, a key or a cookie is secret" do
+      for key <-
+            ~w(password user_password passwd secret client_secret token access_token api_key
+               apiKey private_key secret_key signing_key authorization Authorization cookie
+               set-cookie credential credentials session_id otp cvv card_number key),
+          do: assert(Redactor.secret?(key), "#{key} is not taken for a secret")
+
+      assert Redactor.secret?(:password) and Redactor.secret?(:refresh_token)
+    end
+
+    test "a key that only looks alike is not" do
+      for key <- ~w(name title start_key author_id tokenizer keyword passage status monkey),
+          do: refute(Redactor.secret?(key), "#{key} is taken for a secret")
+    end
+
+    test "evidence drops a secret's key whatever its value" do
+      assert Redactor.evidence(%{password: "hunter2", api_key: "abc123", status: :ok}) == %{
+               status: :ok
+             }
+    end
+  end
+
   test "an actor is its id and kind only" do
     master = %{id: "u1", site_id: nil, email: "boss@example.com"}
     user = %{id: "u2", site_id: "s1", email: "user@example.com"}

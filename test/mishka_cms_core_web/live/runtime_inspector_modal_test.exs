@@ -982,7 +982,7 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
       |> Map.fetch!(:results)
     end
 
-    defp flash(view, kind), do: view |> element("#flash-#{kind}") |> render()
+    defp flash(view, kind), do: view |> element("#flash-#{kind}") |> render() |> unmarked()
 
     defp refused?(conn, url), do: match?({:error, {:redirect, _to}}, live(conn, url))
 

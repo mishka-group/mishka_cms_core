@@ -25,16 +25,16 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsStateTest do
 
   @moduletag :integration
 
-  @persian "دسته\u200Cبندی\u200Cها"
+  @hebrew "קטגוריות\u200Cותגיות\u200Cיחד"
 
   setup do
     n = System.unique_integer([:positive])
     site = create_site!()
     other_site = create_site!()
 
-    # A language no other test and no real site writes in (`qaa`–`qtz` is ISO 639's private-use
-    # range), so what `languages/0` says about it can only have come from this test.
-    private = "qaa-t#{rem(n, 10_000_000)}"
+    # A language CLDR knows (a site's list holds nothing else) that no other test and no real site
+    # writes in, so what `languages/0` says about it can only have come from this test.
+    private = "sah"
 
     # A global row may only be written in a language the global list publishes in, which this suite
     # reads rather than sets: the global `site.languages` is shared by every suite that runs after it.
@@ -42,7 +42,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsStateTest do
 
     # A language only the sites publish in, so a site's row never shares one with the global row a
     # test did not mean it to shadow.
-    local = hd(~w(fa ar) -- [global])
+    local = hd(~w(he ar) -- [global])
     languages = [global, local, private]
 
     forget_settings(~w(site.languages), [site.id, other_site.id])
@@ -125,9 +125,9 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsStateTest do
 
   describe "lookup/3 — the order t/1 reads in" do
     test "answers a site's own translation", %{site: site, local: local, key: key} do
-      :ok = TranslationsState.put(site.id, local, key, @persian)
+      :ok = TranslationsState.put(site.id, local, key, @hebrew)
 
-      assert TranslationsState.lookup(site.id, local, key) == @persian
+      assert TranslationsState.lookup(site.id, local, key) == @hebrew
     end
 
     test "falls back to the global translation when the site has none", %{
@@ -248,7 +248,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsStateTest do
       key: key
     } do
       write_silently!(nil, global, key, "global")
-      write_silently!(site.id, local, key, @persian)
+      write_silently!(site.id, local, key, @hebrew)
 
       await_cache()
       assert TranslationsState.lookup(nil, global, key) == nil
@@ -258,7 +258,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsStateTest do
 
       assert TranslationsState.lookup(nil, global, key) == "global"
       assert TranslationsState.lookup(site.id, global, key) == "global"
-      assert TranslationsState.lookup(site.id, local, key) == @persian
+      assert TranslationsState.lookup(site.id, local, key) == @hebrew
     end
 
     test "drops what the table no longer holds", %{site: site, local: local, key: key} do
@@ -293,7 +293,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsStateTest do
   end
 
   describe "kept current off PubSub" do
-    # The value is the one thing here that is not ASCII, and U+200C in it is part of the Persian
+    # The value is the one thing here that is not ASCII, and U+200C in it is part of the Hebrew
     # spelling: the cache must hand `t/1` exactly the bytes the admin saved.
     test "a translation saved through Ash reaches the cache, byte for byte", %{
       site: site,
@@ -305,10 +305,10 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsStateTest do
       await_cache()
       assert TranslationsState.lookup(site.id, local, key) == nil
 
-      master_update!(master, row!(site.id, local, key), @persian)
+      master_update!(master, row!(site.id, local, key), @hebrew)
       await_cache()
 
-      assert TranslationsState.lookup(site.id, local, key) == @persian
+      assert TranslationsState.lookup(site.id, local, key) == @hebrew
       assert length(String.split(TranslationsState.lookup(site.id, local, key), "\u200C")) == 3
     end
 

@@ -69,7 +69,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
          put_flash(
            socket,
            :success,
-           gettext("Deleted in every language (%{removed})", removed: removed)
+           gettext("Deleted in every language ({$removed})", removed: removed)
          )}
 
       {:error, :not_found} ->
@@ -112,6 +112,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
   def handle_event("translation_add_language", %{"language" => language}, socket),
     do: {:noreply, TranslationGroup.add_language(socket, language)}
 
+  def handle_event("translation_plural_template", _params, socket),
+    do: {:noreply, TranslationGroup.start_plural(socket)}
+
   def handle_event("close_translation_modal", _params, socket),
     do: {:noreply, close_modal(socket)}
 
@@ -147,7 +150,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
      |> close_unused()
      |> put_flash(
        :success,
-       gettext("%{removed} unused translation(s) removed", removed: removed)
+       gettext("{$removed} unused translation(s) removed", removed: removed)
      )}
   end
 
@@ -200,7 +203,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
   # sobelow_skip ["XSS.Raw"]
   defp subtitle do
     Phoenix.HTML.raw(
-      gettext("Words your templates ask for with %{code}, per language.",
+      gettext("Words your templates ask for with {$code}, per language.",
         code: ~s[<code class="font-mono">t("…")</code>]
       )
     )

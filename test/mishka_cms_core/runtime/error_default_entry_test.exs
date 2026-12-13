@@ -47,7 +47,7 @@ defmodule MishkaCmsCore.Runtime.ErrorDefaultEntryTest do
             assert html =~
                      ~s(<p id="default">#{status}: #{Plug.Conn.Status.reason_phrase(status)}</p>)
 
-            assert html =~ "Error #{status}"
+            assert unmarked(html) =~ "Error #{status}"
           end
         end)
 

@@ -320,8 +320,9 @@ defmodule MishkaCmsCoreWeb.Test.SidebarPermissionsTest do
 
       assert [_link] = one(html, "#{tree} #sb-plugins > div > div > a[href='#{@shop}']")
 
-      assert attr(html, "#{tree} button[aria-controls='sbi-nested']", "aria-label") ==
-               ["Show or hide the entries under Shop"]
+      assert html
+             |> attr("#{tree} button[aria-controls='sbi-nested']", "aria-label")
+             |> Enum.map(&unmarked/1) == ["Show or hide the entries under Shop"]
 
       assert attr(html, "#{tree} button[aria-controls='sbi-nested']", "phx-click") |> hd() =~
                "toggle_class"
@@ -442,8 +443,10 @@ defmodule MishkaCmsCoreWeb.Test.SidebarPermissionsTest do
       refute hidden?(html, "sbm-nested-orders")
 
       # The level starts with its back row, then the page of the entry itself, then its children.
-      assert html |> LazyHTML.query("#sbm-nested-orders > button") |> LazyHTML.text() =~
-               "Back to Shop"
+      assert html
+             |> LazyHTML.query("#sbm-nested-orders > button")
+             |> LazyHTML.text()
+             |> unmarked() =~ "Back to Shop"
 
       assert attr(html, "#sbm-nested-orders > div > a", "href") ==
                [@shop <> "/orders", @shop <> "/orders-returns", @shop <> "/orders-drafts"]
@@ -459,12 +462,15 @@ defmodule MishkaCmsCoreWeb.Test.SidebarPermissionsTest do
       assert footer != []
       assert Enum.all?(footer, &(&1 =~ "max-[980px]:min-h-12"))
 
-      assert attr(
-               html,
-               "#sbm-nested button[aria-label='Open the entries under Orders']",
-               "phx-click"
-             )
-             |> hd() =~ "sbm-nested-orders"
+      opener =
+        html
+        |> LazyHTML.query("#sbm-nested button[aria-label]")
+        |> Enum.find(fn button ->
+          button |> LazyHTML.attribute("aria-label") |> hd() |> unmarked() ==
+            "Open the entries under Orders"
+        end)
+
+      assert opener |> LazyHTML.attribute("phx-click") |> hd() =~ "sbm-nested-orders"
 
       assert attr(html, "#sbm-nested-orders a[aria-current='page']", "href") ==
                [@shop <> "/orders-returns"]

@@ -41,13 +41,13 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
 
   @repo Application.compile_env!(:mishka_cms_core, :repo)
 
-  @refused_delete "This is the original English version. Its Persian translation is still live, so it " <>
+  @refused_delete "This is the original English version. Its Hebrew translation is still live, so it " <>
                     "can't be deleted yet. Archive or delete that translation first, then this one."
-  @refused "This is the original English version. Its Persian translation is still live, so it " <>
+  @refused "This is the original English version. Its Hebrew translation is still live, so it " <>
              "can't be archived yet. Archive or delete that translation first, then this one."
-  @restore_refused "This is the Persian translation. Its original English version is archived, so " <>
+  @restore_refused "This is the Hebrew translation. Its original English version is archived, so " <>
                      "it can't be restored yet. Restore the original first, then this one."
-  @restore_gone "This is the Persian translation. Its original version has been deleted for good, " <>
+  @restore_gone "This is the Hebrew translation. Its original version has been deleted for good, " <>
                   "so it can't be restored. It can only be deleted for good."
 
   setup do
@@ -70,6 +70,9 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       ] ++ overrides
     )
   end
+
+  defp unmarked_originals(originals),
+    do: Enum.map(originals, &%{&1 | message: unmarked(&1.message)})
 
   defp archived!(page),
     do: Ash.get!(Page, page.id, action: :master_get_archived, authorize?: false)
@@ -113,25 +116,25 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
 
   describe "a translation" do
     test "keeps its master's group", %{site: site, master: master} do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
 
-      assert fa.language == "fa"
-      assert fa.language_group_id == master.id
+      assert he.language == "he"
+      assert he.language_group_id == master.id
     end
 
     test "is refused for a language its group already has", %{site: site, master: master} do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
 
       assert {:error, %Ash.Error.Invalid{} = error} =
                Page
                |> Ash.Changeset.for_create(
                  :create,
                  %{
-                   name: "about-fa-again",
-                   title: "About Fa Again",
-                   path: "/fa/about-again",
+                   name: "about-he-again",
+                   title: "About He Again",
+                   path: "/he/about-again",
                    template: "<div>again</div>",
-                   language: "fa",
+                   language: "he",
                    language_group_id: master.id
                  },
                  tenant: site.id,
@@ -139,18 +142,18 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
                )
                |> Ash.create()
 
-      assert Exception.message(error) =~ "already exists in this language group"
+      assert unmarked(Exception.message(error)) =~ "already exists in this language group"
     end
 
     test "cannot empty its group; it becomes a master of its own", %{site: site, master: master} do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
 
       detached =
-        fa
+        he
         |> Ash.Changeset.for_update(:update, %{language_group_id: nil}, tenant: site.id)
         |> Ash.update!(authorize?: false)
 
-      assert detached.language_group_id == fa.id
+      assert detached.language_group_id == he.id
     end
   end
 
@@ -160,18 +163,18 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
 
       assert {:error, %Ash.Error.Invalid{} = error} =
                master
                |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id, actor: tenant_user)
                |> Ash.destroy()
 
-      assert Exception.message(error) =~ @refused
+      assert unmarked(Exception.message(error)) =~ @refused
     end
 
     test "and for a master", %{site: site, master: master, master_user: master_user} do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
       page = Ash.get!(Page, master.id, action: :master_get, actor: master_user)
 
       assert {:error, %Ash.Error.Invalid{}} =
@@ -187,7 +190,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
 
       Ecto.Adapters.SQL.query!(
         @repo,
@@ -202,7 +205,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
                |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id, actor: tenant_user)
                |> Ash.destroy()
 
-      assert Exception.message(error) =~ @refused
+      assert unmarked(Exception.message(error)) =~ @refused
     end
 
     # THE ADMIN TABLES DESTROY WITH THE RECORD AND NO `authorize?`, and an archive called that way
@@ -214,7 +217,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master_user: master_user,
       tenant_user: tenant_user
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
       page = Ash.get!(Page, master.id, action: :master_get, actor: master_user)
 
       assert {:error, %Ash.Error.Invalid{} = error} =
@@ -224,7 +227,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
                  return_destroyed?: true
                )
 
-      assert Exception.message(error) =~ @refused
+      assert unmarked(Exception.message(error)) =~ @refused
 
       assert {:error, %Ash.Error.Invalid{} = error} =
                Ash.destroy(master,
@@ -234,16 +237,16 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
                  return_destroyed?: true
                )
 
-      assert Exception.message(error) =~ @refused
+      assert unmarked(Exception.message(error)) =~ @refused
     end
 
     test "and with authorize?: false", %{site: site, master: master} do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
 
       assert {:error, %Ash.Error.Invalid{} = error} =
                Ash.destroy(master, action: :destroy, tenant: site.id, authorize?: false)
 
-      assert Exception.message(error) =~ @refused
+      assert unmarked(Exception.message(error)) =~ @refused
     end
 
     test "goes ahead once the translations are gone", %{
@@ -251,10 +254,10 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
 
       assert :ok =
-               fa
+               he
                |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id, actor: tenant_user)
                |> Ash.destroy()
 
@@ -283,16 +286,16 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       tenant_user: tenant_user
     } do
       translate!(site, master, "fr")
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
 
       error = refusal(master, action: :destroy, tenant: site.id, actor: tenant_user)
 
-      assert error.message ==
-               "This is the original English version. Its translations in French and Persian " <>
+      assert unmarked(error.message) ==
+               "This is the original English version. Its translations in French and Hebrew " <>
                  "are still live, so it can't be archived yet. Archive or delete those " <>
                  "translations first, then this one."
 
-      refute error.message =~ ~r/master/i
+      refute unmarked(error.message) =~ ~r/master/i
     end
 
     test "leaves out a translation already archived", %{
@@ -300,13 +303,13 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
       fr = translate!(site, master, "fr")
       :ok = Ash.destroy(fr, action: :destroy, tenant: site.id, actor: tenant_user)
 
       error = refusal(master, action: :destroy, tenant: site.id, actor: tenant_user)
 
-      assert error.message == @refused
+      assert unmarked(error.message) == @refused
     end
 
     test "says the same when deleting for good", %{
@@ -314,11 +317,11 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
 
       error = refusal(master, action: :permanent_destroy, tenant: site.id, actor: tenant_user)
 
-      assert error.message == @refused_delete
+      assert unmarked(error.message) == @refused_delete
     end
 
     test "reads in the language of the process that deletes", %{
@@ -327,14 +330,14 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       tenant_user: tenant_user
     } do
       translate!(site, master, "fr")
-      translate!(site, master, "fa")
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
+      translate!(site, master, "he")
+      MishkaCmsCore.Runtime.Languages.speak("ar")
 
       error = refusal(master, action: :destroy, tenant: site.id, actor: tenant_user)
 
-      assert error.message ==
-               "[fa] This is the original انگلیسی version. " <>
-                 "[fa] Its translations in فارسی و فرانسوی are still live, so it " <>
+      assert unmarked(error.message) ==
+               "[ar] This is the original الإنجليزية version. " <>
+                 "[ar] Its translations in العبرية والفرنسية are still live, so it " <>
                  "can't be archived yet. Archive or delete those translations first, then this one."
     end
 
@@ -343,7 +346,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
 
       error = refusal(master, action: :destroy, tenant: site.id, actor: tenant_user)
 
@@ -356,14 +359,18 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
       {:error, error} = Ash.destroy(master, action: :destroy, tenant: site.id, actor: tenant_user)
       other = Ash.Error.Changes.InvalidAttribute.exception(field: :name, message: "is taken")
 
-      assert LanguageEditions.refused_originals(error) == [%{id: master.id, message: @refused}]
-
-      assert LanguageEditions.refused_originals(%BulkActionResult{failed_errors: [other, error]}) ==
+      assert unmarked_originals(LanguageEditions.refused_originals(error)) ==
                [%{id: master.id, message: @refused}]
+
+      assert unmarked_originals(
+               LanguageEditions.refused_originals(%BulkActionResult{
+                 failed_errors: [other, error]
+               })
+             ) == [%{id: master.id, message: @refused}]
 
       assert LanguageEditions.refused_originals(other) == []
     end
@@ -375,7 +382,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
       {:error, error} = Ash.destroy(master, action: :destroy, tenant: site.id, actor: tenant_user)
       other = Ash.Error.Changes.InvalidAttribute.exception(field: :name, message: "is taken")
       state = %{static: %{resource: Page}}
@@ -402,23 +409,23 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
     end
 
     test "reads a language it has no name for as its code, and an original with none as unnamed" do
-      assert PreventMasterLanguageDeletion.message(nil, ["xx", "fa-IR"], :destroy) ==
-               "This is the original version. Its translations in Persian (Iran) and XX are still " <>
+      assert unmarked(PreventMasterLanguageDeletion.message(nil, ["xx", "he-IL"], :destroy)) ==
+               "This is the original version. Its translations in Hebrew (Israel) and XX are still " <>
                  "live, so it can't be deleted yet. Archive or delete those translations first, " <>
                  "then this one."
     end
 
     test "names the action it refuses, archived for an archive and deleted for a delete" do
-      assert PreventMasterLanguageDeletion.message("en", ["fa"], :archive) =~
+      assert unmarked(PreventMasterLanguageDeletion.message("en", ["he"], :archive)) =~
                "can't be archived yet"
 
-      assert PreventMasterLanguageDeletion.message("en", ["fa"], :destroy) =~
+      assert unmarked(PreventMasterLanguageDeletion.message("en", ["he"], :destroy)) =~
                "can't be deleted yet"
 
-      assert PreventMasterLanguageDeletion.message("en", ["fa", "fr"], :archive) =~
+      assert unmarked(PreventMasterLanguageDeletion.message("en", ["he", "fr"], :archive)) =~
                "can't be archived yet"
 
-      assert PreventMasterLanguageDeletion.message("en", ["fa", "fr"], :destroy) =~
+      assert unmarked(PreventMasterLanguageDeletion.message("en", ["he", "fr"], :destroy)) =~
                "can't be deleted yet"
     end
   end
@@ -437,13 +444,14 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       tenant_user: tenant_user
     } do
       register_plugin(LanguageDeleteRefused, "runtime:language:delete_refused")
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
       %{id: id, site_id: site_id} = master
 
       assert {:error, _refused} =
                Ash.destroy(master, action: :destroy, tenant: site.id, actor: tenant_user)
 
-      assert_receive {:language_delete_refused, ^id, ^site_id, ["fa"], @refused}
+      assert_receive {:language_delete_refused, ^id, ^site_id, ["he"], told}
+      assert unmarked(told) == @refused
     end
 
     test "the quick action is announced on runtime:state:language_group:changed", %{
@@ -452,7 +460,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       tenant_user: tenant_user
     } do
       register_plugin(LanguageGroupChanged, "runtime:state:language_group:changed")
-      %{id: fa} = translate!(site, master, "fa")
+      %{id: he} = translate!(site, master, "he")
       id = master.id
 
       {:error, error} = Ash.destroy(master, action: :destroy, tenant: site.id, actor: tenant_user)
@@ -463,7 +471,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
                |> LanguageEditions.refusal(refused, tenant_user)
                |> LanguageEditions.take_translations(tenant_user)
 
-      assert_receive {:language_group_changed, :translations_archived, ^id, [^fa]}
+      assert_receive {:language_group_changed, :translations_archived, ^id, [^he]}
     end
   end
 
@@ -473,7 +481,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
 
       assert {:error, %Ash.Error.Invalid{} = error} =
                Ash.destroy(master,
@@ -482,17 +490,17 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
                  actor: tenant_user
                )
 
-      assert Exception.message(error) =~ @refused_delete
+      assert unmarked(Exception.message(error)) =~ @refused_delete
     end
 
     test "and for a master", %{site: site, master: master, master_user: master_user} do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
       page = Ash.get!(Page, master.id, action: :master_get, actor: master_user)
 
       assert {:error, %Ash.Error.Invalid{} = error} =
                Ash.destroy(page, action: :master_permanent_destroy, actor: master_user)
 
-      assert Exception.message(error) =~ @refused_delete
+      assert unmarked(Exception.message(error)) =~ @refused_delete
     end
 
     # AN ARCHIVED TRANSLATION IS IN NOBODY'S WAY: the archive lists a master beside its archived
@@ -503,8 +511,8 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      fa = translate!(site, master, "fa")
-      :ok = Ash.destroy(fa, action: :destroy, tenant: site.id, actor: tenant_user)
+      he = translate!(site, master, "he")
+      :ok = Ash.destroy(he, action: :destroy, tenant: site.id, actor: tenant_user)
       :ok = Ash.destroy(master, action: :destroy, tenant: site.id, actor: tenant_user)
       archived = Ash.get!(Page, master.id, action: :master_get_archived, authorize?: false)
 
@@ -521,10 +529,10 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       master: master,
       tenant_user: tenant_user
     } do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
 
       assert :ok =
-               Ash.destroy(fa, action: :permanent_destroy, tenant: site.id, actor: tenant_user)
+               Ash.destroy(he, action: :permanent_destroy, tenant: site.id, actor: tenant_user)
 
       assert :ok =
                Ash.destroy(master,
@@ -539,58 +547,58 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
   # and reaches a translation through its master's chips, so the master comes back first.
   describe "restoring a translation" do
     setup %{site: site, master: master, tenant_user: tenant_user} do
-      fa = translate!(site, master, "fa")
-      :ok = Ash.destroy(fa, action: :destroy, tenant: site.id, actor: tenant_user)
+      he = translate!(site, master, "he")
+      :ok = Ash.destroy(he, action: :destroy, tenant: site.id, actor: tenant_user)
       :ok = Ash.destroy(master, action: :destroy, tenant: site.id, actor: tenant_user)
 
-      %{fa: archived!(fa), archived_master: archived!(master)}
+      %{he: archived!(he), archived_master: archived!(master)}
     end
 
     test "is refused while its master is archived, for a tenant", %{
       site: site,
-      fa: fa,
+      he: he,
       tenant_user: tenant_user
     } do
       assert {:error, %Ash.Error.Invalid{} = error} =
-               Ash.update(fa, action: :unarchive, tenant: site.id, actor: tenant_user)
+               Ash.update(he, action: :unarchive, tenant: site.id, actor: tenant_user)
 
-      assert Exception.message(error) =~ @restore_refused
-      refute Exception.message(error) =~ ~r/master/i
-      assert archived!(fa).archived_at
+      assert unmarked(Exception.message(error)) =~ @restore_refused
+      refute unmarked(Exception.message(error)) =~ ~r/master/i
+      assert archived!(he).archived_at
     end
 
     test "reads in the language of the process that restores", %{
       site: site,
-      fa: fa,
+      he: he,
       tenant_user: tenant_user
     } do
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("ar")
 
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
-               Ash.update(fa, action: :unarchive, tenant: site.id, actor: tenant_user)
+               Ash.update(he, action: :unarchive, tenant: site.id, actor: tenant_user)
 
       assert Enum.any?(
                errors,
-               &(&1.message ==
-                   "[fa] This is the فارسی translation. " <>
-                     "[fa] Its original انگلیسی version is archived, so it can't be restored " <>
+               &(unmarked(&1.message) ==
+                   "[ar] This is the العبرية translation. " <>
+                     "[ar] Its original الإنجليزية version is archived, so it can't be restored " <>
                      "yet. Restore the original first, then this one.")
              )
     end
 
-    test "and for a master", %{fa: fa, master_user: master_user} do
+    test "and for a master", %{he: he, master_user: master_user} do
       assert {:error, %Ash.Error.Invalid{} = error} =
-               Ash.update(fa, action: :master_unarchive, actor: master_user)
+               Ash.update(he, action: :master_unarchive, actor: master_user)
 
-      assert Exception.message(error) =~ @restore_refused
-      assert archived!(fa).archived_at
+      assert unmarked(Exception.message(error)) =~ @restore_refused
+      assert archived!(he).archived_at
     end
 
     # AND ONCE THE MASTER IS GONE FOR GOOD, nothing can be restored under it: that edition can only be
     # deleted too.
     test "is refused for good once its master has been deleted", %{
       site: site,
-      fa: fa,
+      he: he,
       archived_master: archived_master,
       tenant_user: tenant_user
     } do
@@ -602,26 +610,26 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
         )
 
       assert {:error, %Ash.Error.Invalid{} = error} =
-               Ash.update(fa, action: :unarchive, tenant: site.id, actor: tenant_user)
+               Ash.update(he, action: :unarchive, tenant: site.id, actor: tenant_user)
 
-      assert Exception.message(error) =~ @restore_gone
-      refute Exception.message(error) =~ ~r/master/i
-      assert archived!(fa).archived_at
+      assert unmarked(Exception.message(error)) =~ @restore_gone
+      refute unmarked(Exception.message(error)) =~ ~r/master/i
+      assert archived!(he).archived_at
     end
 
     test "says so in plain words when the original could not be checked, or has no language" do
-      assert PreventOrphanedTranslationRestore.message("fa", :unchecked) ==
-               "This is the Persian translation. Its original version could not be checked just " <>
+      assert unmarked(PreventOrphanedTranslationRestore.message("he", :unchecked)) ==
+               "This is the Hebrew translation. Its original version could not be checked just " <>
                  "now, so it can't be restored yet. Try again in a moment."
 
-      assert PreventOrphanedTranslationRestore.message(nil, {:archived, nil}) ==
+      assert unmarked(PreventOrphanedTranslationRestore.message(nil, {:archived, nil})) ==
                "This is a translation. Its original version is archived, so it can't be restored " <>
                  "yet. Restore the original first, then this one."
     end
 
     test "goes ahead once its master is back", %{
       site: site,
-      fa: fa,
+      he: he,
       archived_master: archived_master,
       tenant_user: tenant_user
     } do
@@ -635,7 +643,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       assert is_nil(master.archived_at)
 
       assert {:ok, restored} =
-               Ash.update(fa, action: :unarchive, tenant: site.id, actor: tenant_user)
+               Ash.update(he, action: :unarchive, tenant: site.id, actor: tenant_user)
 
       assert is_nil(restored.archived_at)
     end
@@ -649,8 +657,8 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
       second = create_page!(site_id: site.id, name: "pricing", path: "/pricing")
 
       editions =
-        Enum.map(["fa", "ar"], &translate!(site, master, &1)) ++
-          [translate!(site, second, "fa", name: "pricing-fa", path: "/fa/pricing")]
+        Enum.map(["he", "ar"], &translate!(site, master, &1)) ++
+          [translate!(site, second, "he", name: "pricing-he", path: "/he/pricing")]
 
       Enum.each(editions ++ [master, second], fn page ->
         :ok = Ash.destroy(page, action: :destroy, tenant: site.id, actor: tenant_user)
@@ -764,37 +772,37 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTest do
     end
 
     test "keeps the page's language and group on an update", %{site: site, master: master} do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
 
       draft!(site, %{
-        name: fa.name,
-        title: fa.title,
-        path: fa.path,
+        name: he.name,
+        title: he.title,
+        path: he.path,
         template: "<div>درباره</div>",
-        language: "fa",
+        language: "he",
         language_group_id: master.id,
-        source_page_id: fa.id
+        source_page_id: he.id
       })
       |> publish!(site)
 
-      assert %{language: "fa", language_group_id: group} = reload(fa)
+      assert %{language: "he", language_group_id: group} = reload(he)
       assert group == master.id
     end
 
     test "that names no group leaves the page's group alone", %{site: site, master: master} do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
 
       draft!(site, %{
-        name: fa.name,
-        title: fa.title,
-        path: fa.path,
+        name: he.name,
+        title: he.title,
+        path: he.path,
         template: "<div>درباره</div>",
-        language: "fa",
-        source_page_id: fa.id
+        language: "he",
+        source_page_id: he.id
       })
       |> publish!(site)
 
-      assert reload(fa).language_group_id == master.id
+      assert reload(he).language_group_id == master.id
     end
   end
 

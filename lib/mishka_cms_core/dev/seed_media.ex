@@ -33,7 +33,6 @@ defmodule MishkaCmsCore.Dev.SeedMedia do
   real `.webm` should take back the day something here can write one.
   """
 
-  import Bitwise
   import MishkaCmsCore.Dev.Generator, only: [media: 2, media_category: 2]
 
   require Ash.Query
@@ -123,20 +122,6 @@ defmodule MishkaCmsCore.Dev.SeedMedia do
     |> Enum.group_by(&shape(&1.name), & &1.relative_path)
     |> Map.delete(nil)
   end
-
-  @doc """
-  The pixel size of `path` in the shape the `dimensions` attribute stores, or `%{}` for a file whose
-  header this cannot read.
-
-  Read from the file rather than declared beside it, so a replaced picture cannot leave a row
-  describing the one before it. Every picture in the set is a lossy WebP, which keeps its canvas
-  size in the first chunk (`VP8 `) 26 bytes in, as two 14-bit values; that is the one header this
-  reads. Anything else — a document, or a lossless (`VP8L`) or extended (`VP8X`) WebP somebody adds
-  later — answers `%{}` rather than a guess, and the suite says which file it was, so the clause for
-  that chunk gets written the day a file needs it.
-  """
-  @spec dimensions(String.t()) :: map()
-  def dimensions(path), do: path |> header(32) |> webp_dimensions()
 
   @doc """
   Where the shipped files live.
@@ -267,7 +252,8 @@ defmodule MishkaCmsCore.Dev.SeedMedia do
          {:ok, upload} <-
            Media.validate_and_process_file(%{
              file: Ash.Type.File.from_path(staged),
-             original_filename: file.filename
+             original_filename: file.filename,
+             site_id: site_id
            }),
          {:ok, relative_path} <- Media.save_file_to_storage(upload, site_id, category_id) do
       {:ok,
@@ -277,7 +263,7 @@ defmodule MishkaCmsCore.Dev.SeedMedia do
          size: upload.size,
          format: upload.format,
          relative_path: relative_path,
-         dimensions: dimensions(file.path)
+         picture: upload.picture
        ]}
     else
       {:error, reason} ->
@@ -378,25 +364,4 @@ defmodule MishkaCmsCore.Dev.SeedMedia do
   # ---------------------------------------------------------------------------
   # Dimensions
   # ---------------------------------------------------------------------------
-
-  # sobelow_skip ["Traversal.FileModule"]
-  defp header(path, bytes) do
-    case File.open(path, [:read, :binary]) do
-      {:ok, io} ->
-        read = IO.binread(io, bytes)
-        File.close(io)
-        if is_binary(read), do: read, else: ""
-
-      {:error, _unnamed} ->
-        ""
-    end
-  end
-
-  defp webp_dimensions(
-         <<"RIFF", _size::32, "WEBP", "VP8 ", _length::32, _frame_tag::binary-size(3), 0x9D, 0x01,
-           0x2A, width::little-16, height::little-16, _rest::binary>>
-       ),
-       do: %{width: width &&& 0x3FFF, height: height &&& 0x3FFF, unit: "px"}
-
-  defp webp_dimensions(_other), do: %{}
 end

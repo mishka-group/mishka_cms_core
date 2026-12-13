@@ -21,8 +21,10 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
   | `:jpeg` | `jpg`, `jpeg` | `FF D8 FF` |
   | `:gif` | `gif` | `GIF87a` or `GIF89a` |
   | `:webp` | `webp` | `RIFF`, four bytes, `WEBP` |
+  | `:avif` | `avif` | an ISO `ftyp` box whose brands name `avif` or `avis` |
+  | `:heif` | `heic`, `heif` | an ISO `ftyp` box whose brands name HEVC (`heic`, `heix`, `mif1`, ...) and no AV1 |
   | `:pdf` | `pdf` | `%PDF-` |
-  | `:iso_media` | `mp4`, `mov` | a box size under 16 MB, then an ISO base media box name (`ftyp`, `moov`, `mdat`, ...) |
+  | `:iso_media` | `mp4`, `mov` | a box size under 16 MB, then an ISO base media box name (`ftyp`, `moov`, `mdat`, ...), and no picture brand |
   | `:matroska` | `webm` | the EBML header `1A 45 DF A3` |
   | `:ole2` | `doc`, `xls`, `ppt` | the OLE2 compound file header |
   | `:zip` | `docx`, `xlsx`, `pptx`, `odt`, `ods`, `zip` | `PK` and a local file header |
@@ -42,6 +44,9 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
     "jpeg" => :jpeg,
     "gif" => :gif,
     "webp" => :webp,
+    "avif" => :avif,
+    "heic" => :heif,
+    "heif" => :heif,
     "pdf" => :pdf,
     "mp4" => :iso_media,
     "mov" => :iso_media,
@@ -62,6 +67,10 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
 
   @iso_boxes ["ftyp", "moov", "mdat", "free", "skip", "wide", "pnot"]
 
+  @avif_brands ["avif", "avis"]
+
+  @heif_brands ["heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "msf1"]
+
   @controls for byte <- Enum.to_list(0..8) ++ [11] ++ Enum.to_list(14..31) ++ [127], do: <<byte>>
 
   @type kind ::
@@ -69,6 +78,8 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
           | :jpeg
           | :gif
           | :webp
+          | :avif
+          | :heif
           | :pdf
           | :iso_media
           | :matroska
@@ -131,6 +142,19 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
 
   defp classify(<<"PK", 0x03, 0x04, _rest::binary>>), do: {:ok, :zip}
   defp classify(<<"wOF2", _rest::binary>>), do: {:ok, :woff2}
+
+  defp classify(<<size::32, "ftyp", major::binary-size(4), _minor::binary-size(4), rest::binary>>)
+       when size >= 16 and size - 16 <= byte_size(rest) do
+    compatible = binary_part(rest, 0, size - 16)
+    brands = [major | for(<<brand::binary-size(4) <- compatible>>, do: brand)]
+
+    cond do
+      Enum.any?(brands, &(&1 in @avif_brands)) -> {:ok, :avif}
+      Enum.any?(brands, &(&1 in @heif_brands)) -> {:ok, :heif}
+      size < 0x1000000 -> {:ok, :iso_media}
+      true -> :error
+    end
+  end
 
   defp classify(<<0, _size::binary-size(3), box::binary-size(4), _rest::binary>>)
        when box in @iso_boxes,

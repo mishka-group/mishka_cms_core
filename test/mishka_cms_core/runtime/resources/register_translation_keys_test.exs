@@ -26,7 +26,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RegisterTranslationKeysTest do
   setup do
     site = create_site!()
     forget_settings(~w(site.languages), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
 
     %{site: site, n: System.unique_integer([:positive])}
   end
@@ -46,7 +46,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RegisterTranslationKeysTest do
         )
 
         # Every row the site has, not only the ones asked about: text outside `t/1` must not register.
-        assert site_rows(site.id) == untranslated(site.id, keys, ["en", "fa"])
+        assert site_rows(site.id) == untranslated(site.id, keys, ["en", "he"])
       end
 
       test "updating the template registers the keys the new one adds, and keeps the old ones",
@@ -55,7 +55,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RegisterTranslationKeysTest do
 
         update!(record, %{template: ~s|<div>{t("Old #{n}")} {t("New #{n}")}</div>|})
 
-        assert site_rows(site.id) == untranslated(site.id, ["New #{n}", "Old #{n}"], ["en", "fa"])
+        assert site_rows(site.id) == untranslated(site.id, ["New #{n}", "Old #{n}"], ["en", "he"])
       end
 
       # A row that already exists is left alone by `register`, so counting the same rows twice proves
@@ -66,7 +66,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RegisterTranslationKeysTest do
         record = save!(@kind, site.id, ~s|<div>{t("Stays #{n}")}</div>|)
         before = site_rows(site.id)
 
-        {:ok, _} = Settings.put("site.languages", ["en", "fa", "ar"], site_id: site.id)
+        {:ok, _} = Settings.put("site.languages", ["en", "he", "ar"], site_id: site.id)
         record = update!(record, %{description: "Edited #{n}"})
 
         assert site_rows(site.id) == before
@@ -74,19 +74,19 @@ defmodule MishkaCmsCore.Runtime.Resources.RegisterTranslationKeysTest do
 
         update!(record, %{template: ~s|<div>{t("Stays #{n}")}</div><br />|})
 
-        assert site_rows(site.id) == untranslated(site.id, ["Stays #{n}"], ["ar", "en", "fa"])
+        assert site_rows(site.id) == untranslated(site.id, ["Stays #{n}"], ["ar", "en", "he"])
       end
 
       # The value carries two U+200C: the row must come back byte for byte, not merely non-nil.
       test "saving again never erases a value someone wrote", %{site: site, n: n} do
         key = "Categories #{n}"
         record = save!(@kind, site.id, ~s|<div>{t("#{key}")}</div>|)
-        translate!(site.id, key, "fa", "دسته‌بندی‌ها")
+        translate!(site.id, key, "he", "קטגוריות‌ותגיות‌יחד")
 
         update!(record, %{template: ~s|<div>{t("#{key}")} {t("Tags #{n}")}</div>|})
         save!(@kind, site.id, ~s|<p>{t("#{key}")}</p>|)
 
-        assert {site.id, key, "fa", "دسته‌بندی‌ها"} in site_rows(site.id)
+        assert {site.id, key, "he", "קטגוריות‌ותגיות‌יחד"} in site_rows(site.id)
         assert {site.id, key, "en", nil} in site_rows(site.id)
       end
 
@@ -124,7 +124,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RegisterTranslationKeysTest do
           @field => [code_entry(@field, "Coded #{n}")]
         })
 
-        assert site_rows(site.id) == untranslated(site.id, ["Coded #{n}"], ["en", "fa"])
+        assert site_rows(site.id) == untranslated(site.id, ["Coded #{n}"], ["en", "he"])
       end
 
       test "an update that changes only the code registers what it adds", %{site: site, n: n} do
@@ -139,7 +139,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RegisterTranslationKeysTest do
           %{page_code: :package}
         )
 
-        assert site_rows(site.id) == untranslated(site.id, ["New #{n}", "Old #{n}"], ["en", "fa"])
+        assert site_rows(site.id) == untranslated(site.id, ["New #{n}", "Old #{n}"], ["en", "he"])
       end
     end
   end

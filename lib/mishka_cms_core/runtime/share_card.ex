@@ -22,6 +22,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
       sentence, else at a word, with `…` (`shorten/1`)
     * `eyebrow` — a short label above the title: a post's category, "Team", "Author"
     * `site`, `host` — the site's name, in the page's language, and its address
+    * `language` — the page's language: it decides the card's direction and how the names of
+      `people` are joined
     * `logo` — the `site.logo` setting, on a white tile; the site's first letter without one
     * `people` — `[%{name: name, image: path}]`: round photos, the names beside them; up to four
     * `byline`, `meta` — a line under the names: a team, a date, a reading time
@@ -34,7 +36,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   WebP or GIF (`picture_type/1`); the logo may be an SVG too. One it cannot read is left out, and
   the card is drawn without it.
 
-  Text written right to left — Persian, Arabic, Hebrew — puts everything on the right. The fonts
+  A page in a language written right to left (`MishkaCmsCore.Runtime.Languages.direction/1`)
+  puts everything on the right, whatever script its title starts with. The fonts
   are in `priv/share_card`: Plus Jakarta Sans for Latin text and Vazirmatn for Arabic script, both
   under the SIL Open Font License 1.1 (`priv/share_card/OFL.txt`).
 
@@ -89,7 +92,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   require Ash.Query
   require Logger
 
-  alias MishkaCmsCore.Isolated
+  alias MishkaCmsCore.{Isolated, Localized}
+  alias MishkaCmsCore.Runtime.Media.Inspect
   alias MishkaCmsCore.Runtime.{Languages, Layout, Media, Page, PageEditions, PageUpload, Seo}
   alias MishkaCmsCore.Runtime.States.{AssetsState, SiteState}
   alias MishkaCmsCore.Runtime.Workers.{ShareCardPlanWorker, ShareCardRefreshWorker}
@@ -110,7 +114,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   @avatar 60
   @logo 52
 
-  @texts ~w(title description eyebrow site host logo byline picture)
+  @texts ~w(title description eyebrow site host logo byline picture language)
 
   @photo_types ~w(image/jpeg image/png image/webp image/gif)
 
@@ -602,7 +606,9 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
       shown, never sniffed into another type, and sandboxed — see
       `MishkaCmsCore.Runtime.PageUpload.static_headers/0`;
     * a media library file (`/uploads/<site_id>/media/…`) is never sniffed into another type, and an
-      `.svg` among them is sandboxed, so a script in it does not run when its address is opened;
+      `.svg` among them is sandboxed, so a script in it does not run when its address is opened,
+      and neither is a variant of one (`/uploads/<site_id>/variants/…`,
+      `MishkaCmsCore.Runtime.Media.Derivatives`);
     * any other file gets none.
 
       plug Plug.Static, at: "/", only: ~w(uploads), headers: {ShareCard, :static_headers, []}
@@ -614,6 +620,9 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   def static_headers(%Plug.Conn{path_info: ["uploads", _site_id, "forms", _name]}),
     do: PageUpload.static_headers()
+
+  def static_headers(%Plug.Conn{path_info: ["uploads", _site_id, "variants" | [_ | _]]}),
+    do: %{"x-content-type-options" => "nosniff"}
 
   def static_headers(%Plug.Conn{path_info: ["uploads", _site_id, "media" | [_ | _] = inner]}) do
     case inner |> List.last() |> Path.extname() |> String.downcase() do
@@ -676,7 +685,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   # The site's share folder plus `key/1`, a hex SHA-256 digest; this module enqueued both.
   def perform(%Oban.Job{args: %{"site_id" => site_id, "key" => key, "card" => card}}) do
     target = disk_path(site_id, key)
-    card = with_files(card, site_id)
+    card = prepare(card, site_id)
 
     with {:ok, {:ok, jpeg}} <-
            Isolated.run(__MODULE__, :draw, [card], env: env(), nice: 10, timeout: 60_000),
@@ -691,8 +700,14 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     end
   end
 
-  # The site's own files a card names, as paths on disk; anything else is left out.
-  defp with_files(card, site_id) do
+  @doc false
+  # What the drawing needs that only the server can say, since the peer starts no application:
+  # the site's own files a card names, as paths on disk (anything else left out), the direction of
+  # the page's language, and the names of its people joined as that language writes a list.
+  @spec prepare(map(), String.t()) :: map()
+  def prepare(card, site_id) do
+    language = card["language"]
+
     people =
       for person <- Map.get(card, "people", []),
           do: Map.put(person, "image", site_file(person["image"], site_id))
@@ -701,6 +716,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     |> Map.put("picture", site_file(card["picture"], site_id))
     |> Map.put("logo", site_file(card["logo"], site_id))
     |> Map.put("people", people)
+    |> Map.put("direction", Languages.direction(language))
+    |> Map.put("names", Localized.list(Enum.map(people, & &1["name"]), locale: language))
   end
 
   @doc """
@@ -736,24 +753,24 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   def site_file(_not_a_path, _site_id), do: nil
 
   # The fonts in `priv/share_card`, found through fontconfig on every system — macOS included,
-  # whose own text backend cannot load a font file — and every loader allowed: only the formats
-  # `image?/2` checked are read.
+  # whose own text backend cannot load a font file. Each entry point allows only the picture
+  # loaders and SVG (`Media.Inspect.allow_loaders!/1`) before it reads a file.
   defp env do
     [
       {~c"FONTCONFIG_FILE",
        String.to_charlist(Application.app_dir(:mishka_cms_core, "priv/share_card/fonts.conf"))},
       {~c"PANGOCAIRO_BACKEND", ~c"fc"},
       {~c"VIPS_CONCURRENCY", ~c"1"},
-      {~c"XDG_CACHE_HOME", String.to_charlist(System.tmp_dir!())},
-      {~c"VIPS_BLOCK_UNTRUSTED", false}
+      {~c"XDG_CACHE_HOME", String.to_charlist(System.tmp_dir!())}
     ]
   end
 
   @doc false
-  # Runs in the separate process `perform/1` starts; `card` is what `with_files/2` made of it.
+  # Runs in the separate process `perform/1` starts; `card` is what `prepare/2` made of it.
   @spec draw(map()) :: {:ok, binary()} | {:error, term()}
   def draw(card) do
-    rtl? = rtl?(card["title"])
+    :ok = Inspect.allow_loaders!(:logo)
+    rtl? = card["direction"] == "rtl"
     picture = picture(card["picture"], rtl?)
     text_width = if picture, do: 700, else: @width - 2 * @margin
 
@@ -781,6 +798,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   # Runs in the separate process `layout/1` starts.
   @spec measure(map()) :: map()
   def measure(card) do
+    :ok = Inspect.allow_loaders!(:logo)
     text_width = if card["picture"], do: 700, else: @width - 2 * @margin
     texts = texts(card, text_width)
 
@@ -821,6 +839,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   @spec draw_squares(Path.t(), [pos_integer()]) ::
           {:ok, %{pos_integer() => binary()}} | {:error, term()}
   def draw_squares(path, sizes) do
+    :ok = Inspect.allow_loaders!(:logo)
+
     Enum.reduce_while(sizes, {:ok, %{}}, fn size, {:ok, pngs} ->
       case square(path, size) do
         {:ok, png} -> {:cont, {:ok, Map.put(pngs, size, png)}}
@@ -858,8 +878,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   defp footer(canvas, %{"people" => [_ | _] = people} = card, rtl?) do
     stack = avatar_stack(people)
-    names = Enum.map_join(people, if(rtl?, do: "، ", else: ", "), & &1["name"])
-    names = text!(names, "Bold", 24, "#f1eeff", 620)
+    names = text!(card["names"], "Bold", 24, "#f1eeff", 620)
     second = byline(card)
     second = second && text!(second, "Regular", 21, "#a7a2cc", 620)
 
@@ -1073,7 +1092,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   # How tall `lines` lines are, in the script `string` is written in — Arabic script stands taller.
   defp tallest(string, weight, size, lines) do
-    sample = if rtl?(string), do: "سلام", else: "Ag"
+    sample = if arabic_script?(string), do: "مرحبا", else: "Ag"
 
     sample
     |> List.duplicate(max(lines, 1))
@@ -1102,10 +1121,11 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     |> String.replace(">", "&gt;")
   end
 
-  defp rtl?(string) when is_binary(string),
+  # Which glyphs set a line's height; the direction is the page language's, never this.
+  defp arabic_script?(string) when is_binary(string),
     do: Regex.match?(~r/^[^\p{L}]*[\p{Arabic}\p{Hebrew}]/u, string)
 
-  defp rtl?(_no_text), do: false
+  defp arabic_script?(_no_text), do: false
 
   # --- pictures ----------------------------------------------------------------------------------
 
@@ -1130,7 +1150,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
         wide? = width(logo) > height(logo) * 1.6
         padding = 8
         tile_w = width(logo) + 2 * padding
-        tile = layer([255, 255, 255], rounded_mask(tile_w, @logo, 14))
+        tile = tile_w |> Image.new!(@logo, color: [255, 255, 255]) |> Image.rounded!(radius: 14)
         {compose(tile, logo, padding, div(@logo - height(logo), 2)), wide?}
 
       _no_logo ->
@@ -1161,7 +1181,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
       x = i * step
 
       canvas
-      |> compose(layer(@background, rounded_mask(ring, ring, ring / 2)), x, 0)
+      |> compose(ring |> Image.new!(ring, color: @background) |> Image.circle!(), x, 0)
       |> compose(avatar(person), x + 3, 3)
     end)
     |> Op.extract_area!(0, 3, w, @avatar)
@@ -1173,7 +1193,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     with true <- image?(path, false),
          {:ok, img} <- Image.thumbnail(path, @avatar, crop: :attention),
          {:ok, img} <- opaque(img),
-         {:ok, img} <- Op.bandjoin([img, rounded_mask(@avatar, @avatar, @avatar / 2)]) do
+         {:ok, img} <- Image.circle(img) do
       img
     else
       _unreadable -> initial(name, @avatar, @avatar / 2)
@@ -1184,7 +1204,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     letter =
       name |> to_string() |> String.trim() |> String.first() |> to_string() |> String.upcase()
 
-    disc = layer([124, 77, 255], rounded_mask(size, size, radius))
+    disc = size |> Image.new!(size, color: [124, 77, 255]) |> Image.rounded!(radius: radius)
 
     case letter do
       "" ->
@@ -1248,7 +1268,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
       else: img
   end
 
-  # --- drawing, with libvips arithmetic: SVG is not loaded for anything a card draws itself ------
+  # --- drawing, with libvips arithmetic and Image's computed masks: no SVG is loaded for anything a
+  # card draws itself ---------------------------------------------------------------------------
 
   defp backdrop do
     Image.new!(@width, @height, color: @background)
@@ -1310,34 +1331,6 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   end
 
   defp scale(alpha, factor), do: alpha |> Op.linear!([factor], [0.0]) |> uchar()
-
-  # 255 inside a `w`×`h` rectangle with corners of `radius`, antialiased at the edge.
-  defp rounded_mask(w, h, radius) do
-    {x, y} = axes(w, h)
-    dx = outside(x, (w - 1) / 2, w / 2 - radius)
-    dy = outside(y, (h - 1) / 2, h / 2 - radius)
-
-    distance =
-      Op.math2_const!(
-        Op.add!(Op.multiply!(dx, dx), Op.multiply!(dy, dy)),
-        :VIPS_OPERATION_MATH2_POW,
-        [0.5]
-      )
-
-    distance |> Op.linear!([-255.0], [255.0 * (radius + 0.5)]) |> uchar()
-  end
-
-  # How far past the straight part of an edge a coordinate is; 0 along it.
-  defp outside(v, centre, half) do
-    past = v |> Op.linear!([1.0], [-centre]) |> Op.abs!() |> Op.linear!([1.0], [-half])
-
-    positive =
-      past
-      |> Op.relational_const!(:VIPS_OPERATION_RELATIONAL_MORE, [0.0])
-      |> Op.linear!([1 / 255], [0.0])
-
-    Op.multiply!(past, positive)
-  end
 
   defp axes(w, h) do
     xyz = Op.xyz!(w, h)

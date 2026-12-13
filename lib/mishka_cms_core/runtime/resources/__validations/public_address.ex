@@ -18,7 +18,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PublicAddress do
   every language are one without, so this holds in both URL modes
   (`MishkaCmsCore.Runtime.Languages.url_mode/1`), and a site that switches modes finds no page
   hidden behind another: while English is the site's first language, `/en/about` and `/about` are
-  refused together, and so are a literal `/fa/about` and an `/:lang/about` answering Persian. A
+  refused together, and so are a literal `/ar/about` and an `/:lang/about` answering Arabic. A
   pattern with any other capture is the template of many addresses, left to the resolver's
   precedence — `/post/new` before `/post/:slug`.
 

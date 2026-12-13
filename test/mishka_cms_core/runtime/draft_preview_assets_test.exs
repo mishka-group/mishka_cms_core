@@ -4,6 +4,8 @@
 
 defmodule MishkaCmsCore.Runtime.DraftPreviewAssetsTest do
   use ExUnit.Case, async: true
+
+  import MishkaCmsCore.Test.Text
   @moduletag :unit
 
   alias MishkaCmsCore.Runtime.{DraftPreviewAssets, Layout, PageDraft, RuntimePreview}
@@ -143,7 +145,7 @@ defmodule MishkaCmsCore.Runtime.DraftPreviewAssetsTest do
       for record <- [page, layout] do
         assert {:error, fault} = DraftPreviewAssets.ensure_module(record, nil)
 
-        note = RuntimePreview.note_body(fault, nil)
+        note = unmarked(RuntimePreview.note_body(fault, nil))
         assert note =~ "This template does not compile."
         assert note =~ "Line 2: unmatched closing tag"
         refute note =~ "only exists when served live"

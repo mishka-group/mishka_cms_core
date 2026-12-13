@@ -603,9 +603,9 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlugTest do
       master_site: master_site
     } do
       forget_languages(master_site)
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: master_site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: master_site.id)
 
-      assert tenant(request("/fa/auth?master_user=true", "master.example.com")) == nil
+      assert tenant(request("/ar/auth?master_user=true", "master.example.com")) == nil
       assert tenant(request("/de/auth?master_user=true", "master.example.com")) == master_site.id
     end
 
@@ -791,7 +791,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlugTest do
       MishkaCmsCore.DataCase.setup_sandbox(%{async: false})
       site = cached_site!("languages.example.com", false)
       forget_languages(site)
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
       {:ok, site: site}
     end
 
@@ -805,9 +805,9 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlugTest do
     test "an address under one of the site's languages", %{site: site} do
       for segments <- [
             ["en", "auth"],
-            ["fa", "auth"],
+            ["ar", "auth"],
             ["en", "auth", "register"],
-            ["fa", "auth", "password-reset", "token"],
+            ["ar", "auth", "password-reset", "token"],
             ["en", "auth", "sign-out"]
           ] do
         assert SiteLookupPlug.sign_in_path?(segments, site), inspect(segments)
@@ -839,14 +839,14 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlugTest do
       MishkaCmsCore.DataCase.setup_sandbox(%{async: false})
       site = cached_site!("auth-address.example.com", false)
       forget_languages(site)
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
       {:ok, site: site}
     end
 
     test "is the sign-in page in the language asked, the first one unprefixed", %{site: site} do
-      assert SiteLookupPlug.auth_address("fa", site.id) == "/fa/auth"
+      assert SiteLookupPlug.auth_address("ar", site.id) == "/ar/auth"
       assert SiteLookupPlug.auth_address("en", site.id) == "/auth"
-      assert SiteLookupPlug.auth_address("fa", site.id, "/sign-out") == "/fa/auth/sign-out"
+      assert SiteLookupPlug.auth_address("ar", site.id, "/sign-out") == "/ar/auth/sign-out"
       assert SiteLookupPlug.auth_address("en", site.id, "/sign-out") == "/auth/sign-out"
     end
 
@@ -854,7 +854,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlugTest do
       {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
 
       assert SiteLookupPlug.auth_address("en", site.id) == "/en/auth"
-      assert SiteLookupPlug.auth_address("fa", site.id) == "/fa/auth"
+      assert SiteLookupPlug.auth_address("ar", site.id) == "/ar/auth"
     end
 
     test "is the site's first language for none, or one the site does not publish", %{
@@ -863,7 +863,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlugTest do
       assert SiteLookupPlug.auth_address(nil, site.id) == "/auth"
       assert SiteLookupPlug.auth_address("de", site.id) == "/auth"
 
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["ar", "en"], site_id: site.id)
 
       assert SiteLookupPlug.auth_address(nil, site.id) == "/auth"
       assert SiteLookupPlug.auth_address("en", site.id) == "/en/auth"

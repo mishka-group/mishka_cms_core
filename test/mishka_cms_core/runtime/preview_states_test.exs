@@ -23,7 +23,7 @@ defmodule MishkaCmsCore.Runtime.PreviewStatesTest do
   setup do
     site = create_site!(host: "states-#{System.unique_integer([:positive])}.test")
     forget_settings(~w(site.languages site.language_urls), [site.id])
-    {:ok, _} = MishkaCmsCore.Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = MishkaCmsCore.Settings.put("site.languages", ["en", "ar"], site_id: site.id)
 
     start_plugin!(MovingRecords, "runtime:page:records")
     start_plugin!(PreviewStatesProbe, PreviewStates.event())

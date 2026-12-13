@@ -22,6 +22,44 @@ defmodule MishkaCmsCore.Runtime.Translation do
   language, translated or missing, and a modal with every language to fill in. Searching or
   filtering by language still lists a word once — see `Translations.one_row_per_key/2`.
 
+  ## Plural forms
+
+  `value` is a [MessageFormat 2](https://unicode.org/reports/tr35/tr35-messageFormat.html) message
+  (`MishkaCmsCore.Runtime.Message`), so one row holds every plural form its language has. A
+  template asks with the number as a binding:
+
+      <p>{t("%{count} posts", count: @count)}</p>
+
+  The `en` row of that key, with English's two forms:
+
+      .input {$count :number}
+      .match $count
+      one {{{$count} post}}
+      *   {{{$count} posts}}
+
+  The `ar` row, with Arabic's six (`*` is `other`, and a form need not show the number):
+
+      .input {$count :number}
+      .match $count
+      zero {{لا توجد مقالات}}
+      one  {{مقالة واحدة}}
+      two  {{مقالتان}}
+      few  {{{$count} مقالات}}
+      many {{{$count} مقالة}}
+      *    {{{$count} مقالة}}
+
+  An Arabic page then reads `لا توجد مقالات` for 0, `مقالتان` for 2, `3 مقالات` for 3 and
+  `11 مقالة` for 11, and an English page `1 post` and `3 posts`. The number is written in the
+  page language's digits, so an `ar-EG` page (whose `ar-EG` chain reads this `ar` row) reads
+  `٣ مقالات`. A key with no row is its own text and is not read as MF2, so an English plural
+  needs its `en` row.
+
+  The Translate window writes out the branches of the picked language for the translator to start
+  from (`MishkaCmsCore.Runtime.Message.plural_template/2`), and says which way the language is
+  written; the text box follows it, so an Arabic or Hebrew message is typed right to left. A
+  value that does not parse, or reads a binding the key does not pass, is refused on save with the
+  parser's reason.
+
   ## Multitenant like `MishkaCmsCore.Runtime.Setting`
 
   `global? true`: a row with `site_id` nil is a translation every site gets, a row with a `site_id`
@@ -145,8 +183,8 @@ defmodule MishkaCmsCore.Runtime.Translation do
                       ),
                   title:
                     if(done?,
-                      do: dgettext("mishka_gervaz", "%{code} — translated", code: code),
-                      else: dgettext("mishka_gervaz", "%{code} — missing", code: code)
+                      do: dgettext("mishka_gervaz", "{$code} — translated", code: code),
+                      else: dgettext("mishka_gervaz", "{$code} — missing", code: code)
                     )
                 }
               end)
@@ -385,7 +423,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Language") end
-            placeholder "en, fa, ar, …"
+            placeholder "en, de, es, …"
             disabled_prompt fn -> dgettext("mishka_gervaz", "Pick a site first") end
 
             description fn ->
@@ -397,10 +435,13 @@ defmodule MishkaCmsCore.Runtime.Translation do
           end
         end
 
+        # THE BOX IS WRITTEN THE WAY ITS LANGUAGE IS. `dir="auto"` reads the first strong letter, and
+        # an MF2 plural starts with `.input`, so an Arabic message would be typed left to right.
         field :value, :textarea do
           ui do
             label fn -> dgettext("mishka_gervaz", "Translation") end
             placeholder fn -> dgettext("mishka_gervaz", "Leave empty to show the key itself") end
+            extra &Translations.value_input/1
           end
         end
 
@@ -448,16 +489,14 @@ defmodule MishkaCmsCore.Runtime.Translation do
   # stored key that differed by one stripped character would never be asked for again.
   #
   # THE VALUE LOSES CONTROL CHARACTERS AND NOTHING ELSE. `no_zero_width` is deliberately absent: its
-  # class `\x{200B}-\x{200D}` includes U+200C, the zero-width non-joiner Persian spells with, and it
-  # would turn `قیمت‌گذاری` into a different word without a sound.
+  # class `\x{200B}-\x{200D}` includes U+200C, the zero-width non-joiner some Arabic-script languages spell with, and it
+  # would turn `قائمة‌الأسعار` into a different word without a sound.
   guardedstruct do
     auto_wire true
 
     field :key, :string, derives: "validate(string, not_empty, max_len=500)"
 
-    field :language, :string,
-      derives:
-        ~S|sanitize(trim, downcase) validate(string, not_empty, max_len=20, regex=^[a-z]{2,3}(-[a-z0-9]{2,8})*$)|
+    field :language, :string, derives: "sanitize(trim) validate(string, not_empty, max_len=20)"
 
     field :value, :string,
       derives: "sanitize(no_control) validate(optional=[string, max_len=5000])"
@@ -517,6 +556,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     create :register do
       multitenancy :bypass
       accept [:key, :language, :site_id]
+      change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
 
       upsert? true
       upsert_identity :unique_translation
@@ -525,9 +565,11 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
     create :create do
       accept [:key, :language, :value]
+      change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
 
       validate {TenantContext, require_master: false}
       validate &Translations.published_language/2
+      validate &Translations.known_bindings/2
 
       change fn changeset, context ->
         Ash.Changeset.force_change_attribute(changeset, :site_id, context.tenant)
@@ -537,20 +579,27 @@ defmodule MishkaCmsCore.Runtime.Translation do
     create :master_create do
       multitenancy :bypass
       accept [:key, :language, :value, :site_id]
+      change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
 
       validate {TenantContext, require_master: true}
       validate &Translations.published_language/2
+      validate &Translations.known_bindings/2
     end
 
+    # The message is parsed against the row's key, read from the record, so the write is not atomic.
     update :update do
+      require_atomic? false
       accept [:value]
       validate {TenantContext, require_master: false}
+      validate &Translations.known_bindings/2
     end
 
     update :master_update do
+      require_atomic? false
       multitenancy :bypass
       accept [:value]
       validate {TenantContext, require_master: true}
+      validate &Translations.known_bindings/2
     end
 
     destroy :destroy do
@@ -639,11 +688,11 @@ defmodule MishkaCmsCore.Runtime.Translation do
       description "A language code the site publishes in."
     end
 
-    attribute :value, :string do
+    attribute :value, MishkaCmsCore.Runtime.Message do
       allow_nil? true
       public? true
-      constraints max_length: 5000
-      description "The translation. nil until written; t/1 renders the key meanwhile."
+
+      description "The translation, an MF2 message (MishkaCmsCore.Runtime.Message). nil until written; t/1 renders the key meanwhile."
     end
 
     create_timestamp :created_at, public?: true

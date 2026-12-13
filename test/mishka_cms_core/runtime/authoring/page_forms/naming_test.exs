@@ -13,6 +13,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
+
   alias MishkaCmsCore.Runtime.Authoring.PageForms
   alias MishkaCmsCore.Runtime.Authoring.PageForms.Naming
   alias MishkaCmsCore.Runtime.Authoring.Tree
@@ -57,27 +59,27 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
 
   describe "seed/1" do
     test "a label becomes a lowercase, underscore-joined seed" do
-      assert Naming.seed("Contact us") == "contact_us"
-      assert Naming.seed("Newsletter") == "newsletter"
+      assert unmarked(Naming.seed("Contact us")) == "contact_us"
+      assert unmarked(Naming.seed("Newsletter")) == "newsletter"
     end
 
     test "punctuation collapses and accents fold away" do
-      assert Naming.seed("Contáct — Üs!!") == "contact_us"
-      assert Naming.seed("  Quote   /  Request  ") == "quote_request"
-      assert Naming.seed("Señor Renée's café") == "senor_renee_s_cafe"
+      assert unmarked(Naming.seed("Contáct — Üs!!")) == "contact_us"
+      assert unmarked(Naming.seed("  Quote   /  Request  ")) == "quote_request"
+      assert unmarked(Naming.seed("Señor Renée's café")) == "senor_renee_s_cafe"
     end
 
     test "a seed never starts with a digit, because :2024_signup is not an atom literal" do
-      assert Naming.seed("2024 Signup") == "signup"
-      assert Naming.seed("42") == "form"
+      assert unmarked(Naming.seed("2024 Signup")) == "signup"
+      assert unmarked(Naming.seed("42")) == "form"
     end
 
     test "a label with nothing usable in it falls back" do
-      assert Naming.seed("") == "form"
-      assert Naming.seed(nil) == "form"
-      assert Naming.seed("   ") == "form"
-      assert Naming.seed("!!! ???") == "form"
-      assert Naming.seed("تماس با ما") == "form"
+      assert unmarked(Naming.seed("")) == "form"
+      assert unmarked(Naming.seed(nil)) == "form"
+      assert unmarked(Naming.seed("   ")) == "form"
+      assert unmarked(Naming.seed("!!! ???")) == "form"
+      assert unmarked(Naming.seed("اتصل بنا")) == "form"
     end
 
     test "a very long label is cut short rather than becoming the DOM id from hell" do
@@ -88,7 +90,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
     end
 
     test "every seed is a legal atom literal, assign name and DOM id" do
-      for label <- ["Contact us", "Contáct — Üs!!", "2024 Signup", "", "تماس با ما", "a-b-c"] do
+      for label <- ["Contact us", "Contáct — Üs!!", "2024 Signup", "", "اتصل بنا", "a-b-c"] do
         seed = Naming.seed(label)
 
         assert seed =~ ~r/^[a-z][a-z0-9_]*$/
@@ -101,14 +103,14 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
       for label <- ["Contact us", "Contáct — Üs!!", "2024 Signup", "", "contact_2"] do
         seed = Naming.seed(label)
 
-        assert Naming.seed(seed) == seed
+        assert unmarked(Naming.seed(seed)) == seed
       end
     end
   end
 
   describe "attrs/1 and derived/0" do
     test "one seed gives all five names" do
-      assert Naming.attrs("contact") == [
+      assert unmarked(Naming.attrs("contact")) == [
                {"id", {:string, "contact-form"}},
                {"as", {:expr, ":contact"}},
                {"for", {:expr, "assigns[:contact_form]"}},
@@ -118,35 +120,36 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
     end
 
     test "the same seed always gives the same five names" do
-      assert Naming.attrs("contact") == Naming.attrs("contact")
-      assert Naming.attrs("Contact us") == Naming.attrs("contact_us")
+      assert unmarked(Naming.attrs("contact")) == Naming.attrs("contact")
+      assert unmarked(Naming.attrs("Contact us")) == Naming.attrs("contact_us")
     end
 
     test "a raw label is minted on the way out, so no derived name is ever unparseable" do
-      assert Naming.attrs("2024 Sign up!") == Naming.attrs("sign_up")
+      assert unmarked(Naming.attrs("2024 Sign up!")) == Naming.attrs("sign_up")
     end
 
     test "derived/0 names exactly the attributes attrs/1 writes" do
-      assert Naming.derived() == Enum.map(Naming.attrs("contact"), fn {name, _value} -> name end)
+      assert unmarked(Naming.derived()) ==
+               Enum.map(Naming.attrs("contact"), fn {name, _value} -> name end)
     end
   end
 
   describe "label/1" do
     test "the unnamed family reads as numbered forms" do
-      assert Naming.label("form") == "Form 1"
-      assert Naming.label("form_2") == "Form 2"
-      assert Naming.label("form_12") == "Form 12"
+      assert unmarked(Naming.label("form")) == "Form 1"
+      assert unmarked(Naming.label("form_2")) == "Form 2"
+      assert unmarked(Naming.label("form_12")) == "Form 12"
     end
 
     test "any other seed is capitalised, with spaces" do
-      assert Naming.label("contact") == "Contact"
-      assert Naming.label("contact_2") == "Contact 2"
-      assert Naming.label("my_contact_form") == "My contact form"
+      assert unmarked(Naming.label("contact")) == "Contact"
+      assert unmarked(Naming.label("contact_2")) == "Contact 2"
+      assert unmarked(Naming.label("my_contact_form")) == "My contact form"
     end
 
     test "reads a label the way a seed is minted from it" do
-      assert Naming.label("Contáct Us") == "Contact us"
-      assert Naming.label(nil) == "Form 1"
+      assert unmarked(Naming.label("Contáct Us")) == "Contact us"
+      assert unmarked(Naming.label(nil)) == "Form 1"
     end
   end
 
@@ -172,38 +175,40 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
 
   describe "unique/2" do
     test "a free seed is handed back untouched" do
-      assert Naming.unique(tree!(form("contact")), "newsletter") == "newsletter"
+      assert unmarked(Naming.unique(tree!(form("contact")), "newsletter")) == "newsletter"
     end
 
     test "a taken seed is numbered" do
-      assert Naming.unique(tree!(form("contact")), "contact") == "contact_2"
+      assert unmarked(Naming.unique(tree!(form("contact")), "contact")) == "contact_2"
     end
 
     test "numbering continues past the highest in the family" do
-      assert Naming.unique(tree!(form("contact") <> form("contact_2")), "contact") == "contact_3"
+      assert unmarked(Naming.unique(tree!(form("contact") <> form("contact_2")), "contact")) ==
+               "contact_3"
     end
 
     test "a gap left by a deleted form is filled" do
-      assert Naming.unique(tree!(form("contact") <> form("contact_3")), "contact") == "contact_2"
+      assert unmarked(Naming.unique(tree!(form("contact") <> form("contact_3")), "contact")) ==
+               "contact_2"
     end
 
     test "a numbered base counts as one of the family rather than starting a new one" do
-      assert Naming.unique(tree!(form("contact") <> form("contact_2")), "contact_2") ==
+      assert unmarked(Naming.unique(tree!(form("contact") <> form("contact_2")), "contact_2")) ==
                "contact_3"
     end
 
     test "the base is minted first, so an author's label is safe to pass straight in" do
-      assert Naming.unique(tree!(form("contact_us")), "Contact us") == "contact_us_2"
+      assert unmarked(Naming.unique(tree!(form("contact_us")), "Contact us")) == "contact_us_2"
     end
 
     test "an empty page mints the label itself" do
-      assert Naming.unique(Tree.new(), "Contact us") == "contact_us"
+      assert unmarked(Naming.unique(Tree.new(), "Contact us")) == "contact_us"
     end
 
     test "a hand-written seed counts as the name it would be minted as" do
       tree = tree!(~s(<.form for={assigns[:x_form]} as="My form"></.form>))
 
-      assert Naming.unique(tree, "my form") == "my_form_2"
+      assert unmarked(Naming.unique(tree, "my form")) == "my_form_2"
     end
   end
 
@@ -257,19 +262,19 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
     test "a page with one form is answered with the tree it was given" do
       tree = tree!(form("contact"))
 
-      assert Naming.dedupe(tree) == tree
+      assert unmarked(Naming.dedupe(tree)) == tree
     end
 
     test "a page with no form is answered with the tree it was given" do
       tree = tree!(~s(<div><p>Hello</p></div>))
 
-      assert Naming.dedupe(tree) == tree
+      assert unmarked(Naming.dedupe(tree)) == tree
     end
 
     test "two forms that already differ are left alone" do
       tree = tree!(form("contact") <> form("newsletter"))
 
-      assert Naming.dedupe(tree) == tree
+      assert unmarked(Naming.dedupe(tree)) == tree
     end
 
     test "a hand-written seed is renumbered into a name that is legal on its own" do
@@ -291,7 +296,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
 
   describe "attrs/2 and the event names" do
     test "a token goes inside both event names and nowhere else" do
-      assert Naming.attrs("contact", "k7m2q") == [
+      assert unmarked(Naming.attrs("contact", "k7m2q")) == [
                {"id", {:string, "contact-form"}},
                {"as", {:expr, ":contact"}},
                {"for", {:expr, "assigns[:contact_form]"}},
@@ -305,17 +310,17 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
         "Contact" |> Naming.attrs(Naming.mint_token(Tree.new())) |> List.last()
 
       assert submit =~ ~r/^contact-[a-z2-7]{5}-submit$/
-      assert Naming.attrs("contact", nil) == Naming.attrs("contact")
+      assert unmarked(Naming.attrs("contact", nil)) == Naming.attrs("contact")
     end
 
     test "event/3 writes both spellings" do
-      assert Naming.event("contact", "k7m2q", :submit) == "contact-k7m2q-submit"
-      assert Naming.event("contact", nil, :validate) == "contact_validate"
+      assert unmarked(Naming.event("contact", "k7m2q", :submit)) == "contact-k7m2q-submit"
+      assert unmarked(Naming.event("contact", nil, :validate)) == "contact_validate"
     end
 
     test "event_key/1 reads the token and kind of a tagged name, and nothing else" do
-      assert Naming.event_key("contact-k7m2q-submit") == {"k7m2q", :submit}
-      assert Naming.event_key("contact_2-k7m2q-validate") == {"k7m2q", :validate}
+      assert unmarked(Naming.event_key("contact-k7m2q-submit")) == {"k7m2q", :submit}
+      assert unmarked(Naming.event_key("contact_2-k7m2q-validate")) == {"k7m2q", :validate}
 
       for other <- [
             "contact_submit",
@@ -327,13 +332,14 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
             nil,
             :atom
           ] do
-        assert Naming.event_key(other) == nil, "#{inspect(other)} is not a tagged event name"
+        assert unmarked(Naming.event_key(other)) == nil,
+               "#{inspect(other)} is not a tagged event name"
       end
     end
 
     test "token/1 is the token of a tagged name, or nil" do
-      assert Naming.token("contact-k7m2q-submit") == "k7m2q"
-      assert Naming.token("contact_submit") == nil
+      assert unmarked(Naming.token("contact-k7m2q-submit")) == "k7m2q"
+      assert unmarked(Naming.token("contact_submit")) == nil
     end
 
     test "same_event?/2 matches token and kind across seeds, and never two untagged names" do
@@ -354,8 +360,10 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
         seed = Naming.seed(label)
 
         refute seed =~ "-"
-        assert Naming.event_key(Naming.event(seed, nil, :submit)) == nil
-        assert Naming.event_key(Naming.event(seed, "k7m2q", :submit)) == {"k7m2q", :submit}
+        assert unmarked(Naming.event_key(Naming.event(seed, nil, :submit))) == nil
+
+        assert unmarked(Naming.event_key(Naming.event(seed, "k7m2q", :submit))) ==
+                 {"k7m2q", :submit}
       end
     end
 
@@ -373,15 +381,15 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
     test "form_token/1 reads the submit name first, then the change name" do
       [form] = forms(tree!(tagged("contact", "k7m2q")))
 
-      assert Naming.form_token(form) == "k7m2q"
+      assert unmarked(Naming.form_token(form)) == "k7m2q"
 
       [change_only] =
         forms(
           tree!(~s(<.form as={:c} for={assigns[:c_form]} phx-change="c-p3xa6-validate"></.form>))
         )
 
-      assert Naming.form_token(change_only) == "p3xa6"
-      assert Naming.form_token(hd(forms(tree!(form("contact"))))) == nil
+      assert unmarked(Naming.form_token(change_only)) == "p3xa6"
+      assert unmarked(Naming.form_token(hd(forms(tree!(form("contact")))))) == nil
     end
   end
 
@@ -414,9 +422,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
       [plain] = forms(tree!(tagged("contact", "k7m2q")))
       [elsewhere] = forms(tree!(sending(tagged("contact", "k7m2q"))))
 
-      assert Naming.names_for(plain, "Sales", "k7m2q") == Naming.attrs("Sales", "k7m2q")
+      assert unmarked(Naming.names_for(plain, "Sales", "k7m2q")) == Naming.attrs("Sales", "k7m2q")
 
-      assert Naming.names_for(elsewhere, "Sales", "k7m2q") ==
+      assert unmarked(Naming.names_for(elsewhere, "Sales", "k7m2q")) ==
                Naming.attrs("Sales", "k7m2q") ++
                  [{"phx-trigger-action", {:expr, "assigns[:sales_send]"}}]
 
@@ -428,7 +436,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
         |> tree!()
         |> forms()
 
-      assert Naming.names_for(stray, "Sales", "k7m2q") == Naming.attrs("Sales", "k7m2q")
+      assert unmarked(Naming.names_for(stray, "Sales", "k7m2q")) == Naming.attrs("Sales", "k7m2q")
     end
   end
 
@@ -436,7 +444,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
     test "swaps the token in tagged names and keeps their seed" do
       [node] = forms(tree!(tagged("contact", "k7m2q")))
 
-      assert Naming.retokened(node, "p3xa6") == [
+      assert unmarked(Naming.retokened(node, "p3xa6")) == [
                {"phx-change", {:string, "contact-p3xa6-validate"}},
                {"phx-submit", {:string, "contact-p3xa6-submit"}}
              ]
@@ -445,7 +453,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
     test "tags the untagged names of the form's own seed" do
       [node] = forms(tree!(form("contact")))
 
-      assert Naming.retokened(node, "p3xa6") == [
+      assert unmarked(Naming.retokened(node, "p3xa6")) == [
                {"phx-change", {:string, "contact-p3xa6-validate"}},
                {"phx-submit", {:string, "contact-p3xa6-submit"}}
              ]
@@ -459,7 +467,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
           )
         )
 
-      assert Naming.retokened(node, "p3xa6") == [
+      assert unmarked(Naming.retokened(node, "p3xa6")) == [
                {"phx-change", {:string, "contact-p3xa6-validate"}}
              ]
     end
@@ -484,7 +492,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
 
       [arrived, kept] = tree |> Naming.dedupe([arrival.id]) |> forms()
 
-      assert Naming.form_token(kept) == "k7m2q"
+      assert unmarked(Naming.form_token(kept)) == "k7m2q"
       assert kept.id == incumbent.id
       assert Node.attr_text(arrived, "phx-submit") =~ ~r/^newsletter-[a-z2-7]{5}-submit$/
       refute Naming.form_token(arrived) == "k7m2q"
@@ -526,7 +534,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
 
       carried = ~w(contact_validate contact_submit)
 
-      assert Naming.dedupe(tree, [arrival.id], carried) == tree
+      assert unmarked(Naming.dedupe(tree, [arrival.id], carried)) == tree
     end
 
     test "a carried name does not spare an arrival whose seed another form holds" do
@@ -544,7 +552,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
       tree = tree!(form("contact") <> tagged("newsletter", "k7m2q"))
       [_incumbent, arrival] = forms(tree)
 
-      assert Naming.dedupe(tree, [arrival.id]) == tree
+      assert unmarked(Naming.dedupe(tree, [arrival.id])) == tree
     end
 
     test "an untagged incumbent is left untagged" do
@@ -564,7 +572,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
       assert events(first) == {"contact-k7m2q-validate", "contact-k7m2q-submit"}
       assert Node.attr_text(second, "phx-submit") =~ ~r/^newsletter-[a-z2-7]{5}-submit$/
       refute Naming.form_token(second) == "k7m2q"
-      assert Naming.seeds(Naming.dedupe(tree)) |> Enum.map(&elem(&1, 1)) == ~w(contact newsletter)
+
+      assert unmarked(Naming.seeds(Naming.dedupe(tree)) |> Enum.map(&elem(&1, 1))) ==
+               ~w(contact newsletter)
     end
 
     test "a renumbered form with a token of its own keeps it" do
@@ -599,27 +609,27 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
     test "untagged forms with different seeds and no arrivals are left alone" do
       tree = tree!(form("contact") <> form("newsletter"))
 
-      assert Naming.dedupe(tree) == tree
+      assert unmarked(Naming.dedupe(tree)) == tree
     end
   end
 
   describe "field_key/2" do
     test "a label becomes a key" do
-      assert Naming.field_key("Email address", []) == "email_address"
+      assert unmarked(Naming.field_key("Email address", [])) == "email_address"
     end
 
     test "an unusable label falls back to field rather than to form" do
-      assert Naming.field_key("", []) == "field"
-      assert Naming.field_key(nil, []) == "field"
+      assert unmarked(Naming.field_key("", [])) == "field"
+      assert unmarked(Naming.field_key(nil, [])) == "field"
     end
 
     test "a key already bound in this form is numbered" do
-      assert Naming.field_key("Email", [:email]) == "email_2"
-      assert Naming.field_key("Email", ["email", "email_2"]) == "email_3"
+      assert unmarked(Naming.field_key("Email", [:email])) == "email_2"
+      assert unmarked(Naming.field_key("Email", ["email", "email_2"])) == "email_3"
     end
 
     test "keys taken as atoms and as binaries count the same" do
-      assert Naming.field_key("Email", [:email, "email_2"]) == "email_3"
+      assert unmarked(Naming.field_key("Email", [:email, "email_2"])) == "email_3"
     end
   end
 
@@ -635,7 +645,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
     end
 
     test "is not counted as a form" do
-      assert Naming.seeds(preloads()) == []
+      assert unmarked(Naming.seeds(preloads())) == []
     end
 
     test "and dedupe leaves it exactly as it was" do

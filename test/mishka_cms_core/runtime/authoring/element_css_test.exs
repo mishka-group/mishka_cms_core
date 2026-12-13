@@ -9,6 +9,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
+
   @moduletag :unit
 
   alias MishkaCmsCore.Runtime.Authoring.CodeCheck
@@ -42,7 +44,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
   # `element_css_apply_test.exs`.
   defp refused(body) do
     case ElementCss.place(%{}, @scope, body) do
-      {:error, message} when is_binary(message) -> message
+      {:error, message} when is_binary(message) -> unmarked(message)
       {:ok, _rules} -> nil
     end
   end
@@ -333,10 +335,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
     # refusals through the error tuple — the validation is the part worth pinning.
     test "an unmatched brace is refused", %{scope: scope} do
       assert {:error, message} = ElementCss.put(nil, nil, "page-x", scope, "padding: 1px; }")
-      assert message == closed_early(1, 15)
+      assert unmarked(message) == closed_early(1, 15)
 
       assert {:error, message} = ElementCss.put(nil, nil, "page-x", scope, "&:hover { gap: 1px;")
-      assert message == "#{at(1, 20)}: Expected a `}` to close the `{` on line 1, column 9."
+
+      assert unmarked(message) ==
+               "#{at(1, 20)}: Expected a `}` to close the `{` on line 1, column 9."
     end
 
     # A BODY TAILWIND CANNOT PARSE STOPS EVERY STYLESHEET IT IS IN, not just its own rule: the site's
@@ -355,8 +359,10 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
             {"@media (max-width: 600px) { color red }", 1, 29, "color"}
           ] do
         message = refused(body)
-        assert message =~ at(line, column), body
-        assert message =~ ": Expected a `:` after the property name `#{property}`.", body
+        assert unmarked(message) =~ at(line, column), body
+
+        assert unmarked(message) =~ ": Expected a `:` after the property name `#{property}`.",
+               body
       end
     end
 
@@ -453,8 +459,10 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
           ] do
         expected = closed_early(1, column)
 
-        assert {:error, ^expected} = ElementCss.put(nil, nil, "page-x", scope, body),
+        assert {:error, message} = ElementCss.put(nil, nil, "page-x", scope, body),
                "#{body} escaped the wrapper"
+
+        assert unmarked(message) == expected, "#{body} escaped the wrapper"
       end
     end
 
@@ -474,7 +482,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
 
     test "an element with no scope is refused" do
       assert {:error, message} = ElementCss.put(nil, nil, "page-x", nil, "gap: 1px;")
-      assert message =~ "scope"
+      assert unmarked(message) =~ "scope"
 
       assert {:error, _message} = ElementCss.put(nil, nil, "page-x", "not-a-scope", "gap: 1px;")
     end
@@ -629,7 +637,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
   # indistinguishable from a broken feature.
   describe "advice about CSS that is valid and probably not what was meant" do
     test "a bare element selector is named, with what to write instead" do
-      advice = ElementCss.advice("main {color: red}")
+      advice = unmarked(ElementCss.advice("main {color: red}"))
 
       assert advice =~ "`main`"
       assert advice =~ "INSIDE this element"
@@ -637,7 +645,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
     end
 
     test "several of them are named together" do
-      advice = ElementCss.advice("main { color: red } span { color: blue }")
+      advice = unmarked(ElementCss.advice("main { color: red } span { color: blue }"))
 
       assert advice =~ "`main`"
       assert advice =~ "`span`"
@@ -646,7 +654,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
     # The rule this replaces was a regex anchored on `^` or `}`, which could not see a selector that
     # followed a declaration — it refused the mistake written first and allowed it written second.
     test "including one written after a declaration" do
-      assert ElementCss.advice("padding: 4px;\nmain { color: red }") =~ "`main`"
+      assert unmarked(ElementCss.advice("padding: 4px;\nmain { color: red }")) =~ "`main`"
     end
 
     test "plain declarations are what the box is for, and draw nothing" do
@@ -801,8 +809,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
     # Skipping them must not cost the advice the mistake it is there for: the bare tag written after
     # one is still a rule for something inside this element, and is still named.
     test "though the mistake written after one is still caught" do
-      assert ElementCss.advice(~s|content: "{"; main { color: red }|) =~ "`main`"
-      assert ElementCss.advice("/* { */ main { color: red }") =~ "`main`"
+      assert unmarked(ElementCss.advice(~s|content: "{"; main { color: red }|)) =~ "`main`"
+      assert unmarked(ElementCss.advice("/* { */ main { color: red }")) =~ "`main`"
     end
 
     # Skipping a string must not become the way out of the wrapper: a `}` written after one still

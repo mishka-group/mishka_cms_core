@@ -234,10 +234,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   end
 
   defp failed_message("read against the bundle", noun),
-    do: gettext("The %{noun} could not be read against the bundle. The logs say why.", noun: noun)
+    do: gettext("The {$noun} could not be read against the bundle. The logs say why.", noun: noun)
 
   defp failed_message("updated", noun),
-    do: gettext("The %{noun} could not be updated. The logs say why.", noun: noun)
+    do: gettext("The {$noun} could not be updated. The logs say why.", noun: noun)
 
   # THE PAGES ARE NOT THE KIT, so a failure on them does not say the components' name back to the
   # admin: the two halves fail for different reasons and an admin sent to the logs has
@@ -294,10 +294,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
           class="mt-[11px] flex h-[40px] items-center gap-[9px] rounded-xl border border-[#dcdbf5] bg-[#f2f1fc] px-[15px] text-[12.5px] font-semibold text-[#4f4bcc] transition-colors hover:bg-[#e9e7fb]"
         >
           <.icon name="hero-arrow-up-tray" class="size-4" />
-          {ngettext(
-            "Update %{count} component",
-            "Update %{count} components",
-            length(@setup.plan.outdated)
+          {gettext(
+            ".input {$count :number}\n.match $count\none {{Update {$count} component}}\n* {{Update {$count} components}}",
+            count: length(@setup.plan.outdated)
           )}
         </button>
       </.group>
@@ -322,10 +321,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
           class="mt-[11px] flex h-[40px] items-center gap-[9px] rounded-xl border border-[#f0dcc2] bg-[#fbf3e6] px-[15px] text-[12.5px] font-semibold text-[#a5691a] transition-colors hover:bg-[#f7ecda]"
         >
           <.icon name="hero-exclamation-triangle" class="size-4" />
-          {ngettext(
-            "Update these %{count} component too",
-            "Update these %{count} components too",
-            length(@setup.plan.choice)
+          {gettext(
+            ".input {$count :number}\n.match $count\none {{Update these {$count} component too}}\n* {{Update these {$count} components too}}",
+            count: length(@setup.plan.choice)
           )}
         </button>
       </.group>
@@ -397,10 +395,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
           class="mt-[11px] flex h-[40px] items-center gap-[9px] rounded-xl border border-[#dcdbf5] bg-[#f2f1fc] px-[15px] text-[12.5px] font-semibold text-[#4f4bcc] transition-colors hover:bg-[#e9e7fb]"
         >
           <.icon name="hero-document-plus" class="size-4" />
-          {ngettext(
-            "Create %{count} draft",
-            "Create %{count} drafts",
-            length(@setup.pages_plan.outdated)
+          {gettext(
+            ".input {$count :number}\n.match $count\none {{Create {$count} draft}}\n* {{Create {$count} drafts}}",
+            count: length(@setup.pages_plan.outdated)
           )}
         </button>
       </.group>
@@ -511,14 +508,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   # FIRST thing they see, before any button has been pressed.
   defp headline(%{current: [], outdated: [], choice: []} = plan),
     do:
-      gettext("%{kit} %{version} — this site has none of this kit's components in use.",
+      gettext("{$kit} {$version} — this site has none of this kit's components in use.",
         kit: plan.kit,
         version: plan.version
       )
 
   defp headline(%{outdated: [], choice: []} = plan),
     do:
-      gettext("%{kit} %{version} — everything this site has is up to date.",
+      gettext("{$kit} {$version} — everything this site has is up to date.",
         kit: plan.kit,
         version: plan.version
       )
@@ -526,12 +523,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   defp headline(plan) do
     waiting = length(plan.outdated) + length(plan.choice)
 
-    ngettext(
-      "%{kit} %{version} — %{count} component behind the bundle.",
-      "%{kit} %{version} — %{count} components behind the bundle.",
-      waiting,
+    gettext(
+      ".input {$count :number}\n.match $count\none {{{$kit} {$version} — {$count} component behind the bundle.}}\n* {{{$kit} {$version} — {$count} components behind the bundle.}}",
       kit: plan.kit,
-      version: plan.version
+      version: plan.version,
+      count: waiting
     )
   end
 
@@ -547,26 +543,23 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
 
   defp pages_headline(%{outdated: [_ | _]} = plan),
     do:
-      ngettext(
-        "%{count} of your sample pages is not the one this version ships — create a draft?",
-        "%{count} of your sample pages are not the ones this version ships — create drafts?",
-        length(plan.outdated)
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} of your sample pages is not the one this version ships — create a draft?}}\n* {{{$count} of your sample pages are not the ones this version ships — create drafts?}}",
+        count: length(plan.outdated)
       )
 
   defp pages_headline(%{offered: [], blocked: [_ | _]} = plan),
     do:
-      ngettext(
-        "%{count} sample page behind, waiting on components this site does not have — set it up first.",
-        "%{count} sample pages behind, waiting on components this site does not have — set it up first.",
-        length(plan.blocked)
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} sample page behind, waiting on components this site does not have — set it up first.}}\n* {{{$count} sample pages behind, waiting on components this site does not have — set it up first.}}",
+        count: length(plan.blocked)
       )
 
   defp pages_headline(%{offered: [_ | _]} = plan),
     do:
-      ngettext(
-        "%{count} sample page is behind, and its draft is waiting in the builder.",
-        "%{count} sample pages are behind, and their drafts are waiting in the builder.",
-        length(plan.offered)
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} sample page is behind, and its draft is waiting in the builder.}}\n* {{{$count} sample pages are behind, and their drafts are waiting in the builder.}}",
+        count: length(plan.offered)
       )
 
   defp pages_headline(%{taken: [], archived: [], absent: []}),
@@ -575,14 +568,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   defp pages_headline(plan) do
     elsewhere = length(plan.taken) + length(plan.archived) + length(plan.absent)
 
-    gettext("%{current}, and %{elsewhere}.",
+    gettext("{$current}, and {$elsewhere}.",
       current:
-        ngettext(
-          "%{count} sample page on this site is up to date",
-          "%{count} sample pages on this site are up to date",
-          length(plan.current)
+        gettext(
+          ".input {$count :number}\n.match $count\none {{{$count} sample page on this site is up to date}}\n* {{{$count} sample pages on this site are up to date}}",
+          count: length(plan.current)
         ),
-      elsewhere: ngettext("%{count} page is not here", "%{count} pages are not here", elsewhere)
+      elsewhere:
+        gettext(
+          ".input {$count :number}\n.match $count\none {{{$count} page is not here}}\n* {{{$count} pages are not here}}",
+          count: elsewhere
+        )
     )
   end
 

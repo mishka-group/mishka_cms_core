@@ -171,7 +171,7 @@ defmodule MishkaCmsCore.Runtime.Workers.RuntimeCompilerWorkerTest do
 
   # A `/:lang/…` PAGE THAT SERVES EVERY LANGUAGE stores its routing row with no language, and the
   # router answers it under each one the site publishes. The boot pass always did; the worker that
-  # runs after a save stored the page's own, so editing `/:lang/blog` took `/fa/blog` down until
+  # runs after a save stored the page's own, so editing `/:lang/blog` took `/ar/blog` down until
   # the next restart.
   describe "the routing row's language after a save" do
     setup do

@@ -28,6 +28,7 @@ defmodule MishkaCmsCore.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import MishkaCmsCore.ConnCase
+      import MishkaCmsCore.Test.Text
     end
   end
 

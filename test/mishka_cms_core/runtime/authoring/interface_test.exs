@@ -13,6 +13,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
+
   alias MishkaCmsCore.Runtime.Authoring.Interface
 
   defp attr(name, extra \\ %{}), do: Map.merge(%{"name" => name, "type" => "string"}, extra)
@@ -39,7 +41,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
     # identifier is not a mistake worth discovering at compile time.
     test "refuses a name that cannot be one" do
       assert [{:attr, 0, message}] = Interface.validate([attr("Size")], [])
-      assert message =~ "cannot be a name"
+      assert unmarked(message) =~ "cannot be a name"
 
       assert [{:attr, 0, _dash}] = Interface.validate([attr("my-size")], [])
       assert [{:attr, 0, blank}] = Interface.validate([attr("")], [])
@@ -48,7 +50,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
 
     test "and refuses the same name twice, on either list" do
       assert [{:attr, 1, message}] = Interface.validate([attr("size"), attr("size")], [])
-      assert message =~ "declared twice"
+      assert unmarked(message) =~ "declared twice"
 
       assert [{:slot, 1, _same}] = Interface.validate([], [slot("item"), slot("item")])
     end
@@ -59,7 +61,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
 
     test "refuses a type nothing can declare" do
       assert [{:attr, 0, message}] = Interface.validate([attr("size", %{"type" => "colour"})], [])
-      assert message =~ "not a type"
+      assert unmarked(message) =~ "not a type"
     end
 
     # Phoenix's own rule, and it raises at compile time rather than reporting: "attributes should not
@@ -68,7 +70,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
       row = attr("size", %{"required" => "true", "default" => "medium"})
 
       assert [{:attr, 0, message}] = Interface.validate([row], [])
-      assert message =~ "one or the other"
+      assert unmarked(message) =~ "one or the other"
     end
 
     # THE SAME FACT, WRITTEN TWO WAYS. A row on its way out of the form carries `required` and
@@ -95,8 +97,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
       broken = slot("item", %{"attrs" => [attr("Label")]})
 
       assert [{:slot, 0, message}] = Interface.validate([], [broken])
-      assert message =~ "attribute #1"
-      assert message =~ "cannot be a name"
+      assert unmarked(message) =~ "attribute #1"
+      assert unmarked(message) =~ "cannot be a name"
     end
 
     # NOT EVERY RULE, THOUGH. A slot's attribute never becomes an atom in a `def` — the compiler emits
@@ -113,7 +115,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
         assert [{:slot, 0, message}] =
                  Interface.validate([], [slot("item", %{"attrs" => [attr(name)]})])
 
-        assert message =~ "cannot be a name"
+        assert unmarked(message) =~ "cannot be a name"
       end
     end
 
@@ -121,8 +123,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
       slot = slot("item", %{"attrs" => [attr("label"), attr("size", %{"type" => "colour"})]})
 
       assert [{:slot, 1, message}] = Interface.validate([], [slot("other"), slot])
-      assert message =~ "attribute #2"
-      assert message =~ "not a type"
+      assert unmarked(message) =~ "attribute #2"
+      assert unmarked(message) =~ "not a type"
     end
 
     test "a slot with attributes that are fine says nothing" do
@@ -168,7 +170,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
     # compile time.
     test "refuses an attribute called inner_block, which is a slot" do
       assert [{:attr, 0, message}] = Interface.validate([attr("inner_block")], [])
-      assert message =~ "is a slot, not an attribute"
+      assert unmarked(message) =~ "is a slot, not an attribute"
 
       # And the slot of that name is perfectly ordinary.
       assert Interface.validate([], [slot("inner_block")]) == []
@@ -178,7 +180,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.InterfaceTest do
       assert [{:attr, 0, message}] =
                Interface.validate([attr("field", %{"type" => "struct"})], [])
 
-      assert message =~ "module it holds"
+      assert unmarked(message) =~ "module it holds"
 
       named = attr("field", %{"type" => "struct", "struct_name" => "Phoenix.HTML.FormField"})
       assert Interface.validate([named], []) == []

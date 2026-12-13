@@ -19,12 +19,19 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
 
   The picker sends `"translation_pick"` to the page with the row's `id`, and the add row
   `"translation_add_language"` with the typed `language`.
+
+  Above the form the window says which way the picked language is written, and for a key that reads
+  a binding in a language with more than one plural form it offers that language's plural message
+  (`MishkaCmsCore.Runtime.Message.plural_template/2`), shown and hidden with `Phoenix.LiveView.JS`.
+  A page that handles `"translation_plural_template"` with `start_plural/1`, and says so with
+  `start_plural`, also gets a button that puts it into the form for the translator to fill in.
   """
   use Phoenix.Component
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.LanguageAccent
-  alias MishkaCmsCore.Runtime.{Languages, Translation, Translations}
+  alias MishkaCmsCore.Runtime.{Languages, Message, Translation, Translations}
+  alias Phoenix.LiveView.JS
 
   @doc "Opens the key the row `id` belongs to, the first language still missing picked."
   @spec open(Phoenix.LiveView.Socket.t(), String.t()) :: Phoenix.LiveView.Socket.t()
@@ -85,7 +92,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
   @spec add_language(Phoenix.LiveView.Socket.t(), String.t()) :: Phoenix.LiveView.Socket.t()
   def add_language(%{assigns: %{translation_group: %{} = group}} = socket, language) do
     actor = socket.assigns.current_user
-    code = language |> to_string() |> String.trim() |> String.downcase()
+    code = written(language)
 
     with {:ok, _still_there} <- Translations.group(actor, group.picked),
          :ok <- Translations.add_language(actor, group.site_id, group.key, code),
@@ -96,7 +103,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
       |> assign(:translation_group, Map.put(reread, :picked, (row && row.id) || group.picked))
       |> Phoenix.LiveView.put_flash(
         :success,
-        dgettext("mishka_gervaz", "%{language} added", language: String.upcase(code))
+        dgettext("mishka_gervaz", "{$language} added", language: String.upcase(code))
       )
     else
       {:error, reason} -> Phoenix.LiveView.put_flash(socket, :error, refused(reason, code, group))
@@ -105,6 +112,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
 
   def add_language(socket, _language), do: socket
 
+  defp written(language) do
+    case Languages.canonical(language) do
+      {:ok, code} -> code
+      :error -> language |> to_string() |> String.trim()
+    end
+  end
+
   defp refused(:forbidden, _code, %{site_id: nil}),
     do: dgettext("mishka_gervaz", "Only a master can add a language to a word every site shares.")
 
@@ -112,7 +126,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
     do: dgettext("mishka_gervaz", "You can add languages to your own site's words.")
 
   defp refused(:not_allowed, code, _group) do
-    dgettext("mishka_gervaz", "%{language} is not one of the languages a site may publish.",
+    dgettext("mishka_gervaz", "{$language} is not one of the languages a site may publish.",
       language: String.upcase(code)
     )
   end
@@ -121,7 +135,28 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
     do: dgettext("mishka_gervaz", "That word is no longer there.")
 
   defp refused(_reason, _code, _group),
-    do: dgettext("mishka_gervaz", "That is not a language code — try en, fa or pt-br.")
+    do: dgettext("mishka_gervaz", "That is not a language code — try en, de or pt-BR.")
+
+  @doc """
+  Puts the plural message of the picked language into the open form
+  (`MishkaGervaz.Form.Web.Live.put_values/2`), over what the box held; nothing for a reader who may
+  not write the word, or a key and language that have no plural message.
+  """
+  @spec start_plural(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
+  def start_plural(%{assigns: %{translation_group: %{} = group}} = socket) do
+    with true <- Translations.may_write?(socket.assigns.current_user, group.site_id),
+         %{language: language} <- Enum.find(group.rows, &(&1.id == group.picked)),
+         template when is_binary(template) <- Message.plural_template(group.key, language) do
+      MishkaGervaz.Form.Web.Live.put_values(
+        MishkaGervaz.Resource.Info.Form.component_id(Translation),
+        %{value: template}
+      )
+    end
+
+    socket
+  end
+
+  def start_plural(socket), do: socket
 
   @doc "Closes the open key."
   @spec close(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()
@@ -143,6 +178,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
   attr :group, :map, required: true
   attr :current_user, :any, required: true
 
+  attr :start_plural, :boolean,
+    default: false,
+    doc: ~s|whether the page handles `"translation_plural_template"` with `start_plural/1`|
+
   @doc """
   The key's languages and the form for the picked one — or, for a word the reader may not write,
   its value to read.
@@ -155,6 +194,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
       |> assign(:picked, Enum.find(assigns.group.rows, &(&1.id == assigns.group.picked)))
       |> assign(:writable?, Translations.may_write?(assigns.current_user, assigns.group.site_id))
       |> assign(:addable, Translations.addable_languages(held))
+
+    assigns = assign(assigns, :plural, plural(assigns.picked, assigns.group, assigns.writable?))
 
     ~H"""
     <div id={@id} class="space-y-4">
@@ -185,7 +226,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
             phx-value-id={row.id}
             aria-pressed={to_string(row.id == @group.picked)}
             aria-label={
-              dgettext("mishka_gervaz", "%{language}: %{value}",
+              dgettext("mishka_gervaz", "{$language}: {$value}",
                 language: String.upcase(row.language),
                 value:
                   if(filled?(row.value),
@@ -255,10 +296,61 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
       </form>
 
       <div :if={@picked} id={@id <> "-form"} class="rounded-[12px] border border-[#ecebe6] p-4">
-        <p class="mb-3 text-[12px] font-semibold text-[#5c5a54]">
-          {dgettext("mishka_gervaz", "Translating into")}
-          <span class="font-bold">{String.upcase(@picked.language)}</span>
-        </p>
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[12px] font-semibold text-[#5c5a54]">
+            {dgettext("mishka_gervaz", "Translating into")}
+            <span class="font-bold">{String.upcase(@picked.language)}</span>
+            <span
+              id={@id <> "-direction"}
+              data-direction={Languages.direction(@picked.language)}
+              class="ms-1 rounded-full bg-[#f4f3ef] px-2 py-[2px] text-[11px] font-semibold text-[#5c5a54]"
+            >
+              {direction_label(Languages.direction(@picked.language))}
+            </span>
+          </p>
+          <button
+            :if={@plural}
+            type="button"
+            id={@id <> "-plural-toggle"}
+            aria-expanded="false"
+            aria-controls={@id <> "-plural"}
+            phx-click={
+              JS.toggle(to: "#" <> @id <> "-plural")
+              |> JS.toggle_attribute({"aria-expanded", "true", "false"})
+            }
+            class="text-[12px] font-semibold text-[#5b57d6] hover:underline"
+          >
+            {dgettext("mishka_gervaz", "Plural forms")}
+          </button>
+        </div>
+        <div
+          :if={@plural}
+          id={@id <> "-plural"}
+          class="mb-3 hidden space-y-2 rounded-[10px] bg-[#faf9f6] p-3"
+        >
+          <p class="text-[12px] text-[#5c5a54]">
+            {dgettext(
+              "mishka_gervaz",
+              "One line for each plural form of {$language}. Translate the words on each line and keep the rest as it is.",
+              language: String.upcase(@picked.language)
+            )}
+          </p>
+          <pre
+            id={@id <> "-plural-template"}
+            dir="ltr"
+            class="overflow-x-auto whitespace-pre font-mono text-[12px] text-[#3a382f]"
+          >{@plural}</pre>
+          <MishkaCmsCore.CoreComponents.button
+            :if={@start_plural}
+            type="button"
+            id={@id <> "-plural-start"}
+            variant="soft"
+            icon="hero-document-duplicate"
+            phx-click="translation_plural_template"
+          >
+            {dgettext("mishka_gervaz", "Start from this template")}
+          </MishkaCmsCore.CoreComponents.button>
+        </div>
         <.live_component
           :if={@writable?}
           module={MishkaGervaz.Form.Web.Live}
@@ -288,6 +380,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
     </div>
     """
   end
+
+  defp plural(%{language: language}, %{key: key}, true),
+    do: Message.plural_template(key, language)
+
+  defp plural(_picked, _group, _not_writable), do: nil
+
+  defp direction_label("rtl"), do: dgettext("mishka_gervaz", "Right to left")
+  defp direction_label(_ltr), do: dgettext("mishka_gervaz", "Left to right")
 
   defp read_only_line(%{site_id: nil}),
     do: dgettext("mishka_gervaz", "A global word — only a master can change it.")

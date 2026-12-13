@@ -67,8 +67,8 @@ defmodule MishkaCmsCore.ApplicationTest do
       assert :ok = MishkaCmsCore.Application.put_time_zone_database()
       assert {:ok, berlin} = DateTime.shift_zone(~U[2026-12-02 12:00:00Z], "Europe/Berlin")
       assert berlin.hour == 13
-      assert {:ok, tehran} = DateTime.shift_zone(~U[2026-12-02 12:00:00Z], "Asia/Tehran")
-      assert {tehran.hour, tehran.minute} == {15, 30}
+      assert {:ok, kolkata} = DateTime.shift_zone(~U[2026-12-02 12:00:00Z], "Asia/Kolkata")
+      assert {kolkata.hour, kolkata.minute} == {17, 30}
     end
 
     test "is put only when none is set, so a host's own choice stays" do

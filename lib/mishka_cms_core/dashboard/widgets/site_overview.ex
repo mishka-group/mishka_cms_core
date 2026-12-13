@@ -100,7 +100,7 @@ defmodule MishkaCmsCore.Dashboard.Widgets.SiteOverview do
     ~H"""
     <Widget.card_header icon="hero-globe-alt" tone={:violet} title={gettext("Site overview")}>
       <:right>
-        <Widget.pill label={gettext("%{count} active", count: @data.active)} tone={:green} dot />
+        <Widget.pill label={gettext("{$count} active", count: @data.active)} tone={:green} dot />
       </:right>
     </Widget.card_header>
 
@@ -114,12 +114,12 @@ defmodule MishkaCmsCore.Dashboard.Widgets.SiteOverview do
         <div class="mt-1 text-[12px] font-medium text-[#8a877f]">{gettext("sites total")}</div>
         <div class="mt-4 flex flex-col gap-[7px]">
           <span class="flex items-center gap-[7px] text-[12px] font-semibold text-[#5c5a54]">
-            <span class="size-2 rounded-[3px] bg-[#1f9d6b]" />{gettext("%{count} Active",
+            <span class="size-2 rounded-[3px] bg-[#1f9d6b]" />{gettext("{$count} Active",
               count: @data.active
             )}
           </span>
           <span class="flex items-center gap-[7px] text-[12px] font-semibold text-[#a8a5a0]">
-            <span class="size-2 rounded-[3px] bg-[#dcdad3]" />{gettext("%{count} Inactive",
+            <span class="size-2 rounded-[3px] bg-[#dcdad3]" />{gettext("{$count} Inactive",
               count: @data.inactive
             )}
           </span>

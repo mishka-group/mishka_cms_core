@@ -122,13 +122,13 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatus do
   defp artifact(%{kind: :asset, asset_type: type}, _record, site_name),
     do:
       {AssetsState.exists?(asset_bundle_id(site_name), type),
-       gettext("part of the %{site} %{type} bundle", site: site_name, type: type)}
+       gettext("part of the {$site} {$type} bundle", site: site_name, type: type)}
 
   defp artifact(%{kind: :module} = cfg, record, site_name) do
     module = Helpers.module_name(Map.get(record, cfg.key_field), site_name, cfg.type)
 
     if :erlang.module_loaded(module),
-      do: {true, gettext("module %{module} loaded in RAM", module: inspect(module))},
+      do: {true, gettext("module {$module} loaded in RAM", module: inspect(module))},
       else: {false, gettext("module not loaded")}
   end
 
@@ -169,7 +169,7 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatus do
         do: gettext("Still serving the last one that built. Your latest change is not live. "),
         else: ""
 
-    gettext("The %{type} bundle of %{bundles} did not build. %{kept}%{reason}",
+    gettext("The {$type} bundle of {$bundles} did not build. {$kept}{$reason}",
       type: type,
       bundles: Enum.map_join(failures, ", ", fn {bundle, _failure} -> bundle_name(bundle) end),
       kept: kept,
@@ -191,10 +191,10 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatus do
        gettext("Not active — not compiled / removed from runtime.")}
 
   defp classify(%{job: %{state: s}}, _cfg) when s in ~w(executing available scheduled),
-    do: {:compiling, gettext("Compiling…"), gettext("Background compile job %{state}.", state: s)}
+    do: {:compiling, gettext("Compiling…"), gettext("Background compile job {$state}.", state: s)}
 
   defp classify(%{job: %{state: s} = job}, _cfg) when s in ~w(retryable discarded cancelled),
-    do: {:failed, failed_label(s), job_error(job) || gettext("Job %{state}.", state: s)}
+    do: {:failed, failed_label(s), job_error(job) || gettext("Job {$state}.", state: s)}
 
   # THE REASON EXISTED AND NOTHING READ IT. `CompileFailureState` records why a module would not
   # compile so the hot path can skip recompiling it on every request, and until now the only reader
@@ -219,7 +219,7 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatus do
     reasons = left_out |> Enum.map(fn {_bundle, reason} -> reason end) |> Enum.uniq()
 
     {:failed, gettext("Left out of the bundle"),
-     gettext("Not in the js bundle of %{sites}, so no page there can run it. %{reason}",
+     gettext("Not in the js bundle of {$sites}, so no page there can run it. {$reason}",
        sites: sites,
        reason: Enum.join(reasons, "; ")
      )}
@@ -233,7 +233,7 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatus do
   defp failure_message(%{artifact_loaded?: true}, reason),
     do:
       gettext(
-        "Still serving the last version that compiled. Your latest change is not live. %{reason}",
+        "Still serving the last version that compiled. Your latest change is not live. {$reason}",
         reason: reason
       )
 
@@ -246,7 +246,7 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatus do
   defp classify_drawn([{{_module, status}, reason} | _others], _base, _cfg),
     do:
       {:failed, gettext("Draw failed"),
-       gettext("Since it was last built, its %{status} page failed to be drawn: %{reason}",
+       gettext("Since it was last built, its {$status} page failed to be drawn: {$reason}",
          status: to_string(status),
          reason: first_line(reason)
        )}
@@ -266,12 +266,12 @@ defmodule MishkaCmsCore.Runtime.RuntimeStatus do
   defp classify_runtime(%{mode: :asset, artifact_loaded?: true} = base, cfg),
     do:
       {:live, gettext("Live"),
-       gettext("Part of the %{site} %{type} bundle.", site: base.site_name, type: cfg.asset_type)}
+       gettext("Part of the {$site} {$type} bundle.", site: base.site_name, type: cfg.asset_type)}
 
   defp classify_runtime(%{mode: :asset} = base, cfg),
     do:
       {:pending, gettext("Pending bundle"),
-       gettext("Active but not yet in the %{site} %{type} bundle.",
+       gettext("Active but not yet in the {$site} {$type} bundle.",
          site: base.site_name,
          type: cfg.asset_type
        )}

@@ -20,8 +20,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.NameFromTitle do
 
   `title` first, then `path` for a title that leaves too little as an internal name
   (`MishkaCmsCore.Runtime.Resources.Changes.InternalName` keeps Latin letters and digits only, so a
-  title of emoji, or one written in Persian, leaves nothing), then `"page"`. A Persian page at
-  `/fa/pricing` is `fa-pricing`, and a Persian page at a Persian path is `page`.
+  title of emoji, or one written in Arabic, leaves nothing), then `"page"`. An Arabic page at
+  `/ar/pricing` is `ar-pricing`, and an Arabic page at an Arabic path is `page`.
 
   ## The suffix, and where it costs a query
 

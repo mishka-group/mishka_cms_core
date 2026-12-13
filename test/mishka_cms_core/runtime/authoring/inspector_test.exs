@@ -17,6 +17,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.InspectorTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
+
   alias MishkaCmsCore.Builder.Descriptor
   alias MishkaCmsCore.Runtime.Compilers.LiveViewCompiler
   alias MishkaCmsCore.Runtime.Authoring.Inspector
@@ -797,7 +799,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.InspectorTest do
 
       [_first, second] = tree |> Tree.walk() |> Enum.filter(&Inspector.form_node?/1)
 
-      assert Inspector.seed_refusal(tree, second, "Contact") =~ "already called"
+      assert unmarked(Inspector.seed_refusal(tree, second, "Contact")) =~ "already called"
       assert Inspector.seed_refusal(tree, second, "quote") == nil
     end
 
@@ -807,17 +809,17 @@ defmodule MishkaCmsCore.Runtime.Authoring.InspectorTest do
 
       assert Inspector.bound_handlers(form, events) == ["contact_submit"]
 
-      assert Inspector.rename_warning(form, code(events: events)) ==
+      assert unmarked(Inspector.rename_warning(form, code(events: events))) ==
                "contact_submit on the Handlers tab will stop being called."
 
-      assert Inspector.rename_warning(form, code([])) == nil
+      assert unmarked(Inspector.rename_warning(form, code([]))) == nil
     end
 
     test "a tagged form's own handlers follow it, so they raise no warning" do
       form = node_named(tagged_form(), ".form")
       events = [%{name: "contact-k7m2q-submit", code: "{:noreply, socket}"}]
 
-      assert Inspector.rename_warning(form, code(events: events)) == nil
+      assert unmarked(Inspector.rename_warning(form, code(events: events))) == nil
     end
 
     test "stored code that mentions the form's seed raises a plain warning, wherever it is" do
@@ -828,7 +830,9 @@ defmodule MishkaCmsCore.Runtime.Authoring.InspectorTest do
             infos: ~S|params["contact"]|,
             helpers: "Map.get(assigns, :contact)"
           ] do
-        assert Inspector.rename_warning(form, code([{tab, [%{"name" => "x", "code" => text}]}])) ==
+        assert unmarked(
+                 Inspector.rename_warning(form, code([{tab, [%{"name" => "x", "code" => text}]}]))
+               ) ==
                  "Code someone wrote for this form stops running if you rename it. Ask them first."
       end
     end
@@ -837,7 +841,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.InspectorTest do
       form = node_named(tagged_form(), ".form")
 
       for text <- [":contact_2", ":contacts", ":contact_formal", ~S|"contacts"|, "contact"] do
-        assert Inspector.rename_warning(form, code(events: [%{code: text}])) == nil,
+        assert unmarked(Inspector.rename_warning(form, code(events: [%{code: text}]))) == nil,
                "#{text} does not name the contact form"
       end
     end
@@ -955,11 +959,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.InspectorTest do
       form = node_named(one_form(), ".form")
       events = [%{name: "contact_submit", code: "{:noreply, socket}"}]
 
-      assert Inspector.rename_warning(form, code(events: events), true) == nil
+      assert unmarked(Inspector.rename_warning(form, code(events: events), true)) == nil
 
       mentioned = [%{name: "save", code: "socket.assigns[:contact_form]"}]
 
-      assert Inspector.rename_warning(form, code(events: events ++ mentioned), true) ==
+      assert unmarked(Inspector.rename_warning(form, code(events: events ++ mentioned), true)) ==
                "Code someone wrote for this form stops running if you rename it. Ask them first."
     end
 
@@ -1626,10 +1630,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.InspectorTest do
 
         assert Inspector.field_autofill(node, kit) == default, field
 
-        assert %{placeholder: "Default: " <> ^default} =
+        assert %{placeholder: placeholder} =
                  node
                  |> Inspector.field_controls(kit)
                  |> Enum.find(&(&1.key == "field_autocomplete"))
+
+        assert unmarked(placeholder) == "Default: " <> default, field
       end
     end
 
@@ -1643,10 +1649,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.InspectorTest do
 
       {tree, node} = picked(source, &(Tree.Node.attr_text(&1, "id") == "x"))
 
-      assert %{placeholder: "Default: off"} =
+      assert %{placeholder: off} =
                node
                |> Inspector.field_controls(kit, form: Inspector.owning_form(tree, node))
                |> Enum.find(&(&1.key == "field_autocomplete"))
+
+      assert unmarked(off) == "Default: off"
 
       {tree, on} =
         picked(
@@ -1654,10 +1662,12 @@ defmodule MishkaCmsCore.Runtime.Authoring.InspectorTest do
           &(Tree.Node.attr_text(&1, "id") == "x")
         )
 
-      assert %{placeholder: "Default: email"} =
+      assert %{placeholder: email} =
                on
                |> Inspector.field_controls(kit, form: Inspector.owning_form(tree, on))
                |> Enum.find(&(&1.key == "field_autocomplete"))
+
+      assert unmarked(email) == "Default: email"
     end
 
     test "check while typing shows As they type until another choice is written", %{kit: kit} do

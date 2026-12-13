@@ -323,7 +323,7 @@ defmodule MishkaCmsCoreWeb.Templates.VersionHistory do
       class="flex flex-wrap items-center justify-between gap-3 border-t border-[#f0efea] px-[22px] py-3.5"
     >
       <span class="text-[12px] font-semibold text-[#a8a5a0]">
-        {gettext("Showing %{first}–%{last} of %{total}",
+        {gettext("Showing {$first}–{$last} of {$total}",
           first: (@page - 1) * @per_page + 1,
           last: min(@page * @per_page, @total),
           total: @total

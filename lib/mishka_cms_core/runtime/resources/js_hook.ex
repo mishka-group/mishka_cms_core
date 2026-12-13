@@ -469,14 +469,14 @@ defmodule MishkaCmsCore.Runtime.JsHook do
             if summary.skipped_count > 0 do
               dgettext(
                 "mishka_gervaz",
-                "Restored %{succeeded} JS hook(s) as inactive — activate them to go live; skipped %{skipped} (a JS hook with the same name already exists).",
+                "Restored {$succeeded} JS hook(s) as inactive — activate them to go live; skipped {$skipped} (a JS hook with the same name already exists).",
                 succeeded: summary.succeeded_count,
                 skipped: summary.skipped_count
               )
             else
               dgettext(
                 "mishka_gervaz",
-                "Restored %{succeeded} JS hook(s) as inactive — activate them to go live.",
+                "Restored {$succeeded} JS hook(s) as inactive — activate them to go live.",
                 succeeded: summary.succeeded_count
               )
             end

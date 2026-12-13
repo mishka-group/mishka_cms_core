@@ -254,10 +254,10 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
                section(spec, "Sent to")
 
       assert %{kind: :list, items: [handed, answered]} = section(spec, "How it went")
-      assert handed.text == "Handed to resend"
-      assert handed.sub == "try 1"
+      assert unmarked(handed.text) == "Handed to resend"
+      assert unmarked(handed.sub) == "try 1"
       assert handed.at != ""
-      assert answered.text == "Provider answered: refused"
+      assert unmarked(answered.text) == "Provider answered: refused"
       assert answered.tone == :danger
 
       assert %{rows: [%{label: "Provider's id", value: "re_123", style: :mono}]} =
@@ -298,7 +298,8 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
       assert %{label: "About", value: ^label, style: {:link, _path}} =
                Enum.find(section(spec, "Sent to").rows, &(&1.label == "About"))
 
-      assert [%{label: "Open " <> ^label, primary?: true}] = spec.actions
+      assert [%{label: open_label, primary?: true}] = spec.actions
+      assert unmarked(open_label) == "Open " <> label
     end
 
     test "a source's own read for its drawer is one query, and none for an entry of no source" do

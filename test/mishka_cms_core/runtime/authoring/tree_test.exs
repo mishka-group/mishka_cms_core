@@ -14,11 +14,21 @@ defmodule MishkaCmsCore.Runtime.Authoring.TreeTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
+
   alias MishkaCmsCore.Runtime.Authoring.CodeCheck
   alias MishkaCmsCore.Runtime.Authoring.HtmlTokenizer
   alias MishkaCmsCore.Runtime.Authoring.Tree
   alias MishkaCmsCore.Runtime.Authoring.Tree.Node
   alias MishkaCmsCore.Runtime.Authoring.Tree.Serializer
+
+  # `Tree.parse/1` with the bidi isolates the refusal's message carries taken out of it.
+  defp parsed(heex) do
+    case Tree.parse(heex) do
+      {:error, %{message: message} = refusal} -> {:error, %{refusal | message: unmarked(message)}}
+      other -> other
+    end
+  end
 
   defp round_trip(heex) do
     heex |> Tree.parse!() |> Serializer.serialize()
@@ -497,10 +507,10 @@ defmodule MishkaCmsCore.Runtime.Authoring.TreeTest do
 
   describe "parse/1 — bad paths" do
     test "an unclosed tag reports line and column" do
-      assert Tree.parse("<div><span></div>") ==
+      assert parsed("<div><span></div>") ==
                {:error, %{line: 1, column: 12, message: "</div> does not close <span>"}}
 
-      assert Tree.parse("<div>\n  <span>") ==
+      assert parsed("<div>\n  <span>") ==
                {:error,
                 %{
                   line: 2,
@@ -513,7 +523,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.TreeTest do
       assert {:error, %{line: 1, column: 13, message: message}} =
                Tree.parse(~s(<.component compone<nt_name="chelekom-navbar"></.component>))
 
-      assert message == "a tag is opened inside another tag; close the <.component> with > first"
+      assert unmarked(message) ==
+               "a tag is opened inside another tag; close the <.component> with > first"
 
       assert {:error, %{line: 2, column: 20, message: "a tag is opened" <> _}} =
                Tree.parse(~s(<div>\n  <img src="a.png" <br/>\n</div>))
@@ -533,58 +544,58 @@ defmodule MishkaCmsCore.Runtime.Authoring.TreeTest do
     end
 
     test "an EEx tag left open reports its line, its column and EEx's own sentence" do
-      assert Tree.parse("<p>\n  hi <%= @x </p>") ==
+      assert parsed("<p>\n  hi <%= @x </p>") ==
                {:error,
                 %{line: 2, column: 6, message: "expected closing '%>' for EEx expression"}}
     end
 
     test "a closing tag with nothing to close reports its line and column" do
-      assert Tree.parse("<div></div>\n</div>") ==
+      assert parsed("<div></div>\n</div>") ==
                {:error, %{line: 2, column: 1, message: "unmatched closing tag </div>"}}
 
-      assert Tree.parse("</p>") ==
+      assert parsed("</p>") ==
                {:error, %{line: 1, column: 1, message: "unmatched closing tag </p>"}}
 
-      assert Tree.parse("<%= if @x do %></div><% end %>") ==
+      assert parsed("<%= if @x do %></div><% end %>") ==
                {:error, %{line: 1, column: 16, message: "unmatched closing tag </div>"}}
 
-      assert Tree.parse("<.button>Go</.button></.button>") ==
+      assert parsed("<.button>Go</.button></.button>") ==
                {:error, %{line: 1, column: 22, message: "unmatched closing tag </.button>"}}
     end
 
     test "a closing tag that does not close the open element is refused where it is written" do
-      assert Tree.parse("<div></span></div>") ==
+      assert parsed("<div></span></div>") ==
                {:error, %{line: 1, column: 6, message: "</span> does not close <div>"}}
 
-      assert Tree.parse("<section>\n  <div>\n    <p>a</span>\n  </div>\n</section>") ==
+      assert parsed("<section>\n  <div>\n    <p>a</span>\n  </div>\n</section>") ==
                {:error, %{line: 3, column: 9, message: "</span> does not close <p>"}}
 
-      assert Tree.parse("<div><p></div>") ==
+      assert parsed("<div><p></div>") ==
                {:error, %{line: 1, column: 9, message: "</div> does not close <p>"}}
 
-      assert Tree.parse("<.card><.button>Go</.card>") ==
+      assert parsed("<.card><.button>Go</.card>") ==
                {:error, %{line: 1, column: 19, message: "</.card> does not close <.button>"}}
     end
 
     test "malformed eex does not crash the caller" do
-      assert Tree.parse("<%= if true do %>") ==
+      assert parsed("<%= if true do %>") ==
                {:error, %{line: 1, column: 1, message: "<%= if true do %> has no <% end %>"}}
     end
 
     test "an EEx block with no end is named as it is written, at its line and column" do
-      assert Tree.parse("<% if true do %><p>a</p>") ==
+      assert parsed("<% if true do %><p>a</p>") ==
                {:error, %{line: 1, column: 1, message: "<% if true do %> has no <% end %>"}}
 
-      assert Tree.parse("<p>a</p>\n  <%= if @a do %>a<% else %>b") ==
+      assert parsed("<p>a</p>\n  <%= if @a do %>a<% else %>b") ==
                {:error, %{line: 2, column: 3, message: "<%= if @a do %> has no <% end %>"}}
     end
 
     # The `</div>` closes the element the block was opened in, so the block is the one left open.
     test "an EEx block left open inside an element is named, not the element's closing tag" do
-      assert Tree.parse("<div>\n<% if true do %>\n<p>a</p>\n</div>") ==
+      assert parsed("<div>\n<% if true do %>\n<p>a</p>\n</div>") ==
                {:error, %{line: 2, column: 1, message: "<% if true do %> has no <% end %>"}}
 
-      assert Tree.parse("<section><div><%= if @a do %>a<% else %>b</div></section>") ==
+      assert parsed("<section><div><%= if @a do %>a<% else %>b</div></section>") ==
                {:error, %{line: 1, column: 15, message: "<%= if @a do %> has no <% end %>"}}
     end
 

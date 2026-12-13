@@ -66,8 +66,8 @@ defmodule MishkaCmsCore.Runtime.Resources.RedirectTest do
     end
 
     test "decodes its escapes, so a browser's spelling and a typed one are the same address" do
-      assert Redirects.normalize_path("/fa/%D8%A8%D9%84%D8%A7%DA%AF") == {:ok, "/fa/بلاگ"}
-      assert Redirects.normalize_path("/fa/بلاگ") == {:ok, "/fa/بلاگ"}
+      assert Redirects.normalize_path("/ar/%D9%85%D8%AF%D9%88%D9%86%D8%A9") == {:ok, "/ar/مدونة"}
+      assert Redirects.normalize_path("/ar/مدونة") == {:ok, "/ar/مدونة"}
       assert Redirects.normalize_path("/100%25") == {:ok, "/100%"}
       assert Redirects.normalize_path("/100%") == {:ok, "/100%"}
     end
@@ -127,7 +127,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RedirectTest do
     end
 
     test "takes a path on the site and a full http(s) address" do
-      for good <- ["/fa/مجله", "/new?utm=rule#top", "/100%25", "https://docs.example.com/a?b=1"] do
+      for good <- ["/ar/مجلة", "/new?utm=rule#top", "/100%25", "https://docs.example.com/a?b=1"] do
         assert Redirects.safe_target?(good), "#{inspect(good)} was refused"
       end
     end
@@ -135,8 +135,8 @@ defmodule MishkaCmsCore.Runtime.Resources.RedirectTest do
 
   describe "rewrite_target/1" do
     test "takes a path on the site alone, normalized" do
-      assert Redirects.rewrite_target("/fa/blog/") == {:ok, "/fa/blog"}
-      assert Redirects.rewrite_target("/fa/%D8%A8") == {:ok, "/fa/ب"}
+      assert Redirects.rewrite_target("/ar/blog/") == {:ok, "/ar/blog"}
+      assert Redirects.rewrite_target("/ar/%D8%A8") == {:ok, "/ar/ب"}
     end
 
     test "refuses another host, a query, and the CMS's own addresses" do
@@ -177,8 +177,8 @@ defmodule MishkaCmsCore.Runtime.Resources.RedirectTest do
     end
 
     test "a rewrite stores its target's path, on its own site only", %{site: site} do
-      assert %{to: "/fa/blog"} =
-               create!(site, %{kind: :rewrite, from_path: "/a", to: "/fa/blog/"})
+      assert %{to: "/ar/blog"} =
+               create!(site, %{kind: :rewrite, from_path: "/a", to: "/ar/blog/"})
 
       for bad <- ["https://other.example/x", "//evil.com", "/admin", "/b?p=1"] do
         assert refused_on?(create(site, %{kind: :rewrite, from_path: "/c", to: bad}), :to),
@@ -265,7 +265,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RedirectTest do
     end
 
     test "stores a query as it is matched, and none as nil", %{site: site} do
-      assert create!(site, %{from_path: "/", from_query: "?p=123", to: "/fa/hello"}).from_query ==
+      assert create!(site, %{from_path: "/", from_query: "?p=123", to: "/ar/hello"}).from_query ==
                "p=123"
 
       assert create!(site, %{from_path: "/", from_query: "cat=%33&p=1", to: "/c"}).from_query ==

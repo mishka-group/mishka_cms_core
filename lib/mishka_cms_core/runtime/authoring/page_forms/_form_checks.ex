@@ -673,7 +673,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecks do
         "field-name-shadow",
         gettext("This field's name overrides its binding"),
         gettext(
-          "What the visitor types arrives under %{name}, which nothing on this page is checking.",
+          "What the visitor types arrives under {$name}, which nothing on this page is checking.",
           name: name
         )
       )
@@ -781,7 +781,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecks do
         :blocker,
         "form-duplicate-source",
         gettext("Two forms keep what is typed in the same place"),
-        gettext("Both read %{assign}, so typing in this one empties the other.", assign: assign)
+        gettext("Both read {$assign}, so typing in this one empties the other.", assign: assign)
       )
 
   # Re-keying runs at the op layer too, so the editor's own routes cannot produce two fields under
@@ -831,7 +831,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecks do
           &1,
           :blocker,
           "field-duplicate-key",
-          gettext("Two fields share the name \"%{key}\"", key: key),
+          gettext("Two fields share the name \"{$key}\"", key: key),
           gettext(
             "They send one value, so whatever the visitor types in the second one replaces the first."
           )
@@ -845,7 +845,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.FormChecks do
       |> finding(
         :blocker,
         "form-duplicate-seed",
-        gettext("Two forms share the name \"%{seed}\"", seed: seed),
+        gettext("Two forms share the name \"{$seed}\"", seed: seed),
         gettext("Typing in one of them shows up in the other.")
       )
 

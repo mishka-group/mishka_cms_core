@@ -460,9 +460,20 @@ defmodule MishkaCmsCore.Layouts.SidebarStatus do
   def title(lines) do
     case {Enum.count(lines, &(&1.level in [:warn, :error])),
           Enum.count(lines, &(&1.level == :info))} do
-      {0, 0} -> gettext("All systems operational")
-      {0, notes} -> ngettext("%{count} note", "%{count} notes", notes)
-      {issues, _notes} -> ngettext("%{count} issue", "%{count} issues", issues)
+      {0, 0} ->
+        gettext("All systems operational")
+
+      {0, notes} ->
+        gettext(
+          ".input {$count :number}\n.match $count\none {{{$count} note}}\n* {{{$count} notes}}",
+          count: notes
+        )
+
+      {issues, _notes} ->
+        gettext(
+          ".input {$count :number}\n.match $count\none {{{$count} issue}}\n* {{{$count} issues}}",
+          count: issues
+        )
     end
   end
 
@@ -477,10 +488,14 @@ defmodule MishkaCmsCore.Layouts.SidebarStatus do
         gettext("Checked just now")
 
       minutes when minutes < 60 ->
-        ngettext("Checked %{count} min ago", "Checked %{count} min ago", minutes)
+        gettext(".input {$count :number}\n.match $count\n* {{Checked {$count} min ago}}",
+          count: minutes
+        )
 
       minutes ->
-        ngettext("Checked %{count} h ago", "Checked %{count} h ago", div(minutes, 60))
+        gettext(".input {$count :number}\n.match $count\n* {{Checked {$count} h ago}}",
+          count: div(minutes, 60)
+        )
     end
   end
 

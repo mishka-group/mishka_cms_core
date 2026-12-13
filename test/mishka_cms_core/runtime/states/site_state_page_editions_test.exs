@@ -32,23 +32,23 @@ defmodule MishkaCmsCore.Runtime.States.SiteStatePageEditionsTest do
     site = create_site!()
     master = create_page!(site_id: site.id, name: "about", path: "/about")
 
-    fa =
+    he =
       create_page!(
         site_id: site.id,
-        name: "about-fa",
-        path: "/fa/about",
-        language: "fa",
+        name: "about-he",
+        path: "/he/about",
+        language: "he",
         language_group_id: master.id
       )
 
-    %{site: site, master: master, fa: fa}
+    %{site: site, master: master, he: he}
   end
 
   describe "the boot" do
     test "fills the index from the active, unarchived pages", %{
       site: site,
       master: master,
-      fa: fa
+      he: he
     } do
       create_page!(edition(site, master, "ar", active: false))
       site |> edition(master, "de") |> create_page!() |> archive!(site)
@@ -60,7 +60,7 @@ defmodule MishkaCmsCore.Runtime.States.SiteStatePageEditionsTest do
 
       assert editions(site, master.id) == [
                %{path: "/about", language: "en", extra: master.extra},
-               %{path: "/fa/about", language: "fa", extra: fa.extra}
+               %{path: "/he/about", language: "he", extra: he.extra}
              ]
     end
   end
@@ -69,54 +69,54 @@ defmodule MishkaCmsCore.Runtime.States.SiteStatePageEditionsTest do
     test "is read at once: a new edition joins its group, an edit is read as it is now", %{
       site: site,
       master: master,
-      fa: fa
+      he: he
     } do
-      assert languages(site, master.id) == ["en", "fa"]
+      assert languages(site, master.id) == ["en", "he"]
 
       create_page!(edition(site, master, "ar"))
-      assert languages(site, master.id) == ["ar", "en", "fa"]
+      assert languages(site, master.id) == ["ar", "en", "he"]
 
-      update!(fa, site, %{path: "/fa/darbare", extra: %{"note" => "kept"}})
+      update!(he, site, %{path: "/he/odot", extra: %{"note" => "kept"}})
 
-      assert %{path: "/fa/darbare", extra: %{"note" => "kept"}} =
-               Enum.find(editions(site, master.id), &(&1.language == "fa"))
+      assert %{path: "/he/odot", extra: %{"note" => "kept"}} =
+               Enum.find(editions(site, master.id), &(&1.language == "he"))
     end
 
     test "moves an edition given another group out of its old one", %{
       site: site,
       master: master,
-      fa: fa
+      he: he
     } do
       contact = create_page!(site_id: site.id, name: "contact", path: "/contact")
 
-      update!(fa, site, %{language_group_id: contact.id})
+      update!(he, site, %{language_group_id: contact.id})
 
       assert languages(site, master.id) == ["en"]
-      assert languages(site, contact.id) == ["en", "fa"]
+      assert languages(site, contact.id) == ["en", "he"]
     end
 
     test "stops offering an edition switched off, archived or deleted, and offers one switched on",
-         %{site: site, master: master, fa: fa} do
-      fa = update!(fa, site, %{active: false})
+         %{site: site, master: master, he: he} do
+      he = update!(he, site, %{active: false})
       assert languages(site, master.id) == ["en"]
 
-      fa = update!(fa, site, %{active: true})
-      assert languages(site, master.id) == ["en", "fa"]
+      he = update!(he, site, %{active: true})
+      assert languages(site, master.id) == ["en", "he"]
 
-      archive!(fa, site)
+      archive!(he, site)
       assert languages(site, master.id) == ["en"]
 
       # A restored page comes back switched off, and is offered once it is switched on.
       restored =
         Page
-        |> Ash.get!(fa.id, action: :master_get_archived, authorize?: false)
+        |> Ash.get!(he.id, action: :master_get_archived, authorize?: false)
         |> Ash.Changeset.for_update(:unarchive, %{}, tenant: site.id)
         |> Ash.update!(authorize?: false)
 
       assert languages(site, master.id) == ["en"]
 
       restored = update!(restored, site, %{active: true})
-      assert languages(site, master.id) == ["en", "fa"]
+      assert languages(site, master.id) == ["en", "he"]
 
       restored
       |> Ash.Changeset.for_destroy(:permanent_destroy, %{}, tenant: site.id)
@@ -143,18 +143,18 @@ defmodule MishkaCmsCore.Runtime.States.SiteStatePageEditionsTest do
       }
 
       page_broadcast("updated", remote)
-      assert languages(site, master.id) == ["ar", "en", "fa"]
+      assert languages(site, master.id) == ["ar", "en", "he"]
 
       # `from: self()` is what a broadcast this node sent looks like: its notifier already put it.
       page_broadcast("updated", %{remote | path: "/ar/never"}, self())
       assert Enum.find(editions(site, master.id), &(&1.language == "ar")).path == "/ar/about"
 
       page_broadcast("updated", %{remote | active: false})
-      assert languages(site, master.id) == ["en", "fa"]
+      assert languages(site, master.id) == ["en", "he"]
 
       page_broadcast("created", remote)
       page_broadcast("destroyed", remote)
-      assert languages(site, master.id) == ["en", "fa"]
+      assert languages(site, master.id) == ["en", "he"]
     end
   end
 
@@ -163,7 +163,7 @@ defmodule MishkaCmsCore.Runtime.States.SiteStatePageEditionsTest do
       {editions, ran} = queries(fn -> PageEditions.editions(info(master), site.id) end)
 
       assert ran == []
-      assert Enum.map(editions, & &1.language) |> Enum.sort() == ["en", "en", "fa"]
+      assert Enum.map(editions, & &1.language) |> Enum.sort() == ["en", "en", "he"]
     end
 
     test "are its own alone for a group the index does not hold, still with no query", %{
@@ -180,7 +180,7 @@ defmodule MishkaCmsCore.Runtime.States.SiteStatePageEditionsTest do
     test "change with a sibling's write, which compiles no other page", %{
       site: site,
       master: master,
-      fa: fa
+      he: he
     } do
       module = Helpers.module_name(master.id, site.name, "Page")
 
@@ -192,18 +192,18 @@ defmodule MishkaCmsCore.Runtime.States.SiteStatePageEditionsTest do
 
       assert PageEditions.alternates(PageEditions.editions(compiled, site.id), %{}, site.id) == [
                %{language: "en", path: "/about"},
-               %{language: "fa", path: "/fa/about"}
+               %{language: "he", path: "/he/about"}
              ]
 
       Application.put_env(:mishka_cms_core, :env_test?, false)
       on_exit(fn -> Application.put_env(:mishka_cms_core, :env_test?, true) end)
       compiles = count_compiles()
 
-      archive!(fa, site)
+      archive!(he, site)
 
       assert [job] = page_jobs()
 
-      assert job.args["data"]["id"] == fa.id,
+      assert job.args["data"]["id"] == he.id,
              "the sibling's write enqueued a job for another page"
 
       assert :ok = perform_job(RuntimeCompilerWorker, job.args)

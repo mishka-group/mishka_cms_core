@@ -709,7 +709,7 @@ defmodule MishkaCmsCore.Runtime.States.SiteState do
 
       SiteState.page_editions(site.id, about.language_group_id)
       #=> [%{path: "/about", language: "en", extra: %{}},
-      #    %{path: "/fa/about", language: "fa", extra: %{}}]
+      #    %{path: "/ar/about", language: "ar", extra: %{}}]
   """
   @spec page_editions(String.t(), String.t()) :: [
           %{path: String.t(), language: String.t() | nil, extra: map() | nil}

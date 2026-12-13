@@ -74,11 +74,11 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfill do
 
   A `/:lang/...` page answers only the language it was written in — see
   `MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState`'s `edition?/2`, which is what stops
-  `/fa/about` serving the English page to a Persian reader. An extension's pages are the exception,
+  `/ar/about` serving the English page to an Arabic reader. An extension's pages are the exception,
   and not because they are unfinished: `/:lang/blog` holds no prose. It holds components that read
   the captured language and fetch that language's rows, so one page has always answered every
   language its site publishes. `MishkaCmsCore.Runtime.ExtensionProvision` marks them as it writes
-  them; every site provisioned before it learned to would otherwise lose `/fa/blog` on upgrade.
+  them; every site provisioned before it learned to would otherwise lose `/ar/blog` on upgrade.
 
   THE EXTENSION'S OWN PAGES AND NO OTHERS. Core stamps its starter content the same way — `home`,
   and in a dev database `about`, `contact` and `privacy` — and those are prose, in one language, and

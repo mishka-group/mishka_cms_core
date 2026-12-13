@@ -17,7 +17,8 @@ defmodule MishkaCmsCore.Isolated do
   ## What the peer has
 
   The caller's code path (`:code.get_path/0`), so every module of the release or the project is
-  there to call; no application is started, and no configuration is loaded. `function` starts
+  there to call, with each folder's listing cached so a module loads without a search of every
+  folder; no application is started, and no configuration is loaded. `function` starts
   what it needs.
 
   It is the same Erlang the caller runs: the `erl` of its own ERTS, booted with the `start_clean`
@@ -86,7 +87,7 @@ defmodule MishkaCmsCore.Isolated do
         wait_boot: 30_000
       })
 
-    :ok = :peer.call(peer, :code, :add_pathsa, [:code.get_path()])
+    :ok = :peer.call(peer, :code, :add_pathsa, [:code.get_path(), :cache])
     result = :peer.call(peer, module, function, args, :infinity)
     :peer.stop(peer)
     result

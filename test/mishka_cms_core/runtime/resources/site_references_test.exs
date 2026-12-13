@@ -94,7 +94,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
                  context.site.id
                )
 
-      assert Exception.message(error) =~ "layout"
+      assert unmarked(Exception.message(error)) =~ "layout"
     end
 
     test "nor on update", context do
@@ -358,7 +358,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       theirs = create_layout!(site_id: context.other.id)
 
       assert {:error, error} = check(%{source_page_id: page.id, layout_id: theirs.id})
-      assert error[:message] == "That layout is not one this site can use."
+      assert unmarked(error[:message]) == "That layout is not one this site can use."
     end
 
     test "a shared record only where shared records are allowed", context do
@@ -393,7 +393,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       theirs = create_user!(site_id: context.other.id)
 
       assert {:error, error} = deliver(context.site.id, %{user_id: theirs.id})
-      assert Exception.message(error) =~ "recipient is not one this site can use"
+      assert unmarked(Exception.message(error)) =~ "recipient is not one this site can use"
     end
 
     test "names no actor of another site", context do
@@ -401,7 +401,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       theirs = create_user!(site_id: context.other.id)
 
       assert {:error, error} = deliver(context.site.id, %{user_id: mine.id, actor_id: theirs.id})
-      assert Exception.message(error) =~ "actor is not one this site can use"
+      assert unmarked(Exception.message(error)) =~ "actor is not one this site can use"
     end
 
     test "names the site's own accounts, or masters", context do
@@ -458,10 +458,10 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
     test "is never another site's, whoever writes", context do
       theirs = create_page!(site_id: context.other.id)
       mine = create_page!(site_id: context.site.id)
-      attrs = %{language: "fa", language_group_id: theirs.language_group_id}
+      attrs = %{language: "ar", language_group_id: theirs.language_group_id}
 
       assert {:error, error} = page_as(context.star, context.site.id, attrs)
-      assert Exception.message(error) =~ "language group is not one this site can use"
+      assert unmarked(Exception.message(error)) =~ "language group is not one this site can use"
 
       assert {:error, _refused} =
                page_as(master!(), nil, Map.put(attrs, :site_id, context.site.id))
@@ -474,21 +474,21 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
         group = %{language_group_id: theirs.language_group_id}
 
         assert {:error, error} = regroup(mine, theirs.language_group_id, actor)
-        assert Exception.message(error) =~ "language group is not one this site can use"
+        assert unmarked(Exception.message(error)) =~ "language group is not one this site can use"
 
         assert {:error, error} =
                  draft_as(actor, tenant, if(tenant, do: group, else: Map.merge(group, site)))
 
-        assert Exception.message(error) =~ "language group is not one this site can use"
+        assert unmarked(Exception.message(error)) =~ "language group is not one this site can use"
 
         assert {:error, error} = regroup(draft, theirs.language_group_id, actor)
-        assert Exception.message(error) =~ "language group is not one this site can use"
+        assert unmarked(Exception.message(error)) =~ "language group is not one this site can use"
       end
     end
 
     test "is the site's own", context do
       master_page = create_page!(site_id: context.site.id)
-      attrs = %{language: "fa", language_group_id: master_page.language_group_id}
+      attrs = %{language: "ar", language_group_id: master_page.language_group_id}
 
       assert {:ok, edition} = page_as(context.star, context.site.id, attrs)
       assert edition.language_group_id == master_page.language_group_id
@@ -528,25 +528,25 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       theirs = create_layout!(site_id: context.other.id)
 
       assert {:error, error} = create_swapped(context, %{layout_id: theirs.id})
-      assert Exception.message(error) =~ "layout is not one this site can use"
+      assert unmarked(Exception.message(error)) =~ "layout is not one this site can use"
     end
 
     test "nor a language group of another site", context do
       own = create_page!(site_id: context.site.id)
       theirs = create_page!(site_id: context.other.id)
-      translation = %{language: "fa", language_group_id: own.id}
+      translation = %{language: "ar", language_group_id: own.id}
 
       assert {:error, error} =
                create_swapped(context, translation, %{language_group_id: theirs.id})
 
-      assert Exception.message(error) =~ "language group is not one this site can use"
+      assert unmarked(Exception.message(error)) =~ "language group is not one this site can use"
     end
 
     test "keeps the site's own layout and group the plugin sets", context do
       own = create_layout!(site_id: context.site.id)
       first = create_page!(site_id: context.site.id)
       group = create_page!(site_id: context.site.id)
-      translation = %{language: "fa", language_group_id: first.id}
+      translation = %{language: "ar", language_group_id: first.id}
 
       assert {:ok, page} =
                create_swapped(context, translation, %{
@@ -585,7 +585,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       {:ok, page} = update_as(page, %{layout_id: own.id}, context.star, context.site.id)
 
       assert {:error, error} = restore(page, tainted, context.star)
-      assert Exception.message(error) =~ "layout is not one this site can use"
+      assert unmarked(Exception.message(error)) =~ "layout is not one this site can use"
 
       clean = version_with_changes(Page.Version, page.id, %{"layout_id" => own.id})
       assert {:ok, %{layout_id: layout_id}} = restore(page, clean, context.star)
@@ -612,7 +612,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       {:ok, page} = update_as(page, %{language_group_id: page.id}, context.star, context.site.id)
 
       assert {:error, error} = restore(page, tainted, context.star)
-      assert Exception.message(error) =~ "language group is not one this site can use"
+      assert unmarked(Exception.message(error)) =~ "language group is not one this site can use"
     end
 
     test "brings back no other site's category a media file named before the rule", context do
@@ -635,7 +635,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       {:ok, media} = update_as(media, %{media_category_id: own.id}, context.star, context.site.id)
 
       assert {:error, error} = restore(media, tainted, context.star)
-      assert Exception.message(error) =~ "folder is not one this site can use"
+      assert unmarked(Exception.message(error)) =~ "folder is not one this site can use"
     end
 
     test "says the site's own layout it named is archived", context do
@@ -650,7 +650,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
 
       for actor <- [context.star, master!()] do
         assert {:error, error} = restore(page, named, actor)
-        assert Exception.message(error) =~ "That layout is archived. Restore it first."
+        assert unmarked(Exception.message(error)) =~ "That layout is archived. Restore it first."
       end
 
       assert Ash.get!(Page, page.id, tenant: context.site.id, authorize?: false).layout_id ==
@@ -667,13 +667,13 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       assert {:error, error} =
                update_as(page, %{layout_id: shared.id}, context.star, context.site.id)
 
-      assert Exception.message(error) =~ "That layout is archived. Restore it first."
+      assert unmarked(Exception.message(error)) =~ "That layout is archived. Restore it first."
 
       assert {:error, error} =
                update_as(page, %{layout_id: theirs.id}, context.star, context.site.id)
 
-      assert Exception.message(error) =~ "That layout is not one this site can use."
-      refute Exception.message(error) =~ "is archived"
+      assert unmarked(Exception.message(error)) =~ "That layout is not one this site can use."
+      refute unmarked(Exception.message(error)) =~ "is archived"
 
       {:ok, own_only} =
         MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference.init(
@@ -682,7 +682,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
           label: "layout"
         )
 
-      assert {:error, [field: :layout_id, message: "That layout is not one this site can use."]} =
+      assert {:error, [field: :layout_id, message: message]} =
                Page
                |> Ash.Changeset.new()
                |> Ash.Changeset.force_change_attributes(%{
@@ -693,6 +693,8 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
                  own_only,
                  %{}
                )
+
+      assert unmarked(message) == "That layout is not one this site can use."
     end
 
     test "says so in the language of the process that writes, the record's name included",
@@ -701,14 +703,14 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       theirs = create_layout!(site_id: context.other.id)
       own = create_layout!(site_id: context.site.id)
       archive!(own, context.site.id)
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
+      MishkaCmsCore.Runtime.Languages.speak("ar")
 
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
                update_as(page, %{layout_id: theirs.id}, context.star, context.site.id)
 
       assert Enum.any?(
                errors,
-               &(&1.message == "[fa] That [fa] layout is not one this site can use.")
+               &(unmarked(&1.message) == "[ar] That [ar] layout is not one this site can use.")
              )
 
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
@@ -716,7 +718,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
 
       assert Enum.any?(
                errors,
-               &(&1.message == "[fa] That [fa] layout is archived. Restore it first.")
+               &(unmarked(&1.message) == "[ar] That [ar] layout is archived. Restore it first.")
              )
     end
 
@@ -736,7 +738,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       archive!(first, context.site.id)
 
       assert {:error, error} = restore(media, named, context.star)
-      assert Exception.message(error) =~ "That folder is archived. Restore it first."
+      assert unmarked(Exception.message(error)) =~ "That folder is archived. Restore it first."
     end
   end
 
@@ -786,7 +788,10 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       wrap(create_page!(site_id: context.other.id), shared)
 
       assert {:error, error} = move(shared, context.site.id, master)
-      assert Exception.message(error) =~ "Records outside that site #{@moved_away} layout"
+
+      assert unmarked(Exception.message(error)) =~
+               "Records outside that site #{@moved_away} layout"
+
       assert site_of(shared) == nil
     end
 
@@ -844,7 +849,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
         )
 
       assert {:error, [field: :site_id, message: message]} = moved.(nil)
-      assert message =~ "cannot become shared"
+      assert unmarked(message) =~ "cannot become shared"
     end
 
     test "an account that wrote a site's history stays on that site", context do
@@ -952,7 +957,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
 
     defp refused?(result, label) do
       match?({:error, _}, result) and
-        Exception.message(elem(result, 1)) =~ "#{label} is not one this site can use"
+        unmarked(Exception.message(elem(result, 1))) =~ "#{label} is not one this site can use"
     end
 
     test "a page's layout", context do
@@ -1328,7 +1333,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
                    :master
                  )
 
-        assert error[:message] == "That layout is not one this site can use."
+        assert unmarked(error[:message]) == "That layout is not one this site can use."
       end
     end
 

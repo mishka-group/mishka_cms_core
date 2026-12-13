@@ -249,7 +249,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
   # THE SIGN-IN PAGE IN THE LANGUAGE THE VISITOR READS PAGES IN — the one the last page they read
   # left in the session (`MishkaCmsCore.Runtime.Plugs.LanguagePlug`), so a sign-in started on
-  # `/fa/auth` comes back to `/fa/auth`.
+  # `/ar/auth` comes back to `/ar/auth`.
   defp sign_in_page(conn) do
     site_id =
       case conn.assigns[:current_site] do

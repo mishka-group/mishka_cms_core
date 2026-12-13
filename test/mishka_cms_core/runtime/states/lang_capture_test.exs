@@ -32,7 +32,7 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
       })
 
     forget_settings(~w(site.languages site.language_urls), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
 
     on_exit(fn ->
       WebRunTimeMetaDataState.delete_by_site(site.name)
@@ -58,6 +58,33 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
 
   defp resolve(site, path), do: WebRunTimeMetaDataState.resolve(path, site.name)
 
+  # A LANGUAGE IS STORED AS ITS TAG AND ADDRESSED BY ITS LOWER-CASE FORM: a capture holds the tag,
+  # and the address that names it is the one `Languages.segment/1` writes, never another case.
+  describe "a language written as a tag" do
+    setup %{site: site} do
+      {:ok, _} = Settings.put("site.languages", ["pt-BR", "en", "zh-Hant"], site_id: site.id)
+      :ok
+    end
+
+    test "an address names it in lower case, and the capture holds the tag", %{site: site} do
+      route!(site, "blog", "/:lang/blog")
+
+      assert {:ok, %{id: "blog"}, %{"lang" => "en"}} = resolve(site, "/en/blog")
+      assert {:ok, %{id: "blog"}, %{"lang" => "zh-Hant"}} = resolve(site, "/zh-hant/blog")
+      assert {:error, :not_found} = resolve(site, "/zh-Hant/blog")
+      assert {:error, :not_found} = resolve(site, "/ZH-HANT/blog")
+    end
+
+    test "the primary language's address has no prefix, and reads its tag", %{site: site} do
+      route!(site, "blog", "/:lang/blog")
+      route!(site, "about", "/pt-br/about", 0, "pt-BR")
+
+      assert {:ok, %{id: "blog"}, %{"lang" => "pt-BR"}} = resolve(site, "/blog")
+      assert {:ok, %{id: "about"}, _captured} = resolve(site, "/about")
+      assert {:ok, %{id: "about"}, _captured} = resolve(site, "/pt-br/about")
+    end
+  end
+
   # THE PRIMARY LANGUAGE UNPREFIXED, the default: an address whose first segment is not one of the
   # site's languages is read as the primary language's.
   describe "an address that names no language" do
@@ -67,7 +94,7 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
 
       assert {:ok, %{id: "blog"}, %{"lang" => "en"}} = resolve(site, "/blog")
       assert {:ok, %{id: "home"}, %{"lang" => "en"}} = resolve(site, "/")
-      assert {:ok, %{id: "blog"}, %{"lang" => "fa"}} = resolve(site, "/fa/blog")
+      assert {:ok, %{id: "blog"}, %{"lang" => "he"}} = resolve(site, "/he/blog")
     end
 
     test "is a literal page as typed first, then one stored under the primary language", %{
@@ -96,10 +123,10 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
     end
 
     test "is not the page of a language the page was not written in", %{site: site} do
-      route!(site, "about-fa", "/:lang/about", 0, "fa")
+      route!(site, "about-he", "/:lang/about", 0, "he")
 
       assert resolve(site, "/about") == {:error, :not_found}
-      assert {:ok, %{id: "about-fa"}, _captured} = resolve(site, "/fa/about")
+      assert {:ok, %{id: "about-he"}, _captured} = resolve(site, "/he/about")
     end
 
     test "is asked about as typed alone when every language is prefixed", %{site: site} do
@@ -118,15 +145,15 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
     route!(site, "middle", "/docs/:lang/:section")
     route!(site, "last", "/shop/:category/:lang")
 
-    assert {:ok, %{id: "first"}, %{"lang" => "fa"}} = resolve(site, "/fa/about")
+    assert {:ok, %{id: "first"}, %{"lang" => "he"}} = resolve(site, "/he/about")
 
     assert {:ok, %{id: "middle"}, %{"lang" => "en", "section" => "setup"}} =
              resolve(site, "/docs/en/setup")
 
-    assert {:ok, %{id: "last"}, %{"lang" => "fa", "category" => "books"}} =
-             resolve(site, "/shop/books/fa")
+    assert {:ok, %{id: "last"}, %{"lang" => "he", "category" => "books"}} =
+             resolve(site, "/shop/books/he")
 
-    for path <- ~w(/xyz/about /docs/xyz/setup /shop/books/xyz /FA/about) do
+    for path <- ~w(/xyz/about /docs/xyz/setup /shop/books/xyz /HE/about) do
       assert resolve(site, path) == {:error, :not_found},
              "#{path} answered a language the site lacks"
     end
@@ -135,15 +162,15 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
   test "and a rest capture named lang the same way", %{site: site} do
     route!(site, "rest", "/files/*lang")
 
-    assert {:ok, %{id: "rest"}, %{"lang" => "fa"}} = resolve(site, "/files/fa")
-    assert resolve(site, "/files/fa/extra") == {:error, :not_found}
+    assert {:ok, %{id: "rest"}, %{"lang" => "he"}} = resolve(site, "/files/he")
+    assert resolve(site, "/files/he/extra") == {:error, :not_found}
   end
 
   test "a request it refuses goes on to the next pattern", %{site: site} do
     route!(site, "by-language", "/:lang/guide", 10)
     route!(site, "by-slug", "/:slug/guide")
 
-    assert {:ok, %{id: "by-language"}, _captured} = resolve(site, "/fa/guide")
+    assert {:ok, %{id: "by-language"}, _captured} = resolve(site, "/he/guide")
     assert {:ok, %{id: "by-slug"}, %{"slug" => "xyz"}} = resolve(site, "/xyz/guide")
   end
 
@@ -172,8 +199,8 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
     route!(site, "mine", "/:lang/team")
     route!(other, "theirs", "/:lang/team")
 
-    assert {:ok, %{id: "mine"}, _} = resolve(site, "/fa/team")
-    assert resolve(other, "/fa/team") == {:error, :not_found}
+    assert {:ok, %{id: "mine"}, _} = resolve(site, "/he/team")
+    assert resolve(other, "/he/team") == {:error, :not_found}
     assert {:ok, %{id: "theirs"}, _} = resolve(other, "/ar/team")
   end
 
@@ -187,7 +214,7 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
     route!(site, "tags", "/:lang/blog/tags")
 
     assert {:ok, %{id: "blog"}, %{"lang" => "en"}} = resolve(site, "/en/blog")
-    assert {:ok, %{id: "tags"}, %{"lang" => "fa"}} = resolve(site, "/fa/blog/tags")
+    assert {:ok, %{id: "tags"}, %{"lang" => "he"}} = resolve(site, "/he/blog/tags")
 
     assert resolve(site, "/:lang/blog") == {:error, :not_found}
     assert resolve(site, "/:lang/blog/tags") == {:error, :not_found}
@@ -226,7 +253,7 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
 
   # A PAGE ANSWERS ITS OWN LANGUAGE AND NO OTHER — the half `admits?/3` never covered. That one asks
   # whether the SITE speaks the language; this asks whether THIS PAGE was written in it. A site that
-  # publishes Persian answered `/fa/about` out of the English row for as long as the row was the only
+  # publishes Hebrew answered `/he/about` out of the English row for as long as the row was the only
   # one, which is a page rendered in a language nobody wrote it in — the very thing this file's
   # moduledoc says never happens.
   describe "a page and the language it was written in" do
@@ -239,18 +266,18 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
     test "and not another of the site's languages it has no edition in", %{site: site} do
       route!(site, "about-en", "/:lang/about", 0, "en")
 
-      assert resolve(site, "/fa/about") == {:error, :not_found},
-             "the English page answered a Persian address"
+      assert resolve(site, "/he/about") == {:error, :not_found},
+             "the English page answered a Hebrew address"
     end
 
     # THE EDITION IS A ROW OF ITS OWN, and `PageEditions.translation_path/2` gives it a LITERAL path.
-    # `stored_or_dynamic/2` answers an exact path before the pattern matcher runs, so the Persian
+    # `stored_or_dynamic/2` answers an exact path before the pattern matcher runs, so the Hebrew
     # edition is found without the language rule being consulted at all.
     test "the edition itself answers, by its own literal path", %{site: site} do
       route!(site, "about-en", "/:lang/about", 0, "en")
-      route!(site, "about-fa", "/fa/about", 0, "fa")
+      route!(site, "about-he", "/he/about", 0, "he")
 
-      assert {:ok, %{id: "about-fa"}, %{}} = resolve(site, "/fa/about")
+      assert {:ok, %{id: "about-he"}, %{}} = resolve(site, "/he/about")
       assert {:ok, %{id: "about-en"}, %{"lang" => "en"}} = resolve(site, "/en/about")
     end
 
@@ -275,7 +302,7 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
       route!(site, "guide-en", "/:lang/guide", 0, "en")
       route!(site, "any-guide", "/:slug/guide", 0, nil)
 
-      assert {:ok, %{id: "any-guide"}, %{"slug" => "fa"}} = resolve(site, "/fa/guide")
+      assert {:ok, %{id: "any-guide"}, %{"slug" => "he"}} = resolve(site, "/he/guide")
     end
 
     # A LAYOUT IS NOT AN EDITION OF ANYTHING. Rows that carry no language keep answering whatever the
@@ -284,7 +311,7 @@ defmodule MishkaCmsCore.Runtime.States.LangCaptureTest do
       route!(site, "langless", "/:lang/legacy", 0, nil)
 
       assert {:ok, %{id: "langless"}, %{"lang" => "en"}} = resolve(site, "/en/legacy")
-      assert {:ok, %{id: "langless"}, %{"lang" => "fa"}} = resolve(site, "/fa/legacy")
+      assert {:ok, %{id: "langless"}, %{"lang" => "he"}} = resolve(site, "/he/legacy")
     end
   end
 end

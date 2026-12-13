@@ -86,7 +86,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaFolderTreeTest do
       Enum.any?(elem(result, 1).errors, &(Map.get(&1, :field) == field))
   end
 
-  defp message(result), do: result |> elem(1) |> MishkaGervaz.Errors.extract_error_message()
+  defp message(result),
+    do: result |> elem(1) |> MishkaGervaz.Errors.extract_error_message() |> unmarked()
 
   describe "a folder inside another" do
     test "is made inside a folder of its own site, and its trail reads down to it", %{
@@ -487,7 +488,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaFolderTreeTest do
     } do
       covers = folder!(site, "Covers", folder!(site, "Photos"))
       staged = Path.join(System.tmp_dir!(), "gervaz_#{System.unique_integer([:positive])}_c.png")
-      File.write!(staged, Files.png() <> "cover bytes")
+      File.write!(staged, Files.png("cover bytes"))
 
       assert {:ok, media} =
                Media
@@ -504,7 +505,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaFolderTreeTest do
 
       assert media.media_category_id == covers.id
       assert String.starts_with?(media.relative_path, "/uploads/#{site.id}/media/#{covers.id}/")
-      assert File.read!(Path.join(dir, media.relative_path)) == Files.png() <> "cover bytes"
+      assert File.read!(Path.join(dir, media.relative_path)) == Files.png("cover bytes")
     end
   end
 end

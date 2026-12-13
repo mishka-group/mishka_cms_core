@@ -199,9 +199,9 @@ defmodule MishkaCmsCore.Runtime.Helpers do
 
   The slug is made by the slug change the form's action runs on `into` (`slugifiers/1`, `slug/3`),
   read off the form's values as they are after this change, so what the author sees is what the
-  save stores. A public slug keeps the scripts of the site's languages (`قیمت‌گذاری` stays
-  `قیمتگذاری` on a site that publishes in Persian); an internal name keeps Latin letters only, so
-  `Café قیمت` becomes `cafe`.
+  save stores. A public slug keeps the scripts of the site's languages (`قائمة‌الأسعار` stays
+  `قائمةالأسعار` on a site that publishes in Arabic); an internal name keeps Latin letters only, so
+  `Café سعر` becomes `cafe`.
 
   A title that gives no slug leaves the slug empty and says why under the title, in the words
   `MishkaSlug.Messages.error/1` has for the reason, such as "has no letters or digits to make a slug

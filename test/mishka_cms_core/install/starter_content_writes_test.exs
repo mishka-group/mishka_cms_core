@@ -365,7 +365,7 @@ defmodule MishkaCmsCore.Install.StarterContentWritesTest do
     test "labelled in a script with no letter or digit in it is named by its place", %{site: site} do
       StarterContent.seed!(site,
         nav: [
-          %{label: "ابزار", children: [{"A", "/a"}]},
+          %{label: "أدوات", children: [{"A", "/a"}]},
           %{label: "Docs & guides", children: [{"B", "/b"}]}
         ]
       )
@@ -506,7 +506,7 @@ defmodule MishkaCmsCore.Install.StarterContentWritesTest do
 
   # THE SIGN-IN PAGES OF A SEEDED SITE, written by `ensure_auth!/1` beside the starter.
   test "the sign-in pages link to each other in the language they answer in", %{site: site} do
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
     forget_settings(~w(site.languages), [site.id])
     StarterContent.seed!(site)
     StarterContent.ensure_auth!(site)

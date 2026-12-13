@@ -13,7 +13,7 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   master's own id — the model blog posts and documents already use (see
   `MishkaCmsCore.LanguageEditions`). The author chooses the URL:
 
-    * one literal path per language — `/about` in English, `/fa/about` in Persian, two rows;
+    * one literal path per language — `/about` in English, `/he/about` in Hebrew, two rows;
     * one pattern for all of them — `/:lang/about`, one row whose template branches on
       `@query_params["lang"]`.
 
@@ -129,9 +129,9 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   component owning its rows can fill, and answers `[]`. `mode` builds them as the site would in that
   URL mode instead of its own.
 
-      # site.languages ["en", "fa"], site.language_urls "prefix_others"
+      # site.languages ["en", "he"], site.language_urls "prefix_others"
       PageEditions.urls(%{path: "/:lang/blog", language: "en", extra: %{"serves_all_languages" => true}}, site.id)
-      #=> ["/blog", "/fa/blog"]
+      #=> ["/blog", "/he/blog"]
       PageEditions.urls(%{path: "/en/pricing", language: "en"}, site.id)
       #=> ["/pricing"]
   """
@@ -175,21 +175,21 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   end
 
   @doc """
-  Every language a page answers in, each at its URL, sorted by language — `[]` when there is only
-  one, because a page with no other language has no alternate to offer.
+  Every language a page answers in, each at its URL, in the order of the site's languages — `[]`
+  when there is only one, because a page with no other language has no alternate to offer.
 
   `editions` is `editions/2` of the page, `captured` what its pattern captured for this request.
 
   ## A pattern edition only speaks for the language segment
 
-  Swapping `lang` in `/:lang/blog` — a page marked as serving every language — gives the Persian URL
+  Swapping `lang` in `/:lang/blog` — a page marked as serving every language — gives the Hebrew URL
   of that page, because every other segment is a literal that means the same thing in either
   language. An unmarked `/:lang/about` written in English is swapped into English alone
-  (`served_languages/2`): the resolver refuses it `/fa/about`, which is its Persian edition's own
-  row. Swapping it in `/:lang/blog/:slug` gives no Persian URL at all: the slug the visitor arrived
-  with belongs to the edition they are LEAVING, and the Persian article has a slug of its own — so
-  `/fa/blog/<english-slug>` is a URL that answers "that post is not published, or no longer exists".
-  As an `<a>` it is a dead chip; as a `<link rel="alternate">` it tells a crawler the Persian version
+  (`served_languages/2`): the resolver refuses it `/he/about`, which is its Hebrew edition's own
+  row. Swapping it in `/:lang/blog/:slug` gives no Hebrew URL at all: the slug the visitor arrived
+  with belongs to the edition they are LEAVING, and the Hebrew article has a slug of its own — so
+  `/he/blog/<english-slug>` is a URL that answers "that post is not published, or no longer exists".
+  As an `<a>` it is a dead chip; as a `<link rel="alternate">` it tells a crawler the Hebrew version
   lives somewhere it does not.
 
   So a pattern edition is swapped into the languages it answers in (`served_languages/2`) only when
@@ -219,7 +219,7 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
     |> Enum.reject(fn {language, url} -> is_nil(url) or language in [nil, ""] end)
     |> Enum.uniq_by(&elem(&1, 0))
     |> Enum.map(fn {language, url} -> %{language: language, path: url} end)
-    |> Enum.sort_by(& &1.language)
+    |> Languages.in_site_order(site_id)
     |> case do
       [_, _ | _] = alternates -> alternates
       _one_or_none -> []
@@ -279,8 +279,8 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   or an `"auth_role"`, is left out.
 
   The paths, as public addresses (`MishkaCmsCore.Runtime.Languages.url/3`), are what no sitemap may
-  name: the resolver answers a literal page before any pattern, so `/fa/blog/archive` is the
-  login-only page stored there, not `/:lang/blog/:slug` in Persian.
+  name: the resolver answers a literal page before any pattern, so `/he/blog/archive` is the
+  login-only page stored there, not `/:lang/blog/:slug` in Hebrew.
 
   One read of the site's active rows, as the system, with each page's `tenant_layout` loaded beside
   it. A page carries its `id`, `path`, `language`, `language_group_id`, `extra`, `permissions`,
@@ -457,18 +457,20 @@ defmodule MishkaCmsCore.Runtime.PageEditions do
   Where a translation of `page` into `language` lives, before the author says otherwise.
 
   The page's own path with its language swapped: a `lang` capture takes the new language, and so does
-  a literal segment that names the page's language. A path with neither is prefixed.
+  a literal segment that names the page's language. A path with neither is prefixed. A language is
+  written in a path as its segment (`Languages.segment/1`), the lower-case form of its tag.
 
-      translation_path(%{path: "/about", language: "en"}, "fa")          #=> "/fa/about"
-      translation_path(%{path: "/docs/en/intro", language: "en"}, "fa")  #=> "/docs/fa/intro"
-      translation_path(%{path: "/:lang/post/:slug", language: "en"}, "fa") #=> "/fa/post/:slug"
+      translation_path(%{path: "/about", language: "en"}, "pt-BR")          #=> "/pt-br/about"
+      translation_path(%{path: "/docs/en/intro", language: "en"}, "ar")     #=> "/docs/ar/intro"
+      translation_path(%{path: "/:lang/post/:slug", language: "en"}, "ar")  #=> "/ar/post/:slug"
   """
   @spec translation_path(map(), String.t()) :: String.t()
   def translation_path(%{path: path, language: from}, language) do
+    to = Languages.segment(language) || language
     segments = String.split(path, "/", trim: true)
-    swapped = Enum.map(segments, &swap(&1, from, language))
+    swapped = Enum.map(segments, &swap(&1, Languages.segment(from), to))
 
-    "/" <> Enum.join(if(swapped == segments, do: [language | segments], else: swapped), "/")
+    "/" <> Enum.join(if(swapped == segments, do: [to | segments], else: swapped), "/")
   end
 
   defp swap(segment, from, to) do

@@ -296,7 +296,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
     >
       <span>
         {gettext("Live is paused.")}
-        {ngettext("%{count} change waits.", "%{count} changes wait.", @held)}
+        {gettext(
+          ".input {$count :number}\n.match $count\none {{{$count} change waits.}}\n* {{{$count} changes wait.}}",
+          count: @held
+        )}
       </span>
       <button
         type="button"
@@ -331,9 +334,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
   too.
 
       <LivePage.countdown id="card-ends" at={card.until}
-        seconds={gettext("%{n} s", n: "%{s}")} minutes={gettext("%{n} min", n: "%{m}")}
-        hours={gettext("%{h} h %{m} min", h: "%{h}", m: "%{m}")}
-        text={gettext("Ends in %{time}", time: "%{time}")} />
+        seconds={Localized.plain("default", gettext_noop("{$n} s"), n: "%{s}")}
+        minutes={Localized.plain("default", gettext_noop("{$n} min"), n: "%{m}")}
+        hours={Localized.plain("default", gettext_noop("{$h} h {$m} min"), h: "%{h}", m: "%{m}")}
+        text={Localized.plain("default", gettext_noop("Ends in {$time}"), time: "%{time}")} />
 
   The inner block, when given, is the first words in place of the server's own, for a time no
   template can say (a plural such as "3 days"); `within` (seconds) then keeps them until less than

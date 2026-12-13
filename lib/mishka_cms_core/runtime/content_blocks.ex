@@ -321,12 +321,12 @@ defmodule MishkaCmsCore.Runtime.ContentBlocks do
     run_together = for i <- 0..(length(own) - 1), do: own |> Enum.drop(i) |> Enum.join()
 
     case id |> String.split(["-", "_"]) |> Enum.reject(&naming?(&1, own, run_together)) do
-      [] -> gettext("Example %{n}", n: n)
+      [] -> gettext("Example {$n}", n: n)
       words -> words |> Enum.join(" ") |> String.capitalize()
     end
   end
 
-  defp title(_id, _component, n), do: gettext("Example %{n}", n: n)
+  defp title(_id, _component, n), do: gettext("Example {$n}", n: n)
 
   defp naming?(word, own, run_together),
     do: word in own or word in run_together or Enum.any?(run_together, &short_for?(word, &1))

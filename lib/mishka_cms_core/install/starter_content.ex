@@ -154,13 +154,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
   ## The addresses
 
-  `/:lang` — the path mode `MishkaCmsCore.Runtime.Languages` validates, so `/fa` answers and `/xyz`
+  `/:lang` — the path mode `MishkaCmsCore.Runtime.Languages` validates, so `/ar` answers and `/xyz`
   does not. It collides with no route this application answers itself, and it answers every
   language the site publishes in (`PageProvision.serving_all_languages/1`).
 
   Every link to another page of the site is written with `site_path/2`
   (`MishkaCmsCore.Runtime.LiveViewHelpers.site_path/2`), in the language of the page it is on, so
-  it follows the site's URL mode: `/auth` and `/fa/auth`, or `/en/auth` and `/fa/auth`. A page that
+  it follows the site's URL mode: `/auth` and `/ar/auth`, or `/en/auth` and `/ar/auth`. A page that
   knows no language links in the site's first.
 
   ## The sign-in pages
@@ -193,7 +193,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
   `query_params["return_to"]`, carried on when `MishkaCmsCoreWeb.ReturnTo.verify/2` accepts it.
 
   Every word goes through `t/1`, so a page answers in any language the site publishes in. A language
-  with built-in words (Persian today) gets a row for each of them; any other reads the English until
+  with built-in words (Arabic today) gets a row for each of them; any other reads the English until
   its rows are filled in on the Translations screen.
 
   ## Events
@@ -414,12 +414,21 @@ defmodule MishkaCmsCore.Install.StarterContent do
   the page's language: `%{label:, to:}`, a live navigation to a path on the site, and
   `%{label:, href:}`, a plain link to any address, an outside one included, which opens in a new tab
   with `target: "_blank"`. A group may carry an `id:`, the part of its elements' ids after
-  `site-nav-`, in place of the label's.
+  `site-nav-`, in place of the label's. A link outside a group with `signed_in_only: true` is
+  drawn for a signed-in visitor alone (a page of one's own account, say).
   """
   @type nav_link ::
           {String.t(), String.t()}
-          | %{label: String.t(), path: String.t()}
-          | %{label: String.t(), to: String.t()}
+          | %{
+              required(:label) => String.t(),
+              required(:path) => String.t(),
+              optional(:signed_in_only) => boolean()
+            }
+          | %{
+              required(:label) => String.t(),
+              required(:to) => String.t(),
+              optional(:signed_in_only) => boolean()
+            }
           | %{
               required(:label) => String.t(),
               required(:href) => String.t(),
@@ -492,7 +501,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     {layout, layouts} = ensure_layout(site, brand, opts)
     :ok = ensure_tagline(site)
 
-    pages = [home(logo) | Keyword.get(opts, :extra_pages, [])]
+    pages = [home(logo.relative_path) | Keyword.get(opts, :extra_pages, [])]
 
     %{created: created, renamed: renamed, skipped: skipped} =
       site_id
@@ -600,7 +609,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
   @doc """
   Gives `site` the sign-in content it is missing — the built-in words for each language the site
-  publishes in that has them (Persian today), the `auth` layout and the eight sign-in pages — and
+  publishes in that has them (Arabic today), the `auth` layout and the eight sign-in pages — and
   returns what was written. `layout_id` is
   the `auth` layout whether this call wrote it or found it.
 
@@ -740,10 +749,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
     master_id = master_site_id(site)
 
     case held_row(Media, master_id, @logo_name) do
-      %{relative_path: path} -> {path, []}
-      nil -> {store_logo!(master_id), [@logo_name]}
+      %{relative_path: _path} = row -> {logo(row), []}
+      nil -> {logo(store_logo!(master_id)), [@logo_name]}
     end
   end
+
+  defp logo(row), do: %{relative_path: row.relative_path, dimensions: row.dimensions || %{}}
 
   defp master_site_id(%{master: true, id: site_id}), do: site_id
   defp master_site_id(_site), do: master_site!().id
@@ -778,7 +789,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
     with {:ok, upload} <-
            Media.validate_and_process_file(%{
              file: Ash.Type.File.from_path(staged),
-             original_filename: @logo_file
+             original_filename: @logo_file,
+             site_id: site_id
            }),
          {:ok, path} <- Media.save_file_to_storage(upload, site_id, nil) do
       Media
@@ -793,12 +805,12 @@ defmodule MishkaCmsCore.Install.StarterContent do
         },
         tenant: site_id,
         authorize?: false,
-        private_arguments: %{stored_path: path}
+        private_arguments: %{stored_path: path, picture: upload.picture}
       )
       |> Ash.create()
       |> case do
-        {:ok, _media} ->
-          path
+        {:ok, media} ->
+          media
 
         {:error, error} ->
           Media.delete_file_from_storage(path, site_id)
@@ -893,9 +905,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
             navigate={site_path("/:lang", @lang)}
             class="flex min-h-11 min-w-0 items-center gap-3 text-fg dark:text-fg-dark"
           >
-            <img
-              src={@logo}
+            <MishkaCmsCore.Runtime.Media.Picture.picture
+              media={%{relative_path: @logo, dimensions: assigns[:logo_size]}}
               alt=""
+              sizes="40px"
               class="size-10 shrink-0 max-w-none object-contain dark:invert-[0.92]"
             />
             <span class="truncate text-[18px] font-semibold tracking-[-0.01em]">{@brand}</span>
@@ -1018,27 +1031,29 @@ defmodule MishkaCmsCore.Install.StarterContent do
                         the `site-main` layout carries an element that sets both when the new page
                         mounts, for this click as for Back, Forward and any other link. An
                         `http(s)://` address is another site: a plain `href`, and a full load. --%>
+                  <%!-- EACH LANGUAGE NAMED IN ITSELF, with its own `lang` and `dir`, so a reader finds
+                        theirs whatever the page is in (`Languages.switcher/2`). --%>
                   <.link
-                    :for={edition <- @editions}
+                    :for={edition <- MishkaCmsCore.Runtime.Languages.switcher(@editions, @lang)}
                     {if(String.starts_with?(edition.path, "/"), do: [navigate: edition.path], else: [href: edition.path])}
                     role="menuitem"
-                    hreflang={edition.language}
+                    hreflang={edition.lang}
+                    lang={edition.lang}
+                    dir={edition.dir}
                     title={Map.get(edition, :title)}
-                    aria-current={edition.language == @lang && "true"}
+                    aria-current={edition.current? && "true"}
                     class={[
                       "flex min-h-11 items-center gap-[11px] rounded-[9px] px-[11px] py-[9px] text-[13px] hover:bg-wash dark:hover:bg-wash-dark",
-                      (edition.language == @lang && "font-semibold text-brand") ||
+                      (edition.current? && "font-semibold text-brand") ||
                         "font-medium text-fg dark:text-fg-dark"
                     ]}
                   >
                     <span aria-hidden="true" class="text-[16px] leading-none">
                       {MishkaCmsCore.Runtime.Languages.flag(edition.language)}
                     </span>
-                    <span class="flex-1">
-                      {Map.get(edition, :name) || MishkaCmsCore.Runtime.Languages.name(edition.language)}
-                    </span>
+                    <span class="flex-1">{edition.name}</span>
                     <svg
-                      :if={edition.language == @lang}
+                      :if={edition.current?}
                       width="15"
                       height="15"
                       viewBox="0 0 24 24"
@@ -1254,7 +1269,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
         """,
         attrs: [
           brand_attr(brand, "The name shown on the left."),
-          logo_attr(logo),
+          logo_attr(logo.relative_path),
+          logo_size_attr(logo.dimensions),
           lang_attr(),
           user_attr(),
           path_attr(),
@@ -1270,9 +1286,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
         <footer class={["border-t border-edge dark:border-edge-dark", @class]}>
           <div class="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-4 px-8 py-[22px] text-[13px] text-subtle dark:text-subtle-dark">
             <span class="flex items-center gap-2.5">
-              <img
-                src={@logo}
+              <MishkaCmsCore.Runtime.Media.Picture.picture
+                media={%{relative_path: @logo, dimensions: assigns[:logo_size]}}
                 alt=""
+                sizes="20px"
                 class="size-5 max-w-none object-contain opacity-70 dark:invert-[0.92]"
               />
               <span>
@@ -1317,7 +1334,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
         </footer>
         """,
         attrs: [
-          logo_attr(logo),
+          logo_attr(logo.relative_path),
+          logo_size_attr(logo.dimensions),
           class_attr("Extra classes for the footer itself")
         ],
         slots: [slot("Anything to put beside the links")]
@@ -1344,6 +1362,18 @@ defmodule MishkaCmsCore.Install.StarterContent do
         "default" => logo,
         "doc" =>
           "The address of the logo. Defaults to the one in the master site's media library."
+      }
+    }
+  end
+
+  defp logo_size_attr(dimensions) do
+    %{
+      "name" => "logo_size",
+      "type" => "map",
+      "opts" => %{
+        "default" => Map.new(dimensions, fn {key, value} -> {to_string(key), value} end),
+        "doc" =>
+          "The logo's width and height in pixels, so the page keeps its space while it loads."
       }
     }
   end
@@ -1511,7 +1541,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
   # `<html lang dir>` FOLLOWS THE PAGE ON A LIVE NAVIGATION, with no hook and no script of ours. The
   # root layout draws both once per HTTP response, and a live navigation (the language switcher,
   # Back and Forward, any `navigate` link, a patch) never draws it again, so a visit that moved from
-  # English to Persian would keep `lang="en" dir="ltr"` on an RTL page. The first element below is
+  # English to Arabic would keep `lang="en" dir="ltr"` on an RTL page. The first element below is
   # the fix: `phx-mounted` runs its commands when the element is added to the page, and
   # `JS.set_attribute` with `to: "html"` writes the two attributes on the document element, which
   # LiveView's `to` takes as any CSS selector. Its id carries the language, so a patch from one
@@ -1604,7 +1634,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         )
 
       {entry, _index} ->
-        entry |> nav_target() |> nav_link()
+        entry |> nav_target() |> nav_link(signed_in_only?(entry))
     end)
   end
 
@@ -1674,10 +1704,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
   defp translated(link, label, site_id) do
     language = Languages.primary(site_id)
 
-    text =
-      Gettext.with_locale(MishkaCmsCore.Gettext, language, fn ->
-        Gettext.gettext(MishkaCmsCore.Gettext, label)
-      end)
+    text = Languages.speaking(language, fn -> Gettext.gettext(MishkaCmsCore.Gettext, label) end)
 
     %{link | label: text}
   end
@@ -1726,10 +1753,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
   defp nav_target(%{label: label, href: url, target: "_blank"}), do: {label, {:blank, url}}
   defp nav_target(%{label: label, href: url}), do: {label, {:href, url}}
 
-  defp nav_link({label, target}) do
+  defp signed_in_only?(%{signed_in_only: true}), do: true
+  defp signed_in_only?(_entry), do: false
+
+  defp nav_link({label, target}, signed_in_only?) do
     ~s"""
 
-        <.link #{link_attrs(target)} class="inline-flex min-h-11 items-center text-dim dark:text-dim-dark">#{text(label)}</.link>\
+        <.link #{signed_in(signed_in_only?)}#{link_attrs(target)} class="inline-flex min-h-11 items-center text-dim dark:text-dim-dark">#{text(label)}</.link>\
     """
   end
 
@@ -1741,6 +1771,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
   defp link_attrs({:blank, url}),
     do: ~s|href="#{address(url)}" target="_blank" rel="noopener noreferrer"|
+
+  defp signed_in(true), do: ~s|:if={assigns[:current_user]} |
+  defp signed_in(false), do: ""
 
   # The dropdown's items carry their role: before the destination for a path behind the language,
   # as the starter has always written it, and after it for a ready address.
@@ -2405,12 +2438,25 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
       header ->
         brand = attr_default(header.attrs, "brand") || site.name
-        logo = attr_default(header.attrs, "logo") || site |> ensure_logo() |> elem(0)
+        logo = held_logo(header.attrs) || site |> ensure_logo() |> elem(0)
         spec = brand |> components(logo) |> Enum.find(&(&1.name == "site-header"))
 
         rewrite_row!(header, Map.take(spec, [:template, :attrs, :slots, :description]), site_id)
         [header.name]
     end
+  end
+
+  defp held_logo(attrs) do
+    with path when is_binary(path) <- attr_default(attrs, "logo") do
+      %{relative_path: path, dimensions: map_default(attrs, "logo_size")}
+    end
+  end
+
+  defp map_default(attrs, name) do
+    Enum.find_value(attrs || [], %{}, fn
+      %{"name" => ^name, "opts" => %{"default" => value}} when is_map(value) -> value
+      _other -> nil
+    end)
   end
 
   defp attr_default(attrs, name) do
@@ -4091,7 +4137,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       %{
         text:
           t(
-            "Five languages, one dashboard. Switching to Persian just works, right to left and all."
+            "Five languages, one dashboard. Switching to Arabic just works, right to left and all."
           ),
         name: "Dave Brown",
         role: t("Marketing · Atlas Travel"),
@@ -4415,11 +4461,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
           _other -> t(MishkaCmsCore.Accounts.AuthRateLimit.describe(limited).title)
         end,
       text:
-        cond do
-          seconds == 1 -> t("Try again in 1 second.")
-          seconds < 60 -> t("Try again in %{count} seconds.", count: seconds)
-          minutes == 1 -> t("Try again in 1 minute.")
-          true -> t("Try again in %{count} minutes.", count: minutes)
+        if seconds < 60 do
+          t("Try again in %{count} seconds.", count: seconds)
+        else
+          t("Try again in %{count} minutes.", count: minutes)
         end
     }
     ''')
@@ -4602,158 +4647,169 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
   # THE BUILT-IN WORDS, by language code: every word the sign-in content asks `t/1` for, the English
   # being the key. A language added here is written for every site that publishes in it.
-  defp auth_words, do: %{"fa" => persian_words()}
+  defp auth_words, do: %{"en" => english_words(), "ar" => arabic_words()}
 
-  defp persian_words do
+  # ENGLISH IS THE KEY, but for a word with plural forms: its `en` row is the MF2 message that picks
+  # the form for the count (`MishkaCmsCore.Runtime.Message`).
+  defp english_words do
     %{
-      "Sign-in is closed" => "ورود بسته است",
-      "Registration is closed" => "ثبت‌نام بسته است",
-      "Password reset is closed" => "بازیابی رمز عبور بسته است",
-      "Sign-in links are closed" => "لینک‌های ورود بسته‌اند",
-      "This site has switched it off for now." => "این سایت فعلاً آن را خاموش کرده است.",
+      "Try again in %{count} seconds." =>
+        plural("Try again in {$count} second.", "Try again in {$count} seconds."),
+      "Try again in %{count} minutes." =>
+        plural("Try again in {$count} minute.", "Try again in {$count} minutes.")
+    }
+  end
+
+  defp plural(one, other),
+    do: ".input {$count :number}\n.match $count\none {{#{one}}}\n* {{#{other}}}"
+
+  defp arabic_words do
+    %{
+      "Sign-in is closed" => "تسجيل الدخول مغلق",
+      "Registration is closed" => "التسجيل مغلق",
+      "Password reset is closed" => "إعادة تعيين كلمة المرور مغلقة",
+      "Sign-in links are closed" => "روابط تسجيل الدخول مغلقة",
+      "This site has switched it off for now." => "أوقف هذا الموقع هذه الخاصية حاليًا.",
       "Password reset is closed on this site. If your account may still use it, a reset link is on its way." =>
-        "بازیابی رمز عبور در این سایت بسته است. اگر حساب شما هنوز اجازه‌ی آن را دارد، لینک بازیابی در راه است.",
+        "إعادة تعيين كلمة المرور مغلقة في هذا الموقع. إذا كان حسابك لا يزال يستطيع استخدامها، فرابط إعادة التعيين في الطريق إليك.",
       "Sign-in links are closed on this site. If your account may still use them, a link is on its way." =>
-        "لینک‌های ورود در این سایت بسته‌اند. اگر حساب شما هنوز اجازه‌ی آن را دارد، لینک در راه است.",
-      "Switch to dark" => "تغییر به حالت تیره",
-      "Switch to light" => "تغییر به حالت روشن",
-      "Docs" => "مستندات",
-      "Support" => "پشتیبانی",
-      "All systems operational" => "همه‌ی سامانه‌ها فعال‌اند",
-      "Everything your site needs, in one place." => "هر آنچه سایت شما نیاز دارد، در یک جا.",
+        "روابط تسجيل الدخول مغلقة في هذا الموقع. إذا كان حسابك لا يزال يستطيع استخدامها، فالرابط في الطريق إليك.",
+      "Switch to dark" => "التبديل إلى الوضع الداكن",
+      "Switch to light" => "التبديل إلى الوضع الفاتح",
+      "Docs" => "المستندات",
+      "Support" => "الدعم",
+      "All systems operational" => "جميع الأنظمة تعمل",
+      "Everything your site needs, in one place." => "كل ما يحتاجه موقعك، في مكان واحد.",
       "Write pages, publish articles, sell files, gather form replies and manage your team — without touching code." =>
-        "صفحه بنویسید، مقاله منتشر کنید، فایل بفروشید، پاسخ فرم‌ها را گرد آورید و تیمتان را مدیریت کنید — بی آنکه به کد دست بزنید.",
-      "Pages & layouts" => "صفحه‌ها و قالب‌ها",
-      "Build any page by dragging blocks" => "هر صفحه‌ای را با کشیدن بلوک‌ها بسازید",
-      "Blog & documents" => "وبلاگ و مستندات",
-      "Write, translate and schedule" => "بنویسید، ترجمه کنید و زمان‌بندی کنید",
-      "Media & files" => "رسانه و فایل‌ها",
-      "Upload, organise, even sell them" => "بارگذاری کنید، مرتب کنید، حتی بفروشید",
-      "Team & permissions" => "تیم و دسترسی‌ها",
-      "Invite people, control access" => "افراد را دعوت کنید، دسترسی‌ها را در دست بگیرید",
+        "اكتب الصفحات، وانشر المقالات، وبع الملفات، واجمع ردود النماذج، وأدر فريقك — دون لمس أي شيفرة.",
+      "Pages & layouts" => "الصفحات والتخطيطات",
+      "Build any page by dragging blocks" => "ابنِ أي صفحة بسحب الكتل",
+      "Blog & documents" => "المدونة والمستندات",
+      "Write, translate and schedule" => "اكتب وترجم وجدول",
+      "Media & files" => "الوسائط والملفات",
+      "Upload, organise, even sell them" => "ارفعها ونظمها وحتى بعها",
+      "Team & permissions" => "الفريق والصلاحيات",
+      "Invite people, control access" => "ادعُ الأشخاص وتحكم في الوصول",
       "I run a bakery, not a tech company. I add the weekly menu myself in about five minutes." =>
-        "من یک نانوایی دارم، نه یک شرکت فناوری. منوی هفتگی را خودم در حدود پنج دقیقه اضافه می‌کنم.",
+        "أدير مخبزًا لا شركة تقنية. أضيف القائمة الأسبوعية بنفسي في نحو خمس دقائق.",
       "Our whole editorial team works in here. Nobody has ever asked a developer for help." =>
-        "همه‌ی تیم تحریریه‌ی ما همین‌جا کار می‌کنند. تا امروز کسی از برنامه‌نویس کمک نخواسته است.",
-      "Five languages, one dashboard. Switching to Persian just works, right to left and all." =>
-        "پنج زبان، یک داشبورد. رفتن به فارسی بی‌دردسر کار می‌کند، راست‌به‌چپ و همه‌چیز.",
-      "Owner · Pão & Sal" => "مالک · Pão & Sal",
-      "Editor · Nord Review" => "ویراستار · Nord Review",
-      "Marketing · Atlas Travel" => "بازاریابی · Atlas Travel",
-      "Read what %{name} said" => "بخوانید %{name} چه گفت",
-      "GDPR ready" => "آماده برای GDPR",
-      "Encrypted at rest" => "رمزنگاری‌شده در ذخیره‌سازی",
-      "Multi-site ready" => "آماده برای چند سایت",
-      "Welcome" => "خوش آمدید",
-      "Welcome back" => "خوش برگشتید",
-      "Sign in to your account." => "وارد حساب کاربری خود شوید.",
-      "Continue with %{provider}" => "ادامه با %{provider}",
-      "or with email" => "یا با ایمیل",
-      "This sign-in has expired" => "این ورود منقضی شده است",
-      "Password sign-in is off" => "ورود با رمز عبور خاموش است",
+        "فريق التحرير بأكمله يعمل هنا. لم يطلب أحد مساعدة مطوّر حتى الآن.",
+      "Five languages, one dashboard. Switching to Arabic just works, right to left and all." =>
+        "خمس لغات، ولوحة تحكم واحدة. التبديل إلى العربية يعمل بسلاسة، من اليمين إلى اليسار وكل شيء.",
+      "Owner · Pão & Sal" => "المالك · Pão & Sal",
+      "Editor · Nord Review" => "المحرر · Nord Review",
+      "Marketing · Atlas Travel" => "التسويق · Atlas Travel",
+      "Read what %{name} said" => "اقرأ ما قاله %{name}",
+      "GDPR ready" => "جاهز للائحة GDPR",
+      "Encrypted at rest" => "مشفّر أثناء التخزين",
+      "Multi-site ready" => "جاهز لتعدد المواقع",
+      "Welcome" => "مرحبًا",
+      "Welcome back" => "مرحبًا بعودتك",
+      "Sign in to your account." => "سجّل الدخول إلى حسابك.",
+      "Continue with %{provider}" => "المتابعة عبر %{provider}",
+      "or with email" => "أو عبر البريد الإلكتروني",
+      "This sign-in has expired" => "انتهت صلاحية تسجيل الدخول هذا",
+      "Password sign-in is off" => "تسجيل الدخول بكلمة المرور متوقف",
       "This site does not take passwords for now. Sign in another way." =>
-        "این سایت فعلاً رمز عبور نمی‌پذیرد. از راه دیگری وارد شوید.",
-      "Go back to sign in and start again." => "به صفحه ورود برگردید و دوباره شروع کنید.",
-      "Email" => "ایمیل",
-      "Password" => "رمز عبور",
-      "Magic link" => "لینک جادویی",
-      "Forgot?" => "فراموش کرده‌اید؟",
-      "Enter your password" => "رمز عبورتان را وارد کنید",
-      "Set password" => "ثبت رمز عبور",
-      "Saving…" => "در حال ذخیره…",
-      "Show password" => "نمایش رمز عبور",
-      "Signing in…" => "در حال ورود…",
-      "Sign in" => "ورود",
-      "Email me a magic link instead" => "به‌جایش یک لینک جادویی برایم بفرست",
-      "New to %{site}?" => "با %{site} تازه آشنا شده‌اید؟",
-      "Create an account" => "یک حساب بسازید",
-      "Invalid email or password" => "ایمیل یا رمز عبور نادرست است",
-      "Check your details and try again." => "اطلاعاتتان را بررسی کنید و دوباره تلاش کنید.",
-      "Too many sign-in attempts" => "تلاش برای ورود بیش از اندازه بوده است",
-      "Complete the security check" => "بررسی امنیتی را کامل کنید",
-      "Then send the form again." => "سپس فرم را دوباره بفرستید.",
-      "The security check did not pass" => "بررسی امنیتی پذیرفته نشد",
-      "Try the check again, then send the form." =>
-        "بررسی را دوباره انجام دهید و سپس فرم را بفرستید.",
-      "Too many password reset requests" => "درخواست بازنشانی رمز عبور بیش از اندازه بوده است",
-      "Too many sign-in link requests" => "درخواست لینک ورود بیش از اندازه بوده است",
-      "A sign-in link was just sent" => "همین حالا یک لینک ورود فرستاده شد",
-      "Reset instructions were just sent" => "همین حالا راهنمای بازنشانی فرستاده شد",
-      "Too many new accounts" => "ساخت حساب جدید بیش از اندازه بوده است",
-      "Too many authenticator codes" => "کدهای احراز هویت بیش از اندازه وارد شده است",
-      "Enter your authenticator code" => "کد احراز هویت را وارد کنید",
+        "لا يقبل هذا الموقع كلمات المرور حاليًا. سجّل الدخول بطريقة أخرى.",
+      "Go back to sign in and start again." => "ارجع إلى تسجيل الدخول وابدأ من جديد.",
+      "Email" => "البريد الإلكتروني",
+      "Password" => "كلمة المرور",
+      "Magic link" => "رابط سحري",
+      "Forgot?" => "نسيتها؟",
+      "Enter your password" => "أدخل كلمة المرور",
+      "Set password" => "تعيين كلمة المرور",
+      "Saving…" => "جارٍ الحفظ…",
+      "Show password" => "إظهار كلمة المرور",
+      "Signing in…" => "جارٍ تسجيل الدخول…",
+      "Sign in" => "تسجيل الدخول",
+      "Email me a magic link instead" => "أرسل لي رابطًا سحريًا بدلًا من ذلك",
+      "New to %{site}?" => "هل أنت جديد على %{site}؟",
+      "Create an account" => "أنشئ حسابًا",
+      "Invalid email or password" => "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+      "Check your details and try again." => "تحقق من بياناتك وحاول مرة أخرى.",
+      "Too many sign-in attempts" => "محاولات تسجيل دخول كثيرة جدًا",
+      "Complete the security check" => "أكمل التحقق الأمني",
+      "Then send the form again." => "ثم أرسل النموذج مرة أخرى.",
+      "The security check did not pass" => "لم ينجح التحقق الأمني",
+      "Try the check again, then send the form." => "أعد التحقق ثم أرسل النموذج.",
+      "Too many password reset requests" => "طلبات إعادة تعيين كلمة المرور كثيرة جدًا",
+      "Too many sign-in link requests" => "طلبات رابط تسجيل الدخول كثيرة جدًا",
+      "A sign-in link was just sent" => "أُرسل رابط تسجيل الدخول للتو",
+      "Reset instructions were just sent" => "أُرسلت تعليمات إعادة التعيين للتو",
+      "Too many new accounts" => "حسابات جديدة كثيرة جدًا",
+      "Too many authenticator codes" => "رموز مصادقة كثيرة جدًا",
+      "Enter your authenticator code" => "أدخل رمز المصادقة",
       "Open your authenticator app and enter the 6-digit code it shows for this account." =>
-        "برنامه‌ی احراز هویت خود را باز کنید و کد ۶ رقمی‌ای را که برای این حساب نشان می‌دهد وارد کنید.",
-      "Authenticator code" => "کد احراز هویت",
-      "Enter a recovery code" => "یک کد بازیابی وارد کنید",
+        "افتح تطبيق المصادقة وأدخل الرمز المكوّن من 6 أرقام الذي يعرضه لهذا الحساب.",
+      "Authenticator code" => "رمز المصادقة",
+      "Enter a recovery code" => "أدخل رمز استرداد",
       "Enter one of the recovery codes you saved when you set up two-step sign-in. Each works once." =>
-        "یکی از کدهای بازیابی‌ای را که هنگام راه‌اندازی ورود دومرحله‌ای ذخیره کردید وارد کنید. هر کد فقط یک بار کار می‌کند.",
-      "Recovery code" => "کد بازیابی",
-      "Use a recovery code instead" => "به‌جای آن از کد بازیابی استفاده کنید",
-      "Use your authenticator app" => "از برنامه‌ی احراز هویت استفاده کنید",
-      "Checking…" => "در حال بررسی…",
-      "Verify and sign in" => "تأیید و ورود",
-      "That code did not match" => "این کد درست نبود",
+        "أدخل أحد رموز الاسترداد التي حفظتها عند إعداد تسجيل الدخول بخطوتين. كل رمز يعمل مرة واحدة فقط.",
+      "Recovery code" => "رمز الاسترداد",
+      "Use a recovery code instead" => "استخدم رمز استرداد بدلًا من ذلك",
+      "Use your authenticator app" => "استخدم تطبيق المصادقة",
+      "Checking…" => "جارٍ التحقق…",
+      "Verify and sign in" => "تحقق وسجّل الدخول",
+      "That code did not match" => "الرمز غير مطابق",
       "Enter the current code from your authenticator app." =>
-        "کد فعلی برنامه‌ی احراز هویت خود را وارد کنید.",
-      "Sign in with your password" => "با رمز عبور خود وارد شوید",
+        "أدخل الرمز الحالي من تطبيق المصادقة.",
+      "Sign in with your password" => "سجّل الدخول بكلمة المرور",
       "This account signs in with its password and a code from its authenticator app." =>
-        "ورود به این حساب با رمز عبور و کد برنامه‌ی احراز هویت انجام می‌شود.",
-      "Try again in 1 second." => "یک ثانیه‌ی دیگر دوباره تلاش کنید.",
-      "Try again in %{count} seconds." => "%{count} ثانیه‌ی دیگر دوباره تلاش کنید.",
-      "Try again in 1 minute." => "یک دقیقه‌ی دیگر دوباره تلاش کنید.",
-      "Try again in %{count} minutes." => "%{count} دقیقه‌ی دیگر دوباره تلاش کنید.",
-      "Back to login" => "بازگشت به ورود",
-      "Create your account" => "حساب خود را بسازید",
-      "Enter your details to get started." => "برای شروع، اطلاعاتتان را وارد کنید.",
-      "Minimum 8 characters" => "دست‌کم ۸ نویسه",
-      "Too short" => "خیلی کوتاه",
-      "Weak" => "ضعیف",
-      "Fair" => "متوسط",
-      "Good" => "خوب",
-      "Strong" => "قوی",
-      "8+ characters" => "۸ نویسه یا بیشتر",
-      "Uppercase" => "حرف بزرگ",
-      "Number" => "عدد",
-      "Symbol" => "نماد",
-      "Stronger with" => "قوی‌تر با",
-      "Confirm password" => "تکرار رمز عبور",
-      "Re-enter your password" => "رمز عبورتان را دوباره وارد کنید",
-      "Passwords don't match yet." => "رمزهای عبور هنوز یکی نیستند.",
-      "Creating…" => "در حال ساخت…",
-      "Create account" => "ساخت حساب",
-      "Could not create your account" => "حساب شما ساخته نشد",
-      "Check the fields and try again." => "فیلدها را بررسی کنید و دوباره تلاش کنید.",
-      "Reset your password" => "بازنشانی رمز عبور",
+        "يسجّل هذا الحساب الدخول بكلمة مروره ورمز من تطبيق المصادقة.",
+      "Try again in %{count} seconds." => "حاول مرة أخرى بعد %{count} ثانية.",
+      "Try again in %{count} minutes." => "حاول مرة أخرى بعد %{count} دقيقة.",
+      "Back to login" => "العودة إلى تسجيل الدخول",
+      "Create your account" => "أنشئ حسابك",
+      "Enter your details to get started." => "أدخل بياناتك للبدء.",
+      "Minimum 8 characters" => "8 أحرف على الأقل",
+      "Too short" => "قصيرة جدًا",
+      "Weak" => "ضعيفة",
+      "Fair" => "مقبولة",
+      "Good" => "جيدة",
+      "Strong" => "قوية",
+      "8+ characters" => "8 أحرف أو أكثر",
+      "Uppercase" => "حرف كبير",
+      "Number" => "رقم",
+      "Symbol" => "رمز",
+      "Stronger with" => "تصبح أقوى مع",
+      "Confirm password" => "تأكيد كلمة المرور",
+      "Re-enter your password" => "أعد إدخال كلمة المرور",
+      "Passwords don't match yet." => "كلمتا المرور غير متطابقتين بعد.",
+      "Creating…" => "جارٍ الإنشاء…",
+      "Create account" => "إنشاء حساب",
+      "Could not create your account" => "تعذّر إنشاء حسابك",
+      "Check the fields and try again." => "تحقق من الحقول وحاول مرة أخرى.",
+      "Reset your password" => "إعادة تعيين كلمة المرور",
       "Enter the email on your account and we'll send reset instructions." =>
-        "ایمیل حسابتان را وارد کنید تا راهنمای بازنشانی را برایتان بفرستیم.",
-      "Check your inbox" => "صندوق ایمیلتان را ببینید",
-      "Sending…" => "در حال ارسال…",
-      "Send reset instructions" => "ارسال راهنمای بازنشانی",
+        "أدخل البريد الإلكتروني المرتبط بحسابك وسنرسل لك تعليمات إعادة التعيين.",
+      "Check your inbox" => "تحقق من بريدك الوارد",
+      "Sending…" => "جارٍ الإرسال…",
+      "Send reset instructions" => "إرسال تعليمات إعادة التعيين",
       "If an account exists for that email, a reset link is on its way." =>
-        "اگر حسابی با این ایمیل وجود داشته باشد، لینک بازنشانی در راه است.",
-      "Sign in without a password" => "ورود بدون رمز عبور",
+        "إذا كان هناك حساب لهذا البريد الإلكتروني، فرابط إعادة التعيين في الطريق إليك.",
+      "Sign in without a password" => "سجّل الدخول دون كلمة مرور",
       "We'll email a single-use link that signs you in on this device." =>
-        "لینکی یک‌بارمصرف برایتان ایمیل می‌کنیم که شما را در همین دستگاه وارد می‌کند.",
-      "Didn't arrive?" => "نرسید؟",
-      "Resend link" => "ارسال دوباره‌ی لینک",
-      "Send again in %{count} s" => "ارسال دوباره تا %{count} ثانیه‌ی دیگر",
-      "Send magic link" => "ارسال لینک جادویی",
+        "سنرسل إليك رابطًا لمرة واحدة يسجّل دخولك على هذا الجهاز.",
+      "Didn't arrive?" => "لم يصل؟",
+      "Resend link" => "إعادة إرسال الرابط",
+      "Send again in %{count} s" => "أعد الإرسال بعد %{count} ثانية",
+      "Send magic link" => "إرسال الرابط السحري",
       "If an account exists for that email, a magic sign-in link is on its way." =>
-        "اگر حسابی با این ایمیل وجود داشته باشد، لینک ورود جادویی در راه است.",
+        "إذا كان هناك حساب لهذا البريد الإلكتروني، فرابط تسجيل الدخول السحري في الطريق إليك.",
       "A sign-in link was asked for this email a moment ago, so no new one was sent. If an account exists for it, check your inbox, or ask again when the countdown ends." =>
-        "چند لحظه پیش برای این ایمیل لینک ورود درخواست شد، پس لینک تازه‌ای فرستاده نشد. اگر حسابی با این ایمیل وجود دارد، صندوق ایمیلتان را ببینید، یا پس از پایان شمارش دوباره درخواست کنید.",
-      "Set your password" => "رمز عبورتان را تعیین کنید",
-      "Choose a password for your account." => "برای حسابتان رمز عبوری برگزینید.",
-      "Confirm your account" => "تأیید حساب",
-      "One more step to activate your account." => "یک گام دیگر تا فعال شدن حسابتان.",
-      "Magic sign in" => "ورود جادویی",
-      "Confirm below to finish signing in." => "برای پایان ورود، در پایین تأیید کنید.",
-      "Sign out" => "خروج",
+        "طُلب رابط تسجيل دخول لهذا البريد الإلكتروني قبل لحظات، لذلك لم يُرسل رابط جديد. إذا كان هناك حساب له، فتحقق من بريدك الوارد، أو اطلب مرة أخرى عند انتهاء العد التنازلي.",
+      "Set your password" => "عيّن كلمة المرور",
+      "Choose a password for your account." => "اختر كلمة مرور لحسابك.",
+      "Confirm your account" => "أكّد حسابك",
+      "One more step to activate your account." => "خطوة واحدة أخرى لتفعيل حسابك.",
+      "Magic sign in" => "تسجيل الدخول السحري",
+      "Confirm below to finish signing in." => "أكّد أدناه لإنهاء تسجيل الدخول.",
+      "Sign out" => "تسجيل الخروج",
       "You'll need your email and password to get back in." =>
-        "برای ورود دوباره به ایمیل و رمز عبورتان نیاز خواهید داشت.",
-      "Signing out…" => "در حال خروج…",
-      "Stay signed in" => "وارد بمانید"
+        "ستحتاج إلى بريدك الإلكتروني وكلمة المرور للعودة.",
+      "Signing out…" => "جارٍ تسجيل الخروج…",
+      "Stay signed in" => "ابقَ مسجّلًا للدخول"
     }
   end
 

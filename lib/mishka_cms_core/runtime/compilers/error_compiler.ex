@@ -518,7 +518,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.ErrorCompiler do
   """
   @spec fallback_title(ErrorStatus.t()) :: String.t()
   def fallback_title(:offline), do: gettext("Down for maintenance")
-  def fallback_title(status), do: gettext("Error %{status}", status: status)
+  def fallback_title(status), do: gettext("Error {$status}", status: status)
 
   @doc """
   Whether the compiled Error Page `module` holds an `:offline` entry, however its status was stored.

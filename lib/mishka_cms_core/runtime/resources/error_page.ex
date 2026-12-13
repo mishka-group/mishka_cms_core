@@ -311,7 +311,11 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
                     <path d="M12 3 22 20H2z" />
                     <path d="M12 10v3M12 16h.01" />
                   </svg>
-                  {dngettext("mishka_gervaz", "%{count} error", "%{count} errors", @count)}
+                  {dgettext(
+                    "mishka_gervaz",
+                    ".input {$count :number}\n.match $count\none {{{$count} error}}\n* {{{$count} errors}}",
+                    count: @count
+                  )}
                 </span>
                 <button
                   :if={@has_codes?}
@@ -335,7 +339,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
                     <path d="M12 9v4M12 17h.01" />
                   </svg>
                   <span class="truncate">{if @more > 0,
-                    do: dgettext("mishka_gervaz", "%{shown} and %{more} more", shown: @shown, more: @more),
+                    do: dgettext("mishka_gervaz", "{$shown} and {$more} more", shown: @shown, more: @more),
                     else: @shown}</span>
                 </button>
                 <div
@@ -648,14 +652,14 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
             if summary.skipped_count > 0 do
               dgettext(
                 "mishka_gervaz",
-                "Restored %{succeeded} error page(s) as inactive — activate them to go live; skipped %{skipped} (an error page with the same name already exists).",
+                "Restored {$succeeded} error page(s) as inactive — activate them to go live; skipped {$skipped} (an error page with the same name already exists).",
                 succeeded: summary.succeeded_count,
                 skipped: summary.skipped_count
               )
             else
               dgettext(
                 "mishka_gervaz",
-                "Restored %{succeeded} error page(s) as inactive — activate them to go live.",
+                "Restored {$succeeded} error page(s) as inactive — activate them to go live.",
                 succeeded: summary.succeeded_count
               )
             end
@@ -802,7 +806,8 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
                 name: :template,
                 type: :textarea,
                 label: dgettext_noop("mishka_gervaz", "Wrapper template"),
-                placeholder: ~s(<div class="error-layout">{@inner_content}</div>)
+                # A placeholder is an MF2 message (gervaz translates it): a brace or a backslash is escaped.
+                placeholder: ~S(<div class="error-layout">\{@inner_content\}</div>)
               ]
             ]
 

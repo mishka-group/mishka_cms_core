@@ -143,6 +143,23 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     |> AshAuthentication.Plug.Helpers.store_in_session(user)
   end
 
+  # `has_element?/3` for text that carries the bidi isolates of a formatted message: the text of
+  # each element matching `selector`, as LiveViewTest reads it, with the isolates taken out.
+  defp has_text?(view, selector, text) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(selector)
+    |> Enum.any?(fn node ->
+      node
+      |> LazyHTML.text()
+      |> String.replace(~r/[\s]+/, " ")
+      |> String.trim()
+      |> unmarked()
+      |> Kernel.=~(text)
+    end)
+  end
+
   test "a master admin sees the settings page with the registry's category tabs", %{conn: conn} do
     conn = log_in(conn, create_admin("boss@example.com", nil))
 
@@ -212,7 +229,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     view |> element("#scope-picker-button") |> render_click()
     render_async(view)
 
-    assert has_element?(view, "#scope-picker-option-#{off.id}", "dormant (inactive)")
+    assert has_text?(view, "#scope-picker-option-#{off.id}", "dormant (inactive)")
   end
 
   # MORE SITES THAN A PAGE OF THE PICKER: Global stays on top, ten sites are drawn and Show more
@@ -231,7 +248,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     view |> element("#scope-picker-button") |> render_click()
     render_async(view)
 
-    assert has_element?(view, "#scope-picker-pinned-global", "Global")
+    assert has_text?(view, "#scope-picker-pinned-global", "Global")
     assert has_element?(view, "#scope-picker-more")
     refute has_element?(view, "#scope-picker-option-#{site.id}")
 
@@ -258,7 +275,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
     view |> element("#scope-picker-option-#{List.last(sites).id}") |> render_click()
     assert has_element?(view, "#scope-picker[data-value='#{List.last(sites).id}']")
-    assert has_element?(view, "#scope-picker-label", "filler-11")
+    assert has_text?(view, "#scope-picker-label", "filler-11")
 
     view |> element("#scope-picker-button") |> render_click()
     render_async(view)
@@ -371,43 +388,43 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   end
 
   # A LIST IS TYPED AS TEXT. Drawn as a list, HEEx joins it with spaces, and the save that followed
-  # would split on commas and store one entry, `"en fa"`, which is no language at all.
+  # would split on commas and store one entry, `"en he"`, which is no language at all.
   test "a site's languages are shown comma-separated and saved as a list", %{
     conn: conn,
     site: site
   } do
     conn = log_in(conn, create_admin("boss@example.com", nil))
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
     {:ok, view, _html} = live(conn, @path)
 
     pick_scope(view, site.id)
 
-    assert has_element?(view, ~s(#set-site-languages[value="en, fa"]))
+    assert has_element?(view, ~s(#set-site-languages[value="en, he"]))
 
     view
-    |> form("#settings-form", settings: %{"site.languages" => "en, fa, ar"})
+    |> form("#settings-form", settings: %{"site.languages" => "en, he, ar"})
     |> render_submit()
 
-    assert Settings.get("site.languages", nil, site.id) == ["en", "fa", "ar"]
-    assert has_element?(view, ~s(#set-site-languages[value="en, fa, ar"]))
+    assert Settings.get("site.languages", nil, site.id) == ["en", "he", "ar"]
+    assert has_element?(view, ~s(#set-site-languages[value="en, he, ar"]))
   end
 
   # A LIST THAT IS NOT LANGUAGE CODES IS REFUSED WHERE IT IS TYPED. Stored, it would read back as
   # English alone, and every `:lang` page would stop answering the others without a word.
   test "a site's languages that are not language codes are not saved", %{conn: conn, site: site} do
     conn = log_in(conn, create_admin("boss@example.com", nil))
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
     {:ok, view, _html} = live(conn, @path)
 
     pick_scope(view, site.id)
 
-    for typed <- ["English, Persian", ""] do
+    for typed <- ["English, Arabic", "en, xx", "en, en-u-nu-arab", ""] do
       view
       |> form("#settings-form", settings: %{"site.languages" => typed})
       |> render_submit()
 
       assert has_element?(view, "#flash-error")
-      assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
+      assert Settings.get("site.languages", nil, site.id) == ["en", "he"]
     end
   end
 
@@ -460,11 +477,11 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       view
       |> form("#settings-form",
-        settings: %{"site.allowed_languages" => "en, fa", "site.required_languages" => ""}
+        settings: %{"site.allowed_languages" => "en, he", "site.required_languages" => ""}
       )
       |> render_submit()
 
-      assert Settings.get("site.allowed_languages", nil, nil) == ["en", "fa"]
+      assert Settings.get("site.allowed_languages", nil, nil) == ["en", "he"]
       assert Settings.get("site.required_languages", nil, nil) == []
     end
 
@@ -472,7 +489,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn: conn,
       site: site
     } do
-      {:ok, _} = Settings.put("site.allowed_languages", ["en", "fa"])
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "he"])
       {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path)
@@ -486,14 +503,48 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert Settings.get("site.languages", nil, site.id) == ["en"]
 
       view
-      |> form("#settings-form", settings: %{"site.languages" => "en, fa"})
+      |> form("#settings-form", settings: %{"site.languages" => "en, he"})
       |> render_submit()
 
-      assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
+      assert Settings.get("site.languages", nil, site.id) == ["en", "he"]
+    end
+
+    test "are stored as canonical language tags", %{conn: conn} do
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path)
+
+      view
+      |> form("#settings-form",
+        settings: %{
+          "site.allowed_languages" => "en, PT-br, zh-hant",
+          "site.required_languages" => "iw"
+        }
+      )
+      |> render_submit()
+
+      assert Settings.get("site.allowed_languages", nil, nil) == ["en", "pt-BR", "zh-Hant"]
+      assert Settings.get("site.required_languages", nil, nil) == ["he"]
+    end
+
+    test "and a site admin adds an allowed one in any case, stored as its tag", %{
+      conn: conn,
+      site: site
+    } do
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "pt-BR"])
+      {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
+      conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
+      {:ok, view, _html} = live(conn, @path)
+
+      view
+      |> form("#settings-form", settings: %{"site.languages" => "en, PT-BR"})
+      |> render_submit()
+
+      assert Settings.get("site.languages", nil, site.id) == ["en", "pt-BR"]
+      assert has_element?(view, ~s(#set-site-languages[value="en, pt-BR"]))
     end
 
     test "nor can a site admin, on their own site", %{conn: conn, site: site} do
-      {:ok, _} = Settings.put("site.allowed_languages", ["en", "fa"])
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "he"])
       {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
       conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
       {:ok, view, _html} = live(conn, @path)
@@ -675,7 +726,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   end
 
   # Belt and braces: the page clamps a tenant to their own site, but that clamp is a convenience.
-  # Even reaching past the page straight into the façade, the resource's policies refuse.
+  # Even reaching past the page straight into the heçade, the resource's policies refuse.
   test "the resource refuses a tenant's cross-site write even with the page out of the way", %{
     site: site
   } do
@@ -1074,7 +1125,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=seo")
 
-      assert has_element?(view, "#tab-seo", "SEO")
+      assert has_text?(view, "#tab-seo", "SEO")
       assert has_element?(view, "textarea#set-seo-robots-extra")
       refute has_element?(view, "#set-seo-sitemap-paths")
 
@@ -1194,7 +1245,9 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       html = render(view)
       refute html =~ "re_secret_key_9z9z"
-      assert view |> element("#set-mailer-resend-api_key") |> render() =~ "ends in 9z9z"
+
+      assert view |> element("#set-mailer-resend-api_key") |> render() |> unmarked() =~
+               "ends in 9z9z"
 
       view |> form("#settings-form", settings: %{@key => ""}) |> render_submit()
       assert Settings.secret(@key, site.id) == "re_secret_key_9z9z"
@@ -1213,7 +1266,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       |> render_submit()
 
       assert_receive {:email, %Swoosh.Email{to: [{_name, "someone@example.org"}]}}
-      assert render(view) =~ "Test email sent to someone@example.org."
+      assert unmarked(render(view)) =~ "Test email sent to someone@example.org."
     end
 
     test "a site that picked no provider is told so by the test email", %{conn: conn, site: site} do
@@ -1288,8 +1341,10 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       refute has_element?(view, "#unreadable-security-captcha-turnstile-secret_key")
       refute has_element?(view, "#tab-security span.bg-\\[\\#e5484d\\]")
 
-      assert view |> element("#set-security-captcha-turnstile-secret_key") |> render() =~
-               "ends in 00AA"
+      assert view
+             |> element("#set-security-captcha-turnstile-secret_key")
+             |> render()
+             |> unmarked() =~ "ends in 00AA"
     end
 
     test "a field not shown is not saved: the other provider's keys and switches stay", %{
@@ -1496,7 +1551,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       )
       |> render_submit()
 
-      assert has_element?(view, "#flash-error", "shut you out")
+      assert has_text?(view, "#flash-error", "shut you out")
       refute closed_here?(site)
     end
 
@@ -1505,7 +1560,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       |> form("#settings-form", settings: %{"auth.sign_in.closed" => "true"})
       |> render_submit()
 
-      assert has_element?(view, "#flash-error", "shut you out")
+      assert has_text?(view, "#flash-error", "shut you out")
       refute closed_here?(site)
     end
 
@@ -1576,7 +1631,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     } do
       view = conn |> log_in(create_admin("boss@example.com", nil)) |> site_view(site)
 
-      assert has_element?(view, "#{section(site)}#{@group} > summary", "App & home screen")
+      assert has_text?(view, "#{section(site)}#{@group} > summary", "App & home screen")
       refute has_element?(view, "#{section(site)}[open]")
 
       # Closed, its fields are still in the form, so one typed after opening is submitted.
@@ -1594,7 +1649,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       {:ok, view, _html} =
         conn |> log_in(create_admin("boss@example.com", nil)) |> live(@path <> "?tab=general")
 
-      assert has_element?(view, "#{@global}#{@group} > summary", "App & home screen")
+      assert has_text?(view, "#{@global}#{@group} > summary", "App & home screen")
       refute has_element?(view, "#{@global}[open]")
 
       fields =
@@ -1879,7 +1934,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn: conn,
       site: site
     } do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
       view = conn |> log_in(create_admin("boss@example.com", nil)) |> site_view(site)
 
       view
@@ -2012,7 +2067,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       view = tuning_view(conn)
 
       assert has_element?(view, "#settings-group-plain-global[data-role=settings-section]")
-      assert has_element?(view, "#settings-group-plain-global h3", "Plain")
+      assert has_text?(view, "#settings-group-plain-global h3", "Plain")
       assert has_element?(view, "#settings-group-plain-global #set-tuning-label")
       refute has_element?(view, "#settings-group-plain-global[open]")
 

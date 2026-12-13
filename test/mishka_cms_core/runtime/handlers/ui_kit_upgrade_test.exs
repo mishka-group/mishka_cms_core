@@ -271,7 +271,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert plan.version == "2.0.0"
       assert plan.kit == "upgradekit"
 
-      assert Enum.map(plan.current, &UiKitUpgrade.note/1) == [
+      assert Enum.map(plan.current, &unmarked(UiKitUpgrade.note(&1))) == [
                "version 2.0.0",
                "version 2.0.0",
                "version 2.0.0"
@@ -284,7 +284,10 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert {:ok, report} = UiKitUpgrade.upgrade!(new, site.id)
 
       assert report.updated == []
-      assert UiKitUpgrade.message(report) == "Every component this kit ships is up to date."
+
+      assert unmarked(UiKitUpgrade.message(report)) ==
+               "Every component this kit ships is up to date."
+
       assert row(site, "upg-card").updated_at == before.updated_at
     end
 
@@ -328,7 +331,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert plan.current == []
       assert plan.choice == []
 
-      assert Enum.map(plan.outdated, &UiKitUpgrade.note/1) == [
+      assert Enum.map(plan.outdated, &unmarked(UiKitUpgrade.note(&1))) == [
                "installed from 1.0.0, untouched",
                "installed from 1.0.0, untouched",
                "installed from 1.0.0, untouched"
@@ -340,7 +343,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
 
       assert Enum.sort(report.updated) == ~w(upg-badge upg-card upg-note)
       assert report.edited == []
-      assert UiKitUpgrade.message(report) == "Updated 3 components to 2.0.0."
+      assert unmarked(UiKitUpgrade.message(report)) == "Updated 3 components to 2.0.0."
 
       assert row(site, "upg-card").template == ~s|<span class={paint(@tone)}>card 2.0.0</span>|
       assert stamp(site, "upg-card")["ui_kit_version"] == "2.0.0"
@@ -398,7 +401,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
 
       assert names(plan.choice) == ~w(upg-card)
       assert names(plan.outdated) == ~w(upg-badge upg-note)
-      assert UiKitUpgrade.note(hd(plan.choice)) == "edited here since 1.0.0 installed it"
+
+      assert unmarked(UiKitUpgrade.note(hd(plan.choice))) ==
+               "edited here since 1.0.0 installed it"
 
       assert {:ok, report} = UiKitUpgrade.upgrade!(new, site.id)
 
@@ -406,7 +411,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert report.left == ~w(upg-card)
       assert row(site, "upg-card").template == ~s|<span>mine</span>|
 
-      assert UiKitUpgrade.message(report) ==
+      assert unmarked(UiKitUpgrade.message(report)) ==
                "Updated 2 components to 2.0.0. 1 component left for you to decide on."
     end
 
@@ -433,7 +438,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
              ),
              "what the admin had is not in the component's history to restore"
 
-      assert UiKitUpgrade.message(report) =~ "kept in its history"
+      assert unmarked(UiKitUpgrade.message(report)) =~ "kept in its history"
     end
 
     test "never writes a row the admin archived", %{site: site, new: new} do
@@ -502,7 +507,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert row(site, "upg-badge"), "the card draws a component the site was not given"
       assert row(site, "upg-note"), "a piece of a piece was left out"
 
-      assert UiKitUpgrade.message(report) =~
+      assert unmarked(UiKitUpgrade.message(report)) =~
                "2 components they are drawn with were installed too."
     end
 
@@ -542,7 +547,8 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
 
       assert report.updated == []
 
-      assert UiKitUpgrade.message(report) == "This site has none of this kit's components in use."
+      assert unmarked(UiKitUpgrade.message(report)) ==
+               "This site has none of this kit's components in use."
     end
 
     test "leaves another site's rows alone", %{site: site, old: old, new: new} do
@@ -574,7 +580,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert names(plan.outdated) == ~w(upg-card)
       assert names(plan.current) == ~w(upg-badge upg-note)
 
-      assert UiKitUpgrade.note(hd(plan.outdated)) ==
+      assert unmarked(UiKitUpgrade.note(hd(plan.outdated))) ==
                "installed from 2.0.0, untouched — the kit's own copy has changed since"
     end
 
@@ -587,7 +593,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert {:ok, second} = UiKitUpgrade.upgrade!(again, site.id)
 
       assert second.updated == []
-      assert UiKitUpgrade.message(second) == "Every component this kit ships is up to date."
+
+      assert unmarked(UiKitUpgrade.message(second)) ==
+               "Every component this kit ships is up to date."
     end
 
     test "still leaves an edited row in the pile that asks", %{site: site, again: again} do
@@ -622,7 +630,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert names(plan.choice) == ~w(upg-card)
       refute "upg-card" in names(plan.outdated)
 
-      assert UiKitUpgrade.note(hd(plan.choice)) ==
+      assert unmarked(UiKitUpgrade.note(hd(plan.choice))) ==
                "installed before versions were recorded, so an edit cannot be told from the original"
 
       assert {:ok, report} = UiKitUpgrade.upgrade!(new, site.id)
@@ -648,7 +656,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
 
       assert names(plan.choice) == ~w(upg-card)
 
-      assert UiKitUpgrade.note(hd(plan.choice)) ==
+      assert unmarked(UiKitUpgrade.note(hd(plan.choice))) ==
                "installed by the someone-elses kit, so this one cannot say what it should hold"
     end
 
@@ -657,7 +665,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
 
       assert {:ok, plan} = UiKitUpgrade.plan(new, site.id)
 
-      assert UiKitUpgrade.note(hd(plan.choice)) ==
+      assert unmarked(UiKitUpgrade.note(hd(plan.choice))) ==
                "installed from 1.0.0 with no fingerprint, so an edit cannot be told from the original"
     end
   end

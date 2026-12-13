@@ -8,5 +8,8 @@ defmodule MishkaCmsCore.Test.SiteGettext do
   it, and its German catalog in `test/support/site_gettext` translates a few of the core's words,
   so a test sees `MishkaCmsCore.Gettext` read a translation the site holds.
   """
-  use Gettext.Backend, otp_app: :mishka_cms_core, priv: "test/support/site_gettext"
+  use Gettext.Backend,
+    otp_app: :mishka_cms_core,
+    priv: "test/support/site_gettext",
+    interpolation: MishkaCmsCore.Gettext.Interpolation
 end

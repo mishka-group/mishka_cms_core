@@ -22,10 +22,12 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
   decrements it live.
 
   The hook halts the account's broadcasts, and hands each one on to the page's gervaz tables over
-  `MishkaCmsCore.Notify.Notification` (their `realtime` follows the `notification` prefix): a row's
-  change through `MishkaGervaz.Table.Realtime.forward/1`, which places that row alone, and "mark all
-  read" (`MishkaCmsCore.Notify.mark_all_read/1`, one broadcast for all its rows) as one reload of
-  their first page. A page names no table for it.
+  `MishkaCmsCore.Notify.Notification`: a row's change as its Ash notification through
+  `MishkaGervaz.Table.Realtime.forward/1`, which hands it by resource to the tables that follow
+  `Notification` (the account's topics are none a table subscribes to, so a forward by topic would
+  reach none) and places that row alone, and "mark all read"
+  (`MishkaCmsCore.Notify.mark_all_read/1`, one broadcast for all its rows) as one reload of their
+  first page. A page names no table for it.
 
   Attached right after `MishkaCmsCore.Layouts.Nav` in
   `MishkaCmsCore.ExtensionLiveView`, so it overrides Nav's placeholder count. Subscribes on
@@ -91,13 +93,13 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
 
   defp handle_message(_msg, socket), do: {:cont, socket}
 
-  defp forward(socket, %{payload: %Ash.Notifier.Notification{}} = broadcast) do
-    Realtime.forward(broadcast)
+  defp forward(socket, %{payload: %Ash.Notifier.Notification{} = notification}) do
+    Realtime.forward(notification)
     socket
   end
 
   defp forward(socket, %{event: "mark_all_read"}) do
-    for {id, %{prefixes: prefixes}} <- Realtime.tables(), "notification" in prefixes do
+    for {id, %{resources: resources}} <- Realtime.tables(), Notification in resources do
       send_update(MishkaGervaz.Table.Web.Live, id: id, gervaz_refresh: true)
     end
 

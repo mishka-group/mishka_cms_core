@@ -524,7 +524,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
         phx-click="set_span"
         phx-value-id={@id}
         phx-value-span={cols}
-        title={gettext("Set width to %{width}", width: label)}
+        title={gettext("Set width to {$width}", width: label)}
         class={[
           "min-w-[19px] rounded-[5px] px-1 py-[3px] text-center text-[10px] font-bold leading-none transition",
           (@span == cols && "bg-white text-[#4f4bcc] shadow-[0_1px_2px_rgba(30,28,24,0.12)]") ||
@@ -894,7 +894,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
       min: Map.get(setting, :min),
       max: Map.get(setting, :max),
       label:
-        {gettext_noop("%{widget} — %{setting}"),
+        {gettext_noop("{$widget} — {$setting}"),
          widget: widget.title, setting: setting_label(setting)},
       description: setting_description(widget, setting)
     )
@@ -907,7 +907,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   defp setting_description(widget, setting) do
     Map.get(setting, :description) ||
       {gettext_noop(
-         "Only you see this. Also editable from the %{widget} card's gear on the dashboard."
+         "Only you see this. Also editable from the {$widget} card's gear on the dashboard."
        ), widget: widget.title}
   end
 

@@ -111,8 +111,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                |> Ash.create(authorize?: false)
 
       message = Exception.message(error)
-      assert message =~ "live-widget"
-      assert message =~ "only runs on a page"
+      assert unmarked(message) =~ "live-widget"
+      assert unmarked(message) =~ "only runs on a page"
     end
 
     test "an error page is refused" do
@@ -131,7 +131,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                )
                |> Ash.create(authorize?: false)
 
-      assert Exception.message(error) =~ "live-widget"
+      assert unmarked(Exception.message(error)) =~ "live-widget"
     end
 
     test "and a component that reaches for another one is refused" do
@@ -147,7 +147,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                )
                |> Ash.create(authorize?: false)
 
-      assert Exception.message(error) =~ "live-widget"
+      assert unmarked(Exception.message(error)) =~ "live-widget"
     end
 
     # THE ROOT LAYOUT IS CLASSIC EEX, so the way a live component reaches it is an expression. The
@@ -174,8 +174,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                |> Ash.create(authorize?: false)
 
       message = Exception.message(error)
-      assert message =~ "The root layout: "
-      assert message =~ "live-widget"
+      assert unmarked(message) =~ "The root layout: "
+      assert unmarked(message) =~ "live-widget"
     end
 
     test "an error page's per-status layout is refused" do
@@ -201,8 +201,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                |> Ash.create(authorize?: false)
 
       message = Exception.message(error)
-      assert message =~ "The 404 layout: "
-      assert message =~ "live-widget"
+      assert unmarked(message) =~ "The 404 layout: "
+      assert unmarked(message) =~ "live-widget"
     end
 
     test "a helper whose ~H renders one is refused" do
@@ -225,8 +225,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                |> Ash.create(authorize?: false)
 
       message = Exception.message(error)
-      assert message =~ "The badge helper: "
-      assert message =~ "live-widget"
+      assert unmarked(message) =~ "The badge helper: "
+      assert unmarked(message) =~ "live-widget"
     end
 
     test "a component's clause is refused" do
@@ -249,8 +249,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                |> Ash.create(authorize?: false)
 
       message = Exception.message(error)
-      assert message =~ "Clause 1: "
-      assert message =~ "live-widget"
+      assert unmarked(message) =~ "Clause 1: "
+      assert unmarked(message) =~ "live-widget"
     end
 
     # THE ELIXIR A COMPONENT MODULE IS BUILT FROM. A body, a prelude and a clause's body are all
@@ -297,7 +297,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                  |> Ash.create(authorize?: false)
 
         message = Exception.message(error)
-        assert message =~ label <> "A component cannot hold live-widget"
+        assert unmarked(message) =~ label <> "A component cannot hold live-widget"
       end
     end
 
@@ -319,7 +319,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                )
                |> Ash.create(authorize?: false)
 
-      assert Exception.message(error) =~ "live-widget"
+      assert unmarked(Exception.message(error)) =~ "live-widget"
     end
   end
 
@@ -340,8 +340,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
       assert {:error, error} = make_live(used, site.id)
 
       message = Exception.message(error)
-      assert message =~ "used-widget is used by layout '#{layout.name}'"
-      assert message =~ "only runs on a page"
+      assert unmarked(message) =~ "used-widget is used by layout '#{layout.name}'"
+      assert unmarked(message) =~ "only runs on a page"
     end
 
     test "is refused while an error page uses it, and the error page is named" do
@@ -357,7 +357,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
 
       assert {:error, error} = make_live(used, site.id)
 
-      assert Exception.message(error) =~
+      assert unmarked(Exception.message(error)) =~
                "used-widget is used by error page '#{error_page.name}'"
     end
 
@@ -370,7 +370,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
 
       assert {:error, error} = make_live(used, site.id)
 
-      assert Exception.message(error) =~ "used-widget is used by component '#{parent.name}'"
+      assert unmarked(Exception.message(error)) =~
+               "used-widget is used by component '#{parent.name}'"
     end
 
     # A root layout is a text column, a clause lives in a map and a per-status template in an array of
@@ -399,8 +400,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
       assert {:error, error} = make_live(used, site.id)
 
       message = Exception.message(error)
-      assert message =~ "error page '#{rooted.name}'"
-      assert message =~ "component '#{clausal.name}'"
+      assert unmarked(message) =~ "error page '#{rooted.name}'"
+      assert unmarked(message) =~ "component '#{clausal.name}'"
     end
 
     test "names three of the documents that use it and counts the rest" do
@@ -417,7 +418,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
 
       assert {:error, error} = make_live(used, site.id)
 
-      assert Exception.message(error) =~ " and 1 more — a live component only runs on a page."
+      assert unmarked(Exception.message(error)) =~
+               " and 1 more — a live component only runs on a page."
     end
 
     test "is refused when it is created live under a name something already uses" do
@@ -438,7 +440,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                )
                |> Ash.create(authorize?: false)
 
-      assert Exception.message(error) =~ "future-widget is used by layout"
+      assert unmarked(Exception.message(error)) =~ "future-widget is used by layout"
     end
 
     # THE NAME IT WILL BE STORED UNDER. Slugging runs after every validation, so the rename arrives
@@ -466,7 +468,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                |> Ash.Changeset.for_update(:update, %{name: "Wanted Widget"}, tenant: site.id)
                |> Ash.update(authorize?: false)
 
-      assert Exception.message(error) =~ "wanted-widget is used by layout"
+      assert unmarked(Exception.message(error)) =~ "wanted-widget is used by layout"
       assert refused_on?(error, :name), "the refusal belongs on the field the author changed"
     end
 
@@ -491,7 +493,9 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                |> Ash.Changeset.for_update(:master_update, %{site_id: nil}, authorize?: false)
                |> Ash.update(authorize?: false)
 
-      assert Exception.message(error) =~ "movable-widget is used by layout '#{layout.name}'"
+      assert unmarked(Exception.message(error)) =~
+               "movable-widget is used by layout '#{layout.name}'"
+
       assert refused_on?(error, :site_id)
     end
 
@@ -508,7 +512,8 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
       assert is_nil(global.site_id)
       assert {:error, error} = make_live(used, site.id)
 
-      assert Exception.message(error) =~ "used-widget is used by layout '#{global.name}'"
+      assert unmarked(Exception.message(error)) =~
+               "used-widget is used by layout '#{global.name}'"
     end
 
     # A TENANT'S CREATE HAS NO `site_id` YET when this reads — the tenant is stamped on after — so
@@ -555,7 +560,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
 
       assert {:error, error} = make_live(used, site.id)
 
-      assert Exception.message(error) =~
+      assert unmarked(Exception.message(error)) =~
                "used-widget is used by layout '#{layout.name}' (archived)"
     end
 
@@ -577,7 +582,9 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                |> Ash.Changeset.for_update(:master_unarchive, %{}, authorize?: false)
                |> Ash.update(authorize?: false)
 
-      assert Exception.message(error) =~ "shelved-widget is used by layout '#{layout.name}'"
+      assert unmarked(Exception.message(error)) =~
+               "shelved-widget is used by layout '#{layout.name}'"
+
       assert refused_on?(error, :archived_at)
     end
 
@@ -606,7 +613,11 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
         )
 
       assert result.status == :error
-      assert Enum.any?(result.errors, &(Exception.message(&1) =~ "shelved-widget is used by"))
+
+      assert Enum.any?(
+               result.errors,
+               &(unmarked(Exception.message(&1)) =~ "shelved-widget is used by")
+             )
     end
 
     test "is allowed when nothing uses it" do
@@ -651,7 +662,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
       assert {:ok, %{stateful: true}} = make_live(scoped, site.id)
       assert {:error, error} = make_live(global, nil)
 
-      assert Exception.message(error) =~
+      assert unmarked(Exception.message(error)) =~
                "global-widget is used by layout 'elsewhere-global-widget'"
     end
 
@@ -714,7 +725,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
 
       assert {:error, error} = restore(restorable, live_version, site.id)
 
-      assert Exception.message(error) =~
+      assert unmarked(Exception.message(error)) =~
                "restorable-widget is used by layout '#{layout.name}'"
     end
 
@@ -741,7 +752,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
       naming = version_holding(layout, &(&1["template"] =~ "later-live"))
 
       assert {:error, error} = restore(layout, naming, site.id)
-      assert Exception.message(error) =~ "A layout cannot hold later-live"
+      assert unmarked(Exception.message(error)) =~ "A layout cannot hold later-live"
     end
 
     test "of an error page to markup that names a component live since is refused" do
@@ -769,7 +780,9 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
       naming = version_holding(error_page, &(inspect(&1["error_pages"]) =~ "later-live"))
 
       assert {:error, error} = restore(error_page, naming, site.id)
-      assert Exception.message(error) =~ "The 404 page: An error page cannot hold later-live"
+
+      assert unmarked(Exception.message(error)) =~
+               "The 404 page: An error page cannot hold later-live"
     end
   end
 
@@ -880,7 +893,7 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
                )
                |> Ash.create(authorize?: false)
 
-      refute Exception.message(error) =~ "only runs on a page"
+      refute unmarked(Exception.message(error)) =~ "only runs on a page"
     end
 
     # AN OLD ROW STAYS EDITABLE. Refusing every other field because the stored markup predates this
@@ -949,9 +962,9 @@ defmodule MishkaCmsCore.Runtime.StatefulPlacementTest do
       assert {:error, error} = page(site, twice("live-widget", "same", "same"))
 
       message = Exception.message(error)
-      assert message =~ "same"
-      assert message =~ "live-widget"
-      assert message =~ "give each its own"
+      assert unmarked(message) =~ "same"
+      assert unmarked(message) =~ "live-widget"
+      assert unmarked(message) =~ "give each its own"
     end
 
     test "and two with their own ids are fine" do

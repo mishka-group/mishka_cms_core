@@ -1454,43 +1454,43 @@ defmodule MishkaCmsCore.Runtime.ContentComponents do
 
   defp unavailable_message(name, :draws_content),
     do:
-      gettext("%{name} draws content of its own, so it cannot be placed inside content.",
+      gettext("{$name} draws content of its own, so it cannot be placed inside content.",
         name: name
       )
 
   defp unavailable_message(name, {:missing, names}),
     do:
-      gettext("%{name} needs %{attrs}, so visitors see nothing here.",
+      gettext("{$name} needs {$attrs}, so visitors see nothing here.",
         name: name,
         attrs: Enum.join(names, ", ")
       )
 
   defp unavailable_message(name, {:unreadable, problems}),
     do:
-      gettext("%{name} cannot read %{attrs}, so visitors see nothing here.",
+      gettext("{$name} cannot read {$attrs}, so visitors see nothing here.",
         name: name,
         attrs: Enum.map_join(problems, ", ", &unreadable_message/1)
       )
 
   defp unavailable_message(name, _unavailable),
     do:
-      gettext("%{name} is not a component this site can show, so visitors see nothing here.",
+      gettext("{$name} is not a component this site can show, so visitors see nothing here.",
         name: name
       )
 
-  defp unreadable_message({attr, :json}), do: gettext("%{attr} (not valid JSON)", attr: attr)
+  defp unreadable_message({attr, :json}), do: gettext("{$attr} (not valid JSON)", attr: attr)
 
   defp unreadable_message({attr, {:kind, "list"}}),
-    do: gettext("%{attr} (not a JSON array)", attr: attr)
+    do: gettext("{$attr} (not a JSON array)", attr: attr)
 
   defp unreadable_message({attr, {:kind, "map"}}),
-    do: gettext("%{attr} (not a JSON object)", attr: attr)
+    do: gettext("{$attr} (not a JSON object)", attr: attr)
 
   defp unreadable_message({attr, :size}),
-    do: gettext("%{attr} (larger than %{size} KB)", attr: attr, size: div(@json_bytes, 1024))
+    do: gettext("{$attr} (larger than {$size} KB)", attr: attr, size: div(@json_bytes, 1024))
 
   defp unreadable_message({attr, :depth}),
-    do: gettext("%{attr} (deeper than %{depth} levels)", attr: attr, depth: @json_depth)
+    do: gettext("{$attr} (deeper than {$depth} levels)", attr: attr, depth: @json_depth)
 
   ####################################################################################
   ############################ (▰˘◡˘▰) Casting (▰˘◡˘▰) ###############################

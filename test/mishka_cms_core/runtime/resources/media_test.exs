@@ -385,7 +385,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
       assert media.dimensions == %{}
     end
 
-    test "accepts valid dimensions map" do
+    test "takes dimensions from the server's measured picture, never from input" do
       site = create_site!()
 
       dimensions = %{width: 1920, height: 1080, unit: "px"}
@@ -398,11 +398,13 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
             name: "With Dimensions",
             type: :images,
             size: 1024,
-            format: "jpg",
-            dimensions: dimensions
+            format: "jpg"
           },
           tenant: site.id,
-          private_arguments: %{stored_path: "/uploads/withdim.jpg"}
+          private_arguments: %{
+            stored_path: "/uploads/withdim.jpg",
+            picture: %{dimensions: dimensions}
+          }
         )
         |> Ash.create!(authorize?: false)
 
@@ -816,7 +818,6 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
         size: 2048,
         format: "png",
         featured: true,
-        dimensions: %{width: 1920, height: 1080, unit: "px"},
         description: "A comprehensive test media with all options",
         media_category_id: category.id
       }
@@ -825,7 +826,10 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
         Media
         |> Ash.Changeset.for_create(:create, attrs,
           tenant: site.id,
-          private_arguments: %{stored_path: "/uploads/full.png"}
+          private_arguments: %{
+            stored_path: "/uploads/full.png",
+            picture: %{dimensions: %{width: 1920, height: 1080, unit: "px"}}
+          }
         )
         |> Ash.create!(authorize?: false)
 

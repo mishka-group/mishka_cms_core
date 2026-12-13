@@ -209,15 +209,85 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
       assert {Image.width(image), Image.height(image)} == {1200, 630}
     end
 
+    # Three people with no picture are three initial discs, 60 px tall, 46 px apart, from the left
+    # margin at x = 72 to 72 + 66 + 2 * 46, on the bottom margin: the stack keeps its width and height.
+    test "the avatar stack keeps its width and height", %{site: site} do
+      card = %{
+        "title" => "Three people",
+        "people" => [%{"name" => "Mona"}, %{"name" => "Bob"}, %{"name" => "Ali"}]
+      }
+
+      assert {:ok, image} = drawn(site, card)
+
+      disc? = fn x, y ->
+        {:ok, [r, _g, b | _]} = Image.get_pixel(image, x, y)
+        r > 90 and b > 200
+      end
+
+      for i <- 0..2, do: assert(disc?.(105 + 46 * i, 550), "disc #{i} is not where it was")
+
+      refute disc?.(105, 494), "the stack grew taller"
+      refute disc?.(105, 562), "the stack grew taller"
+      refute disc?.(72 + 66 + 2 * 46 + 4, 528), "the stack grew wider"
+    end
+
     test "draws right-to-left text", %{site: site} do
       card = %{
-        "title" => "معرفی میشکا چلکم",
-        "site" => "میشکا",
+        "title" => "تقديم ميشكا تشيليكوم",
+        "site" => "ميشكا",
         "people" => [%{"name" => "مونا"}]
       }
 
       assert {:ok, image} = drawn(site, card)
       assert Image.width(image) == 1200
+    end
+
+    # The page's language decides the direction, never the first letter of its title: an Arabic
+    # page whose title starts with a Latin brand is drawn from the right, an English page whose
+    # title starts with an Arabic name from the left. The three discs sit on the bottom margin, at
+    # x = 105 + 46 * i from the left, or mirrored from the right.
+    test "an Arabic page is drawn right to left, whatever script its title starts with", %{
+      site: site
+    } do
+      disc? = &disc?/3
+      people = [%{"name" => "Mona"}, %{"name" => "Bob"}, %{"name" => "Ali"}]
+
+      assert {:ok, arabic} =
+               drawn(site, %{
+                 "title" => "Mishka 1.0 is out",
+                 "language" => "ar",
+                 "people" => people
+               })
+
+      for i <- 0..2, do: assert(disc?.(arabic, 1200 - 105 - 46 * i, 550), "disc #{i}")
+      refute disc?.(arabic, 105, 550), "an Arabic page drawn from the left"
+
+      assert {:ok, english} =
+               drawn(site, %{
+                 "title" => "مونا on the new release",
+                 "language" => "en",
+                 "people" => people
+               })
+
+      for i <- 0..2, do: assert(disc?.(english, 105 + 46 * i, 550), "disc #{i}")
+      refute disc?.(english, 1200 - 105, 550), "an English page drawn from the right"
+    end
+
+    test "joins the names as the page's language writes a list, and says its direction", %{
+      site: site
+    } do
+      people = [%{"name" => "Mona"}, %{"name" => "Bob"}]
+
+      assert %{"direction" => "rtl", "names" => arabic} =
+               ShareCard.prepare(%{"language" => "ar", "people" => people}, site.id)
+
+      assert arabic == MishkaCmsCore.Localized.list(["Mona", "Bob"], locale: "ar")
+      refute arabic =~ ","
+
+      assert %{"direction" => "ltr", "names" => "Mona and Bob"} =
+               ShareCard.prepare(%{"language" => "en", "people" => people}, site.id)
+
+      assert %{"direction" => "ltr"} = ShareCard.prepare(%{"title" => "مونا"}, site.id)
     end
 
     test "draws the site's own pictures and leaves out what it cannot read", %{
@@ -264,6 +334,34 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
 
       {:ok, [r, g, b | _alpha]} = Image.get_pixel(image, 1150, 315)
       assert r + g + b > 3 * 150, "the far side is #{inspect([r, g, b])}, not light"
+    end
+
+    # The peer allows the picture loaders and SVG alone, and SVG is what a logo often is.
+    test "draws a site's SVG logo on its tile", %{site: site, dir: dir} do
+      folder = Path.join([dir, "uploads", site.id, "media", "brand"])
+      File.mkdir_p!(folder)
+
+      File.write!(
+        Path.join(folder, "logo.svg"),
+        ~s(<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#ff0000"/></svg>)
+      )
+
+      card = %{"title" => "A logo", "logo" => "/uploads/#{site.id}/media/brand/logo.svg"}
+      assert {:ok, image} = drawn(site, card)
+
+      assert {:ok, [r, g, b]} = Image.get_pixel(image, 100, 82)
+      assert r > 200 and g < 60 and b < 60, "the logo tile is #{inspect([r, g, b])}, not the logo"
+    end
+
+    # Image 1.0 names a one-band picture `:bw`; a card's see-through layers are a colour joined to
+    # one such band, and must still come out sRGB with an alpha band to be laid over the card.
+    test "a one-band mask joined to a colour is still an sRGB layer with alpha" do
+      mask = Image.new!(8, 8, color: [0], bands: 1)
+      layer = Vix.Vips.Operation.bandjoin!([Image.new!(8, 8, color: [124, 77, 255]), mask])
+
+      assert Image.colorspace(mask) == :bw
+      assert {Image.colorspace(layer), Vix.Vips.Image.bands(layer)} == {:srgb, 4}
+      assert Image.has_alpha?(layer)
     end
   end
 
@@ -323,11 +421,11 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
       assert {:ok, %{description: @category}} = ShareCard.layout(card)
     end
 
-    test "is shown whole in Persian, drawn from the right" do
+    test "is shown whole in Arabic, drawn from the right" do
       description =
-        "این کتابخانه مجموعه‌ای از اجزای رابط کاربری برای فونیکس و لایووی است که با یک فرمان در پروژه شما کپی می‌شود، با حالت تاریک و رنگ‌های سفارشی."
+        "هذه المكتبة مجموعة من مكونات واجهة المستخدم لفينيكس ولايف فيو تُنسخ إلى مشروعك بأمر واحد، مع الوضع الداكن وألوان مخصصة."
 
-      card = %{"title" => "معرفی میشکا چلکم", "description" => description}
+      card = %{"title" => "تقديم ميشكا تشيليكوم", "description" => description}
       assert {:ok, %{description: ^description}} = ShareCard.layout(card)
     end
 
@@ -395,7 +493,7 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
     end
 
     test "reads the sentence marks of Arabic script" do
-      assert ShareCard.shorten("آیا این کار می‌کند؟ بله، می‌کند.") == "آیا این کار می‌کند؟"
+      assert ShareCard.shorten("هل يعمل هذا؟ نعم، يعمل.") == "هل يعمل هذا؟"
     end
 
     test "never ends inside a word: each step is the words of the text, whole" do
@@ -432,7 +530,8 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
                "title" => "About the studio",
                "description" => "What we make.",
                "site" => "Acme Studio",
-               "host" => "cards.test"
+               "host" => "cards.test",
+               "language" => "en"
              }
 
       :ok = perform_job(ShareCard, job.args)
@@ -509,17 +608,18 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
     end
 
     test "names the site in the page's language when Translations has its title", %{site: site} do
-      TranslationsState.put(site.id, "fa", "Acme Studio", "استودیو آکمه")
+      {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
+      TranslationsState.put(site.id, "ar", "Acme Studio", "استوديو أكمي")
 
-      fa = Seo.head(seo(site, language: "fa"), base: @base, card: true)
+      ar = Seo.head(seo(site, language: "ar"), base: @base, card: true)
       en = Seo.head(seo(site), base: @base, card: true)
 
-      assert value(fa, "property", "og:site_name") == "استودیو آکمه"
+      assert value(ar, "property", "og:site_name") == "استوديو أكمي"
       assert value(en, "property", "og:site_name") == "Acme Studio"
-      assert Seo.site_name(site.id, "fa") == "استودیو آکمه"
+      assert Seo.site_name(site.id, "ar") == "استوديو أكمي"
 
       sites = for %{args: %{"card" => card}} <- all_enqueued(worker: ShareCard), do: card["site"]
-      assert Enum.sort(sites) == ["Acme Studio", "استودیو آکمه"]
+      assert Enum.sort(sites) == ["Acme Studio", "استوديو أكمي"]
     end
 
     test "links the site.favicon setting as the page's icon, a path on the host it is read on", %{
@@ -602,6 +702,7 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
       assert spec.description == "What we make."
       assert spec.site == "Acme Studio"
       assert spec.host == "cards.test"
+      assert spec.language == "en"
     end
 
     test "leaves a page that shows records to them, and shows none for a private page", %{
@@ -852,6 +953,11 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
   end
 
   defp mtime(file), do: File.stat!(file, time: :posix).mtime
+
+  defp disc?(image, x, y) do
+    {:ok, [r, _g, b | _]} = Image.get_pixel(image, x, y)
+    r > 90 and b > 200
+  end
 
   # What `perform/1` draws for `card`, read back.
   defp drawn(site, card) do

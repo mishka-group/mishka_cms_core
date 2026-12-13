@@ -128,12 +128,12 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupRedirectTest do
     test "is matched however the request spells it, and its target is sent as ASCII", %{
       site: site
     } do
-      rule!(site, %{from_path: "/fa/بلاگ/", to: "/fa/مجله"})
+      rule!(site, %{from_path: "/ar/مدونة/", to: "/ar/مجلة"})
 
-      conn = request("/fa/%D8%A8%D9%84%D8%A7%DA%AF/", site.host)
+      conn = request("/ar/%D9%85%D8%AF%D9%88%D9%86%D8%A9/", site.host)
 
       assert conn.status == 301
-      assert location(conn) == "/fa/%D9%85%D8%AC%D9%84%D9%87"
+      assert location(conn) == "/ar/%D9%85%D8%AC%D9%84%D8%A9"
     end
   end
 
@@ -141,14 +141,14 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupRedirectTest do
     test "is answered only when the request carries the query, alone or among others", %{
       site: site
     } do
-      rule!(site, %{from_path: "/", from_query: "p=123", to: "/fa/وردپرس", status: 301})
+      rule!(site, %{from_path: "/", from_query: "p=123", to: "/ar/ووردبريس", status: 301})
       rule!(site, %{from_path: "/index.php", from_query: "page_id=7", to: "/about"})
 
       for path <- ["/?p=123", "/?utm_source=x&p=123"] do
         conn = request(path, site.host)
         assert conn.halted, path
         assert conn.status == 301
-        assert location(conn) == "/fa/%D9%88%D8%B1%D8%AF%D9%BE%D8%B1%D8%B3"
+        assert location(conn) == "/ar/%D9%88%D9%88%D8%B1%D8%AF%D8%A8%D8%B1%D9%8A%D8%B3"
       end
 
       assert location(request("/index.php?page_id=7", site.host)) == "/about"
@@ -274,13 +274,13 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupRedirectTest do
 
   describe "a rule that rewrites a page" do
     test "goes on to the page with the address kept and its target noted", %{site: site} do
-      rule!(site, %{kind: :rewrite, from_path: "/", from_query: "p=55", to: "/fa/blog/hello"})
+      rule!(site, %{kind: :rewrite, from_path: "/", from_query: "p=55", to: "/ar/blog/hello"})
 
       conn = request("/?p=55", site.host)
 
       refute conn.halted
       assert conn.request_path == "/"
-      assert conn.private[:mishka_cms_rewrite] == "/fa/blog/hello"
+      assert conn.private[:mishka_cms_rewrite] == "/ar/blog/hello"
       assert get_resp_header(conn, "location") == []
       assert get_session(conn, :current_site).id == site.id
     end

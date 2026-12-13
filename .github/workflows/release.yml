@@ -26,7 +26,7 @@ jobs:
       partitions: 4
       pre-test: |
         mix ash.codegen ci
-        mix localize.download_locales fa
+        mix localize.download_locales ar he
       tailwind-cache: true
       credence-task: mishka_cms_core.credence
       sobelow: true

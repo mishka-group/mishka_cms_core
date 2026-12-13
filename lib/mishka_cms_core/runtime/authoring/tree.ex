@@ -115,7 +115,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Tree do
         if String.contains?(name, "<"),
           do:
             {:error, line, column,
-             gettext("a tag is opened inside another tag; close the <%{tag}> with > first",
+             gettext("a tag is opened inside another tag; close the <{$tag}> with > first",
                tag: tag
              )}
 

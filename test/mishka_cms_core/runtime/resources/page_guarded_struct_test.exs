@@ -79,11 +79,10 @@ defmodule MishkaCmsCore.Runtime.Resources.PageGuardedStructTest do
                })
     end
 
-    test "language: trimmed and downcased, and only a language code" do
-      assert {:ok, %{language: "pt-br"}} = Page.__guarded_change__(%{language: "  PT-BR  "})
-
-      assert {:error, [%{field: :language, action: :language_code}]} =
-               Page.__guarded_change__(%{language: "english"})
+    # Whether it is a language, and its canonical tag, is the resource's change (`CanonicalLanguage`,
+    # page_language_tag_test.exs); the struct only trims.
+    test "language: trimmed" do
+      assert {:ok, %{language: "PT-BR"}} = Page.__guarded_change__(%{language: "  PT-BR  "})
     end
 
     test "permissions: non-list is rejected" do

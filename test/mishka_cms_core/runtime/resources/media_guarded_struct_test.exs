@@ -22,14 +22,13 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaGuardedStructTest do
   @moduletag :unit
 
   describe "guardedstruct wiring" do
-    test "GS covers every Ash attribute" do
+    test "GS covers every attribute an input may set" do
       assert MapSet.new([
                :name,
                :type,
                :size,
                :format,
                :featured,
-               :dimensions,
                :relative_path,
                :description
              ]) == Media.__guarded_field_name_set__()

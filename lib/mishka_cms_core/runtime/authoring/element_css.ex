@@ -566,13 +566,13 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCss do
 
       [one] ->
         gettext(
-          "`%{selector}` styles a %{selector} INSIDE this element. For the element itself write the declarations on their own, or start the selector with `&`.",
+          "`{$selector}` styles a {$selector} INSIDE this element. For the element itself write the declarations on their own, or start the selector with `&`.",
           selector: one
         )
 
       many ->
         gettext(
-          "%{selectors} style elements INSIDE this one. For the element itself write the declarations on their own, or start the selector with `&`.",
+          "{$selectors} style elements INSIDE this one. For the element itself write the declarations on their own, or start the selector with `&`.",
           selectors: Enum.map_join(many, ", ", &"`#{&1}`")
         )
     end
@@ -660,7 +660,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCss do
   defp refusal(%Diagnostic{} = error) do
     case excerpt(error.text) do
       "" ->
-        gettext("That CSS has an error on line %{line}, column %{column}: %{reason}",
+        gettext("That CSS has an error on line {$line}, column {$column}: {$reason}",
           line: error.line,
           column: error.column,
           reason: sentence(error.message)
@@ -668,7 +668,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCss do
 
       text ->
         gettext(
-          "That CSS has an error on line %{line}, column %{column}, at `%{text}`: %{reason}",
+          "That CSS has an error on line {$line}, column {$column}, at `{$text}`: {$reason}",
           line: error.line,
           column: error.column,
           text: text,

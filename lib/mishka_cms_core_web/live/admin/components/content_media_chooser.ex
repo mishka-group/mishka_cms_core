@@ -37,10 +37,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   require Ash.Query
 
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCoreWeb.Live.Admin.Components.{ContentComponentPicker, SearchPicker}
   alias Phoenix.LiveView.AsyncResult
 
-  @extensions %{images: ~w(.jpg .jpeg .png .gif .webp), videos: ~w(.mp4 .webm .mov)}
+  @extensions %{
+    images: ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif),
+    videos: ~w(.mp4 .webm .mov)
+  }
   @shown 48
   @folders_shown 100
 
@@ -56,6 +60,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
       more?: false,
       loading_more?: false,
       failure: nil,
+      notice: nil,
       notify: socket.assigns[:notify] || ContentComponentPicker,
       folder: socket.assigns[:folder],
       destination: :default,
@@ -289,17 +294,32 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
       end)
 
     case result do
-      {:ok, %{relative_path: path}} ->
+      {:ok, %{relative_path: path} = media} ->
         send_update(socket.assigns.notify, id: socket.assigns.target, media: %{url: href(path)})
-        {:noreply, socket |> assign(:failure, nil) |> reload()}
 
-      {:error, _reason} ->
-        {:noreply,
-         assign(socket, :failure, gettext("The file could not be added to Media Manager."))}
+        new_socket =
+          socket
+          |> assign(failure: nil, notice: Media.privacy_notice(media))
+          |> reload()
+
+        {:noreply, new_socket}
+
+      {:error, reason} ->
+        {:noreply, assign(socket, failure: refusal(reason), notice: nil)}
     end
   end
 
   defp handle_progress(:file, _entry, socket), do: {:noreply, socket}
+
+  # Why the library would not take the file, in the words the upload refused it with (too many
+  # pixels, a HEIC photo, a file that is not the picture it is named as).
+  defp refusal(%Ash.Error.Invalid{
+         errors: [%Ash.Error.Changes.InvalidAttribute{field: :file, message: message} | _]
+       })
+       when is_binary(message),
+       do: message
+
+  defp refusal(_reason), do: gettext("The file could not be added to Media Manager.")
 
   defp upload(%{site_id: nil} = user, site_id, path, name, folder) do
     Media
@@ -624,7 +644,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
         phx-submit="upload_save"
         phx-target={@myself}
       >
-        <.upload_zone uploads={@uploads} failure={@failure} myself={@myself} />
+        <.upload_zone uploads={@uploads} failure={@failure} notice={@notice} myself={@myself} />
       </form>
 
       <form
@@ -638,7 +658,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
       </form>
 
       <div :if={@site_id && @in_form?}>
-        <.upload_zone uploads={@uploads} failure={@failure} myself={@myself} form={@id <> "-upload"} />
+        <.upload_zone
+          uploads={@uploads}
+          failure={@failure}
+          notice={@notice}
+          myself={@myself}
+          form={@id <> "-upload"}
+        />
         <.portal id={@id <> "-upload-portal"} target="body">
           <form
             id={@id <> "-upload"}
@@ -739,7 +765,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
             >
               <img
                 :if={@accepts == :images}
-                src={href(file.relative_path)}
+                src={file.relative_path |> Derivatives.url(:thumb) |> href()}
                 alt=""
                 loading="lazy"
                 class="aspect-square w-full rounded-[7px] bg-[#f6f5f2] object-cover"
@@ -966,10 +992,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
 
   attr :uploads, :map, required: true
   attr :failure, :string, default: nil
+  attr :notice, :string, default: nil
   attr :myself, :any, required: true
   attr :form, :string, default: nil
 
-  # Where a file is dropped or picked, its progress and what went wrong. Inside another form the
+  # Where a file is dropped or picked, its progress, what went wrong, and what the stored picture
+  # gave away (`Media.privacy_notice/1`). Inside another form the
   # upload's own form is drawn at the end of the page — a form inside a form is dropped by the
   # browser, and the file went to the outer one — and the input names it (`form`).
   defp upload_zone(assigns) do
@@ -1011,6 +1039,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
       {upload_error(error)}
     </p>
     <p :if={@failure} class="mt-2 text-[11.5px] font-medium text-[#b5495f]">{@failure}</p>
+    <p
+      :if={@notice}
+      data-role="privacy-notice"
+      role="status"
+      class="mt-2 text-[11.5px] font-medium text-[#5c5a54]"
+    >
+      {@notice}
+    </p>
     """
   end
 

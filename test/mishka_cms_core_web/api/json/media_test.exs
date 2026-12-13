@@ -1411,31 +1411,41 @@ defmodule MishkaCmsCoreWeb.Api.Json.MediaTest do
 
   # A row is made by an upload, not by the JSON:API; what it says about its file is edited here.
   describe "MEDIA-SPECIFIC - Type and Format" do
-    test "can set each media type", %{site: site, tenant_admin: tenant_admin} do
-      token = sign_in_tenant(tenant_admin)
+    # What the file is (its type, size and format) is read from the file by an upload or a
+    # replace, never typed: a site admin or a master naming any of them is refused, and the row
+    # keeps what its file says.
+    test "cannot set the type, size or format, which only an upload reads from the file", %{
+      site: site,
+      tenant_admin: tenant_admin,
+      master_user: master_user
+    } do
+      media = create_media_via_ash(%{name: "Measured"}, site.id)
 
-      for {media_type, format} <- [{"images", "png"}, {"videos", "mp4"}, {"documents", "pdf"}] do
-        media = create_media_via_ash(%{name: "Test #{media_type}"}, site.id)
+      requests = [
+        {"#{@tenant_path}/#{media.id}", sign_in_tenant(tenant_admin), []},
+        {"#{@master_path}/#{media.id}", sign_in_master(master_user), [{"x-no-tenant", "true"}]}
+      ]
 
+      for {path, token, headers} <- requests,
+          attributes <- [%{"type" => "videos"}, %{"size" => 1}, %{"format" => "exe"}] do
         response =
           make_api_request(
-            "#{@tenant_path}/#{media.id}",
-            %{
-              "type" => "media",
-              "attributes" => %{"type" => media_type, "format" => format}
-            },
+            path,
+            %{"type" => "media", "attributes" => attributes},
             method: :patch,
-            headers: [
-              {"authorization", "Bearer #{token}"},
-              {"content-type", "application/vnd.api+json"}
-            ]
+            headers:
+              [
+                {"authorization", "Bearer #{token}"},
+                {"content-type", "application/vnd.api+json"}
+              ] ++ headers
           )
 
-        assert response.status == 200
-        body = Jason.decode!(response.resp_body)
-        assert body["data"]["attributes"]["type"] == media_type
-        assert body["data"]["attributes"]["format"] == format
+        assert response.status in 400..422, inspect({path, attributes})
+        assert %{"errors" => [_ | _]} = Jason.decode!(response.resp_body)
       end
+
+      stored = Ash.get!(MishkaCmsCore.Runtime.Media, media.id, tenant: site.id, authorize?: false)
+      assert {stored.type, stored.size, stored.format} == {media.type, media.size, media.format}
     end
 
     test "can set featured flag on media", %{site: site, tenant_admin: tenant_admin} do
@@ -1461,7 +1471,10 @@ defmodule MishkaCmsCoreWeb.Api.Json.MediaTest do
       assert body["data"]["attributes"]["featured"] == true
     end
 
-    test "can set dimensions on media", %{site: site, tenant_admin: tenant_admin} do
+    test "cannot set dimensions, which only an upload measures", %{
+      site: site,
+      tenant_admin: tenant_admin
+    } do
       token = sign_in_tenant(tenant_admin)
       media = create_media_via_ash(%{name: "Dimensioned Media"}, site.id)
 
@@ -1485,11 +1498,11 @@ defmodule MishkaCmsCoreWeb.Api.Json.MediaTest do
           ]
         )
 
-      assert response.status == 200
-      body = Jason.decode!(response.resp_body)
-      dimensions = body["data"]["attributes"]["dimensions"]
-      assert dimensions["width"] == 1920
-      assert dimensions["height"] == 1080
+      assert response.status in 400..422
+      assert %{"errors" => [_ | _]} = Jason.decode!(response.resp_body)
+
+      assert Ash.get!(MishkaCmsCore.Runtime.Media, media.id, tenant: site.id, authorize?: false).dimensions ==
+               %{}
     end
   end
 end

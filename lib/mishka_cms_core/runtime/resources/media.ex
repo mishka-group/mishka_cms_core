@@ -46,6 +46,7 @@ defmodule MishkaCmsCore.Runtime.Media do
   import MishkaGervaz.UIAdapters.Tailwind, only: [copy_button: 1]
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
   alias MishkaCmsCore.Runtime.FileSignature
+  alias MishkaCmsCore.Runtime.Media.{Derivatives, Inspect}
   alias MishkaCmsCore.Runtime.Resources.Changes
 
   @type_badge %{
@@ -68,7 +69,6 @@ defmodule MishkaCmsCore.Runtime.Media do
     :size,
     :format,
     :featured,
-    :dimensions,
     :relative_path,
     :description,
     :site_id,
@@ -79,8 +79,11 @@ defmodule MishkaCmsCore.Runtime.Media do
   # site's own folder, and every storage function below moves, reads or deletes the file it names —
   # so an edit may not repoint it, at another site's file or out of the folder with `..`. An edit
   # also never moves a row to another site. A create takes it from the server alone too, as the
-  # private argument `stored_path` (see `:create`).
-  @editable_fields @admin_fields -- [:site_id, :relative_path]
+  # private argument `stored_path` (see `:create`). What the picture itself says (`dimensions`) is
+  # measured from the file, never typed: the private argument `picture`, see `put_picture/2`. So
+  # are its `type`, `size` and `format`: an edit takes a new file to change them
+  # (`ProcessFileUpload`), never a typed value.
+  @editable_fields @admin_fields -- [:site_id, :relative_path, :type, :size, :format]
 
   postgres do
     table "media"
@@ -232,6 +235,9 @@ defmodule MishkaCmsCore.Runtime.Media do
             is_image = record[:type] == :images
 
             cond do
+              is_nil(archived_at) and is_image ->
+                MishkaCmsCore.Runtime.Media.Derivatives.url(relative_path, :thumb)
+
               is_nil(archived_at) ->
                 relative_path
 
@@ -240,7 +246,7 @@ defmodule MishkaCmsCore.Runtime.Media do
                   relative_path,
                   record[:site_id],
                   record[:format]
-                ) || relative_path
+                )
 
               true ->
                 nil
@@ -293,19 +299,17 @@ defmodule MishkaCmsCore.Runtime.Media do
             relative_path = record[:relative_path]
             updated_at = record[:updated_at]
 
-            cache_buster = if updated_at, do: "?v=#{DateTime.to_unix(updated_at)}", else: ""
-
             path =
               cond do
                 is_nil(archived_at) ->
-                  relative_path <> cache_buster
+                  MishkaCmsCore.Runtime.Media.Derivatives.url(relative_path, :tiny, v: updated_at)
 
                 archived_at && is_image ->
                   MishkaCmsCore.Runtime.Media.get_archived_image_data_uri(
                     relative_path,
                     record[:site_id],
                     format
-                  ) || relative_path
+                  )
 
                 true ->
                   relative_path
@@ -331,7 +335,7 @@ defmodule MishkaCmsCore.Runtime.Media do
             >
               <span class={[if(@is_image, do: "hero-photo", else: @icon_class), "size-5 text-[#c3c0b8]"]}></span>
               <img
-                :if={@is_image}
+                :if={@is_image && @path}
                 src={@path}
                 alt=""
                 class="absolute inset-0 size-11 rounded-[10px] object-cover"
@@ -813,8 +817,10 @@ defmodule MishkaCmsCore.Runtime.Media do
           end
         end
 
+        # Shown, never sent, as `size`, `format` and `relative_path`: read from the file.
         field :type, :select do
           show_on :update
+          readonly true
 
           options fn ->
             [
@@ -880,7 +886,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       uploads do
         upload :media_files do
-          accept ~w(.jpg .jpeg .png .gif .webp .mp4 .webm .mov .pdf .doc .docx .xls .xlsx .ppt .pptx .txt .csv .woff2)
+          accept ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif .mp4 .webm .mov .pdf .doc .docx .xls .xlsx .ppt .pptx .txt .csv .woff2)
           max_entries 1
           max_file_size 50_000_000
           style :dropzone
@@ -931,7 +937,6 @@ defmodule MishkaCmsCore.Runtime.Media do
       derives: ~S|sanitize(trim, downcase) validate(string, regex=^[a-z0-9]+$)|
 
     field :featured, :boolean, derives: "validate(boolean)"
-    field :dimensions, :map, derives: "validate(optional=[map])"
 
     field :relative_path, :string, derives: "sanitize(trim) validate(string, not_empty)"
 
@@ -964,6 +969,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       accept @admin_fields -- [:site_id, :relative_path]
 
       argument :stored_path, :string, public?: false, allow_nil?: false
+      argument :picture, :map, public?: false, default: %{}
 
       validate present([:name, :type, :size, :format])
 
@@ -976,6 +982,14 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       change &Ash.Changeset.force_change_attribute(&1, :site_id, &2.tenant)
       change set_attribute(:relative_path, arg(:stored_path))
+
+      change fn changeset, _context ->
+        MishkaCmsCore.Runtime.Media.put_picture(
+          changeset,
+          Ash.Changeset.get_argument(changeset, :picture)
+        )
+      end
+
       change Changes.InternalName
 
       description "Creates media for tenant users - requires tenant context, auto-assigns site_id"
@@ -985,6 +999,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       accept @admin_fields -- [:relative_path]
 
       argument :stored_path, :string, public?: false, allow_nil?: false
+      argument :picture, :map, public?: false, default: %{}
 
       validate present([:name, :type, :size, :format, :site_id])
 
@@ -1001,6 +1016,14 @@ defmodule MishkaCmsCore.Runtime.Media do
       end
 
       change set_attribute(:relative_path, arg(:stored_path))
+
+      change fn changeset, _context ->
+        MishkaCmsCore.Runtime.Media.put_picture(
+          changeset,
+          Ash.Changeset.get_argument(changeset, :picture)
+        )
+      end
+
       change Changes.InternalName
 
       description "Creates media for master users - bypasses multi-tenancy, requires explicit site_id"
@@ -1021,7 +1044,9 @@ defmodule MishkaCmsCore.Runtime.Media do
       run fn input, context ->
         category_id = input.arguments[:media_category_id]
 
-        with {:ok, file_info} <- validate_and_process_file(input.arguments),
+        file = Map.put(input.arguments, :site_id, context.tenant)
+
+        with {:ok, file_info} <- validate_and_process_file(file),
              {:ok, saved_path} <- save_file_to_storage(file_info, context.tenant, category_id) do
           attrs = %{
             name: file_info.name,
@@ -1037,7 +1062,7 @@ defmodule MishkaCmsCore.Runtime.Media do
           |> Ash.Changeset.for_create(:create, attrs,
             actor: context.actor,
             tenant: context.tenant,
-            private_arguments: %{stored_path: saved_path}
+            private_arguments: %{stored_path: saved_path, picture: file_info.picture}
           )
           |> Ash.create()
           |> keep_file_if_created(saved_path, context.tenant)
@@ -1062,7 +1087,9 @@ defmodule MishkaCmsCore.Runtime.Media do
         site_id = input.arguments.site_id
         category_id = input.arguments[:media_category_id]
 
-        with {:ok, file_info} <- validate_and_process_file(input.arguments),
+        file = Map.put(input.arguments, :site_id, site_id)
+
+        with {:ok, file_info} <- validate_and_process_file(file),
              {:ok, saved_path} <- save_file_to_storage(file_info, site_id, category_id) do
           attrs = %{
             name: file_info.name,
@@ -1078,7 +1105,7 @@ defmodule MishkaCmsCore.Runtime.Media do
           MishkaCmsCore.Runtime.Media
           |> Ash.Changeset.for_create(:master_create, attrs,
             actor: context.actor,
-            private_arguments: %{stored_path: saved_path}
+            private_arguments: %{stored_path: saved_path, picture: file_info.picture}
           )
           |> Ash.create()
           |> keep_file_if_created(saved_path, site_id)
@@ -1842,10 +1869,28 @@ defmodule MishkaCmsCore.Runtime.Media do
                     unit: [
                       type: :string,
                       allow_nil?: true
+                    ],
+                    frames: [
+                      type: :integer,
+                      allow_nil?: true
                     ]
                   ]
 
-      description "Dimensions of the media (width, height, unit)"
+      description "Dimensions of the media (width, height, unit, and frames for an animation)"
+    end
+
+    attribute :placeholder, :string do
+      allow_nil? true
+      public? true
+      constraints max_length: 16_384, trim?: false, allow_empty?: false
+      description "A tiny WebP of the picture as a data: URI, shown behind it while it loads"
+    end
+
+    attribute :dominant_color, :string do
+      allow_nil? true
+      public? true
+      constraints match: ~r/\A#[0-9a-f]{6}\z/
+      description "The picture's main colour as #rrggbb, for the background of its tile"
     end
 
     attribute :relative_path, :string do
@@ -1987,7 +2032,7 @@ defmodule MishkaCmsCore.Runtime.Media do
     calculate :archived_data_url, :string do
       public? true
 
-      description "Returns base64 data URL for archived media files (reads from uploads_archived directory)"
+      description "Returns the archived picture's small thumbnail as a data: URL, or nil"
 
       calculation fn records, _context ->
         Enum.map(records, fn
@@ -2041,8 +2086,17 @@ defmodule MishkaCmsCore.Runtime.Media do
     end)
   end
 
+  @doc """
+  Blocks every libvips loader in this operating-system process but the ones `kind` names:
+  `:picture` (JPEG, PNG, WebP, GIF) or `:logo` (those and SVG). The one list every picture reader
+  uses; see `MishkaCmsCore.Runtime.Media.Inspect`. The application sets `:picture` in the server
+  when it starts, so nothing there can reach another decoder.
+  """
+  @spec allow_loaders!(MishkaCmsCore.Runtime.Media.Inspect.loaders()) :: :ok
+  defdelegate allow_loaders!(kind), to: MishkaCmsCore.Runtime.Media.Inspect
+
   @allowed_extensions %{
-    images: ~w(.jpg .jpeg .png .gif .webp),
+    images: ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif),
     videos: ~w(.mp4 .webm .mov),
     documents: ~w(.pdf .doc .docx .xls .xlsx .ppt .pptx .txt .csv .woff2)
   }
@@ -2052,33 +2106,272 @@ defmodule MishkaCmsCore.Runtime.Media do
   @doc """
   Checks an uploaded file before it is stored: its extension is one of the allowed ones, it is at most
   50 MB, and its first bytes are the kind the extension names — see
-  `MishkaCmsCore.Runtime.FileSignature`.
+  `MishkaCmsCore.Runtime.FileSignature`. A picture is then opened once, in a peer BEAM
+  (`MishkaCmsCore.Runtime.Media.Inspect.read/2` through `MishkaCmsCore.Isolated.run/4`), so the
+  server never decodes an upload; one libvips cannot open is refused. A document or a video starts
+  no peer.
 
-  Pass `%{file: file, original_filename: filename}`. Answers `{:ok, info}` with the `name`, `format`,
-  `type`, `size`, `extension` and `source_path` the row is made from, or `{:error, error}` naming what
-  was wrong with the file.
+  Pass `%{file: file, original_filename: filename}`, and `site_id:` for the site it is stored for.
+  Answers `{:ok, info}` with the `name`, `format`, `type`, `size`, `extension` and `source_path` the
+  row is made from and `picture`, what the file says about itself (`%{dimensions: ...}`, `%{}` for
+  anything but a picture), which `put_picture/2` writes on the row. Else `{:error, error}` naming
+  what was wrong with the file.
+
+  ## Telemetry
+
+    * `[:mishka_cms, :media, :inspect, :start | :stop]`, a span around the peer's read of a
+      picture; `:stop` metadata has `:site_id`, `:extension` and `:outcome` (`:ok`,
+      `:too_many_pixels`, `:not_cleaned`, `:no_decoder`, `:unreadable`)
+
+  A picture is stored with the metadata the site's `media.privacy` setting leaves it
+  (`privacy/1`): by default without its GPS position, serial numbers and hidden data.
   """
-  @spec validate_and_process_file(%{file: term(), original_filename: String.t()}) ::
-          {:ok, map()} | {:error, term()}
-  def validate_and_process_file(%{file: file, original_filename: filename}) do
+  @spec validate_and_process_file(%{
+          required(:file) => term(),
+          required(:original_filename) => String.t(),
+          optional(:site_id) => String.t() | nil,
+          optional(atom()) => term()
+        }) :: {:ok, map()} | {:error, term()}
+  def validate_and_process_file(%{file: file, original_filename: filename} = upload) do
     ext = Path.extname(filename) |> String.downcase()
+    type = get_media_type(ext)
 
     with :ok <- validate_extension(ext),
          {:ok, path} <- get_file_path(file),
          {:ok, size} <- get_file_size(path),
          :ok <- validate_file_size(size),
-         :ok <- validate_signature(path, ext) do
+         :ok <- validate_signature(path, ext),
+         {:ok, picture} <- inspect_picture(path, type, ext, Map.get(upload, :site_id)),
+         ext = Map.get(picture, :converted, ext),
+         {:ok, size} <- stored_size(path, ext, size, picture) do
       {:ok,
        %{
          name: upload_name(filename),
          format: String.trim_leading(ext, "."),
-         type: get_media_type(ext),
+         type: type,
          size: size,
          extension: ext,
-         source_path: path
+         source_path: path,
+         picture: picture
        }}
     end
   end
+
+  # A picture rewritten without its metadata, or a HEIC rewritten as a JPEG, is a new file: its size
+  # is read again, and its first bytes checked again, before the row describes it.
+  defp stored_size(path, ext, size, picture) do
+    case rewritten?(picture) do
+      true ->
+        with {:ok, size} <- get_file_size(path),
+             :ok <- validate_file_size(size),
+             :ok <- validate_signature(path, ext) do
+          {:ok, size}
+        end
+
+      false ->
+        {:ok, size}
+    end
+  end
+
+  defp rewritten?(%{converted: _extension}), do: true
+  defp rewritten?(%{privacy: %{rewritten?: true}}), do: true
+  defp rewritten?(_as_uploaded), do: false
+
+  @inspect_event [:mishka_cms, :media, :inspect]
+
+  defp inspect_picture(path, :images, ext, site_id) do
+    opts = [max_pixels: max_pixels(), privacy: privacy(site_id), suffix: ext]
+
+    :telemetry.span(@inspect_event, %{site_id: site_id, extension: ext}, fn ->
+      result = MishkaCmsCore.Isolated.run(Inspect, :read, [path, opts], nice: 10, timeout: 30_000)
+      {answer, outcome} = inspected(result)
+      {answer, %{site_id: site_id, extension: ext, outcome: outcome}}
+    end)
+  end
+
+  defp inspect_picture(_path, _not_a_picture, _ext, _site_id), do: {:ok, %{}}
+
+  defp inspected({:ok, {:ok, picture}}), do: {{:ok, picture}, :ok}
+
+  defp inspected({:ok, {:error, {:too_many_pixels, %{frames: 1} = size}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "This picture is %{width} x %{height} pixels (%{pixels}). The most a picture may have is %{max} pixels."
+      )
+
+    {{:error, file_error(message, pixel_bindings(size))}, :too_many_pixels}
+  end
+
+  defp inspected({:ok, {:error, {:too_many_pixels, size}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "This animation is %{width} x %{height} pixels in %{frames} frames (%{pixels} in all). The most a picture may have is %{max} pixels."
+      )
+
+    {{:error, file_error(message, pixel_bindings(size))}, :too_many_pixels}
+  end
+
+  defp inspected({:ok, {:error, {:no_decoder, :heic}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "HEIC photos cannot be read by this site yet. Save the photo as JPEG and upload it again: on an iPhone, Settings, Camera, Formats, Most Compatible."
+      )
+
+    {{:error, file_error(message)}, :no_decoder}
+  end
+
+  defp inspected({:ok, {:error, {:no_decoder, :avif}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "AVIF pictures cannot be read by this site yet. Save the picture as JPEG, PNG or WebP and upload it again."
+      )
+
+    {{:error, file_error(message)}, :no_decoder}
+  end
+
+  defp inspected({:ok, {:error, {:not_cleaned, _kinds}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "This picture carries its location, camera serial numbers or other hidden data, and they could not be removed, so it was not stored."
+      )
+
+    {{:error, file_error(message)}, :not_cleaned}
+  end
+
+  defp inspected(_unreadable_or_peer_failed) do
+    message = dgettext_noop("errors", "This file is not a picture the site can read.")
+    {{:error, file_error(message)}, :unreadable}
+  end
+
+  # Numbers, so the message writes them as the reader's language groups digits.
+  defp pixel_bindings(%{width: width, height: height, frames: frames, max: max}),
+    do: [width: width, height: height, frames: frames, pixels: width * height * frames, max: max]
+
+  @doc """
+  The most pixels a picture may have, every frame of an animation counted: the
+  `:media_max_pixels` setting of `:mishka_cms_core`, 250 million by default. An upload over it is
+  refused (`validate_and_process_file/1`).
+  """
+  @spec max_pixels() :: pos_integer()
+  def max_pixels, do: Application.get_env(:mishka_cms_core, :media_max_pixels, 250_000_000)
+
+  @doc """
+  How much metadata the site `site_id` removes from an uploaded picture: its `media.privacy`
+  setting, `"remove_sensitive"`, `"strip_all"` or `"keep"` (see
+  `MishkaCmsCore.Runtime.Media.Inspect`). Read from the settings cache, no query.
+  """
+  @spec privacy(String.t() | nil) :: String.t()
+  def privacy(site_id) do
+    case MishkaCmsCore.Settings.get("media.privacy", "remove_sensitive", site_id) do
+      mode when mode in ["remove_sensitive", "strip_all", "keep"] -> mode
+      _unknown -> "remove_sensitive"
+    end
+  end
+
+  @picture_attributes [dimensions: %{}, placeholder: nil, dominant_color: nil]
+
+  @doc """
+  Writes what `validate_and_process_file/1` measured on a picture (its `:picture`) onto the row
+  `changeset` makes: its `dimensions`, `placeholder` and `dominant_color`, each empty when the
+  picture did not give it (a document gives none). Only ever from the server: the actions take it
+  as the private argument `picture`, so a form or a JSON:API request cannot set it.
+  """
+  @spec put_picture(Ash.Changeset.t(), map() | nil) :: Ash.Changeset.t()
+  def put_picture(changeset, picture) when is_map(picture) do
+    @picture_attributes
+    |> Enum.reduce(changeset, fn {attribute, empty}, changeset ->
+      Ash.Changeset.force_change_attribute(
+        changeset,
+        attribute,
+        Map.get(picture, attribute, empty)
+      )
+    end)
+    |> put_privacy(Map.get(picture, :privacy))
+    |> queue_variants(picture)
+  end
+
+  def put_picture(changeset, nil), do: put_picture(changeset, %{})
+
+  # A measured picture gets its variants made (`Media.Derivatives`), queued in the same transaction.
+  defp queue_variants(changeset, %{dimensions: %{width: _}}) do
+    Ash.Changeset.after_action(changeset, fn _changeset, media ->
+      with :ok <-
+             MishkaCmsCore.Runtime.Media.Derivatives.enqueue(media.site_id, media.relative_path),
+           do: {:ok, media}
+    end)
+  end
+
+  defp queue_variants(changeset, _not_a_picture), do: changeset
+
+  defp put_privacy(changeset, nil), do: changeset
+
+  defp put_privacy(changeset, privacy) do
+    Ash.Changeset.after_action(changeset, fn _changeset, media ->
+      {:ok, Ash.Resource.put_metadata(media, :privacy, privacy)}
+    end)
+  end
+
+  @privacy_kinds [:location, :device_id, :tracking_id, :hidden_data, :person]
+
+  @doc """
+  One sentence for the editor about what the picture `media` just stored gave away, or `nil` when
+  there is nothing to say: what was removed from it, or, when its site keeps metadata, what it
+  still carries. Read from the `:privacy` metadata the upload put on the record it returned, which
+  is never stored; a record read back later has none and says nothing.
+
+  It never calls a picture clean: the scan does not read a camera maker's own notes.
+  """
+  @spec privacy_notice(struct()) :: String.t() | nil
+  def privacy_notice(%{__metadata__: %{privacy: privacy}}), do: notice(privacy)
+  def privacy_notice(_media), do: nil
+
+  defp notice(%{mode: "strip_all", rewritten?: true}),
+    do: dgettext("errors", "All metadata was removed from this picture before it was stored.")
+
+  defp notice(%{mode: "keep", found: found}) do
+    case phrases(found) do
+      nil ->
+        nil
+
+      list ->
+        dgettext(
+          "errors",
+          "This picture still carries %{list}. Anyone who downloads it can read them.",
+          list: list
+        )
+    end
+  end
+
+  defp notice(%{removed: removed}) do
+    case phrases(removed) do
+      nil ->
+        nil
+
+      list ->
+        dgettext("errors", "Removed from this picture before it was stored: %{list}.", list: list)
+    end
+  end
+
+  defp phrases(kinds) do
+    case Enum.filter(@privacy_kinds, &(&1 in kinds)) do
+      [] -> nil
+      shown -> Enum.map_join(shown, ", ", &kind_phrase/1)
+    end
+  end
+
+  defp kind_phrase(:location), do: dgettext("errors", "the place it was taken")
+  defp kind_phrase(:device_id), do: dgettext("errors", "the camera's serial numbers")
+  defp kind_phrase(:tracking_id), do: dgettext("errors", "tracking identifiers")
+
+  defp kind_phrase(:hidden_data),
+    do: dgettext("errors", "hidden data such as a small copy of the uncropped picture")
+
+  defp kind_phrase(:person), do: dgettext("errors", "the name of a person")
 
   defp validate_extension(ext) do
     all_extensions =
@@ -2184,9 +2477,9 @@ defmodule MishkaCmsCore.Runtime.Media do
   inner `-`. `form_upload` sets the name in a `before_action`, after `Changes.InternalName` has run,
   so this function, not that change, is what makes the stored name a slug there.
 
-  A filename with no Latin letter or digit left (`عکس.jpg`) never fails the upload: it gets a
+  A filename with no Latin letter or digit left (`صورة.jpg`) never fails the upload: it gets a
   generated name, `media-` and eight random hex characters, so two such files do not collide on
-  `unique_name_per_site`. A name with a Latin part keeps it (`photo عکس.jpg` is `photo`). This is
+  `unique_name_per_site`. A name with a Latin part keeps it (`photo صورة.jpg` is `photo`). This is
   the one place that rule lives; names typed by an admin keep `Changes.InternalName`'s refusal.
 
   Public because that name is the row's own key — `unique_name_per_site` — so anything asking whether
@@ -2340,17 +2633,21 @@ defmodule MishkaCmsCore.Runtime.Media do
 
   @doc """
   Puts the upload `file_info` in place of the file `existing_relative_path` names, at the same path,
-  or beside it under the new extension when the format changed.
+  or beside it under the new extension when the format changed. The old file's variants are
+  removed at once, so the old picture is never shown again.
 
   `{:error, :not_own_file}` when that path is not a file of the site `site_id`'s own folder — see
   `storage_paths/2` — and nothing is written: the caller stores the upload as a new file instead.
   """
   def replace_file_in_storage(file_info, existing_relative_path, site_id) do
     with {:ok, old} <- own_file(:replace, existing_relative_path, site_id),
-         {:ok, new} <- own_file(:replace, replaced_path(old.relative, file_info), site_id) do
-      replace_file(file_info.source_path, old, new)
+         {:ok, new} <- own_file(:replace, replaced_path(old.relative, file_info), site_id),
+         {:ok, _relative} = replaced <- replace_file(file_info.source_path, old, new) do
+      :ok = Derivatives.remove(site_id, old.relative)
+      replaced
     else
       :error -> {:error, :not_own_file}
+      {:error, _reason} = failed -> failed
     end
   end
 
@@ -2410,17 +2707,20 @@ defmodule MishkaCmsCore.Runtime.Media do
   end
 
   @doc """
-  Removes a media file for good, live or archived — a file of the site `site_id`'s own folder only
-  (see `storage_paths/2`). Any other path answers `{:error, :not_own_file}` and is left alone.
+  Removes a media file for good, live or archived, with its variants — a file of the site
+  `site_id`'s own folder only (see `storage_paths/2`). Any other path answers `{:error, :not_own_file}` and is left alone.
   """
   def delete_file_from_storage(relative_path, site_id) do
     case own_file(:delete, relative_path, site_id) do
-      {:ok, %{active: active, archived: archived}} ->
+      {:ok, %{relative: relative, active: active, archived: archived}} ->
+        :ok = Derivatives.remove(site_id, relative)
+
         cond do
           File.exists?(active) ->
             remove_file(active, media_folder("uploads", site_id))
 
           File.exists?(archived) ->
+            File.rm(archived_thumbnail(archived))
             remove_file(archived, media_folder("uploads_archived", site_id))
 
           true ->
@@ -2433,25 +2733,18 @@ defmodule MishkaCmsCore.Runtime.Media do
   end
 
   @doc """
-  Moves an archived row's file into `uploads_archived/`, where the endpoint does not serve it — a file
+  Moves an archived row's file into `uploads_archived/`, where the endpoint does not serve it, and
+  removes its variants (`MishkaCmsCore.Runtime.Media.Derivatives`) — a file
   of the site `site_id`'s own folder only (see `storage_paths/2`). Any other path answers
   `{:error, :not_own_file}` and is left alone.
   """
   def archive_file(relative_path, site_id) do
     case own_file(:archive, relative_path, site_id) do
-      {:ok, %{active: active, archived: archived}} ->
-        move_file(active, archived, media_folder("uploads", site_id))
-
-      :error ->
-        {:error, :not_own_file}
-    end
-  end
-
-  @doc "Moves a restored row's file back to `uploads/`; the counterpart of `archive_file/2`."
-  def unarchive_file(relative_path, site_id) do
-    case own_file(:unarchive, relative_path, site_id) do
-      {:ok, %{active: active, archived: archived}} ->
-        move_file(archived, active, media_folder("uploads_archived", site_id))
+      {:ok, %{relative: relative, active: active, archived: archived}} ->
+        with :ok <- move_file(active, archived, media_folder("uploads", site_id)) do
+          keep_archived_thumbnail(site_id, relative, archived)
+          Derivatives.remove(site_id, relative)
+        end
 
       :error ->
         {:error, :not_own_file}
@@ -2459,17 +2752,50 @@ defmodule MishkaCmsCore.Runtime.Media do
   end
 
   @doc """
-  An archived file as a `data:` URL, the only way the admin can still show it: `uploads_archived/`
-  is not served. `nil` when the file is not there, or is not a file of the site `site_id`'s own
+  Moves a restored row's file back to `uploads/` and queues its variants; the counterpart of
+  `archive_file/2`.
+  """
+  def unarchive_file(relative_path, site_id) do
+    case own_file(:unarchive, relative_path, site_id) do
+      {:ok, %{relative: relative, active: active, archived: archived}} ->
+        File.rm(archived_thumbnail(archived))
+
+        with :ok <- move_file(archived, active, media_folder("uploads_archived", site_id)),
+             do: Derivatives.enqueue(site_id, relative)
+
+      :error ->
+        {:error, :not_own_file}
+    end
+  end
+
+  @doc """
+  An archived picture's thumbnail as a `data:` URL, the only way the admin can still show it:
+  `uploads_archived/` is not served. The thumbnail is the picture's `thumb` variant
+  (`MishkaCmsCore.Runtime.Media.Derivatives`, 320 px, a few KB), kept beside the archived file when
+  it was archived, never the file itself. `nil` when there is none (a picture archived before its
+  variants were made, or not a picture), or the path is not a file of the site `site_id`'s own
   folder (see `storage_paths/2`).
   """
   # sobelow_skip ["Traversal.FileModule"]
-  def get_archived_image_data_uri(relative_path, site_id, format) do
+  def get_archived_image_data_uri(relative_path, site_id, _format) do
     with {:ok, %{archived: archived}} <- own_file(:read, relative_path, site_id),
-         {:ok, binary} <- File.read(archived) do
-      "data:#{get_content_type(format)};base64,#{Base.encode64(binary)}"
+         {:ok, binary} <- File.read(archived_thumbnail(archived)) do
+      "data:image/webp;base64," <> Base.encode64(binary)
     else
-      _unreadable -> nil
+      _none -> nil
+    end
+  end
+
+  defp archived_thumbnail(archived), do: archived <> ".thumb.webp"
+
+  # The `thumb` variant, copied before the variants go, so an archived picture can still be shown.
+  # sobelow_skip ["Traversal.FileModule"]
+  defp keep_archived_thumbnail(site_id, relative, archived) do
+    with {:ok, spec} <- Derivatives.spec(:thumb),
+         {:ok, dir} <- Derivatives.dir(site_id, relative),
+         thumb = Derivatives.file(dir, {:thumb, spec}),
+         true <- File.regular?(thumb) do
+      File.cp(thumb, archived_thumbnail(archived))
     end
   end
 
@@ -2518,6 +2844,7 @@ defmodule MishkaCmsCore.Runtime.Media do
     "png" => "image/png",
     "gif" => "image/gif",
     "webp" => "image/webp",
+    "avif" => "image/avif",
     "svg" => "image/svg+xml",
     "mp4" => "video/mp4",
     "webm" => "video/webm",

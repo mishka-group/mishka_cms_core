@@ -11,7 +11,7 @@ defmodule MishkaCmsCore.Install.ExtensionsTest do
   constrains `source` to `[:core, :extension, :plugin]`, and one declared outside that set draws
   perfectly, takes the admin's click, and comes back as "some settings could not be saved" with
   nothing saying which. That is how this was found — in the browser, not here — so it is asserted
-  here now: every definition this module hands out is written through the same façade the settings
+  here now: every definition this module hands out is written through the same arçade the settings
   screen writes through.
   """
   use MishkaCmsCore.DataCase, async: false

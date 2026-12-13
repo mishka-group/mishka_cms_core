@@ -144,7 +144,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RecoveryCodes do
               :if={status.enabled and status.policy != :off}
               id="recovery-codes-status"
               on?={status.left > 0}
-              on={ngettext("%{count} left", "%{count} left", status.left)}
+              on={
+                gettext(".input {$count :number}\n.match $count\n* {{{$count} left}}",
+                  count: status.left
+                )
+              }
               off={gettext("None")}
             />
           </.async_result>

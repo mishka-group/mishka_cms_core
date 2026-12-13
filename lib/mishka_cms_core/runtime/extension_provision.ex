@@ -242,8 +242,8 @@ defmodule MishkaCmsCore.Runtime.ExtensionProvision do
     # module is shaped to avoid.
     # AND MARKED AS ANSWERING EVERY LANGUAGE. An extension's pages hold no prose — they hold
     # components that read the captured language and fetch that language's rows — so one page
-    # answers every language its site publishes, which is what `/fa/blog` has always done. Saying so
-    # is what keeps the rule that stops `/fa/about` serving English from taking these down with it:
+    # answers every language its site publishes, which is what `/ar/blog` has always done. Saying so
+    # is what keeps the rule that stops `/ar/about` serving English from taking these down with it:
     # see `MishkaCmsCore.Runtime.PageProvision.serves_all_languages?/1`.
     Enum.map(manifest.pages.(site), fn attrs ->
       attrs

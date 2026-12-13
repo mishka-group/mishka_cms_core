@@ -75,19 +75,19 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfillTest do
   end
 
   test "leaves a group a page already has", %{site: site, old: [master | _] = old} do
-    fa =
+    ar =
       create_page!(
         site_id: site.id,
-        name: "old-fa",
-        path: "/fa/old",
-        language: "fa",
+        name: "old-ar",
+        path: "/ar/old",
+        language: "ar",
         language_group_id: master.id
       )
 
     ungroup!(old)
     {:ok, _changed} = PageLanguageBackfill.run()
 
-    assert group_of(fa) == master.id
+    assert group_of(ar) == master.id
   end
 
   test "changes nothing once every page has one", %{old: old} do
@@ -173,21 +173,21 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfillTest do
     site: site,
     old: [master | _]
   } do
-    fa =
+    ar =
       create_page!(
         site_id: site.id,
-        name: "old-fa",
-        path: "/fa/old",
-        language: "fa",
+        name: "old-ar",
+        path: "/ar/old",
+        language: "ar",
         language_group_id: master.id
       )
 
-    fa
+    ar
     |> archive!(site)
     |> Ash.Changeset.for_update(:unarchive, %{}, tenant: site.id)
     |> Ash.update!(authorize?: false)
 
-    assert group_of(fa) == master.id
+    assert group_of(ar) == master.id
   end
 
   # A TRANSLATION JOINS ITS MASTER'S ID, and the master's row, chips and hreflang links find it by
@@ -201,15 +201,15 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfillTest do
       |> Ash.Changeset.for_update(:master_unarchive, %{}, authorize?: false)
       |> Ash.update!(authorize?: false)
 
-    assert {:ok, fa} = PageEditions.translate(restored, "fa", "/fa/old-shelved", master_user)
-    assert fa.language_group_id == restored.id
+    assert {:ok, ar} = PageEditions.translate(restored, "ar", "/ar/old-shelved", master_user)
+    assert ar.language_group_id == restored.id
 
     editions =
       restored
       |> Ash.load!(:language_variants, tenant: site.id, authorize?: false)
       |> LanguageEditions.editions()
 
-    assert editions == [%{id: fa.id, language: "fa"}]
+    assert editions == [%{id: ar.id, language: "ar"}]
   end
 
   # A LIVE PAGE THE BOOT DID NOT GROUP — its backfill failed, or the row was written outside Ash.
@@ -229,9 +229,9 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfillTest do
       old: [_page, other],
       master_user: master_user
     } do
-      assert {:ok, fa} = PageEditions.translate(page, "fa", "/fa/old-1", master_user)
+      assert {:ok, ar} = PageEditions.translate(page, "ar", "/ar/old-1", master_user)
 
-      assert fa.language_group_id == page.id
+      assert ar.language_group_id == page.id
       assert group_of(page) == page.id
       assert group_of(other) == nil
 
@@ -241,7 +241,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfillTest do
         |> Ash.load!(:language_variants, tenant: site.id, authorize?: false)
         |> LanguageEditions.editions()
 
-      assert editions == [%{id: fa.id, language: "fa"}]
+      assert editions == [%{id: ar.id, language: "ar"}]
     end
 
     test "is left without one when its translation is refused", %{
@@ -249,7 +249,7 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfillTest do
       old: [_page, other],
       master_user: master_user
     } do
-      assert {:error, _taken} = PageEditions.translate(page, "fa", other.path, master_user)
+      assert {:error, _taken} = PageEditions.translate(page, "ar", other.path, master_user)
 
       assert group_of(page) == nil
     end

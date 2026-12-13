@@ -37,11 +37,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel do
           <div class="mt-[3px] font-['Space_Grotesk'] text-[11.5px] font-medium text-[#a8a5a0]">
             {if @health.master?,
               do:
-                gettext("%{host} · %{mode} · master",
+                gettext("{$host} · {$mode} · master",
                   host: @health.host,
                   mode: mode_label(@health.mode)
                 ),
-              else: gettext("%{host} · %{mode}", host: @health.host, mode: mode_label(@health.mode))}
+              else: gettext("{$host} · {$mode}", host: @health.host, mode: mode_label(@health.mode))}
           </div>
         </div>
         <span class={[
@@ -182,7 +182,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel do
         class="mb-[14px] rounded-[11px] border border-[#f0e3c9] bg-[#fdf7ea] px-[15px] py-[13px] text-[11.5px] font-medium text-[#a5691a]"
       >
         {gettext(
-          "Background jobs are not rescued after a restart: an email or a notification interrupted by one stays unsent. Add lifeline: [rescue_after: {30, :minutes}] to the app's Oban config."
+          "Background jobs are not rescued after a restart: an email or a notification interrupted by one stays unsent. Add lifeline: [rescue_after: \\{30, :minutes\\}] to the app's Oban config."
         )}
       </div>
 
@@ -243,8 +243,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel do
         if(@asset.present?, do: "bg-[#1f9d6b]", else: "bg-[#c3c0b8]")
       ]}></span>
       {if @asset.present?,
-        do: gettext("%{label} ready", label: @label),
-        else: gettext("%{label} not built", label: @label)}<span :if={
+        do: gettext("{$label} ready", label: @label),
+        else: gettext("{$label} not built", label: @label)}<span :if={
         @asset.present? && @asset.updated_at
       }>· {ago(@asset.updated_at)}</span>
     </span>
@@ -332,10 +332,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel do
   defp row_text(:unrecovered), do: "text-[#c0473d]"
   defp row_text(_), do: "text-[#a5691a]"
 
-  defp row_when(:unrecovered, job), do: gettext("failed %{time}", time: ago(job.at))
+  defp row_when(:unrecovered, job), do: gettext("failed {$time}", time: ago(job.at))
 
   defp row_when(_recovered, job),
-    do: gettext("recovered %{time}", time: ago(job[:recovered_at]))
+    do: gettext("recovered {$time}", time: ago(job[:recovered_at]))
 
   defp mode_label(mode) do
     Map.get(Site.mode_badge_config().labels, to_string(mode), to_string(mode))

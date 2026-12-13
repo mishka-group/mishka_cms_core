@@ -328,8 +328,8 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlug do
   socket's for a runtime page, the session's (`MishkaCmsCore.Runtime.Languages.session/0`) anywhere
   else.
 
-      # site.languages ["en", "fa"], site.language_urls "prefix_others"
-      SiteLookupPlug.auth_address("fa", site.id)                #=> "/fa/auth"
+      # site.languages ["en", "ar"], site.language_urls "prefix_others"
+      SiteLookupPlug.auth_address("ar", site.id)                #=> "/ar/auth"
       SiteLookupPlug.auth_address(nil, site.id)                 #=> "/auth"
       SiteLookupPlug.auth_address("en", site.id, "/sign-out")   #=> "/auth/sign-out"
   """

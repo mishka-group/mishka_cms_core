@@ -213,9 +213,17 @@ defmodule MishkaCmsCore.SettingsWriteTest do
     test "splits a list typed as comma-separated text, and keeps a list of strings" do
       definition = Settings.define("k", :list, default: ["en"])
 
-      assert Settings.cast(definition, " en, fa ,,en, ar ") == {:ok, ["en", "fa", "ar"]}
-      assert Settings.cast(definition, ["en", " fa "]) == {:ok, ["en", "fa"]}
+      assert Settings.cast(definition, " en, he ,,en, ar ") == {:ok, ["en", "he", "ar"]}
+      assert Settings.cast(definition, ["en", " ar "]) == {:ok, ["en", "ar"]}
       assert Settings.cast(definition, "") == {:ok, []}
+    end
+
+    # The help an admin reads names example codes no site is assumed to speak.
+    test "the site languages help shows neutral example codes" do
+      Settings.load_definitions()
+      %{description: description} = Settings.definition("site.languages")
+
+      assert description =~ "— en, de, es."
     end
 
     test "refuses a list holding anything but strings" do
@@ -228,7 +236,7 @@ defmodule MishkaCmsCore.SettingsWriteTest do
     test "refuses a value of the right type that the definition's validate refuses" do
       definition = Settings.define("k", :list, validate: &(&1 != []))
 
-      assert Settings.cast(definition, "en, fa") == {:ok, ["en", "fa"]}
+      assert Settings.cast(definition, "en, ar") == {:ok, ["en", "ar"]}
       assert Settings.cast(definition, " , ") == :error
     end
 
@@ -316,9 +324,9 @@ defmodule MishkaCmsCore.SettingsWriteTest do
       assert Settings.cast(definition, thirty <> "a") == :error
 
       # Characters, not bytes.
-      persian = String.duplicate("م", 30)
-      assert Settings.cast(definition, persian) == {:ok, persian}
-      assert Settings.cast(definition, persian <> "م") == :error
+      arabic = String.duplicate("م", 30)
+      assert Settings.cast(definition, arabic) == {:ok, arabic}
+      assert Settings.cast(definition, arabic <> "م") == :error
       assert Settings.cast(definition, nil) == :error
     end
   end

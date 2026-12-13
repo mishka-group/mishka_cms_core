@@ -68,10 +68,11 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
     end
   end
 
-  describe "the Persian words" do
-    test "a site that does not publish in fa gets none", %{site: site} do
-      assert StarterContent.ensure_auth!(site).translations == 0
-      assert fa_rows(site) == %{}
+  describe "the Arabic words" do
+    # Only the English words with plural forms, as MF2 rows: English is otherwise the key itself.
+    test "a site that does not publish in ar gets none", %{site: site} do
+      assert StarterContent.ensure_auth!(site).translations == 2
+      assert ar_rows(site) == %{}
     end
   end
 
@@ -126,10 +127,10 @@ defmodule MishkaCmsCore.Install.AuthContentTest do
   end
 
   # Rows with a value only: saving a page registers an empty row for every word it asks for.
-  defp fa_rows(site) do
+  defp ar_rows(site) do
     Translation
     |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
-    |> Ash.Query.filter(site_id == ^site.id and language == "fa" and not is_nil(value))
+    |> Ash.Query.filter(site_id == ^site.id and language == "ar" and not is_nil(value))
     |> Ash.read!(authorize?: false, page: false)
     |> Map.new(&{&1.key, &1.value})
   end

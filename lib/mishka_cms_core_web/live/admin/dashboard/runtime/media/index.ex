@@ -32,6 +32,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Accounts.User
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCoreWeb.Live.Admin.Components.MediaMove
   alias MishkaGervaz.Table.Web.UrlSync
 
@@ -44,6 +45,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   # The category Add/Edit form lives in a centered modal driven by the same `gervaz:exec-js` bridge the
   # blog and document card pages use, rather than crammed into the narrow rail. The element stays
   # rendered and JS is pushed to it, so it fades the way every other admin modal does.
+  defp privacy_flash(socket, nil), do: socket
+  defp privacy_flash(socket, notice), do: put_flash(socket, :notice, notice)
+
   defp open_modal(socket, id),
     do: exec_modal_js(socket, id, MishkaCmsCore.CoreComponents.show_modal(id))
 
@@ -341,6 +345,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   end
 
   @impl true
+  def handle_info({:form_saved, _mode, %Media{} = media}, socket) do
+    new_socket =
+      socket
+      |> put_flash(:success, gettext("Saved successfully"))
+      |> privacy_flash(Media.privacy_notice(media))
+
+    {:noreply, new_socket}
+  end
+
   def handle_info({:form_saved, :create, _results}, socket) do
     {:noreply,
      socket
@@ -366,7 +379,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
 
   def handle_info({:row_action, "preview", %{"id" => id}}, socket) do
     media = get_media(id, socket.assigns.current_user)
-    {:noreply, assign(socket, :preview_media, %{name: media.name, data_url: media.relative_path})}
+    data_url = Derivatives.url(media, :large, v: media.updated_at)
+    {:noreply, assign(socket, :preview_media, %{name: media.name, data_url: data_url})}
   end
 
   def handle_info({:row_action, "move_media", %{"id" => id}}, socket) do

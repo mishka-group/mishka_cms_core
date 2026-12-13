@@ -123,7 +123,10 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeListRealtimeTest do
 
   defp shown_total(view) do
     [_all, count] =
-      Regex.run(~r/Showing (\d+)/, render(element(view, "#components-table-total")))
+      Regex.run(
+        ~r/Showing (\d+)/,
+        view |> element("#components-table-total") |> render() |> unmarked()
+      )
 
     String.to_integer(count)
   end

@@ -141,7 +141,12 @@ defmodule MishkaCmsCore.Runtime.RenderMetricsResourcesTest do
   end
 
   defp box(html, id),
-    do: html |> LazyHTML.from_fragment() |> LazyHTML.query("##{id}") |> LazyHTML.text()
+    do:
+      html
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("##{id}")
+      |> LazyHTML.text()
+      |> unmarked()
 
   defp record(resource, attrs),
     do:

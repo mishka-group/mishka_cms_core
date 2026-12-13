@@ -83,7 +83,7 @@ defmodule MishkaCmsCore.Activity.Sources.RuntimeCompile do
       source_id: nil,
       site_id: payload[:site_id],
       user_id: nil,
-      message: gettext("%{label} compiled on first request", label: label)
+      message: gettext("{$label} compiled on first request", label: label)
     }
   end
 

@@ -6,9 +6,9 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
   @moduledoc """
   The pages table with translated pages in it, driven through the real page.
 
-  A translation is a page row of its own, so a list of rows would show "about" beside "about-fa" —
+  A translation is a page row of its own, so a list of rows would show "about" beside "about-he" —
   the same page twice. The table shows one row per page and a chip for each other language, a search
-  lifts that so a Persian title can be found, and a row's "Add translation" makes the next edition
+  lifts that so a Hebrew title can be found, and a row's "Add translation" makes the next edition
   through the page's own create action. A master's Delete, one row or a bulk selection, is refused
   while a live translation remains, its Delete permanently too, and a translation's Restore is
   refused while its master is archived — each time with the admin told why. A refused Delete comes
@@ -58,7 +58,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
     end)
 
     MishkaCmsCore.DataCase.forget_settings(~w(site.languages), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["en", "fa", "ar"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he", "ar"], site_id: site.id)
 
     n = System.unique_integer([:positive])
     master = create_page!(site_id: site.id, name: "about-#{n}", path: "/about-#{n}")
@@ -130,7 +130,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
     Ash.get!(Page, page.id, action: :master_get_archived, authorize?: false)
   end
 
-  # A master and a live Persian edition, made the way a master admin makes them: the full form's
+  # A master and a live Hebrew edition, made the way a master admin makes them: the full form's
   # `master_create`, the row's "Add translation", then the edit form's `master_update` to put the
   # edition live.
   defp translated!(site, admin) do
@@ -153,24 +153,24 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       )
       |> Ash.create!()
 
-    {:ok, fa} = PageEditions.translate(master, "fa", "/fa/about-e2e-#{n}", admin)
+    {:ok, he} = PageEditions.translate(master, "he", "/he/about-e2e-#{n}", admin)
 
-    fa =
-      fa
+    he =
+      he
       |> Ash.Changeset.for_update(
         :master_update,
-        %{active: true, template: "<div>darbare</div>"},
+        %{active: true, template: "<div>odot</div>"},
         actor: admin
       )
       |> Ash.update!()
 
-    {master, fa}
+    {master, he}
   end
 
   # An archived master whose translation is still live: what the table's Delete left behind before
   # it was refused, and the state its "Delete permanently" is offered on.
   defp archived_under_live_translation!(site, admin) do
-    {master, fa} = translated!(site, admin)
+    {master, he} = translated!(site, admin)
 
     Ecto.Adapters.SQL.query!(
       @repo,
@@ -178,7 +178,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       [Ecto.UUID.dump!(master.id)]
     )
 
-    {master, fa}
+    {master, he}
   end
 
   defp archive!(page, admin),
@@ -232,15 +232,43 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
     |> log_in(create_admin("site-#{System.unique_integer([:positive])}@example.com", site.id))
   end
 
-  @refused_delete "This is the original English version. Its Persian translation is still live, so it " <>
+  @refused_delete "This is the original English version. Its Hebrew translation is still live, so it " <>
                     "can't be deleted yet. Archive or delete that translation first, then this one."
-  @refused "This is the original English version. Its Persian translation is still live, so it " <>
+  @refused "This is the original English version. Its Hebrew translation is still live, so it " <>
              "can't be archived yet. Archive or delete that translation first, then this one."
-  @restore_refused "This is the Persian translation. Its original English version is archived, so " <>
+  @restore_refused "This is the Hebrew translation. Its original English version is archived, so " <>
                      "it can't be restored yet. Restore the original first, then this one."
 
   defp group_of(page),
     do: Ash.get!(Page, page.id, action: :master_get, authorize?: false).language_group_id
+
+  # `has_element?/3` for text that carries the bidi isolates of a formatted message: the text of
+  # each element matching `selector`, as LiveViewTest reads it, with the isolates taken out.
+  defp has_text?(view, selector, text) do
+    view
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query(selector)
+    |> Enum.any?(fn node ->
+      node
+      |> LazyHTML.text()
+      |> String.replace(~r/[\s]+/, " ")
+      |> String.trim()
+      |> unmarked()
+      |> Kernel.=~(text)
+    end)
+  end
+
+  # What the Archive or Delete button of the refusal alert asks before it goes ahead.
+  defp confirm_text(view) do
+    view
+    |> element(@act)
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.attribute("data-confirm")
+    |> List.first()
+    |> unmarked()
+  end
 
   describe "the list" do
     test "shows a page once, with a chip for each other language", %{
@@ -248,14 +276,14 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       master: master
     } do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
       view = open_pages(conn)
 
       assert has_element?(view, "#pages-table_pages-#{master.id}")
-      assert has_element?(view, "#page-edition-#{fa.id}")
+      assert has_element?(view, "#page-edition-#{he.id}")
 
-      refute has_element?(view, "#pages-table_pages-#{fa.id}"),
-             "the Persian edition took a row of its own beside its master"
+      refute has_element?(view, "#pages-table_pages-#{he.id}"),
+             "the Hebrew edition took a row of its own beside its master"
     end
 
     test "lists a translation on its own once searched for", %{
@@ -263,11 +291,11 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       master: master
     } do
-      fa = translate!(site, master, "fa")
-      {:ok, view, _html} = live(conn, @url <> "?pages_search=#{fa.name}")
+      he = translate!(site, master, "he")
+      {:ok, view, _html} = live(conn, @url <> "?pages_search=#{he.name}")
       render_async(view, @await)
 
-      assert has_element?(view, "#pages-table_pages-#{fa.id}")
+      assert has_element?(view, "#pages-table_pages-#{he.id}")
     end
   end
 
@@ -276,12 +304,12 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
   describe "the list, as pages change under it" do
     test "a translation added joins its master's row", %{conn: conn, site: site, master: master} do
       view = open_pages(conn)
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
       settle(view)
 
-      refute has_element?(view, row(fa)), "the new translation took a row of its own"
+      refute has_element?(view, row(he)), "the new translation took a row of its own"
       assert has_element?(view, row(master))
-      assert has_element?(view, chip(fa)), "the master's row kept the chips it was drawn with"
+      assert has_element?(view, chip(he)), "the master's row kept the chips it was drawn with"
     end
 
     test "a translation activated stays in its master's row", %{
@@ -289,17 +317,17 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       master: master
     } do
-      fa = translate!(site, master, "fa", active: false)
+      he = translate!(site, master, "he", active: false)
       view = open_pages(conn)
 
-      fa
+      he
       |> Ash.Changeset.for_update(:update, %{active: true}, tenant: site.id, authorize?: false)
       |> Ash.update!()
 
       settle(view)
 
-      refute has_element?(view, row(fa))
-      assert has_element?(view, chip(fa))
+      refute has_element?(view, row(he))
+      assert has_element?(view, chip(he))
     end
 
     test "a translation archived leaves its master's chips", %{
@@ -307,17 +335,17 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       master: master
     } do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
       view = open_pages(conn)
-      assert has_element?(view, chip(fa))
+      assert has_element?(view, chip(he))
 
-      fa
+      he
       |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id, authorize?: false)
       |> Ash.destroy!()
 
       settle(view)
 
-      refute has_element?(view, chip(fa))
+      refute has_element?(view, chip(he))
       assert has_element?(view, row(master))
     end
 
@@ -328,7 +356,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       master: master
     } do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
       n = System.unique_integer([:positive])
 
       inactive =
@@ -339,7 +367,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       assert has_element?(view, row(inactive))
       refute has_element?(view, row(master))
 
-      fa
+      he
       |> Ash.Changeset.for_update(:update, %{title: "Changed"},
         tenant: site.id,
         authorize?: false
@@ -368,15 +396,15 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       master: master
     } do
-      fa = translate!(site, master, "fa")
+      he = translate!(site, master, "he")
 
-      fa
+      he
       |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id, authorize?: false)
       |> Ash.destroy!()
 
       view = open_archive(conn)
 
-      assert has_element?(view, row(fa))
+      assert has_element?(view, row(he))
     end
 
     test "lists a page archived before language groups, and restores it with one of its own", %{
@@ -405,39 +433,40 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
   describe "deleting a page that has translations" do
     test "the row's Delete keeps a master whose translation is live, says why, and archives the translation at once",
          %{conn: conn, site: site, admin: admin} do
-      {master, fa} = translated!(site, admin)
+      {master, he} = translated!(site, admin)
       view = open_pages(conn)
 
       view |> element(~s(#{row(master)} button[phx-click="delete"])) |> render_click()
       refused(view)
 
       assert live?(master), "the master was archived under its live translation"
-      assert live?(fa)
-      assert has_element?(view, @alert, @refused)
+      assert live?(he)
+      assert has_text?(view, @alert, @refused)
+
+      assert view |> element(@alert) |> render() =~ "\u2068English\u2069",
+             "the page lost the bidi isolates round the language it names; only the API drops them"
 
       refute has_element?(view, "#flash-error"),
              "the alert's reason was repeated as an error flash"
 
-      assert has_element?(view, @act, "Archive the translations")
+      assert has_text?(view, @act, "Archive the translations")
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Persian translation of “#{master.title}”? You can restore it later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Hebrew translation of “#{master.title}”? You can restore it later.)
 
       act(view)
 
-      refute live?(fa), "the quick action left the translation live"
+      refute live?(he), "the quick action left the translation live"
 
-      assert stored?(fa),
+      assert stored?(he),
              "the quick action deleted the translation for good instead of archiving it"
 
       assert live?(master), "the quick action archived the original too"
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
-               "The Persian translation of “#{master.title}” is archived. You can delete “#{master.title}” now."
+               "The Hebrew translation of “#{master.title}” is archived. You can delete “#{master.title}” now."
              )
 
       view |> element(~s(#{row(master)} button[phx-click="delete"])) |> render_click()
@@ -448,7 +477,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
     test "the bulk Archive keeps a master whose translations are live, and archives them all at once",
          %{conn: conn, site: site, admin: admin} do
-      {master, fa} = translated!(site, admin)
+      {master, he} = translated!(site, admin)
       ar = translate!(site, master, "ar")
 
       view = conn |> open_pages() |> select(master) |> bulk("archive")
@@ -456,22 +485,20 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       assert live?(master), "the bulk archive archived the master under its live translation"
 
-      assert has_element?(
+      assert has_text?(
                view,
                @alert,
-               "This is the original English version. Its translations in Arabic and Persian are " <>
+               "This is the original English version. Its translations in Arabic and Hebrew are " <>
                  "still live, so it can't be archived yet. Archive or delete those translations " <>
                  "first, then this one."
              )
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Arabic and Persian translations of “#{master.title}”? You can restore them later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Arabic and Hebrew translations of “#{master.title}”? You can restore them later.)
 
       act(view)
 
-      refute live?(fa)
+      refute live?(he)
       refute live?(ar)
       assert live?(master)
 
@@ -486,24 +513,24 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, _fa} = translated!(site, admin)
+      {master, _he} = translated!(site, admin)
       alone = create_page!(site_id: site.id, path: "/alone-#{System.unique_integer([:positive])}")
 
       view = conn |> open_pages() |> select(alone) |> select(master) |> bulk("archive")
       refused(view)
 
       assert live?(master)
-      assert has_element?(view, @alert, @refused)
+      assert has_text?(view, @alert, @refused)
       assert has_element?(view, @act)
     end
 
     test "a master goes once its translation has", %{conn: conn, site: site, admin: admin} do
-      {master, fa} = translated!(site, admin)
+      {master, he} = translated!(site, admin)
 
-      {:ok, search, _html} = live(conn, @url <> "?pages_search=#{fa.name}")
+      {:ok, search, _html} = live(conn, @url <> "?pages_search=#{he.name}")
       render_async(search, @await)
-      search |> element(~s(#{row(fa)} button[phx-click="delete"])) |> render_click()
-      refute live?(fa)
+      search |> element(~s(#{row(he)} button[phx-click="delete"])) |> render_click()
+      refute live?(he)
 
       view = open_pages(conn)
       view |> element(~s(#{row(master)} button[phx-click="delete"])) |> render_click()
@@ -516,7 +543,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
     test "Delete permanently keeps an archived master whose translation is live, and deletes the translation for good at once",
          %{conn: conn, site: site, admin: admin} do
-      {master, fa} = archived_under_live_translation!(site, admin)
+      {master, he} = archived_under_live_translation!(site, admin)
       view = open_archive(conn)
 
       view
@@ -526,25 +553,23 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       refused(view)
 
       assert stored?(master), "the master was deleted for good under its live translation"
-      assert live?(fa)
-      assert has_element?(view, @alert, @refused_delete)
+      assert live?(he)
+      assert has_text?(view, @alert, @refused_delete)
       refute has_element?(view, "#flash-error")
-      assert has_element?(view, @act, "Delete the translations for good")
+      assert has_text?(view, @act, "Delete the translations for good")
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Delete the Persian translation of “#{master.title}” for good? This can't be undone."])
-             )
+      assert confirm_text(view) ==
+               ~s(Delete the Hebrew translation of “#{master.title}” for good? This can't be undone.)
 
       act(view)
 
-      refute stored?(fa), "the quick action left the translation stored"
+      refute stored?(he), "the quick action left the translation stored"
       assert stored?(master), "the quick action deleted the original too"
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
-               "The Persian translation of “#{master.title}” is deleted for good. You can delete " <>
+               "The Hebrew translation of “#{master.title}” is deleted for good. You can delete " <>
                  "“#{master.title}” for good now."
              )
 
@@ -560,18 +585,18 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, fa} = archived_under_live_translation!(site, admin)
+      {master, he} = archived_under_live_translation!(site, admin)
 
       view = conn |> open_archive() |> select(master) |> bulk("permanent_destroy")
       refused(view)
 
       assert stored?(master)
-      assert has_element?(view, @alert, @refused_delete)
-      assert has_element?(view, @act, "Delete the translations for good")
+      assert has_text?(view, @alert, @refused_delete)
+      assert has_text?(view, @act, "Delete the translations for good")
 
       act(view)
 
-      refute stored?(fa)
+      refute stored?(he)
       assert stored?(master)
     end
 
@@ -580,7 +605,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
     # saying the original can go.
     test "a translation added after the alert opened is left alone, and the alert offers it next",
          %{conn: conn, site: site, admin: admin} do
-      {master, fa} = translated!(site, admin)
+      {master, he} = translated!(site, admin)
       view = open_pages(conn)
 
       view |> element(~s(#{row(master)} button[phx-click="delete"])) |> render_click()
@@ -589,37 +614,35 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       ar = translate!(site, master, "ar")
       act(view)
 
-      refute live?(fa)
+      refute live?(he)
       assert live?(ar), "the quick action archived a translation its confirm did not name"
       assert live?(master)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
-               "The Persian translation of “#{master.title}” is archived."
+               "The Hebrew translation of “#{master.title}” is archived."
              )
 
-      refute has_element?(view, "#translations-refusal-done", "You can delete"),
+      refute has_text?(view, "#translations-refusal-done", "You can delete"),
              "the alert said the original can go while its Arabic translation is live"
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-message",
                "This is the original English version. Its Arabic translation is still live, so " <>
                  "it can't be archived yet. Archive or delete that translation first, then this one."
              )
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Arabic translation of “#{master.title}”? You can restore it later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Arabic translation of “#{master.title}”? You can restore it later.)
 
       act(view)
 
       refute live?(ar)
       assert live?(master)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
                "The Arabic translation of “#{master.title}” is archived. You can delete “#{master.title}” now."
@@ -636,8 +659,8 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
     # handed to the alert the way the table's hook hands it one.
     test "a refusal naming two originals says which can go now, and offers the one still held back",
          %{conn: conn, site: site, admin: admin} do
-      {first, first_fa} = translated!(site, admin)
-      {second, second_fa} = translated!(site, admin)
+      {first, first_he} = translated!(site, admin)
+      {second, second_he} = translated!(site, admin)
       view = open_pages(conn)
 
       Phoenix.LiveView.send_update(view.pid, TranslationsRefusal,
@@ -650,29 +673,25 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       refused(view)
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Persian translation of “#{first.title}” and the Persian translation of “#{second.title}”? You can restore them later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Hebrew translation of “#{first.title}” and the Hebrew translation of “#{second.title}”? You can restore them later.)
 
       second_ar = translate!(site, second, "ar")
       act(view)
 
-      refute live?(first_fa)
-      refute live?(second_fa)
+      refute live?(first_he)
+      refute live?(second_he)
       assert live?(second_ar), "the quick action archived a translation its confirm did not name"
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
-               "The Persian translation of “#{first.title}” and the Persian translation of " <>
+               "The Hebrew translation of “#{first.title}” and the Hebrew translation of " <>
                  "“#{second.title}” are archived. You can delete “#{first.title}” now."
              )
 
-      assert has_element?(
-               view,
-               ~s(#{@act}[data-confirm="Archive the Arabic translation of “#{second.title}”? You can restore it later."])
-             )
+      assert confirm_text(view) ==
+               ~s(Archive the Arabic translation of “#{second.title}”? You can restore it later.)
 
       act(view)
 
@@ -680,7 +699,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       assert live?(first)
       assert live?(second)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-done",
                "The Arabic translation of “#{second.title}” is archived. You can delete " <>
@@ -703,10 +722,10 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
         refused(view)
       end)
 
-      assert has_element?(view, @alert, @refused)
+      assert has_text?(view, @alert, @refused)
       refute has_element?(view, @act)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#translations-refusal-failed",
                "The quick action could not be loaded just now. Close this and try the delete again."
@@ -714,7 +733,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
     end
 
     test "the alert closes without touching anything", %{conn: conn, site: site, admin: admin} do
-      {master, fa} = translated!(site, admin)
+      {master, he} = translated!(site, admin)
       view = open_pages(conn)
 
       view |> element(~s(#{row(master)} button[phx-click="delete"])) |> render_click()
@@ -722,7 +741,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       view |> element("#translations-refusal-dismiss") |> render_click()
 
       refute has_element?(view, @alert)
-      assert live?(fa)
+      assert live?(he)
       assert live?(master)
     end
 
@@ -730,16 +749,16 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, fa} = translated!(site, admin)
+      {master, he} = translated!(site, admin)
       view = site |> tenant_conn() |> open_pages()
 
       view |> element(~s(#{row(master)} button[phx-click="delete"])) |> render_click()
       refused(view)
 
-      assert has_element?(view, @alert, @refused)
+      assert has_text?(view, @alert, @refused)
       act(view)
 
-      refute live?(fa)
+      refute live?(he)
       assert live?(master)
     end
 
@@ -754,7 +773,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       theirs =
         create_page!(site_id: other.id, path: "/theirs-#{System.unique_integer([:positive])}")
 
-      their_fa = translate!(other, theirs, "fa")
+      their_he = translate!(other, theirs, "he")
 
       view = site |> tenant_conn() |> open_pages()
 
@@ -765,12 +784,12 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       refused(view)
 
-      assert has_element?(view, @alert, @refused)
+      assert has_text?(view, @alert, @refused)
       refute has_element?(view, @act)
 
       view |> with_target("#translations-refusal") |> render_click("act", %{})
 
-      assert live?(their_fa), "another site's translation was archived"
+      assert live?(their_he), "another site's translation was archived"
       assert live?(theirs)
     end
 
@@ -783,8 +802,8 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, fa} = translated!(site, admin)
-      archive!(fa, admin)
+      {master, he} = translated!(site, admin)
+      archive!(he, admin)
       archive!(master, admin)
       view = open_archive(conn)
 
@@ -793,7 +812,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       |> render_click()
 
       refute stored?(master)
-      assert stored?(fa)
+      assert stored?(he)
       refute has_element?(view, "#flash-error")
     end
 
@@ -802,23 +821,23 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, fa} = translated!(site, admin)
-      {other, other_fa} = translated!(site, admin)
-      Enum.each([fa, master, other_fa, other], &archive!(&1, admin))
+      {master, he} = translated!(site, admin)
+      {other, other_he} = translated!(site, admin)
+      Enum.each([he, master, other_he, other], &archive!(&1, admin))
 
       view =
         conn
         |> open_archive()
         |> select(master)
-        |> select(fa)
+        |> select(he)
         |> select(other)
-        |> select(other_fa)
+        |> select(other_he)
         |> bulk("permanent_destroy")
 
       refute stored?(master)
-      refute stored?(fa)
+      refute stored?(he)
       refute stored?(other)
-      refute stored?(other_fa)
+      refute stored?(other_he)
       refute has_element?(view, "#flash-error")
     end
 
@@ -827,20 +846,20 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, fa} = translated!(site, admin)
-      archive!(fa, admin)
+      {master, he} = translated!(site, admin)
+      archive!(he, admin)
       archive!(master, admin)
       view = open_archive(conn)
 
       view
-      |> element(~s(#{row(fa)} button[phx-value-event="permanent_destroy"]))
+      |> element(~s(#{row(he)} button[phx-value-event="permanent_destroy"]))
       |> render_click()
 
       view
       |> element(~s(#{row(master)} button[phx-value-event="permanent_destroy"]))
       |> render_click()
 
-      refute stored?(fa)
+      refute stored?(he)
       refute stored?(master)
       refute has_element?(view, "#flash-error")
     end
@@ -856,16 +875,16 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, fa} = translated!(site, admin)
-      archive!(fa, admin)
+      {master, he} = translated!(site, admin)
+      archive!(he, admin)
       archive!(master, admin)
       view = open_archive(conn)
 
-      view |> element(~s(#{row(fa)} button[phx-value-event="unarchive"])) |> render_click()
+      view |> element(~s(#{row(he)} button[phx-value-event="unarchive"])) |> render_click()
 
-      refute live?(fa), "the translation came back under its archived master"
+      refute live?(he), "the translation came back under its archived master"
       refute live?(master)
-      assert has_element?(view, "#flash-error", @restore_refused)
+      assert has_text?(view, "#flash-error", @restore_refused)
     end
 
     test "and refuses for good once its master has been deleted", %{
@@ -873,8 +892,8 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, fa} = translated!(site, admin)
-      archive!(fa, admin)
+      {master, he} = translated!(site, admin)
+      archive!(he, admin)
       archive!(master, admin)
 
       archive = open_archive(conn)
@@ -885,14 +904,14 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       render_async(archive, @await)
       view = open_archive(conn)
-      view |> element(~s(#{row(fa)} button[phx-value-event="unarchive"])) |> render_click()
+      view |> element(~s(#{row(he)} button[phx-value-event="unarchive"])) |> render_click()
 
-      refute live?(fa)
+      refute live?(he)
 
-      assert has_element?(
+      assert has_text?(
                view,
                "#flash-error",
-               "This is the Persian translation. Its original version has been deleted for " <>
+               "This is the Hebrew translation. Its original version has been deleted for " <>
                  "good, so it can't be restored. It can only be deleted for good."
              )
     end
@@ -902,22 +921,22 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, fa} = translated!(site, admin)
-      archive!(fa, admin)
+      {master, he} = translated!(site, admin)
+      archive!(he, admin)
       archive!(master, admin)
       view = open_archive(conn)
 
       view |> element(~s(#{row(master)} button[phx-value-event="unarchive"])) |> render_click()
       render_async(view, @await)
-      view |> element(~s(#{row(fa)} button[phx-value-event="unarchive"])) |> render_click()
+      view |> element(~s(#{row(he)} button[phx-value-event="unarchive"])) |> render_click()
 
       assert live?(master)
-      assert live?(fa)
+      assert live?(he)
       refute has_element?(view, "#flash-error")
 
       pages = open_pages(conn)
       assert has_element?(pages, row(master))
-      assert has_element?(pages, chip(fa))
+      assert has_element?(pages, chip(he))
     end
 
     test "the bulk Restore brings a whole archived group back", %{
@@ -925,14 +944,14 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       admin: admin
     } do
-      {master, fa} = translated!(site, admin)
-      archive!(fa, admin)
+      {master, he} = translated!(site, admin)
+      archive!(he, admin)
       archive!(master, admin)
 
-      view = conn |> open_archive() |> select(fa) |> select(master) |> bulk("unarchive")
+      view = conn |> open_archive() |> select(he) |> select(master) |> bulk("unarchive")
 
       assert live?(master)
-      assert live?(fa), "the group came back before its master did"
+      assert live?(he), "the group came back before its master did"
       refute has_element?(view, "#flash-error")
     end
   end
@@ -949,10 +968,10 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       |> render_click()
 
       assert has_element?(view, "#page-translation-form")
-      assert has_element?(view, ~s(#page-translation-languages option[value="fa"]))
+      assert has_element?(view, ~s(#page-translation-languages option[value="he"]))
       assert has_element?(view, ~s(#page-translation-languages option[value="ar"]))
       refute has_element?(view, ~s(#page-translation-language option[value="en"]))
-      assert has_element?(view, ~s(#page-translation-path[value="/fa#{master.path}"]))
+      assert has_element?(view, ~s(#page-translation-path[value="/he#{master.path}"]))
     end
 
     test "moves the suggested path with the language, and keeps a typed one", %{
@@ -964,17 +983,17 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       view
       |> form("#page-translation-form",
-        translation: %{"language" => "ar", "path" => "/fa#{master.path}"}
+        translation: %{"language" => "ar", "path" => "/he#{master.path}"}
       )
       |> render_change()
 
       assert has_element?(view, ~s(#page-translation-path[value="/ar#{master.path}"]))
 
       view
-      |> form("#page-translation-form", translation: %{"language" => "fa", "path" => "/darbare"})
+      |> form("#page-translation-form", translation: %{"language" => "he", "path" => "/odot"})
       |> render_change()
 
-      assert has_element?(view, ~s(#page-translation-path[value="/darbare"]))
+      assert has_element?(view, ~s(#page-translation-path[value="/odot"]))
     end
 
     test "creates an inactive edition in the page's group and opens it", %{
@@ -987,16 +1006,16 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       view
       |> form("#page-translation-form",
-        translation: %{"language" => "fa", "path" => "/fa#{master.path}"}
+        translation: %{"language" => "he", "path" => "/he#{master.path}"}
       )
       |> render_submit()
 
       created =
         Page
-        |> Ash.Query.filter(path == ^"/fa#{master.path}")
+        |> Ash.Query.filter(path == ^"/he#{master.path}")
         |> Ash.read_one!(tenant: site.id, authorize?: false)
 
-      assert %{language: "fa", active: false} = created
+      assert %{language: "he", active: false} = created
       assert created.language_group_id == master.id
       assert created.permissions == master.permissions
       refute has_element?(view, "#page-translation-form")
@@ -1023,7 +1042,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       view
       |> form("#page-translation-form",
-        translation: %{"language" => "fa", "path" => "/fa#{master.path}"}
+        translation: %{"language" => "he", "path" => "/he#{master.path}"}
       )
       |> render_submit()
 
@@ -1031,7 +1050,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
       created =
         Page
-        |> Ash.Query.filter(path == ^"/fa#{master.path}")
+        |> Ash.Query.filter(path == ^"/he#{master.path}")
         |> Ash.read_one!(tenant: site.id, authorize?: false)
 
       refute has_element?(view, row(created)), "the translation took a row of its own"
@@ -1048,7 +1067,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       send(view.pid, {:row_action, "add_translation", %{"id" => master.id}})
 
       view
-      |> form("#page-translation-form", translation: %{"language" => "fa", "path" => taken.path})
+      |> form("#page-translation-form", translation: %{"language" => "he", "path" => taken.path})
       |> render_submit()
 
       assert view |> element("#page-translation-error") |> render() =~
@@ -1062,7 +1081,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       site: site,
       master: master
     } do
-      translate!(site, master, "fa")
+      translate!(site, master, "he")
       translate!(site, master, "ar")
 
       view = open_pages(conn)
@@ -1071,7 +1090,7 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       assert has_element?(view, "#page-translation-none")
       assert has_element?(view, "#page-translation-form")
 
-      # The site lists en, fa and ar and the group holds all three, so nothing is suggested — but the
+      # The site lists en, he and ar and the group holds all three, so nothing is suggested — but the
       # box is a box, not a list, and `de` is a language code like any other. A literal path answers
       # whatever it is written in; `site.languages` only governs a `:lang` capture.
       view

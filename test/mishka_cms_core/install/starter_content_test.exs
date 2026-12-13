@@ -43,8 +43,8 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
 
   @dev [{"About", "/about"}, {"Pricing", "/pricing"}, %{label: "Blog", path: "/blog"}]
   @grouped [{"Home", "/home"}, %{label: "Dev", children: @dev}, %{label: "Last", path: "/last"}]
-  @bilingual [{"site.languages", ["en", "fa"]}]
-  @prefixed [{"site.languages", ["en", "fa"]}, {"site.language_urls", "prefix_all"}]
+  @bilingual [{"site.languages", ["en", "he"]}]
+  @prefixed [{"site.languages", ["en", "he"]}, {"site.language_urls", "prefix_all"}]
 
   # THE FIRST SITE IS THE MASTER, because the logo lives in the master's media library and a first
   # install has no other kind; the others draw its logo. The files go to a folder of this module's
@@ -62,7 +62,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     end)
 
     {site, report} = seeded!([master: true], [], [])
-    {trilingual, _report} = seeded!([], [{"site.languages", ["en", "fa", "ar"]}], [])
+    {trilingual, _report} = seeded!([], [{"site.languages", ["en", "he", "ar"]}], [])
 
     sites = %{
       priced: seeded_site!([], nav: [{"Pricing", "/pricing"}]),
@@ -198,6 +198,19 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     for name <- ["site-header", "site-footer"] do
       attr = Enum.find(component(site, name).attrs, &(&1.name == "logo"))
       assert attr.opts["default"] == logo.relative_path, name
+
+      size = Enum.find(component(site, name).attrs, &(&1.name == "logo_size"))
+      assert %{"width" => 512, "height" => 503} = size.opts["default"]
+      assert component(site, name).template =~ "Media.Picture.picture", name
+
+      img =
+        MishkaCmsCore.Runtime.Media.Derivatives.attributes(%{
+          relative_path: attr.opts["default"],
+          dimensions: size.opts["default"]
+        })
+
+      assert %{"width" => 512, "height" => 503, "srcset" => srcset} = img
+      assert srcset =~ "/variants/" and srcset =~ " 480w, " and srcset =~ " 512w"
     end
 
     assert page(site, "/:lang").template =~ ~s(src="#{logo.relative_path}")
@@ -225,8 +238,8 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
              |> Enum.filter(&(&1.tag == "title"))
   end
 
-  # `/fa` answers with the starter's home page on a site publishing in Persian, rather than a 404
-  # until somebody writes a Persian edition.
+  # `/he` answers with the starter's home page on a site publishing in Hebrew, rather than a 404
+  # until somebody writes a Hebrew edition.
   test "the home page answers every language the site publishes in", %{site: site} do
     assert [home] = rows(Page, site)
     assert PageProvision.serves_all_languages?(home)
@@ -375,7 +388,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     # link on one of them would be a fifth `href` here.
     test "the home page has two links, the sign-in page and the docs", %{site: site} do
       assert home_links(site, "en") == ["/auth", "https://mishka.tools/cms/docs"]
-      assert home_links(site, "fa") == ["/fa/auth", "https://mishka.tools/cms/docs"]
+      assert home_links(site, "he") == ["/he/auth", "https://mishka.tools/cms/docs"]
     end
 
     # The sign-in page sends a signed-in visitor back to `/`, so pointing an admin there is a loop.
@@ -405,7 +418,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
 
     test "the header links home, to the docs, to GitHub and to the sign-in page", %{site: site} do
       assert header_links(site, "en") == ["/", @docs, @github, "/auth"]
-      assert header_links(site, "fa") == ["/fa", @docs, @github, "/fa/auth"]
+      assert header_links(site, "he") == ["/he", @docs, @github, "/he/auth"]
     end
 
     test "the footer links to Mishka CMS, the docs, GitHub and the sponsor page", %{site: site} do
@@ -460,7 +473,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       [not_found | _] = one(ErrorPage, site).error_pages
       home = &hrefs(not_found.template, %{conn: %{assigns: %{site_language: &1}}})
 
-      assert home.("fa") == ["/fa"]
+      assert home.("he") == ["/he"]
       assert home.(nil) == ["/"]
 
       [not_found | _] = one(ErrorPage, prefixed).error_pages
@@ -476,7 +489,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       offline = Enum.find(one(ErrorPage, site).error_pages, &(&1.status == :offline))
       sign_in = &hrefs(offline.template, %{conn: %{assigns: %{site_language: &1}}})
 
-      assert sign_in.("fa") == ["/fa/auth?master_user=false"]
+      assert sign_in.("he") == ["/he/auth?master_user=false"]
       assert sign_in.(nil) == ["/auth?master_user=false"]
 
       offline = Enum.find(one(ErrorPage, prefixed).error_pages, &(&1.status == :offline))
@@ -630,7 +643,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       editions = [
         %{language: "en", path: "/blog/category/news", name: "English", title: "News"},
         %{language: "ar", path: "/ar/blog/category/akhbar", name: "العربية", title: "الأخبار"},
-        %{language: "fa", path: "/fa/blog/category/akhbar", name: "فارسی", title: "اخبار"}
+        %{language: "he", path: "/he/blog/category/hadashot", name: "עברית", title: "חדשות"}
       ]
 
       html = header_html(site, %{editions: editions, lang: "en"})
@@ -652,11 +665,11 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     test "names a language the entry leaves unnamed", %{site: site} do
       html =
         header_html(site, %{
-          editions: [%{language: "en", path: "/"}, %{language: "fa", path: "/fa"}],
+          editions: [%{language: "en", path: "/"}, %{language: "he", path: "/he"}],
           lang: "en"
         })
 
-      assert html =~ MishkaCmsCore.Runtime.Languages.name("fa")
+      assert html =~ "עברית"
     end
   end
 
@@ -854,7 +867,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       %{
         both: [
           %{language: "en", path: "/"},
-          %{language: "fa", path: "/fa"}
+          %{language: "he", path: "/he"}
         ]
       }
     end
@@ -866,20 +879,23 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       html = header_html(site, %{editions: both, lang: "en"})
 
       assert html =~ "site-language-menu"
-      assert html =~ ~s(href="/fa")
-      assert html =~ ~s(hreflang="fa")
+      assert html =~ ~s(href="/he")
+      assert html =~ ~s(hreflang="he")
       assert html =~ ~s(hreflang="en")
-      assert html =~ MishkaCmsCore.Runtime.Languages.flag("fa")
+      assert html =~ MishkaCmsCore.Runtime.Languages.flag("he")
       assert html =~ MishkaCmsCore.Runtime.Languages.flag("en")
-      assert html =~ MishkaCmsCore.Runtime.Languages.name("fa")
-      assert html =~ MishkaCmsCore.Runtime.Languages.name("en")
+      # Each language named in itself, with its own lang and dir (`Languages.switcher/2`).
+      assert [he] = Regex.scan(~r/<a [^>]*hreflang="he"[^>]*>.*?<\/a>/s, html)
+      assert hd(he) =~ ~s( lang="he") and hd(he) =~ ~s(dir="rtl") and hd(he) =~ "עברית"
+      assert [en] = Regex.scan(~r/<a [^>]*hreflang="en"[^>]*>.*?<\/a>/s, html)
+      assert hd(en) =~ ~s( lang="en") and hd(en) =~ ~s(dir="ltr") and hd(en) =~ "English"
     end
 
     test "marks the language the visitor is reading, and only that one", %{site: site, both: both} do
-      html = header_html(site, %{editions: both, lang: "fa"})
+      html = header_html(site, %{editions: both, lang: "he"})
 
       assert [current] = Regex.scan(~r/<a [^>]*aria-current="true"[^>]*>/, html)
-      assert hd(current) =~ ~s(hreflang="fa")
+      assert hd(current) =~ ~s(hreflang="he")
       assert length(Regex.scan(~r/aria-current/, html)) == 1
     end
 
@@ -887,13 +903,13 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       site: site,
       both: both
     } do
-      html = header_html(site, %{editions: both, lang: "fa"})
+      html = header_html(site, %{editions: both, lang: "he"})
 
       assert [button] =
                Regex.run(~r/<button[^>]*id="site-language-button"[^>]*>.*?<\/button>/s, html)
 
-      assert button =~ MishkaCmsCore.Runtime.Languages.flag("fa")
-      assert button =~ ">fa<"
+      assert button =~ MishkaCmsCore.Runtime.Languages.flag("he")
+      assert button =~ ">he<"
       assert html =~ ~r/id="site-language-menu"[^>]*class="[^"]*\bhidden\b/
     end
 
@@ -914,12 +930,12 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
           lang: "en",
           editions: [
             %{language: "en", path: "/about"},
-            %{language: "fa", path: "/fa/about"},
+            %{language: "he", path: "/he/about"},
             %{language: "ar", path: "https://ar.example.com/about"}
           ]
         })
 
-      for {language, path} <- [{"en", "/about"}, {"fa", "/fa/about"}] do
+      for {language, path} <- [{"en", "/about"}, {"he", "/he/about"}] do
         assert [link] = Regex.run(~r/<a [^>]*hreflang="#{language}"[^>]*>/, html)
         assert link =~ ~s(href="#{path}")
         assert link =~ ~s(data-phx-link="redirect")
@@ -964,7 +980,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       layout: layout
     } do
       # A REGION SUBTAG KEEPS THE DIRECTION OF ITS LANGUAGE, as `Languages.direction/1` reads it.
-      for {language, dir} <- [{"en", "ltr"}, {"fa", "rtl"}, {"ar", "rtl"}, {"fa-IR", "rtl"}] do
+      for {language, dir} <- [{"en", "ltr"}, {"he", "rtl"}, {"ar", "rtl"}, {"he-IL", "rtl"}] do
         html = layout_html(layout, language)
 
         assert [marker] = Regex.run(~r/<span [^>]*id="site-lang-#{language}"[^>]*>/, html)
@@ -981,7 +997,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     # per element, so the id is what makes the element a new one when the language changes.
     test "has an id of its own for each language, and one element on the page", %{layout: layout} do
       ids =
-        for language <- ["en", "fa", "ar"] do
+        for language <- ["en", "he", "ar"] do
           html = layout_html(layout, language)
 
           assert [_one] = Regex.scan(~r/phx-mounted="[^"]*lang[^"]*"/, html)
@@ -989,15 +1005,15 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
           id
         end
 
-      assert ids == ["site-lang-en", "site-lang-fa", "site-lang-ar"]
+      assert ids == ["site-lang-en", "site-lang-he", "site-lang-ar"]
     end
 
     test "is drawn beside the switcher, which moves between the editions with `navigate`", %{
       layout: layout
     } do
-      html = layout_html(layout, "fa")
+      html = layout_html(layout, "he")
 
-      assert html =~ ~s(id="site-lang-fa")
+      assert html =~ ~s(id="site-lang-he")
       assert [link] = Regex.run(~r/<a [^>]*hreflang="en"[^>]*>/, html)
       assert link =~ ~s(href="/")
       assert link =~ ~s(data-phx-link="redirect")
@@ -1017,7 +1033,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
         page: %{language: language},
         page_languages: [
           %{language: "en", path: "/", name: "English", title: nil},
-          %{language: "fa", path: "/fa", name: "Persian", title: nil}
+          %{language: "he", path: "/he", name: "Hebrew", title: nil}
         ]
       }
       |> layout.render({:safe, ~s(<p id="inner">page</p>)})
@@ -1043,7 +1059,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
     setup %{site: site} do
       :ok = Translations.put_site(site.id)
 
-      %{both: [%{language: "en", path: "/"}, %{language: "fa", path: "/fa"}]}
+      %{both: [%{language: "en", path: "/"}, %{language: "he", path: "/he"}]}
     end
 
     defp query(html, selector), do: html |> LazyHTML.from_fragment() |> LazyHTML.query(selector)
@@ -1162,7 +1178,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       html = header_html(site, %{editions: both, inner_block: nav_slot([{"About", "/about"}])})
 
       assert attribute(html, "#site-menu a", "href") ==
-               ["/about", @docs, @github, "/", "/fa", "/auth"]
+               ["/about", @docs, @github, "/", "/he", "/auth"]
 
       inside = attribute(html, "#site-menu [id]", "id")
 
@@ -1302,7 +1318,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       header_html(site, %{
         lang: language,
         inner_block: slot,
-        editions: [%{language: "en", path: "/"}, %{language: "fa", path: "/fa"}]
+        editions: [%{language: "en", path: "/"}, %{language: "he", path: "/he"}]
       })
     end
 
@@ -1403,6 +1419,22 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert [{"API", api} | _] = links
       assert {"role", {:string, "menuitem"}} in api
       assert Enum.any?(api, &match?({"navigate", {:expr, _}}, &1))
+    end
+
+    test "nav_links/1 draws a signed-in-only link for a signed-in visitor alone" do
+      html =
+        StarterContent.nav_links([
+          %{label: "Agent access", to: "/account/agent-access", signed_in_only: true},
+          %{label: "News", to: "/news"}
+        ])
+
+      visitor = LiveViewCompiler.render_template(html, %{current_user: nil})
+      member = LiveViewCompiler.render_template(html, %{current_user: %{id: "someone"}})
+
+      refute visitor =~ "/account/agent-access"
+      assert visitor =~ "/news"
+      assert member =~ "/account/agent-access"
+      assert member =~ "/news"
     end
 
     test "nav_links/1 escapes every label and keeps an address inside its attribute" do
@@ -1596,8 +1628,8 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert site |> layout_nav_html("en") |> links() |> Enum.uniq() ==
                ["/home", "/about", "/pricing", "/blog", "/last"]
 
-      assert site |> layout_nav_html("fa") |> links() |> Enum.uniq() ==
-               ["/fa/home", "/fa/about", "/fa/pricing", "/fa/blog", "/fa/last"]
+      assert site |> layout_nav_html("he") |> links() |> Enum.uniq() ==
+               ["/he/home", "/he/about", "/he/pricing", "/he/blog", "/he/last"]
 
       :ok = Translations.put_site(prefixed.id)
 
@@ -1652,7 +1684,7 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       html =
         header_html(site, %{
           current_user: admin,
-          editions: [%{language: "en", path: "/"}, %{language: "fa", path: "/fa"}]
+          editions: [%{language: "en", path: "/"}, %{language: "he", path: "/he"}]
         })
 
       assert query(html, "#site-admin-console, #site-account-settings, #site-sign-out")

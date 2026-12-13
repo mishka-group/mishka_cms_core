@@ -46,7 +46,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
 
       def load(socket) do
         MishkaGervaz.Messages.start_async(socket, :links, fn ->
-          %{about: site_path("/:lang/about", "fa"), label: t("About")}
+          %{about: site_path("/:lang/about", "ar"), label: t("About")}
         end)
       end
 
@@ -122,8 +122,9 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
 
   @doc """
   Registers what the imports above read from the process rendering a template — the site
-  `MishkaCmsCore.Runtime.Translations.put_site/1` names and the nonce
-  `MishkaCmsCore.Runtime.CspNonce.put/1` records — with
+  `MishkaCmsCore.Runtime.Translations.put_site/1` names, the nonce
+  `MishkaCmsCore.Runtime.CspNonce.put/1` records and the Localize locale
+  `MishkaCmsCore.Runtime.Languages.speak/1` sets (Localize's process key, `:localize_locale`) — with
   `MishkaGervaz.Messages.carry_process_keys/1`, so a task started through
   `MishkaGervaz.Messages.start_async/4`, `assign_async/4` or `in_caller_locale/1` renders as its
   starter does. Gervaz carries the locale itself. See "In a task" above.
@@ -132,7 +133,11 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
   """
   @spec carry_into_tasks() :: :ok
   def carry_into_tasks do
-    MishkaGervaz.Messages.carry_process_keys([Translations.site_key(), CspNonce.process_key()])
+    MishkaGervaz.Messages.carry_process_keys([
+      Translations.site_key(),
+      CspNonce.process_key(),
+      :localize_locale
+    ])
   end
 
   @doc """
@@ -436,7 +441,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
 
     ~H"""
     <div class="text-red-600 border border-red-300 p-2 rounded">
-      {gettext("%{name} keeps state, so it needs an id — add one to its tag.",
+      {gettext("{$name} keeps state, so it needs an id — add one to its tag.",
         name: @component_name
       )}
     </div>
@@ -610,7 +615,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
   defp render_component(false, _module, _name, assigns) do
     ~H"""
     <div class="text-red-600">
-      {gettext("%{name} Component failed to render!", name: @component_name)}
+      {gettext("{$name} Component failed to render!", name: @component_name)}
     </div>
     """
   end
@@ -629,7 +634,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
 
         ~H"""
         <div class="text-red-600 border border-red-300 p-2 rounded">
-          <strong>{gettext("Slot Error in %{name}:", name: @component_name)}</strong> {@slot_error}
+          <strong>{gettext("Slot Error in {$name}:", name: @component_name)}</strong> {@slot_error}
         </div>
         """
     end
@@ -675,7 +680,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
     |> Enum.count(&(is_nil(&1[:for_slot]) || &1[:for_slot] == ""))
     |> case do
       0 -> :ok
-      count -> {:error, gettext("Missing for_slot attribute in %{count} slot(s)", count: count)}
+      count -> {:error, gettext("Missing for_slot attribute in {$count} slot(s)", count: count)}
     end
   end
 
@@ -690,7 +695,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
         {:ok, Map.new(grouped, fn {name, items} -> {declared[name], items} end)}
 
       unknown ->
-        {:error, gettext("Undeclared slot(s): %{slots}", slots: Enum.join(unknown, ", "))}
+        {:error, gettext("Undeclared slot(s): {$slots}", slots: Enum.join(unknown, ", "))}
     end
   end
 

@@ -4,24 +4,15 @@
 
 defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
   @moduledoc """
-  Every request is answered in the language its address names, in either URL mode, and no request
-  that is not the CMS's to answer is moved or remembered.
+  Every request is answered in the language its address names, in either URL mode, a page address
+  in another form than the site's is sent to the site's, and no request that is not a page is moved
+  or remembered.
 
-  The rule is asked of the routing table rather than of a list of exceptions, so what it leaves
-  alone — a page stored without a language, a route Phoenix owns — is decided by the same lookup the
-  request itself is about to make. `call/2` is driven through `PagesRouter` below, the CMS's shape:
-  one route of Phoenix's own, and a catch-all the CMS answers.
+  `call/2` is given a conn the way the router hands it over: routed to the CMS's catch-all LiveView
+  (`conn.private.phoenix_live_view`), or to one of Phoenix's own. `target/3` is the same question
+  for a live navigation.
   """
   use MishkaCmsCore.DataCase, async: false
-
-  defmodule PagesRouter do
-    @moduledoc false
-    use Phoenix.Router
-    import Phoenix.LiveView.Router
-
-    live "/admin/dashboard", MishkaCmsCore.Test.KitUpgradeHostLive
-    live "/*path", MishkaCmsCore.Test.ActivityFeedHostLive
-  end
 
   import Plug.Conn
   import Plug.Test
@@ -33,32 +24,29 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
 
   @moduletag :integration
 
-  @router PagesRouter
   @cms MishkaCmsCore.Test.ActivityFeedHostLive
+  @admin MishkaCmsCore.Test.KitUpgradeHostLive
 
   setup do
+    site = site!(["en", "ar"])
+    %{site: site, where: {site.name, site.id}}
+  end
+
+  defp site!(languages, mode \\ "prefix_others") do
     n = System.unique_integer([:positive])
     site = create_site!(name: "lang-plug-#{n}", host: "lang-plug-#{n}.test")
-
-    :ok =
-      SiteState.save(%{
-        id: site.id,
-        name: site.name,
-        host: site.host,
-        priority: site.priority,
-        active: site.active,
-        master: site.master
-      })
+    :ok = SiteState.save(Map.take(site, [:id, :name, :host, :priority, :active, :master]))
 
     forget_settings(~w(site.languages site.language_urls), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", languages, site_id: site.id)
+    {:ok, _} = Settings.put("site.language_urls", mode, site_id: site.id)
 
     on_exit(fn ->
       WebRunTimeMetaDataState.delete_by_site(site.name)
       SiteState.delete(site.id)
     end)
 
-    %{site: site, where: {site.name, site.id}}
+    site
   end
 
   defp route!(site, path, language \\ nil) do
@@ -75,286 +63,436 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
       })
   end
 
-  defp request(site, path, session \\ %{}) do
-    :get
+  # A request the router handed to `view`: the CMS's catch-all unless said otherwise.
+  defp request(site, path, opts \\ []) do
+    opts[:method]
+    |> Kernel.||(:get)
     |> conn(path)
+    |> put_private(:phoenix_live_view, {opts[:view] || @cms, [], %{}})
     |> assign(:current_site, %{name: site.name, id: site.id})
-    |> init_test_session(session)
+    |> init_test_session(opts[:session] || %{})
+    |> then(&Enum.reduce(opts[:headers] || [], &1, fn {k, v}, c -> put_req_header(c, k, v) end))
+    |> LanguagePlug.call(LanguagePlug.init(live_view: @cms))
   end
-
-  defp opts, do: LanguagePlug.init(router: @router, live_view: @cms)
 
   defp prefix_all!(site),
     do: {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
 
-  # THE DEFAULT: the primary language has no prefix, and the address alone decides.
-  describe "target/3 — a site that leaves its primary language unprefixed" do
-    test "a first segment that is another of the site's languages is the answer", %{
-      where: where
-    } do
-      assert LanguagePlug.target(["fa", "pricing"], where, nil) == {:serve, "fa"}
-      assert LanguagePlug.target(["fa"], where, "en") == {:serve, "fa"}
+  defp location(conn), do: get_resp_header(conn, "location")
+
+  # The redirect a browser follows: the same site, the address it was sent to.
+  defp follow(site, to) do
+    [path | query] = String.split(to, "?", parts: 2)
+    request(site, if(query == [], do: path, else: path <> "?" <> hd(query)))
+  end
+
+  defp vary(conn), do: conn |> get_resp_header("vary") |> Enum.flat_map(&String.split(&1, ", "))
+
+  describe "a site that leaves its first language unprefixed" do
+    test "the first language's prefix is sent away for good, its query kept", %{site: site} do
+      route!(site, "/:lang/blog")
+
+      conn = request(site, "/en/blog?page=2&q=ash")
+
+      assert conn.status == 301
+      assert conn.halted
+      assert location(conn) == ["/blog?page=2&q=ash"]
+      assert location(request(site, "/en")) == ["/"]
     end
 
-    test "the primary language's prefix is sent away for good", %{where: where} do
-      assert LanguagePlug.target(["en", "blog"], where, nil) == {:redirect, "/blog", 301}
-
-      assert LanguagePlug.target(["en", "blog", "post"], where, "fa") ==
-               {:redirect, "/blog/post", 301}
-
-      assert LanguagePlug.target(["en"], where, nil) == {:redirect, "/", 301}
-    end
-
-    # The owner's decision: the address decides, so `/` is the primary language's home for a
-    # browser in Persian and a session in Persian alike.
-    test "an address that names no language is the primary one, whatever is remembered", %{
-      site: site,
-      where: where
+    test "an address that names no language is the first one, whatever is remembered or asked", %{
+      site: site
     } do
       route!(site, "/:lang/blog")
-      route!(site, "/:lang")
 
-      assert LanguagePlug.target(["blog"], where, "fa") == {:serve, "en"}
-      assert LanguagePlug.target([], where, "fa") == {:serve, "en"}
-      assert LanguagePlug.target(["nothing", "here"], where, nil) == {:serve, "en"}
+      conn =
+        request(site, "/blog",
+          session: %{"site_language" => "ar"},
+          headers: [{"accept-language", "ar"}]
+        )
+
+      refute conn.halted
+      assert conn.assigns.site_language == "en"
+      assert Languages.spoken() == "en"
+      assert get_session(conn, Languages.session()) == "en"
+      assert get_resp_header(conn, "content-language") == ["en"]
+      assert vary(conn) == []
     end
 
-    test "a segment that only looks like a language is not one", %{site: site, where: where} do
+    test "an address that names another language is served in it and remembered", %{site: site} do
+      route!(site, "/:lang/pricing")
+
+      conn = request(site, "/ar/pricing")
+
+      refute conn.halted
+      assert conn.assigns.site_language == "ar"
+      assert get_session(conn, Languages.session()) == "ar"
+      assert Gettext.get_locale(MishkaCmsCore.Gettext) == "ar"
+      assert get_resp_header(conn, "content-language") == ["ar"]
+      assert vary(conn) == []
+    end
+
+    test "a segment that only looks like a language is not one", %{site: site} do
       route!(site, "/de/about")
 
-      assert LanguagePlug.target(["de", "about"], where, nil) == {:serve, "en"}
-    end
+      conn = request(site, "/de/about")
 
-    test "the site's order decides which language goes unprefixed", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
-      where = {site.name, site.id}
-
-      assert LanguagePlug.target(["fa", "blog"], where, nil) == {:redirect, "/blog", 301}
-      assert LanguagePlug.target(["en", "blog"], where, nil) == {:serve, "en"}
-      assert LanguagePlug.target(["blog"], where, "en") == {:serve, "fa"}
+      refute conn.halted
+      assert conn.assigns.site_language == "en"
     end
   end
 
-  describe "target/3 — a site that prefixes every language" do
+  describe "a site that prefixes every language" do
     setup %{site: site} do
       prefix_all!(site)
+      route!(site, "/:lang/blog")
       :ok
     end
 
-    test "an address that names a language is answered in it", %{where: where} do
-      assert LanguagePlug.target(["fa", "pricing"], where, nil) == {:serve, "fa"}
-      assert LanguagePlug.target(["en"], where, "fa") == {:serve, "en"}
+    test "an address with no language goes to the remembered one, query kept", %{site: site} do
+      conn = request(site, "/blog?page=2", session: %{"site_language" => "ar"})
+
+      assert conn.status == 302
+      assert location(conn) == ["/ar/blog?page=2"]
+      assert "cookie" in vary(conn)
     end
 
-    test "a page stored without a language keeps its address, in its own language", %{
-      site: site,
-      where: where
-    } do
-      route!(site, "/no-lang", "fa")
-      route!(site, "/plain")
-
-      assert LanguagePlug.target(["no-lang"], where, nil) == {:serve, "fa"}
-      assert LanguagePlug.target(["plain"], where, "fa") == {:serve, "en"}
+    test "with nothing remembered or asked, to the first language", %{site: site} do
+      assert location(request(site, "/blog")) == ["/en/blog"]
+      assert location(request(site, "/")) == []
     end
 
-    test "a page that resolves only under a language is sent there for now", %{
-      site: site,
-      where: where
-    } do
-      route!(site, "/:lang/blog")
-      route!(site, "/:lang")
-
-      assert LanguagePlug.target(["blog"], where, nil) == {:redirect, "/en/blog", 302}
-      assert LanguagePlug.target([], where, nil) == {:redirect, "/en", 302}
+    test "a remembered language the site no longer publishes in is passed over", %{site: site} do
+      assert location(request(site, "/blog", session: %{"site_language" => "de"})) == ["/en/blog"]
     end
 
-    test "a remembered language is where a visitor is sent", %{site: site, where: where} do
-      route!(site, "/:lang/blog")
+    test "a remembered language the page has no edition in falls back to the first", %{site: site} do
+      route!(site, "/:lang/news", "en")
 
-      assert LanguagePlug.target(["blog"], where, "fa") == {:redirect, "/fa/blog", 302}
+      assert location(request(site, "/news", session: %{"site_language" => "ar"})) == ["/en/news"]
     end
 
-    # A visitor who once chose Persian asking for an address that names no language is not asking
-    # for Persian — and sending them to a Persian page nobody wrote is a 404 a visitor with no
-    # session at all does not get.
-    test "a remembered language the page has no edition in falls back to the site's first",
-         %{site: site, where: where} do
-      route!(site, "/:lang/blog", "en")
+    test "a page stored without a language keeps its address, in its own language", %{site: site} do
+      route!(site, "/no-lang", "ar")
 
-      assert LanguagePlug.target(["blog"], where, "fa") == {:redirect, "/en/blog", 302}
+      conn = request(site, "/no-lang")
+
+      refute conn.halted
+      assert conn.assigns.site_language == "ar"
+      assert get_session(conn, Languages.session()) == "ar"
     end
 
-    test "but an address that names a language is never moved off it", %{site: site, where: where} do
-      route!(site, "/:lang/blog", "en")
+    test "an address that names a language is never moved off it", %{site: site} do
+      conn = request(site, "/ar/blog")
 
-      assert LanguagePlug.target(["fa", "blog"], where, nil) == {:serve, "fa"}
-    end
-
-    test "an address that resolves under neither form is left alone", %{where: where} do
-      assert LanguagePlug.target(["nothing", "here"], where, nil) == {:serve, "en"}
-    end
-
-    test "the site's order decides, so the first language is the default", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
-      route!(site, "/:lang/blog")
-
-      assert LanguagePlug.target(["blog"], {site.name, site.id}, nil) ==
-               {:redirect, "/fa/blog", 302}
+      refute conn.halted
+      assert conn.assigns.site_language == "ar"
     end
   end
 
-  describe "call/2" do
-    test "redirects and keeps the query string", %{site: site} do
-      prefix_all!(site)
+  # #202: the browser's language counts where a redirect may depend on the visitor.
+  describe "the browser's language" do
+    setup do
+      site = site!(["en", "fr"], "prefix_all")
       route!(site, "/:lang/blog")
+      %{fr: site}
+    end
 
-      conn = request(site, "/blog?page=2&q=ash") |> LanguagePlug.call(opts())
+    test "decides a first visit under prefix_all, matched to the site's languages", %{fr: site} do
+      conn = request(site, "/blog", headers: [{"accept-language", "fr-CA,fr;q=0.9,en;q=0.5"}])
 
       assert conn.status == 302
-      assert conn.halted
-      assert get_resp_header(conn, "location") == ["/en/blog?page=2&q=ash"]
+      assert location(conn) == ["/fr/blog"]
+      assert "accept-language" in vary(conn)
     end
 
-    test "sends the primary language's prefix away for good, query kept", %{site: site} do
-      route!(site, "/:lang/blog")
-
-      conn = request(site, "/en/blog?page=2") |> LanguagePlug.call(opts())
-
-      assert conn.status == 301
-      assert get_resp_header(conn, "location") == ["/blog?page=2"]
+    test "a language the site does not publish is not taken", %{fr: site} do
+      assert location(request(site, "/blog", headers: [{"accept-language", "de"}])) == [
+               "/en/blog"
+             ]
     end
 
-    test "remembers the language a visitor is reading in", %{site: site} do
-      route!(site, "/:lang/pricing")
-
-      conn = request(site, "/fa/pricing") |> LanguagePlug.call(opts())
-
-      refute conn.halted
-      assert get_session(conn, Languages.session()) == "fa"
-      assert conn.assigns.site_language == "fa"
-    end
-
-    test "the remembered language decides the next unprefixed address", %{site: site} do
-      prefix_all!(site)
-      route!(site, "/:lang/blog")
-
-      conn =
-        site
-        |> request("/blog", %{Languages.session() => "fa"})
-        |> LanguagePlug.call(opts())
-
-      assert get_resp_header(conn, "location") == ["/fa/blog"]
-    end
-
-    test "but not while the primary language is unprefixed", %{site: site} do
-      route!(site, "/:lang/blog")
-
-      conn =
-        site
-        |> request("/blog", %{Languages.session() => "fa"})
-        |> LanguagePlug.call(opts())
-
-      refute conn.halted
-      assert conn.status == nil
-      assert conn.assigns.site_language == "en"
-      assert get_session(conn, Languages.session()) == "en"
-    end
-
-    test "a remembered language the site no longer publishes in is ignored", %{site: site} do
-      prefix_all!(site)
-      route!(site, "/:lang/blog")
-
-      conn =
-        site
-        |> request("/blog", %{Languages.session() => "de"})
-        |> LanguagePlug.call(opts())
-
-      assert get_resp_header(conn, "location") == ["/en/blog"]
-    end
-
-    test "Gettext answers in the language of the response", %{site: site} do
-      route!(site, "/:lang/pricing")
-      Gettext.put_locale("en")
-
-      _conn = request(site, "/fa/pricing") |> LanguagePlug.call(opts())
-
-      assert Gettext.get_locale(MishkaCmsCore.Gettext) == "fa"
-    end
-
-    # A page published at `/en/admin/dashboard` would otherwise take the dashboard down with it.
-    test "a route the CMS does not answer is never moved", %{site: site} do
-      prefix_all!(site)
-      route!(site, "/en/admin/dashboard")
-
-      conn = request(site, "/admin/dashboard") |> LanguagePlug.call(opts())
-
-      refute conn.halted
-      assert conn.status == nil
-      assert conn.assigns.site_language == "en"
-    end
-
-    # THE ADMIN, AN API CALL, A STYLESHEET: none of them is a page the visitor reads, so the
-    # language the next page is read in is still the last page's.
-    test "nor does it change the language a visitor is reading in", %{site: site} do
-      for mode <- ["prefix_others", "prefix_all"] do
-        {:ok, _} = Settings.put("site.language_urls", mode, site_id: site.id)
-
-        conn =
-          site
-          |> request("/admin/dashboard", %{Languages.session() => "fa"})
-          |> LanguagePlug.call(opts())
-
-        assert get_session(conn, Languages.session()) == "fa", mode
-        assert conn.assigns.site_language == "fa", mode
-        assert Gettext.get_locale(MishkaCmsCore.Gettext) == "fa", mode
-
-        conn = request(site, "/admin/dashboard") |> LanguagePlug.call(opts())
-
-        assert get_session(conn, Languages.session()) == nil, mode
-        assert conn.assigns.site_language == "en", mode
+    test "q=0, a garbage header and an empty one give the first language", %{fr: site} do
+      for header <- ["fr;q=0", "not a header,,;;", ""] do
+        assert location(request(site, "/blog", headers: [{"accept-language", header}])) ==
+                 ["/en/blog"],
+               header
       end
     end
 
-    test "nor an address under the primary language the router hands to no CMS route", %{
-      site: site
-    } do
-      conn =
-        request(site, "/en/admin/dashboard")
-        |> LanguagePlug.call(LanguagePlug.init(router: @router, live_view: SomeOtherLiveView))
+    test "the visitor's own choice beats the browser's", %{fr: site} do
+      {:ok, _} = Settings.put("site.languages", ["en", "fr", "de"], site_id: site.id)
 
-      refute conn.halted
-      assert conn.status == nil
-      assert conn.assigns.site_language == "en"
-      assert get_session(conn, Languages.session()) == nil
+      conn =
+        request(site, "/blog",
+          session: %{"site_language" => "de"},
+          headers: [{"accept-language", "fr"}]
+        )
+
+      assert location(conn) == ["/de/blog"]
     end
 
-    test "an address a rule rewrites stays where it is", %{site: site} do
+    test "never counts under prefix_others", %{fr: site} do
+      {:ok, _} = Settings.put("site.language_urls", "prefix_others", site_id: site.id)
+
+      conn = request(site, "/blog", headers: [{"accept-language", "fr"}])
+
+      refute conn.halted
+      assert conn.assigns.site_language == "en"
+      assert vary(conn) == []
+    end
+
+    test "the same header on two sites is each site's answer", %{fr: fr} do
+      other = site!(["he", "en"], "prefix_all")
+      route!(other, "/:lang/blog")
+      header = [{"accept-language", "fr,en;q=0.5"}]
+
+      assert location(request(fr, "/blog", headers: header)) == ["/fr/blog"]
+      assert location(request(other, "/blog", headers: header)) == ["/en/blog"]
+      assert location(request(other, "/blog")) == ["/he/blog"]
+    end
+  end
+
+  describe "what Localize does not do" do
+    test "a language written in another form is sent to the site's, once", %{site: site} do
+      route!(site, "/:lang/about")
+
+      for path <- ["/AR/about", "/ara/about", "/Ar/about"] do
+        conn = request(site, path <> "?x=1")
+
+        assert conn.status == 301, path
+        assert location(conn) == ["/ar/about?x=1"], path
+      end
+    end
+
+    test "the first language written in another form goes to its unprefixed address in one hop",
+         %{
+           site: site
+         } do
+      route!(site, "/:lang/blog")
+
+      for {path, to} <- [
+            {"/EN/blog?page=2&q=ash", "/blog?page=2&q=ash"},
+            {"/eng/blog", "/blog"},
+            {"/EN", "/"},
+            {"/AR/blog", "/ar/blog"}
+          ] do
+        conn = request(site, path)
+
+        assert conn.status == 301, path
+        assert location(conn) == [to], path
+        refute follow(site, to).status in [301, 302], path
+      end
+
+      prefix_all!(site)
+      assert location(request(site, "/EN/blog?x=1")) == ["/en/blog?x=1"]
+    end
+
+    # The one hop builds its address from the request's own segments, so it must never become an
+    # address of another host: no `//host`, no `/\\host`, nothing a browser reads as an authority.
+    test "the one hop never leaves the site, whatever the path holds, and keeps the query as sent",
+         %{site: site} do
+      route!(site, "/:lang/blog")
+
+      for mode <- ["prefix_others", "prefix_all"],
+          path <- [
+            "/EN//evil.com",
+            "/EN/%2F%2Fevil.com",
+            "/EN/%5Cevil.com",
+            "/EN/%2F%5Cevil.com",
+            "/EN/%2Fevil.com/x",
+            "/EN/blog?next=//evil.com"
+          ] do
+        {:ok, _} = Settings.put("site.language_urls", mode, site_id: site.id)
+        conn = request(site, path)
+
+        assert conn.status == 301, inspect({mode, path})
+        assert [to] = location(conn)
+        assert String.starts_with?(to, "/"), inspect({mode, path, to})
+        refute String.starts_with?(to, "//"), inspect({mode, path, to})
+        refute String.starts_with?(to, "/\\"), inspect({mode, path, to})
+        assert %URI{host: nil, scheme: nil} = URI.parse(to), inspect({mode, path, to})
+      end
+
+      assert location(request(site, "/EN/blog?next=//evil.com")) == ["/en/blog?next=//evil.com"]
+    end
+
+    test "only a GET or a HEAD is redirected", %{site: site} do
+      route!(site, "/:lang/form")
+
+      for path <- ["/en/form", "/AR/form"] do
+        conn = request(site, path, method: :post)
+
+        refute conn.halted, path
+        assert location(conn) == [], path
+      end
+
+      assert request(site, "/en/form", method: :head).status == 301
+    end
+
+    test "an address a rule rewrites stays where it is, and is not remembered", %{site: site} do
       prefix_all!(site)
       route!(site, "/:lang/blog")
 
       conn =
-        site
-        |> request("/blog?page=2")
+        :get
+        |> conn("/blog?page=2")
+        |> put_private(:phoenix_live_view, {@cms, [], %{}})
         |> put_private(:mishka_cms_rewrite, "/en/blog/hello")
-        |> LanguagePlug.call(opts())
+        |> assign(:current_site, %{name: site.name, id: site.id})
+        |> init_test_session(%{})
+        |> LanguagePlug.call(LanguagePlug.init(live_view: @cms))
 
       refute conn.halted
-      assert get_resp_header(conn, "location") == []
-    end
-
-    test "a request with no site is not this module's business" do
-      conn =
-        :get |> conn("/admin/dashboard") |> init_test_session(%{}) |> LanguagePlug.call(opts())
-
-      refute conn.halted
-      refute conn.assigns[:site_language]
+      assert location(conn) == []
+      assert get_session(conn, Languages.session()) == nil
     end
   end
 
-  describe "init/1" do
-    test "refuses to start without being told which route the CMS answers" do
-      assert_raise ArgumentError, ~r/:router/, fn -> LanguagePlug.init(live_view: @cms) end
-      assert_raise ArgumentError, ~r/:live_view/, fn -> LanguagePlug.init(router: @router) end
+  describe "a route Phoenix owns" do
+    # A page published at `/en/admin/dashboard` would otherwise take the dashboard down with it.
+    test "is never moved, in either mode", %{site: site} do
+      route!(site, "/en/admin/dashboard")
+      route!(site, "/:lang/robots.txt")
+
+      for mode <- ["prefix_others", "prefix_all"], path <- ["/admin/dashboard", "/robots.txt"] do
+        {:ok, _} = Settings.put("site.language_urls", mode, site_id: site.id)
+
+        conn = request(site, path, view: @admin, headers: [{"accept-language", "ar"}])
+
+        refute conn.halted, "#{mode} #{path}"
+        assert location(conn) == [], "#{mode} #{path}"
+      end
+    end
+
+    test "reads the remembered language, then the browser's, and remembers neither", %{site: site} do
+      conn = request(site, "/admin/dashboard", view: @admin, session: %{"site_language" => "ar"})
+
+      assert conn.assigns.site_language == "ar"
+      assert get_session(conn, Languages.session()) == "ar"
+      assert Gettext.get_locale(MishkaCmsCore.Gettext) == "ar"
+
+      conn = request(site, "/admin/dashboard", view: @admin, headers: [{"accept-language", "ar"}])
+
+      assert conn.assigns.site_language == "ar"
+      assert get_session(conn, Languages.session()) == nil
+      assert "accept-language" in vary(conn)
+
+      conn = request(site, "/admin/dashboard", view: @admin)
+
+      assert conn.assigns.site_language == "en"
+    end
+  end
+
+  # THE DASHBOARD READS IN THE ADMIN'S LANGUAGE, so its response says so: `<html lang>` and
+  # `content-language` name the same one, whatever the visitor reads the site in. The route is the
+  # test router's own, so its `live_session` is the one `ash_authentication_live_session` built.
+  describe "a dashboard page" do
+    @dashboard "/admin/dashboard/runtime/translations"
+
+    defp dashboard(site, opts) do
+      %{phoenix_live_view: {view, _action, route_opts, live_session}} =
+        Phoenix.Router.route_info(MishkaCmsCore.TestRouter, "GET", @dashboard, "localhost")
+
+      :get
+      |> conn(@dashboard)
+      |> put_private(:phoenix_live_view, {view, route_opts, live_session})
+      |> assign(:current_site, %{name: site.name, id: site.id})
+      |> init_test_session(opts[:session] || %{})
+      |> then(&Enum.reduce(opts[:headers] || [], &1, fn {k, v}, c -> put_req_header(c, k, v) end))
+      |> LanguagePlug.call(LanguagePlug.init(live_view: @cms))
+    end
+
+    test "answers content-language ar to an ar admin whose visitor language is en", %{site: site} do
+      conn =
+        dashboard(site,
+          session: %{Languages.admin_session() => "ar", Languages.session() => "en"}
+        )
+
+      assert get_resp_header(conn, "content-language") == ["ar"]
+      assert conn.assigns.site_language == "en"
+    end
+
+    test "answers content-language en to an en admin whose visitor language is ar", %{site: site} do
+      conn =
+        dashboard(site,
+          session: %{Languages.admin_session() => "en", Languages.session() => "ar"},
+          headers: [{"accept-language", "ar"}]
+        )
+
+      assert get_resp_header(conn, "content-language") == ["en"]
+      assert conn.assigns.site_language == "ar"
+    end
+
+    test "with no admin choice, the browser's among the admin's languages", %{site: site} do
+      conn = dashboard(site, headers: [{"accept-language", "ar"}])
+      assert get_resp_header(conn, "content-language") == ["ar"]
+
+      conn = dashboard(site, session: %{Languages.session() => "ar"})
+      assert get_resp_header(conn, "content-language") == ["en"]
+    end
+
+    test "is never moved", %{site: site} do
+      route!(site, "/en/admin/dashboard/runtime/translations")
+      prefix_all!(site)
+
+      conn = dashboard(site, headers: [{"accept-language", "ar"}])
+
+      refute conn.halted
+      assert location(conn) == []
+    end
+
+    test "a route Phoenix owns outside the dashboard keeps the visitor's", %{site: site} do
+      conn =
+        request(site, "/sign-in",
+          view: @admin,
+          session: %{Languages.admin_session() => "en", Languages.session() => "ar"}
+        )
+
+      assert get_resp_header(conn, "content-language") == ["ar"]
+    end
+  end
+
+  test "a request with no site is not this module's business" do
+    conn =
+      :get
+      |> conn("/admin/dashboard")
+      |> init_test_session(%{})
+      |> LanguagePlug.call(LanguagePlug.init(live_view: @cms))
+
+    refute conn.halted
+    refute conn.assigns[:site_language]
+  end
+
+  test "init/1 refuses to start without the CMS's LiveView" do
+    assert_raise ArgumentError, ~r/:live_view/, fn -> LanguagePlug.init([]) end
+  end
+
+  describe "target/3, for a live navigation" do
+    test "the same answers as an HTTP request", %{site: site, where: where} do
+      route!(site, "/:lang/blog")
+
+      assert LanguagePlug.target(["ar", "blog"], where, nil) == {:serve, "ar"}
+      assert LanguagePlug.target(["en", "blog"], where, "ar") == {:redirect, "/blog", 301}
+      assert LanguagePlug.target(["blog"], where, "ar") == {:serve, "en"}
+      assert LanguagePlug.target(["AR", "blog"], where, nil) == {:redirect, "/ar/blog", 301}
+      assert LanguagePlug.target(["EN", "blog"], where, nil) == {:redirect, "/blog", 301}
+      assert LanguagePlug.target(["zz", "blog"], where, nil) == {:serve, "en"}
+
+      prefix_all!(site)
+
+      assert LanguagePlug.target(["blog"], where, "ar") == {:redirect, "/ar/blog", 302}
+      assert LanguagePlug.target(["blog"], where, "de") == {:redirect, "/en/blog", 302}
+      assert LanguagePlug.target(["nothing"], where, nil) == {:serve, "en"}
+    end
+
+    test "the site's order decides which language goes unprefixed", %{site: site} do
+      {:ok, _} = Settings.put("site.languages", ["ar", "en"], site_id: site.id)
+      where = {site.name, site.id}
+
+      assert LanguagePlug.target(["ar", "blog"], where, nil) == {:redirect, "/blog", 301}
+      assert LanguagePlug.target(["en", "blog"], where, nil) == {:serve, "en"}
+      assert LanguagePlug.target(["blog"], where, "en") == {:serve, "ar"}
     end
   end
 end

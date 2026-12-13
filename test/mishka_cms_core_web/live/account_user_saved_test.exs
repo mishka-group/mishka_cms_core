@@ -145,18 +145,18 @@ defmodule MishkaCmsCoreWeb.Test.AccountUserSavedTest do
   end
 
   describe "the page's language" do
-    test "an admin who reads the dashboard in Persian reads the page in Persian", %{
+    test "an admin who reads the dashboard in Arabic reads the page in Arabic", %{
       conn: conn,
       site_a: site_a
     } do
       view =
         open_users(conn, "localhost", create_user_with_permissions!(["*"]), %{
-          "admin_language" => "fa"
+          "admin_language" => "ar"
         })
 
       send(view.pid, {:form_saved, :create, create_user!(site_id: site_a.id)})
 
-      assert render(view) =~ "[fa] User created successfully"
+      assert render(view) =~ "[ar] User created successfully"
     end
 
     test "an admin who chose no language reads it in English, whatever the site speaks", %{
@@ -165,7 +165,7 @@ defmodule MishkaCmsCoreWeb.Test.AccountUserSavedTest do
     } do
       view =
         open_users(conn, "localhost", create_user_with_permissions!(["*"]), %{
-          "site_language" => "fa"
+          "site_language" => "ar"
         })
 
       send(view.pid, {:form_saved, :create, create_user!(site_id: site_a.id)})

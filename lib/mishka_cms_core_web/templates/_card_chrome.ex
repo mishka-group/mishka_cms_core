@@ -451,7 +451,7 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   """
   @spec total_label(map(), String.t() | nil) :: String.t()
   def total_label(%{total_count: total}, _empty) when is_integer(total) and total > 0,
-    do: dgettext("mishka_gervaz", "%{count} items", count: total)
+    do: dgettext("mishka_gervaz", "{$count} items", count: total)
 
   def total_label(_state, empty), do: empty || dgettext("mishka_gervaz", "0 items")
 
@@ -467,14 +467,14 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   def toggle_all_js(_select_all?), do: Gervaz.check_all_gallery(JS.push("toggle_select_all"))
 
   @doc """
-  The tooltip on an edition chip — "Open the FA edition".
+  The tooltip on an edition chip — "Open the AR edition".
 
   Every card that lists sibling editions words this the same way, so the string is translated once.
   """
   @spec edition_title(map()) :: String.t()
   def edition_title(%{language: language}),
     do:
-      dgettext("mishka_gervaz", "Open the %{language} edition", language: String.upcase(language))
+      dgettext("mishka_gervaz", "Open the {$language} edition", language: String.upcase(language))
 
   @doc """
   Reveals a card's remaining edition chips.
@@ -534,21 +534,21 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
       when is_integer(total) and is_integer(page) and page >= 1 do
     case shown_range(state, page_size, total) do
       {first, last} ->
-        dgettext("mishka_gervaz", "Showing %{first}–%{last} of %{total}",
+        dgettext("mishka_gervaz", "Showing {$first}–{$last} of {$total}",
           first: first,
           last: last,
           total: total
         )
 
       nil ->
-        dgettext("mishka_gervaz", "Showing 0 of %{total}", total: total)
+        dgettext("mishka_gervaz", "Showing 0 of {$total}", total: total)
     end
   end
 
   def range_label(%{total_count: total, page: page}, page_size, _empty_label, _type)
       when is_integer(total) and is_integer(page) and page >= 1 and
              (page - 1) * page_size < total do
-    dgettext("mishka_gervaz", "Showing %{first}–%{last} of %{total}",
+    dgettext("mishka_gervaz", "Showing {$first}–{$last} of {$total}",
       first: (page - 1) * page_size + 1,
       last: min(page * page_size, total),
       total: total
@@ -557,7 +557,7 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
 
   def range_label(%{total_count: total, page: page}, page_size, _empty_label, _type)
       when is_integer(total) and is_integer(page) and is_integer(page_size),
-      do: dgettext("mishka_gervaz", "Showing 0 of %{total}", total: total)
+      do: dgettext("mishka_gervaz", "Showing 0 of {$total}", total: total)
 
   def range_label(_state, _page_size, empty_label, _type),
     do: empty_label || dgettext("mishka_gervaz", "Nothing found")
@@ -908,7 +908,7 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
       </:center>
 
       <:trailing>
-        {dgettext("mishka_gervaz", "Page %{page} of %{total}", page: @page, total: @total_pages)}
+        {dgettext("mishka_gervaz", "Page {$page} of {$total}", page: @page, total: @total_pages)}
       </:trailing>
     </.pagination_row>
     """

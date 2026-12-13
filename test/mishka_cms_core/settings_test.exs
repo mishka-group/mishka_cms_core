@@ -4,7 +4,7 @@
 
 defmodule MishkaCmsCore.SettingsTest do
   @moduledoc """
-  Real tests for the settings store: the façade writes through the durable `Setting` resource and the
+  Real tests for the settings store: the arçade writes through the durable `Setting` resource and the
   ETS cache, and reads come back from RAM. The ETS cache is process-global (not sandboxed), so each
   test refreshes it from the (rolled-back) database in `on_exit`.
   """
@@ -164,13 +164,13 @@ defmodule MishkaCmsCore.SettingsTest do
 
   describe "text/1 — a definition's words, in the reader's language" do
     test "translates a marked text, and a text built from another" do
-      Gettext.put_locale("fa")
-      on_exit(fn -> Gettext.put_locale("en") end)
+      MishkaCmsCore.Runtime.Languages.speak("ar")
+      on_exit(fn -> MishkaCmsCore.Runtime.Languages.speak("en") end)
 
-      assert Settings.text("Sites") == "[fa] Sites"
+      assert Settings.text("Sites") == "[ar] Sites"
 
-      assert Settings.text({"%{label} — position", label: "Sites"}) ==
-               "[fa] [fa] Sites — position"
+      assert unmarked(Settings.text({"{$label} — position", label: "Sites"})) ==
+               "[ar] [ar] Sites — position"
     end
 
     test "returns a text no translation knows as it is, and nil as nil" do

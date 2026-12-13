@@ -7,7 +7,8 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
   The media library's folders, through the controls a site's admin and a master press: opening a
   folder from the rail and the breadcrumb, making a folder inside the one open, uploading into it,
   moving a file or a folder with the move dialog, archiving one that is not empty, and switching
-  the library between its grid and its table.
+  the library between its grid and its table. What the upload form says back: a name already in
+  the library, a refusal that goes once another file is picked, and what a photo gave away.
 
   `:media_static_dir` points the files at the test's own folder; this case is not async.
 
@@ -20,9 +21,11 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
+  alias MishkaCmsCore.Localized
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCore.Runtime.States.SiteState
-  alias MishkaCmsCore.Test.Files
+  alias MishkaCmsCore.Test.{Files, Pictures}
 
   require Ash.Query
 
@@ -111,6 +114,9 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
     |> Plug.Conn.put_session(:master_mode, true)
     |> AshAuthentication.Plug.Helpers.store_in_session(user)
   end
+
+  defp animation("image/gif"), do: Pictures.gif(200, 100, frames: 3)
+  defp animation("image/webp"), do: Pictures.webp(200, 100, :animated)
 
   defp tenant_conn(conn, site), do: log_in(conn, create_admin("tenant@example.com", site.id))
 
@@ -331,7 +337,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
     file =
       file_input(view, "#media_form-form", :media_files_media_form, [
-        %{name: "cover.png", content: Files.png() <> "cover bytes", type: "image/png"}
+        %{name: "cover.png", content: Files.png("cover bytes"), type: "image/png"}
       ])
 
     render_upload(file, "cover.png")
@@ -341,7 +347,70 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
     assert media.media_category_id == covers.id
     assert String.starts_with?(media.relative_path, "/uploads/#{site.id}/media/#{covers.id}/")
-    assert File.read!(Path.join(dir, media.relative_path)) == Files.png() <> "cover bytes"
+    assert File.read!(Path.join(dir, media.relative_path)) == Files.png("cover bytes")
+  end
+
+  # A TILE IS DRAWN FROM ITS VARIANT, never from the original: the address comes from
+  # `Media.Derivatives` with the one `?v=` the gallery adds, and answers with the original until
+  # the job made the file.
+  test "the gallery draws a picture from its thumb variant, the preview from its large one", %{
+    conn: conn,
+    site: site,
+    covers: covers
+  } do
+    view = conn |> tenant_conn(site) |> open(covers)
+
+    file =
+      file_input(view, "#media_form-form", :media_files_media_form, [
+        %{name: "cover.png", content: Files.png("cover bytes"), type: "image/png"}
+      ])
+
+    render_upload(file, "cover.png")
+    view |> element("#media_form-form") |> render_submit(%{"form" => %{}})
+
+    [media] = Ash.read!(Media, tenant: site.id, authorize?: false)
+    thumb = Derivatives.url(media.relative_path, :thumb)
+    assert thumb =~ "/variants/"
+
+    [[src]] = Regex.scan(~r/src="([^"]*)"/, render(view), capture: :all_but_first)
+    assert String.starts_with?(src, thumb <> "?v=")
+    assert length(String.split(src, "?")) == 2
+    refute render(view) =~ ~s(src="#{media.relative_path})
+
+    send(view.pid, {:row_action, "preview", %{"id" => media.id}})
+    large = Derivatives.url(media.relative_path, :large, v: media.updated_at)
+    assert large =~ "/variants/"
+    assert render(view) =~ ~s(src="#{large}")
+  end
+
+  # AN ANIMATION HAS NO `large` FILE, only its cropped first frame, so the preview draws the
+  # original itself: the browser follows no 302 and the picture still moves.
+  for {name, type} <- [{"moving.gif", "image/gif"}, {"moving.webp", "image/webp"}] do
+    test "the preview draws an animated #{Path.extname(name)} from its original", %{
+      conn: conn,
+      site: site,
+      covers: covers
+    } do
+      view = conn |> tenant_conn(site) |> open(covers)
+
+      file =
+        file_input(view, "#media_form-form", :media_files_media_form, [
+          %{name: unquote(name), content: animation(unquote(type)), type: unquote(type)}
+        ])
+
+      render_upload(file, unquote(name))
+      view |> element("#media_form-form") |> render_submit(%{"form" => %{}})
+
+      [media] = Ash.read!(Media, tenant: site.id, authorize?: false)
+      assert %{frames: frames} = media.dimensions
+      assert frames > 1
+
+      send(view.pid, {:row_action, "preview", %{"id" => media.id}})
+      html = render(view)
+
+      assert html =~ ~s(src="#{media.relative_path}?v=#{DateTime.to_unix(media.updated_at)}")
+      refute html =~ Derivatives.url(media.relative_path, :large)
+    end
   end
 
   # THE LIBRARY IS SERVED FROM THE SITE'S OWN ORIGIN, so what an editor uploads is read, not trusted
@@ -385,6 +454,102 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
     assert Path.wildcard(Path.join([dir, "uploads", "**", "*.svg"])) == []
   end
 
+  describe "the upload form" do
+    defp pick(view, name, content, type) do
+      file =
+        file_input(view, "#media_form-form", :media_files_media_form, [
+          %{name: name, content: content, type: type}
+        ])
+
+      render_upload(file, name)
+      file
+    end
+
+    defp upload(view, name, content, type) do
+      pick(view, name, content, type)
+      view |> element("#media_form-form") |> render_submit(%{"form" => %{}})
+    end
+
+    defp on_disk(dir), do: Path.wildcard(Path.join([dir, "uploads", "**", "*.*"]))
+
+    test "a file whose name is already in the library is refused with a sentence that says so, and leaves no file behind",
+         %{conn: conn, site: site, dir: dir, covers: covers} do
+      master = log_in(conn, create_admin("master@example.com"))
+
+      for {who, conn, name} <- [
+            {"site admin", tenant_conn(conn, site), "gps"},
+            {"master", master, "trip"}
+          ] do
+        view = open(conn, covers)
+
+        upload(view, name <> ".jpg", Pictures.jpeg(64, 48), "image/jpeg")
+        html = upload(view, name <> ".jpg", Pictures.jpeg(64, 48), "image/jpeg")
+
+        assert Localized.unmark(html) =~ "A file named #{name} is already in this library", who
+        assert has_element?(view, "#media_form-form-errors", "Rename it and upload again"), who
+
+        assert [_one] =
+                 Media
+                 |> Ash.Query.filter(name == ^name)
+                 |> Ash.read!(tenant: site.id, authorize?: false),
+               who
+      end
+
+      assert length(on_disk(dir)) == 2, "one file for each row, none left by a refused upload"
+    end
+
+    test "a refused picture's sentence goes once another file is picked", %{
+      conn: conn,
+      site: site,
+      dir: dir,
+      covers: covers
+    } do
+      master = log_in(conn, create_admin("master@example.com"))
+
+      for {who, conn} <- [{"site admin", tenant_conn(conn, site)}, {"master", master}] do
+        view = open(conn, covers)
+
+        upload(view, "huge.png", Pictures.huge_png(60_000, 60_000), "image/png")
+        assert has_element?(view, "#media_form-form-errors", "This picture is"), who
+
+        assert view |> element("#media_form-form-errors") |> render() |> Localized.unmark() =~
+                 "60,000 x 60,000",
+               who
+
+        view |> element("#media_form-form button[phx-click='cancel_upload']") |> render_click()
+        refute has_element?(view, "#media_form-form-errors"), who
+
+        upload(view, "huge.png", Pictures.huge_png(60_000, 60_000), "image/png")
+        assert has_element?(view, "#media_form-form-errors"), who
+
+        file =
+          file_input(view, "#media_form-form", :media_files_media_form, [
+            %{name: "cover.png", content: Files.png("cover"), type: "image/png"}
+          ])
+
+        view |> form("#media_form-form") |> render_change(file)
+        refute has_element?(view, "#media_form-form-errors"), who
+
+        assert Ash.read!(Media, tenant: site.id, authorize?: false) == [], who
+        assert on_disk(dir) == [], who
+      end
+    end
+
+    test "what a photo gave away stays on screen until the editor closes it", %{
+      conn: conn,
+      site: site,
+      covers: covers
+    } do
+      view = conn |> tenant_conn(site) |> open(covers)
+
+      upload(view, "trip.jpg", Pictures.jpeg(64, 48, gps: true), "image/jpeg")
+
+      assert has_element?(view, "#flash-notice", "the place it was taken")
+      refute has_element?(view, "#flash-notice[data-dismiss-after]")
+      assert has_element?(view, "#flash-success[data-dismiss-after]")
+    end
+  end
+
   describe "moving" do
     test "a file goes to the folder browsed to", %{
       conn: conn,
@@ -411,7 +576,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
       assert stored_media(media).media_category_id == videos.id
       assert stored_media(media).relative_path == media.relative_path
-      assert render(view) =~ "Moved “#{media.name}” to videos."
+      assert unmarked(render(view)) =~ "Moved “#{media.name}” to videos."
       refute has_element?(view, "#media-move-modal")
     end
 
@@ -557,6 +722,38 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
       render_async(reopened)
       assert showing?(reopened, :table)
       refute showing?(reopened, :media_gallery)
+    end
+  end
+
+  describe "the edit form" do
+    # The file's type, size and format are shown and never sent: only the file says them. A name
+    # changed in the form is saved, and they stay what the file is.
+    test "saves an edit, for a site admin and a master, and leaves the file's type, size and format alone",
+         %{conn: conn, site: site} do
+      master = log_in(conn, create_admin("master@example.com"))
+
+      for {who, conn} <- [{"site admin", tenant_conn(conn, site)}, {"master", master}] do
+        media =
+          create_media!(site_id: site.id, name: "before-#{System.unique_integer([:positive])}")
+
+        view = open(conn)
+
+        view
+        |> element("button[title='Edit'][phx-click*='#{media.id}']")
+        |> render_click()
+
+        render_async(view)
+        assert has_element?(view, "#media_form-form [name='form[type]'][disabled]"), who
+
+        view
+        |> element("#media_form-form")
+        |> render_submit(%{"form" => %{"name" => "#{media.name}-renamed", "description" => who}})
+
+        render_async(view)
+        stored = Ash.get!(Media, media.id, tenant: site.id, authorize?: false)
+        assert {stored.name, stored.description} == {"#{media.name}-renamed", who}
+        assert {stored.type, stored.size, stored.format} == {media.type, media.size, media.format}
+      end
     end
   end
 end

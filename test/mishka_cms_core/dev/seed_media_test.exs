@@ -6,9 +6,9 @@ defmodule MishkaCmsCore.Dev.SeedMediaTest do
   @moduledoc """
   The set of files the dev seeds ship, checked against the rules the seeds read them by.
 
-  The seed reads a file's SHAPE off the front of its name and its SIZE out of its header, so a file
-  that is named something else is silently left out of every seeded library and a file whose header
-  cannot be read is registered with no dimensions at all. Neither says anything at the time. These
+  The seed reads a file's SHAPE off the front of its name, and the upload step measures its SIZE
+  (`MishkaCmsCore.Runtime.Media.Inspect`), so a file that is named something else is silently left
+  out of every seeded library and a picture of the wrong size is registered as it is. Neither says anything at the time. These
   read the directory the way the seed does and say it here instead.
   """
   use ExUnit.Case, async: true
@@ -74,19 +74,41 @@ defmodule MishkaCmsCore.Dev.SeedMediaTest do
   end
 
   test "an image really is the size its name promises" do
-    for file <- SeedMedia.files(), Map.has_key?(@pixels, file.shape) do
+    pictures = for file <- SeedMedia.files(), Map.has_key?(@pixels, file.shape), do: file
+
+    assert {:ok, measured} =
+             MishkaCmsCore.Isolated.run(MishkaCmsCore.Test.PeerProbe, :read, [
+               Enum.map(pictures, & &1.path)
+             ])
+
+    for file <- pictures do
       {width, height} = @pixels[file.shape]
 
-      assert SeedMedia.dimensions(file.path) == %{width: width, height: height, unit: "px"},
-             "#{file.filename} is #{inspect(SeedMedia.dimensions(file.path))}"
+      assert {:ok, %{dimensions: %{width: ^width, height: ^height, unit: "px"}}} =
+               measured[file.path],
+             "#{file.filename} is #{inspect(measured[file.path])}"
     end
   end
 
-  test "a file whose size cannot be read is registered without dimensions, not with a guess" do
+  test "a file that is not a picture is registered without dimensions, not with a guess" do
     document = Enum.find(SeedMedia.files(), &(&1.shape == :document))
 
-    assert SeedMedia.dimensions(document.path) == %{}
-    assert SeedMedia.dimensions(Path.join(SeedMedia.directory(), "no-such-file.webp")) == %{}
+    staged =
+      Path.join(
+        System.tmp_dir!(),
+        "seed-#{System.unique_integer([:positive])}-#{document.filename}"
+      )
+
+    File.cp!(document.path, staged)
+    on_exit(fn -> File.rm(staged) end)
+
+    assert {:ok, %{picture: picture}} =
+             MishkaCmsCore.Runtime.Media.validate_and_process_file(%{
+               file: Ash.Type.File.from_path(staged),
+               original_filename: document.filename
+             })
+
+    assert picture == %{}
   end
 
   test "a title is read off the name, with the shape taken away" do

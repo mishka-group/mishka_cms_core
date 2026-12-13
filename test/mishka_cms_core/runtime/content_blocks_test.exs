@@ -10,6 +10,8 @@ defmodule MishkaCmsCore.Runtime.ContentBlocksTest do
   """
   use ExUnit.Case, async: true
 
+  import MishkaCmsCore.Test.Text
+
   alias MishkaCmsCore.Builder.Furnishing
   alias MishkaCmsCore.Runtime.{ContentBlocks, ContentComponents}
   alias MishkaCmsCore.Runtime.Handlers.UiKitHandler
@@ -162,7 +164,8 @@ defmodule MishkaCmsCore.Runtime.ContentBlocksTest do
           ]
         )
 
-      assert [%{title: "Example 1", marker: marker}] = blocks([player])
+      assert [%{title: title, marker: marker}] = blocks([player])
+      assert unmarked(title) == "Example 1"
       assert marker == ~S|[[component player]][[slot source src="/a.mp4" /]][[/component]]|
     end
 
@@ -213,7 +216,7 @@ defmodule MishkaCmsCore.Runtime.ContentBlocksTest do
           ]
         )
 
-      assert box |> List.wrap() |> blocks() |> Enum.map(&{&1.id, &1.title}) == [
+      assert box |> List.wrap() |> blocks() |> Enum.map(&{&1.id, unmarked(&1.title)}) == [
                {"box-example-1", "X y"},
                {"box-example-3", "Example 3"}
              ]
@@ -260,7 +263,7 @@ defmodule MishkaCmsCore.Runtime.ContentBlocksTest do
           Enum.map(ids, &~s(<.component component_name="#{name}" id="#{&1}">A</.component>))
       )
 
-    assert section |> List.wrap() |> blocks() |> Enum.map(& &1.title) ==
+    assert section |> List.wrap() |> blocks() |> Enum.map(&unmarked(&1.title)) ==
              ["Order", "Shipped", "Step two", "Hero lost help", "Example 5"]
   end
 

@@ -97,8 +97,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PreventMasterLanguageDelet
   What refusing an original says: its own language, the languages of its live translations, the
   action refused (`:archive` or `:destroy`), and what to do.
 
-      message("en", ["fr", "fa"], :archive)
-      #=> "This is the original English version. Its translations in French and Persian are still
+      message("en", ["fr", "ar"], :archive)
+      #=> "This is the original English version. Its translations in French and Arabic are still
       #    live, so it can't be archived yet. Archive or delete those translations first, then this one."
   """
   @spec message(String.t() | atom() | nil, [String.t() | atom() | nil], :archive | :destroy) ::

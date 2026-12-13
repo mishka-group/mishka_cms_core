@@ -19,7 +19,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
   import Phoenix.LiveViewTest
 
   alias MishkaCmsCore.Runtime.Media
-  alias MishkaCmsCore.Test.Files
+  alias MishkaCmsCore.Test.{Files, Pictures}
 
   @moduletag :integration
 
@@ -237,7 +237,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
 
     file =
       file_input(view, "#chooser-upload", :file, [
-        %{name: "cover.png", content: Files.png() <> "cover bytes", type: "image/png"}
+        %{name: "cover.png", content: Files.png("cover bytes"), type: "image/png"}
       ])
 
     render_upload(file, "cover.png")
@@ -246,8 +246,57 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
     [media] = Ash.read!(Media, tenant: ctx.site.id, authorize?: false)
 
     assert media.type == :images
-    assert File.read!(Path.join(ctx.dir, media.relative_path)) == Files.png() <> "cover bytes"
+    assert File.read!(Path.join(ctx.dir, media.relative_path)) == Files.png("cover bytes")
     assert has_element?(view, "#chooser-file-#{media.id}")
+
+    thumb = MishkaCmsCore.Runtime.Media.Derivatives.url(media.relative_path, :thumb)
+    assert thumb =~ "/variants/"
+    assert has_element?(view, ~s(#chooser-file-#{media.id} img[src="#{thumb}"]))
+  end
+
+  test "an upload of a geotagged photo says what was removed from it; a plain one says nothing",
+       ctx do
+    view = open(ctx, %{})
+
+    trip =
+      file_input(view, "#chooser-upload", :file, [
+        %{
+          name: "trip.jpg",
+          content: Pictures.jpeg(64, 48, gps: true, serials: true),
+          type: "image/jpeg"
+        }
+      ])
+
+    render_upload(trip, "trip.jpg")
+    render_async(view, @await)
+
+    assert view |> element(~s([data-role="privacy-notice"])) |> render() =~
+             "the place it was taken"
+
+    plain =
+      file_input(view, "#chooser-upload", :file, [
+        %{name: "plain.png", content: Files.png("plain"), type: "image/png"}
+      ])
+
+    render_upload(plain, "plain.png")
+    render_async(view, @await)
+
+    refute has_element?(view, ~s([data-role="privacy-notice"]))
+  end
+
+  test "a HEIC photo is refused with the words that say why", ctx do
+    view = open(ctx, %{})
+
+    file =
+      file_input(view, "#chooser-upload", :file, [
+        %{name: "phone.heic", content: Pictures.heic(), type: "image/heic"}
+      ])
+
+    render_upload(file, "phone.heic")
+    render_async(view, @await)
+
+    assert render(view) =~ "HEIC photos cannot be read by this site yet"
+    assert [] = Ash.read!(Media, tenant: ctx.site.id, authorize?: false)
   end
 
   test "a master's upload goes to the record's site", ctx do
@@ -256,7 +305,7 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
 
     file =
       file_input(view, "#chooser-upload", :file, [
-        %{name: "logo.png", content: Files.png() <> "logo bytes", type: "image/png"}
+        %{name: "logo.png", content: Files.png("logo bytes"), type: "image/png"}
       ])
 
     render_upload(file, "logo.png")

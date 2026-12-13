@@ -58,6 +58,7 @@ defmodule MishkaCmsCore.TestRouter do
     plug :load_from_session
     plug :confirm_tenant
     plug :set_actor, :user
+    plug MishkaCmsCore.Runtime.Plugs.LanguagePlug, live_view: MishkaCmsWeb.RuntimeLive
   end
 
   # The CMS's `:extension_api` pipeline, less its host-only install and offline gates: the site
@@ -106,6 +107,7 @@ defmodule MishkaCmsCore.TestRouter do
     pipe_through [:browser]
 
     ash_authentication_live_session :test_authenticated_routes,
+      session: {MishkaCmsCore.Runtime.LocaleRouting, :admin_session, []},
       on_mount: [
         {MishkaCmsCore.LiveUserAuth, :live_user_required},
         {MishkaCmsCore.LiveUserAuth, {:require_permission, [{:under, "admin:dashboard"}]}}
@@ -118,6 +120,7 @@ defmodule MishkaCmsCore.TestRouter do
     # head it needs. Omitting it here does not fail quietly — every builder route 404s — which is
     # how a harness should react to a router it no longer mirrors.
     ash_authentication_live_session :test_authenticated_standalone_routes,
+      session: {MishkaCmsCore.Runtime.LocaleRouting, :admin_session, []},
       on_mount: [
         {MishkaCmsCore.LiveUserAuth, :live_user_required},
         {MishkaCmsCore.LiveUserAuth, {:require_permission, [{:under, "admin:dashboard"}]}}

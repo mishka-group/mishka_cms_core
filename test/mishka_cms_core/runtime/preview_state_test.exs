@@ -19,6 +19,8 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewStateTest do
   See `MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest` for the same behaviour through the real page.
   """
   use ExUnit.Case, async: true
+
+  import MishkaCmsCore.Test.Text
   @moduletag :unit
 
   import Phoenix.Component, only: [assign: 3]
@@ -95,7 +97,7 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewStateTest do
           preview: preview(%{resource: Layout, has_config?: true, active_tab: "configuration"})
         )
 
-      assert html =~ "New Layout"
+      assert unmarked(html) =~ "New Layout"
       refute html =~ ">Preview<"
     end
 
@@ -268,7 +270,7 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewStateTest do
       done = waiting() |> socket() |> PreviewHelpers.duplicated({:ok, {:ok, @copy}})
 
       assert done.assigns.preview == PreviewHelpers.empty()
-      assert done.assigns.flash["success"] == "Duplicated as “chelekom-badge-copy-abcd”"
+      assert unmarked(done.assigns.flash["success"]) == "Duplicated as “chelekom-badge-copy-abcd”"
     end
 
     # THE COPY OUTLIVES THE MODAL. Closing it does not stop the write, so by the time the copy lands
@@ -284,7 +286,9 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewStateTest do
         done = opened |> socket() |> PreviewHelpers.duplicated({:ok, {:ok, @copy}})
 
         assert done.assigns.preview == preview(opened)
-        assert done.assigns.flash["success"] == "Duplicated as “chelekom-badge-copy-abcd”"
+
+        assert unmarked(done.assigns.flash["success"]) ==
+                 "Duplicated as “chelekom-badge-copy-abcd”"
       end
     end
 

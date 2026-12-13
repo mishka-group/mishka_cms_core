@@ -136,7 +136,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteTest do
     test "refuses a name with nothing Latin in it on the name field, on create and update" do
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
                Site
-               |> Ash.Changeset.for_create(:create, %{name: "فروشگاه", host: "fa.com"},
+               |> Ash.Changeset.for_create(:create, %{name: "متجر", host: "ar.com"},
                  authorize?: false
                )
                |> Ash.create()
@@ -147,7 +147,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteTest do
 
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
                site
-               |> Ash.Changeset.for_update(:update, %{name: "فروشگاه"}, authorize?: false)
+               |> Ash.Changeset.for_update(:update, %{name: "متجر"}, authorize?: false)
                |> Ash.update()
 
       assert Enum.any?(errors, &(&1.field == :name))

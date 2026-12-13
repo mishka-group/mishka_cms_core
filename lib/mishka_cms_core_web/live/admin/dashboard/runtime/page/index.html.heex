@@ -99,7 +99,7 @@ SPDX-License-Identifier: Apache-2.0
             value={@translation.form[:language].value}
             list="page-translation-languages"
             autocomplete="off"
-            placeholder={gettext("en, fa, ar, ...")}
+            placeholder={gettext("en, de, es, ...")}
             class="h-[46px] w-full rounded-xl border border-[#ecebe6] bg-[#faf9f6] px-[15px] text-[13.5px] font-medium text-[#1b1a18] outline-none transition focus:border-[#c3c1f0] focus:bg-white focus:shadow-[0_0_0_3px_rgba(91,87,214,0.1)]"
           />
           <datalist id="page-translation-languages">
@@ -144,7 +144,7 @@ SPDX-License-Identifier: Apache-2.0
             class="mt-2 text-[12px] font-medium text-[#b45309]"
           >
             {gettext(
-              "This page's address takes its language from the site's list, so it will not answer %{language} until you add it under Settings, General, Languages.",
+              "This page's address takes its language from the site's list, so it will not answer {$language} until you add it under Settings, General, Languages.",
               language: String.upcase(@translation.form[:language].value || "")
             )}
           </p>

@@ -8,12 +8,20 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
   Supports both create and update actions:
   - **Create**: requires at least one file, generates new UUID path via `save_file_to_storage`.
-    Sets all file attributes: `name`, `type`, `size`, `format`, `relative_path`.
+    Sets all file attributes: `name`, `type`, `size`, `format`, `relative_path`, and what the
+    picture measured (`MishkaCmsCore.Runtime.Media.put_picture/2`).
   - **Update**: skips when no new file uploaded. When a new file is provided,
     replaces at the same path using backup/restore. Only updates `size`, `format`,
-    and `relative_path` (path changes only when the file extension changes, or when the old path
+    what the new picture measured, and `relative_path` (path changes only when the file extension changes, or when the old path
     was not a file of the row's own site folder, which is never replaced).
     `name` and `type` are left to the user's form input.
+
+  A file is stored before its row is written, so when the write is refused (a name already in the
+  site's library, a folder of another site) the stored file is removed with it
+  (`MishkaCmsCore.Runtime.Media.delete_file_from_storage/2`) and no file is left without a row. On
+  create, where the name comes from the file, a name the library already holds is said as one
+  sentence about the upload that names it, in place of the identity's error on `name` and
+  `site_id`, fields the upload form does not draw.
 
   Either way the entry's `path` must be a file a form's upload was staged as — see
   `MishkaCmsCore.Runtime.Media.staged_upload/2` — or nothing is copied, replaced or deleted and the
@@ -26,7 +34,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
   @impl true
   def change(changeset, _opts, _context) do
-    Ash.Changeset.before_action(changeset, fn changeset ->
+    changeset
+    |> Ash.Changeset.after_transaction(&forget_file_if_refused/2)
+    |> Ash.Changeset.before_action(fn changeset ->
       media_files = Ash.Changeset.get_argument(changeset, :media_files) || []
 
       case {changeset.action.type, media_files} do
@@ -47,9 +57,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
   defp process_create(changeset, file) do
     with {:ok, path, client_name} <- extract_file_info(file, changeset),
-         {:ok, file_info} <- validate_file(path, client_name),
+         {:ok, file_info} <- validate_file(path, client_name, changeset),
          {:ok, saved_path} <- save_new_file(changeset, file_info) do
-      apply_create_attributes(changeset, file_info, saved_path)
+      changeset
+      |> apply_create_attributes(file_info, saved_path)
+      |> mark_stored(saved_path, file_info.name)
     else
       {:error, error} -> add_file_error(changeset, error)
     end
@@ -59,7 +71,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     existing_path = Map.get(changeset.data, :relative_path)
 
     with {:ok, path, client_name} <- extract_file_info(file, changeset),
-         {:ok, file_info} <- validate_file(path, client_name) do
+         {:ok, file_info} <- validate_file(path, client_name, changeset) do
       store_update(changeset, file_info, existing_path)
     else
       {:error, error} -> add_file_error(changeset, error)
@@ -68,8 +80,13 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
   defp store_update(changeset, file_info, nil) do
     case save_new_file(changeset, file_info) do
-      {:ok, saved_path} -> apply_create_attributes(changeset, file_info, saved_path)
-      {:error, error} -> add_file_error(changeset, error)
+      {:ok, saved_path} ->
+        changeset
+        |> apply_create_attributes(file_info, saved_path)
+        |> mark_stored(saved_path, nil)
+
+      {:error, error} ->
+        add_file_error(changeset, error)
     end
   end
 
@@ -80,20 +97,95 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   # `relative_path` could still be edited — is left where it is, and the upload is stored as a new
   # file of the row's own site.
   defp replace_file(changeset, file_info, existing_path) do
-    stored =
-      case MishkaCmsCore.Runtime.Media.replace_file_in_storage(
-             file_info,
-             existing_path,
-             changeset.data.site_id
-           ) do
-        {:error, :not_own_file} -> save_new_file(changeset, file_info)
-        replaced -> replaced
-      end
+    case MishkaCmsCore.Runtime.Media.replace_file_in_storage(
+           file_info,
+           existing_path,
+           changeset.data.site_id
+         ) do
+      {:ok, result_path} ->
+        apply_update_attributes(changeset, file_info, result_path)
 
-    case stored do
-      {:ok, result_path} -> apply_update_attributes(changeset, file_info, result_path)
-      {:error, error} -> add_file_error(changeset, error)
+      {:error, :not_own_file} ->
+        store_beside(changeset, file_info)
+
+      {:error, error} ->
+        add_file_error(changeset, error)
     end
+  end
+
+  defp store_beside(changeset, file_info) do
+    case save_new_file(changeset, file_info) do
+      {:ok, saved_path} ->
+        changeset
+        |> apply_update_attributes(file_info, saved_path)
+        |> mark_stored(saved_path, nil)
+
+      {:error, error} ->
+        add_file_error(changeset, error)
+    end
+  end
+
+  # The file was stored for this write alone, so the write's changeset says where: a refused write
+  # takes it away again. `name` is the name a create took from the file, `nil` where the person
+  # typed it. A file replaced in place is not marked and stays.
+  defp mark_stored(changeset, saved_path, name) do
+    Ash.Changeset.set_context(changeset, %{
+      stored_upload: %{path: saved_path, site_id: site_id(changeset), name: name}
+    })
+  end
+
+  # `after_transaction` hooks run with the changeset as it was before the `before_action` that
+  # stored the file, so the stored path is read from the refused write's own changeset.
+  defp forget_file_if_refused(_changeset, {:error, refused} = result) do
+    case refused_changeset(refused) do
+      %Ash.Changeset{context: %{stored_upload: %{path: path, site_id: site_id} = stored}} ->
+        MishkaCmsCore.Runtime.Media.delete_file_from_storage(path, site_id)
+        {:error, name_taken(refused, stored.name)}
+
+      _not_stored ->
+        result
+    end
+  end
+
+  defp forget_file_if_refused(_changeset, written), do: written
+
+  defp refused_changeset(%Ash.Changeset{} = refused), do: refused
+  defp refused_changeset(%{changeset: %Ash.Changeset{} = refused}), do: refused
+  defp refused_changeset(_error), do: nil
+
+  defp name_taken(%{errors: [_ | _] = errors} = error, name) when is_binary(name) do
+    case Enum.split_with(errors, &name_taken?/1) do
+      {[], _others} ->
+        error
+
+      {_taken, others} ->
+        taken =
+          Ash.Error.Changes.InvalidAttribute.exception(
+            field: :media_files,
+            message:
+              dgettext_noop(
+                "errors",
+                "A file named %{name} is already in this library. Rename it and upload again."
+              ),
+            vars: [name: name]
+          )
+
+        %{error | errors: [taken | others]}
+    end
+  end
+
+  defp name_taken(error, _name), do: error
+
+  defp name_taken?(%Ash.Error.Changes.InvalidAttribute{private_vars: private_vars}),
+    do: private_vars[:constraint] == name_index()
+
+  defp name_taken?(_error), do: false
+
+  defp name_index do
+    AshPostgres.DataLayer.Info.identity_index_names(MishkaCmsCore.Runtime.Media)[
+      :unique_name_per_site
+    ] ||
+      "#{AshPostgres.DataLayer.Info.table(MishkaCmsCore.Runtime.Media)}_unique_name_per_site_index"
   end
 
   defp extract_file_info(file, changeset) do
@@ -108,10 +200,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     end
   end
 
-  defp validate_file(path, client_name) do
+  defp validate_file(path, client_name, changeset) do
     MishkaCmsCore.Runtime.Media.validate_and_process_file(%{
       file: Ash.Type.File.from_path(path),
-      original_filename: client_name
+      original_filename: client_name,
+      site_id: site_id(changeset)
     })
   end
 
@@ -135,6 +228,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     |> Ash.Changeset.force_change_attribute(:size, file_info.size)
     |> Ash.Changeset.force_change_attribute(:format, file_info.format)
     |> Ash.Changeset.force_change_attribute(:relative_path, path)
+    |> MishkaCmsCore.Runtime.Media.put_picture(file_info.picture)
   end
 
   defp apply_update_attributes(changeset, file_info, path) do
@@ -142,6 +236,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     |> Ash.Changeset.force_change_attribute(:size, file_info.size)
     |> Ash.Changeset.force_change_attribute(:format, file_info.format)
     |> Ash.Changeset.force_change_attribute(:relative_path, path)
+    |> MishkaCmsCore.Runtime.Media.put_picture(file_info.picture)
   end
 
   defp add_file_error(changeset, %Ash.Error.Invalid{} = error) do

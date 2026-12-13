@@ -4,6 +4,8 @@
 
 defmodule MishkaCmsCore.Runtime.RuntimePreviewTest do
   use ExUnit.Case, async: true
+
+  import MishkaCmsCore.Test.Text
   @moduletag :unit
 
   alias MishkaCmsCore.Runtime.RuntimePreview
@@ -147,7 +149,7 @@ defmodule MishkaCmsCore.Runtime.RuntimePreviewTest do
       {html, note} = RuntimePreview.render_error_document(error_record(), 418)
 
       assert note == "no template"
-      assert html =~ "No template for status 418"
+      assert unmarked(html) =~ "No template for status 418"
     end
 
     test "inner_html/2 returns inner-only (no nested <html>) for the /_preview LiveView" do
@@ -219,6 +221,8 @@ defmodule MishkaCmsCore.Runtime.RuntimePreviewTest do
 
     # What it says, and nothing of where in the code it was found.
     defp says_where(html, reason) do
+      html = unmarked(html)
+
       assert html =~ "This template does not compile."
       assert html =~ reason
       refute html =~ @served_live
@@ -286,8 +290,10 @@ defmodule MishkaCmsCore.Runtime.RuntimePreviewTest do
 
   describe "file_size/1 and source/1" do
     test "file_size formats bytes of :template or :content" do
-      assert RuntimePreview.file_size(%{template: String.duplicate("a", 2048)}) == "2.0 KB"
-      assert RuntimePreview.file_size(%{content: "abc"}) == "3 B"
+      assert unmarked(RuntimePreview.file_size(%{template: String.duplicate("a", 2048)})) ==
+               "2.0 KB"
+
+      assert unmarked(RuntimePreview.file_size(%{content: "abc"})) == "3 B"
     end
 
     test "source returns the template or content string" do

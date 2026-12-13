@@ -26,6 +26,10 @@ defmodule MishkaCmsCore.Runtime.FileSignatureTest do
   @ole2 <<0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0, 0>>
   @zip <<"PK", 3, 4, 20, 0, 0, 0>>
   @woff2 <<"wOF2", 0, 1, 0, 0, 0, 0, 4, 0>>
+  @avif <<0, 0, 0, 28, "ftypavif", 0, 0, 0, 0, "avifmif1miaf", 0, 0, 0, 0>>
+  @avif_by_compatible <<0, 0, 0, 24, "ftypmif1", 0, 0, 0, 0, "mif1avif", 0, 0, 0, 0>>
+  @heic <<0, 0, 0, 24, "ftypheic", 0, 0, 0, 0, "mif1heic", 0, 0, 0, 0>>
+  @mp4_full <<0, 0, 0, 32, "ftypisom", 0, 0, 2, 0, "isomiso2avc1mp41", 0, 0, 0, 8, "free">>
 
   @script "<script>alert(document.domain)</script>"
   @svg ~s|<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>|
@@ -52,6 +56,8 @@ defmodule MishkaCmsCore.Runtime.FileSignatureTest do
             jpeg: @jpeg,
             gif: @gif,
             webp: @webp,
+            avif: @avif,
+            heif: @heic,
             pdf: @pdf,
             iso_media: @mp4,
             matroska: @webm,
@@ -146,6 +152,20 @@ defmodule MishkaCmsCore.Runtime.FileSignatureTest do
       refute FileSignature.matches?(write.(@png), ".txt")
       refute FileSignature.matches?(write.(@png), ".woff2")
       refute FileSignature.matches?(write.(@woff2), ".png")
+    end
+
+    test "tells a picture in an ISO box from a video by its brands", %{write: write} do
+      assert FileSignature.sniff(write.(@avif_by_compatible)) == {:ok, :avif}
+      assert FileSignature.sniff(write.(@mp4_full)) == {:ok, :iso_media}
+
+      assert FileSignature.matches?(write.(@avif), ".avif")
+      assert FileSignature.matches?(write.(@heic), ".heic")
+      assert FileSignature.matches?(write.(@mp4_full), ".mp4")
+      refute FileSignature.matches?(write.(@heic), ".mp4")
+      refute FileSignature.matches?(write.(@heic), ".avif")
+      refute FileSignature.matches?(write.(@mp4_full), ".heic")
+      refute FileSignature.matches?(write.(@mp4_full), ".avif")
+      refute FileSignature.matches?(write.(@avif), ".mov")
     end
 
     test "is false for an extension with no kind, whatever the bytes are", %{write: write} do

@@ -74,7 +74,7 @@ defmodule MishkaCmsCore.Accounts.SignInProvider.Widget do
   defp continue_with(text, label) when is_binary(text),
     do: String.replace(text, "%{provider}", label)
 
-  defp continue_with(_none, label), do: gettext("Continue with %{provider}", provider: label)
+  defp continue_with(_none, label), do: gettext("Continue with {$provider}", provider: label)
 
   defp site_id(%{id: id}), do: id
   defp site_id(_none), do: nil

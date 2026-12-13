@@ -11,7 +11,7 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
   admin page: English until one is chosen. The menu offers the site's own languages and English.
 
   This suite's backend marks a message the locale has no translation for with `"[<locale>] "`, so a
-  word read in a language other than English shows as `"[fa] Sign out"`.
+  word read in a language other than English shows as `"[ar] Sign out"`.
   """
   use MishkaCmsCore.ConnCase
 
@@ -42,7 +42,7 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
     })
 
     MishkaCmsCore.DataCase.forget_settings(~w(site.languages), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["fa", "de"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["ar", "de"], site_id: site.id)
 
     :persistent_term.put(:mishka_installed, true)
     on_exit(fn -> :persistent_term.erase(:mishka_installed) end)
@@ -113,12 +113,12 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
     } do
       {:ok, view, _html} = live(conn, @home)
 
-      for code <- ["fa", "de", "en"] do
+      for code <- ["ar", "de", "en"] do
         assert has_element?(view, "#admin-language-form button#admin-language-#{code}")
       end
 
       assert has_element?(view, "#admin-language-en[aria-current='true']")
-      refute has_element?(view, "#admin-language-fa[aria-current='true']")
+      refute has_element?(view, "#admin-language-ar[aria-current='true']")
       assert has_element?(view, "#admin-language-form input[name='return_to'][value='#{@home}']")
       assert has_element?(view, "#topbar-user #admin-sign-out-form", "Sign out")
 
@@ -133,11 +133,12 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
     test "lists two, the chosen one among them, and the rest behind Show more", %{conn: conn} do
       {:ok, view, _html} = live(conn, @home)
 
-      for code <- ["fa", "en"],
+      for code <- ["ar", "en"],
           do: refute(has_element?(view, "#admin-language-rest #admin-language-#{code}"))
 
       assert has_element?(view, "#admin-language-rest #admin-language-de")
-      assert has_element?(view, "#admin-language-more", "Show 1 more")
+      assert has_element?(view, "#admin-language-more")
+      assert view |> element("#admin-language-more") |> render() |> unmarked() =~ "Show 1 more"
       assert has_element?(view, "#admin-language-less.hidden")
       close(view)
     end
@@ -145,26 +146,26 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
 
   describe "choosing a language" do
     test "keeps it, goes back to the page, and the dashboard reads in it", %{conn: conn} do
-      conn = choose(conn, %{"language" => "fa", "return_to" => @pages})
+      conn = choose(conn, %{"language" => "ar", "return_to" => @pages})
 
       assert redirected_to(conn) == @pages
-      assert get_session(conn, Languages.admin_session()) == "fa"
+      assert get_session(conn, Languages.admin_session()) == "ar"
 
       {:ok, view, _html} = conn |> recycle() |> on_localhost() |> live(@home)
 
-      assert has_element?(view, "#admin-language-fa[aria-current='true']")
-      assert has_element?(view, "#topbar-user #admin-sign-out-form", "[fa] Sign out")
-      assert has_element?(view, "#admin-language-form", "[fa] Language")
+      assert has_element?(view, "#admin-language-ar[aria-current='true']")
+      assert has_element?(view, "#topbar-user #admin-sign-out-form", "[ar] Sign out")
+      assert has_element?(view, "#admin-language-form", "[ar] Language")
       close(view)
     end
 
     test "keeps it while web:request:admin_language_chosen cannot run", %{conn: conn} do
       EventCannotRun.stub!("web:request:admin_language_chosen")
 
-      conn = choose(conn, %{"language" => "fa", "return_to" => @pages})
+      conn = choose(conn, %{"language" => "ar", "return_to" => @pages})
 
       assert redirected_to(conn) == @pages
-      assert get_session(conn, Languages.admin_session()) == "fa"
+      assert get_session(conn, Languages.admin_session()) == "ar"
     end
 
     test "keeps nothing for a language the site does not offer", %{conn: conn} do
@@ -188,14 +189,78 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
       end
     end
 
+    # #202: a first dashboard visit reads the browser's language among the admin's choices.
+    test "before one is chosen, the browser's language among the choices", %{conn: conn} do
+      {:ok, view, _html} =
+        conn |> Plug.Conn.put_req_header("accept-language", "de,en;q=0.5") |> live(@home)
+
+      assert has_element?(view, "#admin-language-de[aria-current='true']")
+      assert has_element?(view, "#topbar-user #admin-sign-out-form", "[de] Sign out")
+      close(view)
+
+      {:ok, view, _html} =
+        conn |> Plug.Conn.put_req_header("accept-language", "ja") |> live(@home)
+
+      assert has_element?(view, "#admin-language-en[aria-current='true']")
+      close(view)
+    end
+
+    test "a chosen language wins over the browser's", %{conn: conn} do
+      conn = choose(conn, %{"language" => "ar", "return_to" => @home})
+
+      {:ok, view, _html} =
+        conn
+        |> recycle()
+        |> on_localhost()
+        |> Plug.Conn.put_req_header("accept-language", "de")
+        |> live(@home)
+
+      assert has_element?(view, "#admin-language-ar[aria-current='true']")
+      close(view)
+    end
+
+    test "a site admin reads in their site's choices only; a master in every allowed one", %{
+      site: site
+    } do
+      MishkaCmsCore.DataCase.forget_settings(~w(site.allowed_languages), [nil])
+      {:ok, _} = Settings.put("site.allowed_languages", ["ar", "de", "en", "ja"])
+
+      tenant = create_user_with_permissions!(["*"], site_id: site.id)
+
+      tenant_conn =
+        build_conn()
+        |> on_localhost()
+        |> Plug.Test.init_test_session(%{})
+        |> AshAuthentication.Plug.Helpers.store_in_session(tenant)
+
+      {:ok, view, _html} =
+        tenant_conn |> Plug.Conn.put_req_header("accept-language", "ja") |> live(@home)
+
+      refute has_element?(view, "#admin-language-ja")
+      assert has_element?(view, "#admin-language-en[aria-current='true']")
+      close(view)
+
+      master_conn =
+        choose(
+          build_conn()
+          |> on_localhost()
+          |> Plug.Test.init_test_session(%{})
+          |> Plug.Conn.put_session(:master_mode, true)
+          |> AshAuthentication.Plug.Helpers.store_in_session(create_user_with_permissions!(["*"])),
+          %{"language" => "ja", "return_to" => @home}
+        )
+
+      assert get_session(master_conn, Languages.admin_session()) == "ja"
+    end
+
     test "leaves the visitor's language alone", %{conn: conn} do
       conn =
         conn
         |> Plug.Conn.put_session(Languages.session(), "de")
-        |> choose(%{"language" => "fa", "return_to" => @home})
+        |> choose(%{"language" => "ar", "return_to" => @home})
 
       assert get_session(conn, Languages.session()) == "de"
-      assert get_session(conn, Languages.admin_session()) == "fa"
+      assert get_session(conn, Languages.admin_session()) == "ar"
     end
   end
 

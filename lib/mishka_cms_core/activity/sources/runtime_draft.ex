@@ -192,22 +192,22 @@ defmodule MishkaCmsCore.Activity.Sources.RuntimeDraft do
   defp record_action(_draft), do: :update
 
   defp message_for(label, name, :publish) when name in [nil, ""],
-    do: gettext("%{label} published", label: label)
+    do: gettext("{$label} published", label: label)
 
   defp message_for(label, name, :destroy) when name in [nil, ""],
-    do: gettext("%{label} discarded", label: label)
+    do: gettext("{$label} discarded", label: label)
 
   defp message_for(label, name, _action) when name in [nil, ""],
-    do: gettext("%{label} saved", label: label)
+    do: gettext("{$label} saved", label: label)
 
   defp message_for(label, name, :publish),
-    do: gettext("%{label} \"%{name}\" published", label: label, name: name)
+    do: gettext("{$label} \"{$name}\" published", label: label, name: name)
 
   defp message_for(label, name, :destroy),
-    do: gettext("%{label} \"%{name}\" discarded", label: label, name: name)
+    do: gettext("{$label} \"{$name}\" discarded", label: label, name: name)
 
   defp message_for(label, name, _action),
-    do: gettext("%{label} \"%{name}\" saved", label: label, name: name)
+    do: gettext("{$label} \"{$name}\" saved", label: label, name: name)
 
   # The last save/publish time the record carried. A discard broadcast hands over the row as it was
   # immediately before deletion, so `updated_at` is the closest thing to a discard time there is —

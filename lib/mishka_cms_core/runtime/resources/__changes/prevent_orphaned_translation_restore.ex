@@ -107,12 +107,12 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PreventOrphanedTranslationRest
   @doc """
   What refusing to restore a translation says: its own language, its original's, and what to do.
 
-      message("fa", {:archived, "en"})
-      #=> "This is the Persian translation. Its original English version is archived, so it can't be
+      message("ar", {:archived, "en"})
+      #=> "This is the Arabic translation. Its original English version is archived, so it can't be
       #    restored yet. Restore the original first, then this one."
 
-      message("fa", :deleted)
-      #=> "This is the Persian translation. Its original version has been deleted for good, so it
+      message("ar", :deleted)
+      #=> "This is the Arabic translation. Its original version has been deleted for good, so it
       #    can't be restored. It can only be deleted for good."
   """
   @spec message(

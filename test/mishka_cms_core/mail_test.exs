@@ -328,6 +328,28 @@ defmodule MishkaCmsCore.MailTest do
       assert sent.user_id == admin.id
     end
 
+    # A MAIL IS NOT A PAGE: its subject and its plain text carry no bidi isolates around the site's
+    # name, the HTML part keeps them for a right-to-left name in a left-to-right sentence.
+    test "a test email's subject and plain text name the site with no bidi marks", %{site: site} do
+      {:ok, _} = Settings.put("site.title", "متجر أكمي", site_id: site.id)
+      me = self()
+
+      Req.Test.stub(ResendStub, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(me, {:posted, Jason.decode!(body)})
+        Req.Test.json(conn, %{"id" => "msg_test"})
+      end)
+
+      MishkaCmsCore.Runtime.Languages.speak("en")
+      assert {:ok, "msg_test"} = Mail.send_test(site.id, "delivered@resend.dev")
+      assert_received {:posted, %{"subject" => subject, "text" => text, "html" => html}}
+
+      assert subject == "Test email from متجر أكمي"
+      assert text =~ "This is a test email from متجر أكمي. If you can read it"
+      refute subject <> text =~ ~r/[\x{2066}-\x{2069}]/u
+      assert html =~ "This is a test email from \u2068متجر أكمي\u2069."
+    end
+
     test "retry?/1 retries what may pass later and nothing else" do
       resend = MishkaCmsCore.Mail.Providers.Resend
 

@@ -273,7 +273,7 @@ defmodule MishkaCmsCore.Notify.Notification do
         ui do
           show_total true
           load_more_label dgettext_noop("mishka_gervaz", "Load More")
-          page_info_format dgettext_noop("mishka_gervaz", "Showing {count} notifications")
+          page_info_format dgettext_noop("mishka_gervaz", "Showing %{count} notifications")
         end
       end
 
@@ -286,7 +286,7 @@ defmodule MishkaCmsCore.Notify.Notification do
       # The account's own topics (`notification:<user_id>:...`, see `pub_sub` below) are not a
       # site's, so the table cannot subscribe to them itself: `MishkaCmsCore.Notify.LiveHooks`
       # subscribes every admin page to them for the bell, and hands each broadcast to the tables
-      # that follow this prefix (`MishkaGervaz.Table.Realtime.forward/1`).
+      # that follow this resource (`MishkaGervaz.Table.Realtime.forward/1`).
       realtime do
         pubsub MishkaCmsCore.PubSub
         prefix "notification"

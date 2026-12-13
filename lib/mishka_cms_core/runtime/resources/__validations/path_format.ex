@@ -12,8 +12,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PathFormat do
     * starts with `/`
     * contains no `..` (directory traversal) and no `//` (empty segment)
     * uses only letters, marks and digits of any script, and `- _ / . : *` (covering nested
-      paths, route params like `:id`, and wildcards like `*rest`): `/fa/وردپرس` is a path, and so
-      is the zero-width non-joiner a Persian word is written with. No space and no other
+      paths, route params like `:id`, and wildcards like `*rest`): `/ar/ووردبريس` is a path, and so
+      is the zero-width non-joiner some Arabic-script words are written with. No space and no other
       punctuation.
     * holds at most one `*` wildcard, at the start of a segment (`/*category/:slug`, `/blog/*`)
     * is at most 255 characters

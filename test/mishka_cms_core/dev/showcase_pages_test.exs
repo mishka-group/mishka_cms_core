@@ -20,7 +20,7 @@ defmodule MishkaCmsCore.Dev.ShowcasePagesTest do
   # Each site, with the id its showcase section carries, the hook it names and the languages its
   # showcase is written in besides English.
   @sites [
-    {LocalhostPages, "localhost-showcase", "LocalhostConsoleLogger", ["fa"]},
+    {LocalhostPages, "localhost-showcase", "LocalhostConsoleLogger", ["ar"]},
     {SiteAPages, "site-a-showcase", "SiteAConsoleLogger", ["fr"]},
     {SiteBPages, "site-b-showcase", "SiteBConsoleLogger", []}
   ]
@@ -61,7 +61,7 @@ defmodule MishkaCmsCore.Dev.ShowcasePagesTest do
         end
       end
 
-      # A Persian name has no Latin letter for `Changes.InternalName` to keep, and the seed's update
+      # An Arabic name has no Latin letter for `Changes.InternalName` to keep, and the seed's update
       # of the translation was refused with "must have Latin letters (a-z) or digits".
       test "leaves every translation's name to the one its translation was given" do
         for page <- pages(unquote(module)),

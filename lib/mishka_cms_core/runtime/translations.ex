@@ -75,17 +75,33 @@ defmodule MishkaCmsCore.Runtime.Translations do
   @doc """
   What `t/1` returns: `key` in the language this process is answering in, else the key itself.
 
-      Translations.translate("Categories")                   #=> "دسته‌بندی‌ها"
+  A row's value is an MF2 message (`MishkaCmsCore.Runtime.Message`), written in the process's
+  language with its plural forms and digits; its row is found along the language's chain
+  (`MishkaCmsCore.Runtime.States.TranslationsState.chain/2`). A key with no row is its own text,
+  `%{name}` filled in from `bindings`; plural forms are a row's, so an English plural is an `en`
+  row:
+
+      # the en row of "Read %{count} posts"
+      .input {$count :number}
+      .match $count
+      one {{Read {$count} post}}
+      *   {{Read {$count} posts}}
+
+      Translations.translate("Categories")                    #=> "Catégories"
+      Translations.translate("Read %{count} posts", count: 1) #=> "Read 1 post"
       Translations.translate("Read %{count} posts", count: 3) #=> "Read 3 posts"
+
+  A row whose message reads a binding the call does not pass renders the key.
   """
   @spec translate(term(), keyword() | map()) :: String.t()
   def translate(key, bindings \\ [])
 
   def translate(key, bindings) when is_binary(key) do
-    site()
-    |> TranslationsState.lookup(Gettext.get_locale(MishkaCmsCore.Gettext), key)
-    |> Kernel.||(key)
-    |> interpolate(bindings)
+    case TranslationsState.message(site(), Languages.spoken(), key) do
+      {_value, %Localize.Message.Parsed{} = parsed} -> formatted(parsed, bindings, key)
+      {value, nil} -> interpolate(value, bindings)
+      nil -> interpolate(key, bindings)
+    end
   end
 
   # `t(@label)` with nothing assigned is still something to render — an empty string, never a crash.
@@ -102,7 +118,7 @@ defmodule MishkaCmsCore.Runtime.Translations do
   Names the site this process is answering for, so `translate/2` knows whose rows to read and
   `MishkaCmsCore.Runtime.LiveViewHelpers.component/1` whose components it may render.
 
-  Called beside `Gettext.put_locale/2` in `MishkaCmsWeb.RuntimeLive` and
+  Called beside `MishkaCmsCore.Runtime.Languages.speak/1` in `MishkaCmsWeb.RuntimeLive` and
   `MishkaCmsWeb.DraftPreviewLive`, and by `MishkaCmsWeb.ErrorHTML` and the builder's canvas — every
   process that renders runtime templates for one site. A render for one site among others goes
   through `MishkaCmsCore.Runtime.LiveViewHelpers.rendering_for/2` instead.
@@ -494,12 +510,17 @@ defmodule MishkaCmsCore.Runtime.Translations do
   @spec add_language(map(), String.t() | nil, String.t(), String.t()) ::
           :ok | {:error, :forbidden | :not_allowed | :invalid}
   def add_language(actor, site_id, key, language) do
-    code = language |> to_string() |> String.trim() |> String.downcase()
+    case Languages.canonical(language) do
+      {:ok, code} -> add_canonical(actor, site_id, key, code)
+      :error -> if may_write?(actor, site_id), do: {:error, :invalid}, else: {:error, :forbidden}
+    end
+  end
 
+  defp add_canonical(actor, site_id, key, code) do
     cond do
       not may_write?(actor, site_id) -> {:error, :forbidden}
       code in languages(site_id) -> register(site_id, [key])
-      not Languages.valid?([code]) -> {:error, refusal(code)}
+      not Languages.valid?([code]) -> {:error, :not_allowed}
       true -> publish(actor, site_id, key, code)
     end
   end
@@ -533,12 +554,8 @@ defmodule MishkaCmsCore.Runtime.Translations do
   @spec may_write?(map(), String.t() | nil) :: boolean()
   def may_write?(actor, site_id), do: writable(actor, site_id) != :none
 
-  # Shaped like a code yet refused by `valid?/1` means the master does not allow it.
-  defp refusal(code),
-    do: if(Languages.codes_or_empty?([code]), do: :not_allowed, else: :invalid)
-
   # ONE ROW STANDS FOR ITS KEY, AMONG THE ROWS THE FILTERS KEPT: the one in the first language by
-  # code. With no filter that is the key's first language; filtered to FA and FR it is the FA row, so a
+  # code. With no filter that is the key's first language; filtered to AR and FR it is the AR row, so a
   # word shows once whatever is picked — listing a row per matching language would draw the same word
   # twice. Every row of a key shares its site, so whoever may read one may read them all.
   #
@@ -721,14 +738,14 @@ defmodule MishkaCmsCore.Runtime.Translations do
   The languages a row for `site_id` is registered in and may be written in.
 
   A site's row takes the site's own list. A global row takes every language any site publishes in,
-  and the global list besides: it serves every site, so a global component rendered on a Persian
-  site asks for Persian whatever the global list says.
+  and the global list besides: it serves every site, so a global component rendered on an Arabic
+  site asks for Arabic whatever the global list says.
 
   Read from the sites' own settings, not from the translations — a language nobody has translated
   into yet has no cached value to be found by. Two ETS reads per site, no query.
 
-      Translations.languages(site_id) #=> ["en", "fa"]
-      Translations.languages(nil)     #=> ["de", "en", "fa"]
+      Translations.languages(site_id) #=> ["en", "ar"]
+      Translations.languages(nil)     #=> ["de", "en", "ar"]
   """
   @spec languages(String.t() | nil) :: [String.t()]
   def languages(nil) do
@@ -741,7 +758,7 @@ defmodule MishkaCmsCore.Runtime.Translations do
 
   def languages(site_id), do: Languages.site(site_id)
 
-  @doc ~s|`languages(nil)` as the admin's pickers want it: `{"FA", "fa"}`.|
+  @doc ~s|`languages(nil)` as the admin's pickers want it: `{"AR", "ar"}`.|
   @spec language_options() :: [{String.t(), String.t()}]
   def language_options, do: options(languages(nil))
 
@@ -764,7 +781,58 @@ defmodule MishkaCmsCore.Runtime.Translations do
 
   def language_options_for(_state), do: []
 
+  @doc """
+  The `extra` of the form's value box, from the form's own state: `%{dir: "rtl"}` or
+  `%{dir: "ltr"}` once the row's language is known (the edited row's, or the one picked in the Add
+  form), else nothing, so the box keeps reading `dir="auto"`.
+  """
+  @spec value_input(map()) :: %{optional(:dir) => String.t()}
+  def value_input(%{form: %Phoenix.HTML.Form{} = form}) do
+    case Phoenix.HTML.Form.input_value(form, :language) do
+      language when is_binary(language) and language != "" ->
+        %{dir: Languages.direction(language)}
+
+      _not_picked ->
+        %{}
+    end
+  end
+
+  def value_input(_state), do: %{}
+
   defp options(languages), do: Enum.map(languages, &{String.upcase(&1), &1})
+
+  @doc """
+  An Ash validation: the value's message reads only the bindings its key passes — `{$count}` for
+  `"Read %{count} posts"` — so a typo such as `{$cnt}` is refused when it is saved, never shown on a
+  page as the key.
+  """
+  @spec known_bindings(Ash.Changeset.t(), map()) :: :ok | {:error, keyword()}
+  def known_bindings(changeset, _context) do
+    with value when is_binary(value) <- Ash.Changeset.get_attribute(changeset, :value),
+         {:ok, parsed} <- MishkaCmsCore.Runtime.Message.parse(value),
+         [unknown | _rest] <-
+           MishkaCmsCore.Runtime.Message.variables(parsed) --
+             key_bindings(Ash.Changeset.get_attribute(changeset, :key)) do
+      {:error,
+       Ash.Error.Changes.InvalidAttribute.exception(
+         field: :value,
+         message:
+           dgettext_noop("errors", "reads the binding %{name}, which its key does not pass"),
+         vars: [name: unknown]
+       )}
+    else
+      _known -> :ok
+    end
+  end
+
+  defp key_bindings(key) when is_binary(key) do
+    case MishkaCmsCore.Runtime.Message.parse(key) do
+      {:ok, parsed} -> MishkaCmsCore.Runtime.Message.variables(parsed)
+      :error -> @placeholder |> Regex.scan(key, capture: :all_but_first) |> List.flatten()
+    end
+  end
+
+  defp key_bindings(_no_key), do: []
 
   @doc """
   An Ash validation: the language is one of `languages/1` for the row's site.
@@ -801,6 +869,13 @@ defmodule MishkaCmsCore.Runtime.Translations do
       end
     else
       if literal == "", do: [], else: [literal]
+    end
+  end
+
+  defp formatted(parsed, bindings, key) do
+    case MishkaCmsCore.Runtime.Message.format(parsed, bindings) do
+      {:ok, text} -> text
+      :error -> interpolate(key, bindings)
     end
   end
 

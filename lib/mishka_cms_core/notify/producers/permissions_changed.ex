@@ -34,7 +34,7 @@ defmodule MishkaCmsCore.Notify.Producers.PermissionsChanged do
       %{
         type: "cms_core:user:permissions_changed",
         title: gettext_noop("User permissions updated"),
-        body: gettext("%{email}'s permissions were changed.", email: user.email),
+        body: gettext("{$email}'s permissions were changed.", email: user.email),
         icon: "hero-shield-check",
         link: "/admin/dashboard/account/users",
         source: "cms_core",

@@ -223,7 +223,7 @@ defmodule MishkaCmsCoreWeb.Test.RedirectIndexTest do
         "from_path" => "/",
         "match_query" => "true",
         "from_query" => "?p=123",
-        "to" => "/fa/hello",
+        "to" => "/ar/hello",
         "status" => "301",
         "active" => "true"
       }
@@ -235,7 +235,7 @@ defmodule MishkaCmsCoreWeb.Test.RedirectIndexTest do
     assert saved.from_query == "p=123"
 
     _handled = :sys.get_state(RedirectsState)
-    assert RedirectsState.lookup(site.id, "/", "p=123") == {:redirect, "/fa/hello", 301}
+    assert RedirectsState.lookup(site.id, "/", "p=123") == {:redirect, "/ar/hello", 301}
     assert view |> element(row(saved)) |> render() =~ "/?p=123"
   end
 
@@ -267,7 +267,7 @@ defmodule MishkaCmsCoreWeb.Test.RedirectIndexTest do
     conn: conn,
     site: site
   } do
-    redirect = rule!(site, %{from_path: "/", from_query: "p=7", to: "/fa/seven"})
+    redirect = rule!(site, %{from_path: "/", from_query: "p=7", to: "/ar/seven"})
     plain = rule!(site, %{from_path: "/plain", to: "/there"})
     view = conn |> log_in(admin!(["admin:dashboard:runtime:redirect"], site.id)) |> open()
 
@@ -287,7 +287,7 @@ defmodule MishkaCmsCoreWeb.Test.RedirectIndexTest do
 
     settle(view)
 
-    assert %{from_query: nil, to: "/fa/seven"} = Enum.find(stored(site), &(&1.id == redirect.id))
+    assert %{from_query: nil, to: "/ar/seven"} = Enum.find(stored(site), &(&1.id == redirect.id))
   end
 
   test "the description is folded under Add a note", %{

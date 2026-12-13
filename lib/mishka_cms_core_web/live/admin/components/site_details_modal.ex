@@ -109,7 +109,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
           data-confirm={
             dgettext(
               "mishka_gervaz",
-              "Make %{host} the master site? From now on masters sign in only at %{host}, so you will be signed out here.",
+              "Make {$host} the master site? From now on masters sign in only at {$host}, so you will be signed out here.",
               host: @record.host
             )
           }
@@ -329,7 +329,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
   defp parts_total(_), do: 0
 
   defp bundle_text(%{present?: true, updated_at: %DateTime{} = at}),
-    do: gettext("Ready · %{time}", time: datetime(at))
+    do: gettext("Ready · {$time}", time: datetime(at))
 
   defp bundle_text(%{present?: true}), do: gettext("Ready")
   defp bundle_text(_), do: gettext("Not built")

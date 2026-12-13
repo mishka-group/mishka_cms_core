@@ -113,6 +113,7 @@ defmodule MishkaCmsCore.Accounts do
 
   json_api do
     log_errors? true
+    error_handler {MishkaCmsCore.JsonApiErrors, :plain, []}
 
     routes do
       base_route "/v1/auth/admin", MishkaCmsCore.Accounts.User do

@@ -216,7 +216,7 @@ defmodule MishkaCmsCore.Runtime.Redirects do
 
       normalize_path("https://mishka.tools/images/blog/a.jpg?w=1") #=> {:ok, "/images/blog/a.jpg"}
       normalize_path("old-page/")                                  #=> {:ok, "/old-page"}
-      normalize_path("/fa/%D8%A8%D9%84%D8%A7%DA%AF")               #=> {:ok, "/fa/بلاگ"}
+      normalize_path("/ar/%D9%85%D8%AF%D9%88%D9%86%D8%A9")               #=> {:ok, "/ar/مدونة"}
       normalize_path("/a b")                                       #=> :error
   """
   @spec normalize_path(String.t()) :: {:ok, String.t()} | :error
@@ -296,7 +296,7 @@ defmodule MishkaCmsCore.Runtime.Redirects do
 
   So `/%2F%2Fevil.com`, `/%5Cevil.com`, `javascript:` and `data:` are all refused.
 
-      safe_target?("/fa/blog?page=2")         #=> true
+      safe_target?("/ar/blog?page=2")         #=> true
       safe_target?("https://docs.example.com") #=> true
       safe_target?("//evil.com")              #=> false
       safe_target?("http://good.com@evil.com") #=> false
@@ -324,7 +324,7 @@ defmodule MishkaCmsCore.Runtime.Redirects do
 
   defp clean?(value), do: not spaced?(value) and not String.contains?(value, "\\")
 
-  # `URI.new/1` refuses what is not ASCII, and a path on the site may be written in Persian letters,
+  # `URI.new/1` refuses what is not ASCII, and a path on the site may be written in Arabic letters,
   # so they are escaped for the parse alone.
   defp shape(value) do
     case value |> URI.encode(&(&1 in 0x21..0x7E)) |> URI.new() do
@@ -354,7 +354,7 @@ defmodule MishkaCmsCore.Runtime.Redirects do
   own (`reserved?/1`), as `normalize_path/1` writes it. `:error` for anything else, a full address
   included: a rewrite never fetches from another host.
 
-      rewrite_target("/fa/blog/hello")  #=> {:ok, "/fa/blog/hello"}
+      rewrite_target("/ar/blog/hello")  #=> {:ok, "/ar/blog/hello"}
       rewrite_target("https://x.com/a") #=> :error
       rewrite_target("/admin")          #=> :error
   """
@@ -665,7 +665,7 @@ defmodule MishkaCmsCore.Runtime.Redirects do
   with no query string asks for the path alone.
 
       lookup(site.id, "/old", "page=2")  #=> {:redirect, "/new?page=2", 301}
-      lookup(site.id, "/", "p=55")       #=> {:rewrite, "/fa/blog/hello", 200}
+      lookup(site.id, "/", "p=55")       #=> {:rewrite, "/ar/blog/hello", 200}
       lookup(site.id, "/retired", "")    #=> {:gone, nil, 410}
       lookup(site.id, "/about", "")      #=> nil
   """
@@ -894,7 +894,7 @@ defmodule MishkaCmsCore.Runtime.Redirects do
     end
   end
 
-  # A LOCATION IS THE STORED TARGET, SENT AS ASCII. A path written with Persian letters is escaped
+  # A LOCATION IS THE STORED TARGET, SENT AS ASCII. A path written with Arabic letters is escaped
   # byte by byte, and an escape already in it is kept as it is. Only a path on the site takes the
   # visitor's query, as its query and nothing else; a full address leaves exactly as it was stored.
   defp location(to, query_string) do

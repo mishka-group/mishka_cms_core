@@ -356,7 +356,7 @@ defmodule MishkaCmsCore.Runtime.ShareCardRedrawAllTest do
 
   defp translate!(site_id, key) do
     Translation
-    |> Ash.Changeset.for_create(:register, %{key: key, language: "fa", site_id: site_id},
+    |> Ash.Changeset.for_create(:register, %{key: key, language: "ar", site_id: site_id},
       authorize?: false
     )
     |> Ash.create!()

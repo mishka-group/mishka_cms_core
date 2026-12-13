@@ -106,8 +106,8 @@ defmodule MishkaCmsCore.Runtime.Seo do
   a `/…` path is written on the same base.
 
   No address ends in a slash and each is percent-encoded once (`MishkaCmsCore.Helpers.url_path/1`):
-  the home page is the site's address alone, `https://example.com`, and `/fa/داستان` is
-  `/fa/%D8%AF…`, as the sitemap lists it, in the canonical address, `og:url`, the `hreflang`
+  the home page is the site's address alone, `https://example.com`, and `/ar/قصة` is
+  `/ar/%D8%AF…`, as the sitemap lists it, in the canonical address, `og:url`, the `hreflang`
   alternates and the JSON-LD alike.
 
   ## Pages kept out of an index
@@ -128,6 +128,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
 
   alias MishkaCmsCore.Helpers
   alias MishkaCmsCore.Runtime.{Languages, ShareCard, SiteIcon}
+  alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCore.Runtime.States.TranslationsState
   alias MishkaCmsCore.Settings
   alias MishkaInstaller.Event.Hook
@@ -919,7 +920,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
       absolute("/en/about/", "https://example.com") #=> "https://example.com/en/about"
       absolute("/", "https://example.com") #=> "https://example.com"
       absolute("https://example.com/", "https://example.com") #=> "https://example.com"
-      absolute("/fa/ما", "https://example.com") #=> "https://example.com/fa/%D9%85%D8%A7"
+      absolute("/ar/ما", "https://example.com") #=> "https://example.com/ar/%D9%85%D8%A7"
       absolute("//cdn.example.com/a.png", "https://example.com") #=> nil
   """
   @spec absolute(term(), String.t() | nil) :: String.t() | nil
@@ -963,7 +964,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
 
       locale("pt-br")  #=> "pt_BR"
       locale("en")     #=> "en_US"
-      locale("fa")     #=> "fa_IR"
+      locale("ar")     #=> "ar_EG"
       locale("es-419") #=> "es"
   """
   @spec locale(String.t() | nil) :: String.t() | nil
@@ -1177,10 +1178,11 @@ defmodule MishkaCmsCore.Runtime.Seo do
       url: url,
       card: spec,
       tags:
-        [tags(defaults(resolved, site_title, base, opts)), stored]
+        [tags(defaults(shared(resolved, base), site_title, base, opts)), stored]
         |> stack()
         |> Enum.reject(&match?({"title", _attrs}, &1))
-        |> Enum.map(&absolute_tag(&1, base)),
+        |> Enum.map(&absolute_tag(&1, base))
+        |> Enum.map(&share_tag(&1, base)),
       schema:
         resolved
         |> schema(
@@ -1353,7 +1355,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
       meta("property", "og:locale", locale(seo.language)),
       Enum.map(others, &meta("property", "og:locale:alternate", locale(&1))),
       meta("property", "og:image", image),
-      card_size(seo[:share_card]),
+      card_size(seo[:share_card] || seo[:image_size]),
       meta("property", "og:image:alt", image && title),
       meta("name", "twitter:card", if(image, do: "summary_large_image", else: "summary")),
       meta("name", "twitter:title", title),
@@ -1381,6 +1383,62 @@ defmodule MishkaCmsCore.Runtime.Seo do
 
   defp card_size(_no_card), do: []
 
+  # THE PICTURE A LINK PREVIEW SHOWS is a media picture's `og` variant (`Media.Derivatives`), always
+  # its configured box, so its width, height and type are said with no row, query or file read. An
+  # address that is not a media picture of a site is left as it is. The JSON-LD keeps the original.
+  defp shared(%{image: image} = seo, base) do
+    {shared, size} = share_image(image, base)
+    Map.merge(seo, %{image: shared, image_size: size})
+  end
+
+  defp share_image(image, base) when is_binary(image) do
+    path = on_site_path(image, base)
+
+    case Derivatives.url(path, :og) do
+      ^path -> {image, nil}
+      variant -> {absolute(variant, base) || variant, og_size()}
+    end
+  end
+
+  defp share_image(image, _base), do: {image, nil}
+
+  defp on_site_path(url, base) when is_binary(base) and base != "" do
+    case String.split_at(url, byte_size(base)) do
+      {^base, "/" <> _ = path} -> path
+      _elsewhere -> url
+    end
+  end
+
+  defp on_site_path(url, _no_base), do: url
+
+  defp og_size do
+    with {:ok, spec} <- Derivatives.spec(:og),
+         %{width: width, height: height} when is_integer(width) and is_integer(height) <-
+           Map.new(spec),
+         :cover <- spec[:fit],
+         true <- spec[:enlarge] == true do
+      %{
+        width: width,
+        height: height,
+        type: MishkaCmsCore.Runtime.Media.get_content_type(to_string(spec[:format]))
+      }
+    else
+      _not_a_fixed_box -> nil
+    end
+  end
+
+  defp share_tag({"meta", attrs} = whole, base) do
+    with true <- {"property", "og:image"} in attrs or {"name", "twitter:image"} in attrs,
+         {"content", image} when is_binary(image) <- List.keyfind(attrs, "content", 0) do
+      {shared, _size} = share_image(image, base)
+      {"meta", List.keyreplace(attrs, "content", 0, {"content", shared})}
+    else
+      _other -> whole
+    end
+  end
+
+  defp share_tag(tag, _base), do: tag
+
   # What the share card of a public page shows — from what the head resolved and what the plugin
   # added — and the card itself once drawn (`card: true` asks for it); `{nil, nil}` for a page kept
   # out of an index, and when nobody asked.
@@ -1397,7 +1455,8 @@ defmodule MishkaCmsCore.Runtime.Seo do
             site: site_title,
             host: host,
             logo: Settings.get("site.logo", nil, seo.site_id),
-            picture: seo.image
+            picture: seo.image,
+            language: seo.language
           },
           card
         )
@@ -1467,7 +1526,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
   hold that title in `language` (`MishkaCmsCore.Runtime.States.TranslationsState`), `nil` when the
   setting is empty.
 
-      site_name(site_id, "fa") #=> "میشکا"
+      site_name(site_id, "ar") #=> "ميشكا"
   """
   @spec site_name(String.t() | nil, String.t() | nil) :: String.t() | nil
   def site_name(site_id, language), do: translated_setting("site.title", site_id, language)
@@ -1493,35 +1552,46 @@ defmodule MishkaCmsCore.Runtime.Seo do
   language (`MishkaCmsCore.Runtime.Languages.primary/1`), when there is one. `[]` for fewer than two
   editions, which have no alternate to offer.
 
+  `Localize.HTML.Hreflang.alternates/2` writes each `hreflang` as its canonical tag (`pt-BR`,
+  `zh-Hant`), sorted by tag with `x-default` last, and leaves out, with a warning in the log, an
+  edition whose code names no language or whose address is not absolute.
+
   `editions` is `[%{language: language, path: path}]`, each `path` a public address —
   `MishkaCmsCore.Runtime.Languages.url/3`'s. The head's own are `:languages` of `head/2`; a plugin
   answering for a record puts the record's in its `tags` from here.
 
-      Seo.alternate_links([%{language: "en", path: "/about"}, %{language: "fa", path: "/fa/about"}],
+      Seo.alternate_links([%{language: "en", path: "/about"}, %{language: "ar", path: "/ar/about"}],
         "https://acme.test", site.id)
       #=> [%{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => "en", "href" => "https://acme.test/about"}},
-      #    %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => "fa", "href" => "https://acme.test/fa/about"}},
+      #    %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => "ar", "href" => "https://acme.test/ar/about"}},
       #    %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => "x-default", "href" => "https://acme.test/about"}}]
   """
   @spec alternate_links([map()], String.t() | nil, String.t() | nil) :: [map()]
   def alternate_links([_, _ | _] = editions, base, site_id) do
-    primary = Languages.primary(site_id)
+    urls =
+      for %{language: language, path: path} <- editions,
+          url = absolute(path, base),
+          is_binary(url),
+          do: {language, url}
 
-    links =
-      Enum.flat_map(editions, fn %{language: language, path: path} ->
-        link(%{"rel" => "alternate", "hreflang" => language}, absolute(path, base))
-      end)
-
-    fallback =
-      case Enum.find(editions, &(&1.language == primary)) do
-        %{path: path} ->
-          link(%{"rel" => "alternate", "hreflang" => "x-default"}, absolute(path, base))
-
-        nil ->
-          []
+    pairs =
+      case List.keyfind(urls, Languages.primary(site_id), 0) do
+        {_primary, url} -> Map.put(Map.new(urls), "x-default", url)
+        nil -> Map.new(urls)
       end
 
-    links ++ fallback
+    # A MAP CANNOT FAIL WITH `invalid: :skip`: an entry that is not a language is logged and left out.
+    {:ok, alternates} = Localize.HTML.Hreflang.alternates(pairs, invalid: :skip)
+
+    # Localize sorts by tag; the head keeps the editions' order (the site's), with x-default last.
+    position =
+      urls |> Enum.with_index() |> Map.new(fn {{_language, url}, index} -> {url, index} end)
+
+    for {hreflang, href} <-
+          Enum.sort_by(alternates, fn {hreflang, href} ->
+            {hreflang == "x-default", Map.get(position, href)}
+          end),
+        do: %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => hreflang, "href" => href}}
   end
 
   def alternate_links(_one_edition, _base, _site_id), do: []
@@ -1710,7 +1780,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
   end
 
   defp numbered(title, number) when is_binary(title) and is_integer(number),
-    do: gettext("%{title} – Page %{number}", title: title, number: number)
+    do: gettext("{$title} – Page {$number}", title: title, number: number)
 
   defp numbered(title, _first), do: title
 

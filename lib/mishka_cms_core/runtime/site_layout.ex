@@ -102,8 +102,8 @@ defmodule MishkaCmsCore.Runtime.SiteLayout do
     * `title`: the record's own title in that language, shown as the link's tooltip.
 
   Include the edition being read: the switcher marks it as the current one. Leave out a language
-  the record has no edition in: an English post with no Persian version answers `en` (and
-  whatever else it has) and no `fa`, and the switcher offers no Persian. A language the site does
+  the record has no edition in: an English post with no Hebrew version answers `en` (and
+  whatever else it has) and no `he`, and the switcher offers no Hebrew. A language the site does
   not publish in is dropped, and so is an entry without a language or an address. Fewer than
   two languages left is `[]`, and the switcher is not drawn.
 
@@ -412,11 +412,11 @@ defmodule MishkaCmsCore.Runtime.SiteLayout do
   dropped too.
 
       translations(
-        [%{language: "fa", path: "/fa/blog/akhbar"}, %{language: "en", path: "/blog/news"}],
+        [%{language: "he", path: "/he/blog/hadashot"}, %{language: "en", path: "/blog/news"}],
         site_id
       )
       #=> [%{language: "en", path: "/blog/news", name: "English", title: nil},
-      #    %{language: "fa", path: "/fa/blog/akhbar", name: "Persian", title: nil}]
+      #    %{language: "he", path: "/he/blog/hadashot", name: "Hebrew", title: nil}]
   """
   @spec translations([map()] | term(), String.t() | nil, keyword()) :: [translation()]
   def translations(entries, site_id, opts \\ []) do
@@ -436,8 +436,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayout do
   end
 
   defp translation(%{} = entry) when not is_struct(entry) do
-    with language when is_binary(language) <- field(entry, :language),
-         true <- Languages.codes_or_empty?([language]),
+    with {:ok, language} <- Languages.canonical(field(entry, :language)),
          path when is_binary(path) <- field(entry, :path),
          true <- address?(path) do
       [

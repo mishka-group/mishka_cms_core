@@ -34,11 +34,11 @@ defmodule MishkaCmsCore.Install.Bootstrap do
   changeset is tagged with `mishka_install: true` so the confirmation sender skips the email (see
   `MishkaCmsCore.Accounts.User.Senders.SendNewUserConfirmationEmail`).
 
-  Essential settings are written through the `Settings` façade with the category/source declared for
+  Essential settings are written through the `Settings` arçade with the category/source declared for
   each key in the registry, so each lands on the right tab of the settings page; unregistered keys
   are ignored.
 
-  The site's languages (`:languages`, codes `MishkaCmsCore.Runtime.Languages.valid?/1` accepts, the
+  The site's languages (`:languages`, codes `MishkaCmsCore.Runtime.Languages.cast/1` accepts, the
   first being the primary) are saved to the new site's own `site.languages` before any page is
   written, so every page the install writes answers each of them. A run given none leaves the site
   reading the global list. How its addresses name them (`:language_urls`, one of
@@ -287,9 +287,9 @@ defmodule MishkaCmsCore.Install.Bootstrap do
   # BEFORE THE STARTER PAGES AND THE EXTENSIONS, so every page written after it answers each of
   # these languages. Fires `installer:languages:saved` with the site id and the saved list.
   def run_part("languages", %{languages: languages} = answers, %{site: site}, progress) do
-    with :ok <- valid_languages(languages),
+    with {:ok, codes} <- valid_languages(languages),
          {:ok, saved} <-
-           Settings.put("site.languages", languages, site_id: site.id, category: "general"),
+           Settings.put("site.languages", codes, site_id: site.id, category: "general"),
          :ok <- save_language_urls(answers, site) do
       MishkaInstaller.Event.Hook.call(
         "installer:languages:saved",
@@ -318,10 +318,9 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     if components != [],
       do:
         progress.(
-          ngettext(
-            "Installing %{count} component…",
-            "Installing %{count} components…",
-            length(components)
+          gettext(
+            ".input {$count :number}\n.match $count\none {{Installing {$count} component…}}\n* {{Installing {$count} components…}}",
+            count: length(components)
           )
         )
 
@@ -330,10 +329,9 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     if components != [],
       do:
         progress.(
-          ngettext(
-            "%{count} component installed",
-            "%{count} components installed",
-            length(components)
+          gettext(
+            ".input {$count :number}\n.match $count\none {{{$count} component installed}}\n* {{{$count} components installed}}",
+            count: length(components)
           )
         )
 
@@ -350,12 +348,11 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     report = StarterContent.seed!(site, brand: answers[:site_name])
 
     progress.(
-      ngettext(
-        "%{pages} page, %{components} components",
-        "%{pages} pages, %{components} components",
-        length(report.pages),
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$pages} page, {$components} components}}\n* {{{$pages} pages, {$components} components}}",
         pages: length(report.pages),
-        components: length(report.components)
+        components: length(report.components),
+        count: length(report.pages)
       )
     )
 
@@ -369,7 +366,7 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     report = StarterContent.ensure_auth!(site)
 
     progress.(
-      gettext("%{pages} sign-in pages, %{translations} translated words",
+      gettext("{$pages} sign-in pages, {$translations} translated words",
         pages: length(report.pages),
         translations: report.translations
       )
@@ -379,7 +376,10 @@ defmodule MishkaCmsCore.Install.Bootstrap do
   end
 
   defp valid_languages(languages) do
-    if Languages.valid?(languages), do: :ok, else: {:error, {:invalid_languages, languages}}
+    case Languages.cast(languages) do
+      {:ok, codes} -> {:ok, codes}
+      :error -> {:error, {:invalid_languages, languages}}
+    end
   end
 
   defp save_language_urls(%{language_urls: mode}, site) do

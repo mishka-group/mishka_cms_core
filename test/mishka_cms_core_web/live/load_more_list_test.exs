@@ -337,7 +337,7 @@ defmodule MishkaCmsCoreWeb.Live.LoadMoreListTest do
     end)
   end
 
-  defp text(part), do: part |> LazyHTML.text() |> String.trim()
+  defp text(part), do: part |> LazyHTML.text() |> String.trim() |> unmarked()
 
   defp has?(part, selector), do: part |> LazyHTML.query(selector) |> Enum.count() > 0
 
@@ -379,7 +379,8 @@ defmodule MishkaCmsCoreWeb.Live.LoadMoreListTest do
     |> Enum.count()
   end
 
-  defp label(view), do: view |> render() |> LazyHTML.from_fragment() |> LazyHTML.text()
+  defp label(view),
+    do: view |> render() |> LazyHTML.from_fragment() |> LazyHTML.text() |> unmarked()
 
   defp create_admin(email) do
     {:ok, user} =

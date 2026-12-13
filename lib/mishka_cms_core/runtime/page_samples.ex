@@ -219,7 +219,7 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
 
   def note(%{standing: :blocked, needs: needs}),
     do:
-      gettext("this version's page draws %{components} — not in use on this site",
+      gettext("this version's page draws {$components} — not in use on this site",
         components: Enum.join(needs, ", ")
       )
 
@@ -248,7 +248,7 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
 
   def message(%{drafted: []} = report),
     do:
-      gettext("Nothing new to offer. %{standings}.",
+      gettext("Nothing new to offer. {$standings}.",
         standings: Enum.join(standings(report), gettext(", "))
       )
 
@@ -261,13 +261,13 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
     case report.blocked do
       [] ->
         gettext(
-          "Created %{drafts} from the pages this version ships. Open each page in the builder to look at its draft and publish it when you want it — nothing live has changed.",
+          "Created {$drafts} from the pages this version ships. Open each page in the builder to look at its draft and publish it when you want it — nothing live has changed.",
           drafts: drafts
         )
 
       blocked ->
         gettext(
-          "Created %{drafts} from the pages this version ships. Open each page in the builder to look at its draft and publish it when you want it — nothing live has changed. Held back: %{held} drawing components this site does not have.",
+          "Created {$drafts} from the pages this version ships. Open each page in the builder to look at its draft and publish it when you want it — nothing live has changed. Held back: {$held} drawing components this site does not have.",
           drafts: drafts,
           held: page_count(length(blocked))
         )
@@ -283,41 +283,45 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
 
   defp standing(:waiting, count),
     do:
-      ngettext(
-        "1 page already waiting as a draft",
-        "%{count} pages already waiting as a draft",
-        count
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 page already waiting as a draft}}\n* {{{$count} pages already waiting as a draft}}",
+        count: count
       )
 
   defp standing(:current, count),
     do:
-      ngettext(
-        "1 page already the page this version ships",
-        "%{count} pages already the page this version ships",
-        count
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 page already the page this version ships}}\n* {{{$count} pages already the page this version ships}}",
+        count: count
       )
 
   defp standing(:blocked, count),
     do:
-      ngettext(
-        "1 page drawing components this site does not have",
-        "%{count} pages drawing components this site does not have",
-        count
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 page drawing components this site does not have}}\n* {{{$count} pages drawing components this site does not have}}",
+        count: count
       )
 
   defp standing(:taken, count),
     do:
-      ngettext(
-        "1 page at an address a page of this site's own answers",
-        "%{count} pages at an address a page of this site's own answers",
-        count
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 page at an address a page of this site's own answers}}\n* {{{$count} pages at an address a page of this site's own answers}}",
+        count: count
       )
 
   defp standing(:archived, count),
-    do: ngettext("1 page archived here", "%{count} pages archived here", count)
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 page archived here}}\n* {{{$count} pages archived here}}",
+        count: count
+      )
 
   defp standing(:absent, count),
-    do: ngettext("1 page not on this site", "%{count} pages not on this site", count)
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 page not on this site}}\n* {{{$count} pages not on this site}}",
+        count: count
+      )
 
   # ---------------------------------------------------------------------------
   # Where each page stands
@@ -591,7 +595,15 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
 
   defp every_page(%{results: found}), do: found
 
-  defp draft_count(count), do: ngettext("1 draft", "%{count} drafts", count)
+  defp draft_count(count),
+    do:
+      gettext(".input {$count :number}\n.match $count\none {{1 draft}}\n* {{{$count} drafts}}",
+        count: count
+      )
 
-  defp page_count(count), do: ngettext("1 page", "%{count} pages", count)
+  defp page_count(count),
+    do:
+      gettext(".input {$count :number}\n.match $count\none {{1 page}}\n* {{{$count} pages}}",
+        count: count
+      )
 end

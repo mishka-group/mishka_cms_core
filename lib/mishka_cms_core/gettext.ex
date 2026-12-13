@@ -52,8 +52,8 @@ defmodule MishkaCmsCore.Gettext do
   behind the marker `"[<locale>] "`, so a test sees that a word went through Gettext in the locale of
   the reader without a `.po` for that locale:
 
-      Gettext.put_locale(MishkaCmsCore.Gettext, "fa")
-      dgettext("mishka_gervaz", "Guest") #=> "[fa] Guest"
+      Gettext.put_locale(MishkaCmsCore.Gettext, "ar")
+      dgettext("mishka_gervaz", "Guest") #=> "[ar] Guest"
 
   The marker applies to every locale except `"en"`, to plural messages, and to text with a missing
   binding, which is still reported as the default does. A message with the context `"alphabet"` is a
@@ -65,7 +65,8 @@ defmodule MishkaCmsCore.Gettext do
   """
   use Gettext.Backend,
     otp_app: :mishka_cms_core,
-    priv: "priv/gettext"
+    priv: "priv/gettext",
+    interpolation: MishkaCmsCore.Gettext.Interpolation
 
   @site_backend Application.compile_env(:mishka_cms_core, :gettext_backend, __MODULE__)
   @marks_untranslated Application.compile_env(
@@ -116,7 +117,9 @@ defmodule MishkaCmsCore.Gettext do
       defp mark(locale, _msgctxt, {:missing_bindings, incomplete, missing}),
         do: {:missing_bindings, marked(locale, incomplete), missing}
 
-      defp mark(_locale, _msgctxt, answer), do: answer
+      if @site_backend != __MODULE__ do
+        defp mark(_locale, _msgctxt, answer), do: answer
+      end
 
       defp marked(locale, text), do: "[#{locale}] " <> text
     else

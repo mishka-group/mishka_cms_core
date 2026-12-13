@@ -62,7 +62,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   alias MishkaCmsCore.Captcha
   alias MishkaCmsCore.Captcha.Widget
   alias MishkaCmsCore.Mail
-  alias MishkaCmsCore.Runtime.ShareCard
+  alias MishkaCmsCore.Runtime.{Languages, ShareCard}
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Settings
 
@@ -93,6 +93,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     "email" =>
       {gettext_noop("Email"), gettext_noop("Provider, sender, test email and history"),
        "hero-envelope"},
+    "media" =>
+      {gettext_noop("Media"), gettext_noop("What uploaded pictures keep of their metadata"),
+       "hero-photo"},
     "seo" =>
       {gettext_noop("SEO"), gettext_noop("Search engines, robots.txt and the sitemap"),
        "hero-magnifying-glass"},
@@ -247,10 +250,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     case can_mail?(socket) &&
            Mail.send_test(write_scope(socket), to, actor: socket.assigns.current_user) do
       {:ok, _message_id} ->
-        {:noreply, put_flash(socket, :success, gettext("Test email sent to %{to}.", to: to))}
+        {:noreply, put_flash(socket, :success, gettext("Test email sent to {$to}.", to: to))}
 
       {:error, why} ->
-        {:noreply, put_flash(socket, :error, gettext("Not sent: %{why}", why: why))}
+        {:noreply, put_flash(socket, :error, gettext("Not sent: {$why}", why: why))}
 
       false ->
         {:noreply, socket}
@@ -358,7 +361,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   # THE TEST BOX IS DRAWN AFRESH for each scope and each change of its provider or keys: the hook
   # owns the box (`phx-update="ignore"`), so another configuration needs another element.
   defp captcha_test_id(socket, "security") do
-    case Captcha.browser(socket.assigns.active_scope, :test, Gettext.get_locale()) do
+    case Captcha.browser(socket.assigns.active_scope, :test, Languages.spoken()) do
       nil -> nil
       browser -> "captcha-test-#{:erlang.phash2({socket.assigns.active_scope, browser})}"
     end
@@ -420,7 +423,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   end
 
   defp secret_placeholder(last) when is_binary(last),
-    do: gettext("Saved, ends in %{last} — type a new one to replace it", last: last)
+    do: gettext("Saved, ends in {$last} — type a new one to replace it", last: last)
 
   defp secret_placeholder(:unreadable),
     do: gettext("Saved with an older server key — type it again")
@@ -708,7 +711,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     |> SearchPicker.from_list(search, offset, limit)
   end
 
-  defp site_label(%{name: name, active: false}), do: gettext("%{name} (inactive)", name: name)
+  defp site_label(%{name: name, active: false}), do: gettext("{$name} (inactive)", name: name)
   defp site_label(%{name: name}), do: name
 
   defp global_scope, do: [%{id: "global", label: gettext("Global")}]
@@ -998,7 +1001,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       @category_meta,
       category,
       {Phoenix.Naming.humanize(category),
-       {gettext_noop("%{category} settings"), category: Phoenix.Naming.humanize(category)},
+       {gettext_noop("{$category} settings"), category: Phoenix.Naming.humanize(category)},
        "hero-squares-2x2"}
     )
   end
