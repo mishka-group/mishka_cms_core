@@ -173,7 +173,7 @@ defmodule MishkaCmsCore.Runtime.SitemapTriggersTest do
       [one, two] = [stored_site(), stored_site()]
       jobs_off()
 
-      {:ok, _} = Settings.put("site.allowed_languages", ["en", "fa"])
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "ar"])
 
       assert length(sitemap_jobs(one)) == 1
       assert length(sitemap_jobs(two)) == 1

@@ -12,7 +12,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
   the tenant as well as with the admin's own.
 
   Beside that: the one-row-per-`{site, key, language}` identity, the refusal of a language a site
-  does not publish in, what a save does to the text — a Persian value keeps the zero-width
+  does not publish in, what a save does to the text — a Hebrew value keeps the zero-width
   non-joiner it is spelled with, and a key is stored exactly as the template wrote it — and the
   `:used` calculation the admin's Used column reads.
   """
@@ -30,8 +30,8 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
 
   @zwnj "\u200C"
 
-  # دسته‌بندی‌ها, built from its parts so the two U+200C it is spelled with are visible in the source.
-  @categories "دسته" <> @zwnj <> "بندی" <> @zwnj <> "ها"
+  # קטגוריות‌ותגיות‌יחד, built from its parts so the two U+200C it is spelled with are visible in the source.
+  @categories "קטגוריות" <> @zwnj <> "ותגיות" <> @zwnj <> "יחד"
 
   setup do
     site = create_site!()
@@ -39,7 +39,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
     forget_settings(~w(site.languages), [site.id, other.id])
 
     for id <- [site.id, other.id] do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: id)
     end
 
     # The global rows publish in whatever the global list says; the first of it is always there.
@@ -142,7 +142,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
 
     test "lets one site hold the same key in each language it publishes in", %{site: site, n: n} do
       assert {:ok, _english} = master_create(key: "Save #{n}", language: "en", site_id: site.id)
-      assert {:ok, _persian} = master_create(key: "Save #{n}", language: "fa", site_id: site.id)
+      assert {:ok, _hebrew} = master_create(key: "Save #{n}", language: "he", site_id: site.id)
     end
 
     # `nils_distinct?: false`. Postgres treats two NULLs as different by default, which would let the
@@ -219,23 +219,23 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
 
     # The list is read at write time, so a site that drops a language stops taking words in it.
     test "follows the site's list when it changes", %{site: site, n: n} do
-      assert {:ok, _row} = master_create(key: "Save #{n}", language: "fa", site_id: site.id)
+      assert {:ok, _row} = master_create(key: "Save #{n}", language: "he", site_id: site.id)
 
       {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
 
       assert {:error, %Ash.Error.Invalid{}} =
-               master_create(key: "Cancel #{n}", language: "fa", site_id: site.id)
+               master_create(key: "Cancel #{n}", language: "he", site_id: site.id)
     end
   end
 
   describe "what a save does to the text" do
-    # The reason `no_zero_width` is not on `value`. U+200C is inside its class, and Persian spells
+    # The reason `no_zero_width` is not on `value`. U+200C is inside its class, and a text may spell
     # with it: stripped, the word would still render — as a different-looking word nobody wrote.
     test "a value keeps every zero-width non-joiner it is spelled with", %{site: site, n: n} do
       assert {:ok, row} =
                master_create(
                  key: "Categories #{n}",
-                 language: "fa",
+                 language: "he",
                  site_id: site.id,
                  value: @categories
                )
@@ -245,7 +245,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
       assert row.value |> String.codepoints() |> Enum.count(&(&1 == @zwnj)) == 2
 
       :sys.get_state(TranslationsState)
-      assert TranslationsState.lookup(site.id, "fa", row.key) == @categories
+      assert TranslationsState.lookup(site.id, "he", row.key) == @categories
     end
 
     test "a value loses ASCII control characters", %{site: site, n: n} do
@@ -272,7 +272,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
     end
 
     test "an update is sanitized the same way", %{site: site, n: n} do
-      row = row!(key: "Save #{n}", language: "fa", site_id: site.id, value: "old")
+      row = row!(key: "Save #{n}", language: "he", site_id: site.id, value: "old")
 
       updated =
         Ash.update!(row, %{value: "\u0007" <> @categories},
@@ -297,7 +297,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
     test "the key keeps a zero-width non-joiner as well", %{site: site, n: n} do
       key = "#{@categories} #{n}"
 
-      assert {:ok, row} = master_create(key: key, language: "fa", site_id: site.id)
+      assert {:ok, row} = master_create(key: key, language: "he", site_id: site.id)
 
       assert String.codepoints(stored(row).key) == String.codepoints(key)
     end
@@ -502,7 +502,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
 
     test "a site admin's :create lands on their own site", %{site: site, admin: admin, n: n} do
       assert {:ok, row} =
-               Ash.create(Translation, %{key: "New #{n}", language: "fa", value: "نو"},
+               Ash.create(Translation, %{key: "New #{n}", language: "he", value: "חדש"},
                  action: :create,
                  actor: admin,
                  tenant: site.id,
@@ -566,7 +566,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
       own: own,
       admin: admin
     } do
-      for change <- [%{key: "Other"}, %{language: "fa"}, %{site_id: other.id}] do
+      for change <- [%{key: "Other"}, %{language: "he"}, %{site_id: other.id}] do
         assert {:error, _not_an_input} =
                  Ash.update(own, change,
                    action: :update,
@@ -646,7 +646,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
       key = "Headline #{n}"
       component = create_component!(site_id: site.id, template: ~s|<h2>{t("#{key}")}</h2>|)
 
-      assert used(key) == [{site.id, "en", true}, {site.id, "fa", true}]
+      assert used(key) == [{site.id, "en", true}, {site.id, "he", true}]
 
       Ash.update!(component, %{template: "<h2>No words here</h2>"},
         action: :update,
@@ -654,7 +654,7 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
         authorize?: false
       )
 
-      assert used(key) == [{site.id, "en", false}, {site.id, "fa", false}]
+      assert used(key) == [{site.id, "en", false}, {site.id, "he", false}]
     end
 
     test "is false for a key no template has ever asked for", %{site: site, n: n} do
@@ -667,9 +667,9 @@ defmodule MishkaCmsCore.Runtime.Resources.TranslationTest do
     test "counts a global template's words for a site's own row", %{site: site, n: n} do
       key = "Footer #{n}"
       create_component!(site_id: nil, template: ~s|<footer>{t("#{key}")}</footer>|)
-      row!(key: key, language: "fa", site_id: site.id)
+      row!(key: key, language: "he", site_id: site.id)
 
-      assert {site.id, "fa", true} in used(key)
+      assert {site.id, "he", true} in used(key)
     end
 
     # The reverse does not hold: one site's template is no reason to keep another site's row.

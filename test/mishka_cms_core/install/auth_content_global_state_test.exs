@@ -38,16 +38,16 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
 
   describe "ensure_auth!/1" do
     test "a flow page links to its siblings in the language it answers in", %{site: site} do
-      publish!(site, ["en", "fa"])
+      publish!(site, ["en", "ar"])
       StarterContent.ensure_auth!(site)
       module = compiled!(page_at(site, "/:lang/auth"), site, "Page")
 
-      html = page_html(module, site, "fa")
+      html = page_html(module, site, "ar")
 
       assert html =~ ~s(id="auth-sign-in-form")
-      assert html =~ ~s(href="/fa/auth/register")
-      assert html =~ ~s(href="/fa/auth/forgot-password")
-      assert html =~ ~s(href="/fa/auth/magic-link")
+      assert html =~ ~s(href="/ar/auth/register")
+      assert html =~ ~s(href="/ar/auth/forgot-password")
+      assert html =~ ~s(href="/ar/auth/magic-link")
 
       # The first language unprefixed, the site's default — or prefixed like the others.
       assert page_html(module, site, "en") =~ ~s(href="/auth/register")
@@ -59,14 +59,14 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
     end
   end
 
-  describe "the Persian words" do
-    test "a site publishing in fa gets a row for every word the layout and the pages ask for", %{
+  describe "the Arabic words" do
+    test "a site publishing in ar gets a row for every word the layout and the pages ask for", %{
       site: site
     } do
-      publish!(site, ["en", "fa"])
+      publish!(site, ["en", "ar"])
 
       report = StarterContent.ensure_auth!(site)
-      seeded = fa_rows(site)
+      seeded = ar_rows(site)
 
       assert report.translations == map_size(seeded) + map_size(rows_in(site, "en"))
 
@@ -80,32 +80,34 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
 
       for key <- asked do
         assert is_binary(seeded[key]) and seeded[key] != "" and seeded[key] != key,
-               "no Persian for #{inspect(key)}"
+               "no Arabic for #{inspect(key)}"
       end
     end
 
     test "a row the site holds keeps its value on a second run", %{site: site} do
-      publish!(site, ["en", "fa"])
+      publish!(site, ["en", "ar"])
       StarterContent.ensure_auth!(site)
 
-      row = fa_row!(site, "Sign in")
+      row = ar_row!(site, "Sign in")
 
       row
-      |> Ash.Changeset.for_update(:master_update, %{value: "ورود به سایت"}, authorize?: false)
+      |> Ash.Changeset.for_update(:master_update, %{value: "الدخول إلى الموقع"},
+        authorize?: false
+      )
       |> Ash.update!()
 
       assert StarterContent.ensure_auth!(site).translations == 0
-      assert fa_row!(site, "Sign in").value == "ورود به سایت"
+      assert ar_row!(site, "Sign in").value == "الدخول إلى الموقع"
     end
 
     # THE CODE'S WORDS TOO: the rate-limit texts, the strength labels and the quotes live in the
     # pages' events and helpers, and Remove unused must not take them.
     test "every word seeded is in use, so Remove unused lists none of them", %{site: site} do
-      publish!(site, ["en", "fa"])
+      publish!(site, ["en", "ar"])
       StarterContent.ensure_auth!(site)
       master = create_user_with_permissions!(["admin:dashboard:*"])
 
-      seeded = fa_rows(site)
+      seeded = ar_rows(site)
       used = Translations.used_keys(site.id)
 
       for key <- ["Too short", "Strong", "Try again in %{count} minutes.", "Owner · Pão & Sal"] do
@@ -118,13 +120,13 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
 
     # ANY MIX OF LANGUAGES: built-in words are written for each language that has them, and every
     # other one is served the English, in its own address, until its rows are filled in.
-    test "a site publishing in fr, ru, fa and en gets Persian words only, and every language its pages",
+    test "a site publishing in fr, ru, ar and en gets Arabic words only, and every language its pages",
          %{site: site} do
-      publish!(site, ["fr", "ru", "fa", "en"])
+      publish!(site, ["fr", "ru", "ar", "en"])
 
       report = StarterContent.ensure_auth!(site)
 
-      assert report.translations == map_size(fa_rows(site)) + map_size(rows_in(site, "en"))
+      assert report.translations == map_size(ar_rows(site)) + map_size(rows_in(site, "en"))
       assert report.translations > 0
       assert rows_in(site, "fr") == %{} and rows_in(site, "ru") == %{}
 
@@ -150,12 +152,12 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
       assert page_html(sign_in, site, nil) =~ ~s(href="/ru/auth/register")
     end
 
-    test "a site that gains fa later is given the words it is missing", %{site: site} do
+    test "a site that gains ar later is given the words it is missing", %{site: site} do
       StarterContent.ensure_auth!(site)
-      publish!(site, ["en", "fa"])
+      publish!(site, ["en", "ar"])
 
       assert StarterContent.ensure_auth!(site).translations > 0
-      assert fa_row!(site, "Welcome back").value == "خوش برگشتید"
+      assert ar_row!(site, "Welcome back").value == "مرحبًا بعودتك"
     end
   end
 
@@ -352,7 +354,7 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
     forget_settings(~w(site.languages), [site.id])
   end
 
-  defp fa_rows(site), do: rows_in(site, "fa")
+  defp ar_rows(site), do: rows_in(site, "ar")
 
   # Rows with a value only: saving a page registers an empty row for every word it asks for.
   defp rows_in(site, language) do
@@ -363,10 +365,10 @@ defmodule MishkaCmsCore.Install.AuthContentGlobalStateTest do
     |> Map.new(&{&1.key, &1.value})
   end
 
-  defp fa_row!(site, key) do
+  defp ar_row!(site, key) do
     Translation
     |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
-    |> Ash.Query.filter(site_id == ^site.id and language == "fa" and key == ^key)
+    |> Ash.Query.filter(site_id == ^site.id and language == "ar" and key == ^key)
     |> Ash.read_one!(authorize?: false)
   end
 end

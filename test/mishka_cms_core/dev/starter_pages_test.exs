@@ -74,7 +74,7 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
 
   defp bilingual!(site) do
     forget_settings(~w(site.languages site.language_urls), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
   end
 
   test "writes the installer's home, then the three, in the order a first install used to", %{
@@ -187,9 +187,9 @@ defmodule MishkaCmsCore.Dev.StarterPagesTest do
 
     test "leave the primary language unprefixed by default", %{site: site} do
       assert page_links(site, "/:lang/about", "en") == ["/"]
-      assert page_links(site, "/:lang/about", "fa") == ["/fa"]
+      assert page_links(site, "/:lang/about", "ar") == ["/ar"]
       assert page_links(site, "/:lang/contact", "en") == ["/privacy"]
-      assert page_links(site, "/:lang/contact", "fa") == ["/fa/privacy"]
+      assert page_links(site, "/:lang/contact", "ar") == ["/ar/privacy"]
       assert page_links(site, "/:lang/privacy", "en") == ["/"]
     end
 

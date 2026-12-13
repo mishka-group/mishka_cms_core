@@ -83,7 +83,7 @@ defmodule MishkaCmsCore.LocalizedTest do
     assert Localized.compact(1_240_000) == "1.2M"
     assert Localized.list([]) == ""
     assert Localized.list(["French"]) == "French"
-    assert Localized.list(["French", "Persian"]) == "French and Persian"
+    assert Localized.list(["French", "Arabic"]) == "French and Arabic"
     assert Localized.list(["a", "b", "c"]) == "a, b, and c"
     assert Localized.list(["a", "b"], list_style: :or) == "a or b"
   end

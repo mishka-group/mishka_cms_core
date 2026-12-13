@@ -63,7 +63,7 @@ defmodule MishkaCmsCore.UiKit.DropRenderableTest do
     # function head the kit exporter turned into an assertion — so before the compiler caught a
     # raising body, a blank name was a MatchError with nothing in front of it on a published page.
     test "a required value left blank does not raise on a published page" do
-      for name <- ["", "fa-star", "not-an-icon"] do
+      for name <- ["", "mdi-star", "not-an-icon"] do
         html =
           LiveViewCompiler.render_template(
             ~s(<.component component_name="chelekom-icon" site="Global" name="#{name}" />),

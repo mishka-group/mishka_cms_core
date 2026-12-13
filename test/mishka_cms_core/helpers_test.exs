@@ -61,19 +61,19 @@ defmodule MishkaCmsCore.HelpersTest do
     end
 
     test "leaves each segment as it is given" do
-      assert Helpers.address_path("/fa/داستان/") == "/fa/داستان"
+      assert Helpers.address_path("/ar/قصة/") == "/ar/قصة"
       assert Helpers.address_path("/a%2Fb") == "/a%2Fb"
     end
   end
 
   describe "url_path/1" do
     test "writes a raw and an encoded segment as one URL, never encoding an escape twice" do
-      raw = Helpers.url_path("/fa/داستان-ما/")
+      raw = Helpers.url_path("/ar/قصتنا/")
 
-      assert raw == "/fa/" <> URI.encode("داستان-ما", &URI.char_unreserved?/1)
+      assert raw == "/ar/" <> URI.encode("قصتنا", &URI.char_unreserved?/1)
       assert Helpers.url_path(raw) == raw
       assert Helpers.url_path(String.downcase(raw)) == raw
-      assert raw |> URI.decode() == "/fa/داستان-ما"
+      assert raw |> URI.decode() == "/ar/قصتنا"
     end
 
     test "keeps what a segment may hold as it is, and an escape of it as the character" do
@@ -99,7 +99,7 @@ defmodule MishkaCmsCore.HelpersTest do
       origin = "#{uri.scheme}://blog.test:#{uri.port}"
 
       assert Helpers.site_url("blog.test", "/sitemap.xml") == origin <> "/sitemap.xml"
-      assert Helpers.site_url("blog.test", "/fa/blog") == origin <> "/fa/blog"
+      assert Helpers.site_url("blog.test", "/ar/blog") == origin <> "/ar/blog"
     end
 
     test "ends no address in a slash, the home page being the origin alone" do

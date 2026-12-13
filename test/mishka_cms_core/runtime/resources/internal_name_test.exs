@@ -39,11 +39,11 @@ defmodule MishkaCmsCore.Runtime.Resources.InternalNameTest do
   end
 
   test "letters of other scripts are dropped beside Latin ones" do
-    assert {:ok, page} = create_page(create_site!(), "آموزش React")
+    assert {:ok, page} = create_page(create_site!(), "دروس React")
     assert page.name == "react"
   end
 
-  test "Persian, Arabic-Indic and Devanagari digits are stored as 0-9" do
+  test "Arabic-Indic, Extended Arabic-Indic and Devanagari digits are stored as 0-9" do
     site = create_site!()
 
     for {typed, stored} <- [
@@ -67,21 +67,22 @@ defmodule MishkaCmsCore.Runtime.Resources.InternalNameTest do
     assert page.name == InternalName.slug("123")
   end
 
-  test "a Persian-only name is refused with an error on name, nothing stored" do
-    assert {:error, %Ash.Error.Invalid{errors: errors}} = create_page(create_site!(), "قیمت‌گذاری")
+  test "an Arabic-only name is refused with an error on name, nothing stored" do
+    assert {:error, %Ash.Error.Invalid{errors: errors}} =
+             create_page(create_site!(), "قائمة‌الأسعار")
 
     assert [error] = Enum.filter(errors, &(&1.field == :name))
     assert error.message =~ "Latin letters"
-    assert InternalName.slug("قیمت‌گذاری") == nil
+    assert InternalName.slug("قائمة‌الأسعار") == nil
   end
 
-  test "an update to a Persian-only name is refused and the stored name kept" do
+  test "an update to an Arabic-only name is refused and the stored name kept" do
     site = create_site!()
     {:ok, page} = create_page(site, "Pricing")
 
     assert {:error, %Ash.Error.Invalid{}} =
              page
-             |> Ash.Changeset.for_update(:update, %{name: "قیمت"}, tenant: site.id)
+             |> Ash.Changeset.for_update(:update, %{name: "سعر"}, tenant: site.id)
              |> Ash.update(authorize?: false)
 
     assert Ash.get!(Page, page.id, tenant: site.id, authorize?: false).name == "pricing"

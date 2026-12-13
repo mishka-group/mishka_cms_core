@@ -111,15 +111,15 @@ defmodule MishkaCmsCore.Accounts.WhoLabelTest do
 
   describe "in the reader's language" do
     setup do
-      MishkaCmsCore.Runtime.Languages.speak("fa")
+      MishkaCmsCore.Runtime.Languages.speak("ar")
       :ok
     end
 
     test "a master and a record with no account read in the reader's language" do
-      assert Helper.who(nil, true, :unknown) == "[fa] Master"
-      assert Helper.who(nil, false, :guest) == "[fa] Guest"
-      assert Helper.who(nil, false, :system) == "[fa] System"
-      assert Helper.who(%Ash.NotLoaded{}, false, :unknown) == "[fa] Unknown"
+      assert Helper.who(nil, true, :unknown) == "[ar] Master"
+      assert Helper.who(nil, false, :guest) == "[ar] Guest"
+      assert Helper.who(nil, false, :system) == "[ar] System"
+      assert Helper.who(%Ash.NotLoaded{}, false, :unknown) == "[ar] Unknown"
     end
 
     test "an email still reads as the email" do

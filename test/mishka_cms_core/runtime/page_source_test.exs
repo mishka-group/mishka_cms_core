@@ -112,7 +112,7 @@ defmodule MishkaCmsCore.Runtime.PageSourceTest do
       visitor = %{id: "visitor"}
 
       given =
-        PageSource.given(page("/:lang/probe/:slug", language: "fa"),
+        PageSource.given(page("/:lang/probe/:slug", language: "ar"),
           site_id: "site",
           current_user: visitor,
           extra: %{"record" => "probe:post"},
@@ -123,7 +123,7 @@ defmodule MishkaCmsCore.Runtime.PageSourceTest do
       assert given.section == "probe"
       assert given.record == "probe:post"
       assert given.params == %{"slug" => "hello"}
-      assert given.language == "fa"
+      assert given.language == "ar"
       assert given.site_id == "site"
       assert given.current_user == visitor
       assert given.held == :before

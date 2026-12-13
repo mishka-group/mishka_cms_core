@@ -458,7 +458,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
     test "is never another site's, whoever writes", context do
       theirs = create_page!(site_id: context.other.id)
       mine = create_page!(site_id: context.site.id)
-      attrs = %{language: "fa", language_group_id: theirs.language_group_id}
+      attrs = %{language: "ar", language_group_id: theirs.language_group_id}
 
       assert {:error, error} = page_as(context.star, context.site.id, attrs)
       assert unmarked(Exception.message(error)) =~ "language group is not one this site can use"
@@ -488,7 +488,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
 
     test "is the site's own", context do
       master_page = create_page!(site_id: context.site.id)
-      attrs = %{language: "fa", language_group_id: master_page.language_group_id}
+      attrs = %{language: "ar", language_group_id: master_page.language_group_id}
 
       assert {:ok, edition} = page_as(context.star, context.site.id, attrs)
       assert edition.language_group_id == master_page.language_group_id
@@ -534,7 +534,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
     test "nor a language group of another site", context do
       own = create_page!(site_id: context.site.id)
       theirs = create_page!(site_id: context.other.id)
-      translation = %{language: "fa", language_group_id: own.id}
+      translation = %{language: "ar", language_group_id: own.id}
 
       assert {:error, error} =
                create_swapped(context, translation, %{language_group_id: theirs.id})
@@ -546,7 +546,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       own = create_layout!(site_id: context.site.id)
       first = create_page!(site_id: context.site.id)
       group = create_page!(site_id: context.site.id)
-      translation = %{language: "fa", language_group_id: first.id}
+      translation = %{language: "ar", language_group_id: first.id}
 
       assert {:ok, page} =
                create_swapped(context, translation, %{
@@ -703,14 +703,14 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       theirs = create_layout!(site_id: context.other.id)
       own = create_layout!(site_id: context.site.id)
       archive!(own, context.site.id)
-      MishkaCmsCore.Runtime.Languages.speak("fa")
+      MishkaCmsCore.Runtime.Languages.speak("ar")
 
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
                update_as(page, %{layout_id: theirs.id}, context.star, context.site.id)
 
       assert Enum.any?(
                errors,
-               &(unmarked(&1.message) == "[fa] That [fa] layout is not one this site can use.")
+               &(unmarked(&1.message) == "[ar] That [ar] layout is not one this site can use.")
              )
 
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
@@ -718,7 +718,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
 
       assert Enum.any?(
                errors,
-               &(unmarked(&1.message) == "[fa] That [fa] layout is archived. Restore it first.")
+               &(unmarked(&1.message) == "[ar] That [ar] layout is archived. Restore it first.")
              )
     end
 

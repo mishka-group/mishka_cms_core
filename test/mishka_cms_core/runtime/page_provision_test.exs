@@ -654,8 +654,8 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
     end
 
     test "is the page's own for one written in a language" do
-      assert PageProvision.routing_language(%{language: "fa", extra: %{}}) == "fa"
-      assert PageProvision.routing_language(%{language: "fa", extra: nil}) == "fa"
+      assert PageProvision.routing_language(%{language: "ar", extra: %{}}) == "ar"
+      assert PageProvision.routing_language(%{language: "ar", extra: nil}) == "ar"
     end
 
     test "is none for a record with no language, as a layout is" do

@@ -425,7 +425,7 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
         assert ReturnTo.returning("/auth", path) == "/auth", "#{inspect(path)} was carried"
       end
 
-      assert ReturnTo.returning("/fa/auth", "/fa/auth/magic-link") == "/fa/auth"
+      assert ReturnTo.returning("/ar/auth", "/ar/auth/magic-link") == "/ar/auth"
       assert ReturnTo.returning(nil, "/buy/x") == nil
     end
 
@@ -927,7 +927,7 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
   describe "the sign-in page a visitor is sent back to" do
     setup %{site: site} do
       MishkaCmsCore.DataCase.forget_settings(~w(site.languages site.language_urls), [site.id])
-      {:ok, _} = MishkaCmsCore.Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = MishkaCmsCore.Settings.put("site.languages", ["en", "ar"], site_id: site.id)
       :ok
     end
 
@@ -944,14 +944,14 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
     test "is in the language the visitor reads, the first one unprefixed", %{site: site} do
       language = MishkaCmsCore.Runtime.Languages.session()
 
-      assert sent_back(%{language => "fa"}) == "/fa/auth"
+      assert sent_back(%{language => "ar"}) == "/ar/auth"
       assert sent_back(%{language => "en"}) == "/auth"
       assert sent_back(%{}) == "/auth"
 
       {:ok, _} =
         MishkaCmsCore.Settings.put("site.language_urls", "prefix_all", site_id: site.id)
 
-      assert sent_back(%{language => "fa"}) == "/fa/auth"
+      assert sent_back(%{language => "ar"}) == "/ar/auth"
       assert sent_back(%{}) == "/en/auth"
     end
 

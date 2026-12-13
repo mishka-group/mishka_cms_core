@@ -388,32 +388,32 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   end
 
   # A LIST IS TYPED AS TEXT. Drawn as a list, HEEx joins it with spaces, and the save that followed
-  # would split on commas and store one entry, `"en fa"`, which is no language at all.
+  # would split on commas and store one entry, `"en he"`, which is no language at all.
   test "a site's languages are shown comma-separated and saved as a list", %{
     conn: conn,
     site: site
   } do
     conn = log_in(conn, create_admin("boss@example.com", nil))
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
     {:ok, view, _html} = live(conn, @path)
 
     pick_scope(view, site.id)
 
-    assert has_element?(view, ~s(#set-site-languages[value="en, fa"]))
+    assert has_element?(view, ~s(#set-site-languages[value="en, he"]))
 
     view
-    |> form("#settings-form", settings: %{"site.languages" => "en, fa, ar"})
+    |> form("#settings-form", settings: %{"site.languages" => "en, he, ar"})
     |> render_submit()
 
-    assert Settings.get("site.languages", nil, site.id) == ["en", "fa", "ar"]
-    assert has_element?(view, ~s(#set-site-languages[value="en, fa, ar"]))
+    assert Settings.get("site.languages", nil, site.id) == ["en", "he", "ar"]
+    assert has_element?(view, ~s(#set-site-languages[value="en, he, ar"]))
   end
 
   # A LIST THAT IS NOT LANGUAGE CODES IS REFUSED WHERE IT IS TYPED. Stored, it would read back as
   # English alone, and every `:lang` page would stop answering the others without a word.
   test "a site's languages that are not language codes are not saved", %{conn: conn, site: site} do
     conn = log_in(conn, create_admin("boss@example.com", nil))
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
     {:ok, view, _html} = live(conn, @path)
 
     pick_scope(view, site.id)
@@ -424,7 +424,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       |> render_submit()
 
       assert has_element?(view, "#flash-error")
-      assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
+      assert Settings.get("site.languages", nil, site.id) == ["en", "he"]
     end
   end
 
@@ -477,11 +477,11 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       view
       |> form("#settings-form",
-        settings: %{"site.allowed_languages" => "en, fa", "site.required_languages" => ""}
+        settings: %{"site.allowed_languages" => "en, he", "site.required_languages" => ""}
       )
       |> render_submit()
 
-      assert Settings.get("site.allowed_languages", nil, nil) == ["en", "fa"]
+      assert Settings.get("site.allowed_languages", nil, nil) == ["en", "he"]
       assert Settings.get("site.required_languages", nil, nil) == []
     end
 
@@ -489,7 +489,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn: conn,
       site: site
     } do
-      {:ok, _} = Settings.put("site.allowed_languages", ["en", "fa"])
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "he"])
       {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path)
@@ -503,10 +503,10 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert Settings.get("site.languages", nil, site.id) == ["en"]
 
       view
-      |> form("#settings-form", settings: %{"site.languages" => "en, fa"})
+      |> form("#settings-form", settings: %{"site.languages" => "en, he"})
       |> render_submit()
 
-      assert Settings.get("site.languages", nil, site.id) == ["en", "fa"]
+      assert Settings.get("site.languages", nil, site.id) == ["en", "he"]
     end
 
     test "are stored as canonical language tags", %{conn: conn} do
@@ -544,7 +544,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     end
 
     test "nor can a site admin, on their own site", %{conn: conn, site: site} do
-      {:ok, _} = Settings.put("site.allowed_languages", ["en", "fa"])
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "he"])
       {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
       conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
       {:ok, view, _html} = live(conn, @path)
@@ -726,7 +726,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   end
 
   # Belt and braces: the page clamps a tenant to their own site, but that clamp is a convenience.
-  # Even reaching past the page straight into the façade, the resource's policies refuse.
+  # Even reaching past the page straight into the heçade, the resource's policies refuse.
   test "the resource refuses a tenant's cross-site write even with the page out of the way", %{
     site: site
   } do
@@ -1934,7 +1934,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn: conn,
       site: site
     } do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
       view = conn |> log_in(create_admin("boss@example.com", nil)) |> site_view(site)
 
       view

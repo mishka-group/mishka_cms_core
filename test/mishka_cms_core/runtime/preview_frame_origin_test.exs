@@ -180,7 +180,7 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewFrameOriginTest do
     test "a path capturing only the language is opened in the page's own language, at the address the site's URL mode gives it" do
       site = create_site!(host: "open-#{System.unique_integer([:positive])}.test")
       forget_settings(~w(site.languages site.language_urls), [site.id])
-      {:ok, _} = MishkaCmsCore.Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = MishkaCmsCore.Settings.put("site.languages", ["en", "ar"], site_id: site.id)
 
       opened =
         &PreviewHelpers.live_url(
@@ -189,7 +189,7 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewFrameOriginTest do
         )
 
       assert opened.("en") == MishkaCmsCore.Helpers.site_url(site.host, "/blog")
-      assert opened.("fa") == MishkaCmsCore.Helpers.site_url(site.host, "/fa/blog")
+      assert opened.("ar") == MishkaCmsCore.Helpers.site_url(site.host, "/ar/blog")
 
       {:ok, _} = MishkaCmsCore.Settings.put("site.language_urls", "prefix_all", site_id: site.id)
 

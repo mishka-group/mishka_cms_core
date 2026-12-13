@@ -29,7 +29,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
   describe "a master's allowed and required languages" do
     setup %{site: site} do
       forget_settings(~w(site.allowed_languages site.required_languages site.languages), [nil])
-      {:ok, _} = Settings.put("site.languages", ["en", "fa", "fr"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he", "fr"], site_id: site.id)
       :ok
     end
 
@@ -39,47 +39,47 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     test "with neither set, a site publishes exactly what it lists", %{site: site} do
       assert Languages.allowed() == []
       assert Languages.required() == []
-      assert Languages.site(site.id) == ["en", "fa", "fr"]
+      assert Languages.site(site.id) == ["en", "he", "fr"]
     end
 
     test "a language the master does not allow is not published", %{site: site} do
-      allow!(["en", "fa"])
+      allow!(["en", "he"])
 
-      assert Languages.site(site.id) == ["en", "fa"]
+      assert Languages.site(site.id) == ["en", "he"]
     end
 
     test "a required language is published whether the site listed it or not", %{site: site} do
       {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
-      require!(["fa"])
+      require!(["he"])
 
-      assert Languages.site(site.id) == ["en", "fa"]
+      assert Languages.site(site.id) == ["en", "he"]
     end
 
     # The first language is the site's default, so the site's own order is kept.
     test "keeps the site's order, the required ones after its own", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["he", "en"], site_id: site.id)
       require!(["de", "en"])
 
-      assert Languages.site(site.id) == ["fa", "en", "de"]
+      assert Languages.site(site.id) == ["he", "en", "de"]
     end
 
     test "a list the bounds empty falls to the required ones, else the first allowed", %{
       site: site
     } do
       {:ok, _} = Settings.put("site.languages", ["fr"], site_id: site.id)
-      allow!(["en", "fa"])
+      allow!(["en", "he"])
       assert Languages.site(site.id) == ["en"]
 
-      require!(["fa"])
-      assert Languages.site(site.id) == ["fa"]
+      require!(["he"])
+      assert Languages.site(site.id) == ["he"]
     end
 
     test "the global list is bounded the same way" do
       {:ok, _} = Settings.put("site.languages", ["en", "fr"])
-      allow!(["en", "fa"])
-      require!(["fa"])
+      allow!(["en", "he"])
+      require!(["he"])
 
-      assert Languages.site(nil) == ["en", "fa"]
+      assert Languages.site(nil) == ["en", "he"]
     end
 
     test "the bounds are read from the global rows alone, never a site's", %{site: site} do
@@ -87,14 +87,14 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
       forget_settings(~w(site.allowed_languages), [site.id])
 
       assert Languages.allowed() == []
-      assert Languages.site(site.id) == ["en", "fa", "fr"]
+      assert Languages.site(site.id) == ["en", "he", "fr"]
     end
 
     test "a site cannot save a language the master does not allow" do
-      allow!(["en", "fa"])
+      allow!(["en", "he"])
 
-      assert Languages.valid?(["en", "fa"])
-      assert Languages.valid?(["FA"])
+      assert Languages.valid?(["en", "he"])
+      assert Languages.valid?(["HE"])
       refute Languages.valid?(["en", "fr"])
     end
 
@@ -105,18 +105,18 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
   describe "primary/1 — the language a request that names none is answered in" do
     test "is the first of the site's list", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en", "ar"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["he", "en", "ar"], site_id: site.id)
 
-      assert Languages.primary(site.id) == "fa"
+      assert Languages.primary(site.id) == "he"
     end
 
     # There is no second setting to disagree with the list — reordering it IS how the default moves.
     test "follows the list when it is reordered", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
       assert Languages.primary(site.id) == "en"
 
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
-      assert Languages.primary(site.id) == "fa"
+      {:ok, _} = Settings.put("site.languages", ["he", "en"], site_id: site.id)
+      assert Languages.primary(site.id) == "he"
     end
 
     test "is English for a site that has no list, and for no site at all", %{site: site} do
@@ -127,8 +127,8 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     # Every builder editor session asks it when it opens, so it reads the settings cache alone.
     test "reads the cached settings with no query", %{site: site} do
       forget_settings(~w(site.allowed_languages site.required_languages), [nil])
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
-      {:ok, _} = Settings.put("site.allowed_languages", ["en", "fa", "fr"])
+      {:ok, _} = Settings.put("site.languages", ["he", "en"], site_id: site.id)
+      {:ok, _} = Settings.put("site.allowed_languages", ["en", "he", "fr"])
       {:ok, _} = Settings.put("site.required_languages", ["en"])
 
       handler = "languages-primary-#{System.unique_integer([:positive])}"
@@ -145,32 +145,32 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
       primaries = for _open <- 1..5, do: Languages.primary(site.id)
       :telemetry.detach(handler)
 
-      assert primaries == List.duplicate("fa", 5)
+      assert primaries == List.duplicate("he", 5)
       refute_received {:query, ^handler}
     end
   end
 
   describe "remembered/2 — a session outlives the setting that justified it" do
     test "keeps a language the site still publishes in", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
 
-      assert Languages.remembered("fa", site.id) == "fa"
+      assert Languages.remembered("he", site.id) == "he"
     end
 
-    # The reason this function exists: a site that drops `fa` would otherwise keep sending everyone
-    # who ever chose it to Persian addresses that now answer nothing.
+    # The reason this function exists: a site that drops `he` would otherwise keep sending everyone
+    # who ever chose it to Hebrew addresses that now answer nothing.
     test "forgets one it has dropped", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
-      assert Languages.remembered("fa", site.id) == "fa"
+      {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
+      assert Languages.remembered("he", site.id) == "he"
 
       {:ok, _} = Settings.put("site.languages", ["en"], site_id: site.id)
-      assert Languages.remembered("fa", site.id) == nil
+      assert Languages.remembered("he", site.id) == nil
     end
 
     test "is nil for anything that is not a language it holds", %{site: site} do
       assert Languages.remembered(nil, site.id) == nil
       assert Languages.remembered("", site.id) == nil
-      assert Languages.remembered(:fa, site.id) == nil
+      assert Languages.remembered(:he, site.id) == nil
       assert Languages.remembered(7, site.id) == nil
     end
   end
@@ -190,7 +190,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
   describe "name/1 — a code in a sentence a person reads" do
     test "is the language's name, whatever the code's case or spacing" do
-      assert Languages.name("fa") == "Persian"
+      assert Languages.name("he") == "Hebrew"
       assert Languages.name(" EN ") == "English"
       assert Languages.name(:fr) == "French"
     end
@@ -198,7 +198,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     test "names a regional language as CLDR does" do
       assert Languages.name("pt-br") == "Brazilian Portuguese"
       assert Languages.name("en-GB") == "British English"
-      assert Languages.name("fa-ir") == "Persian (Iran)"
+      assert Languages.name("he-il") == "Hebrew (Israel)"
     end
 
     test "is the code itself for a language it has no name for, and nothing for no code" do
@@ -210,9 +210,9 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
   describe "names/1 — several codes as one phrase" do
     test "names each language once, in alphabetical order, joined as English joins a list" do
-      assert Languages.names(["fa"]) == "Persian"
-      assert Languages.names(["fa", "fr"]) == "French and Persian"
-      assert Languages.names(["fa", "de", "fr", "fa"]) == "French, German, and Persian"
+      assert Languages.names(["he"]) == "Hebrew"
+      assert Languages.names(["he", "fr"]) == "French and Hebrew"
+      assert Languages.names(["he", "de", "fr", "he"]) == "French, German, and Hebrew"
     end
 
     test "is empty for no languages" do
@@ -221,23 +221,23 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     end
   end
 
-  # The names, their order and the joining words are CLDR's for the reader's language — Persian
+  # The names, their order and the joining words are CLDR's for the reader's language — Hebrew
   # here, whose data a test downloads the first time it reads it — not Gettext messages.
   describe "names in the reader's language" do
     setup do
-      MishkaCmsCore.Runtime.Languages.speak("fa")
+      MishkaCmsCore.Runtime.Languages.speak("ar")
       :ok
     end
 
     test "a language's name is the reader's language's" do
-      assert Languages.name("fa") == "فارسی"
-      assert Languages.name("pt-br") == "پرتغالی برزیل"
+      assert Languages.name("ar") == "العربية"
+      assert Languages.name("pt-br") == "البرتغالية البرازيلية"
       assert Languages.name("xx") == "XX"
     end
 
     test "several are put in the reader's alphabetical order and joined as it joins a list" do
-      assert Languages.names(["fr", "fa"]) == "فارسی و فرانسوی"
-      assert Languages.names(["fr", "pt", "de"]) == "آلمانی،‏ پرتغالی، و فرانسوی"
+      assert Languages.names(["fr", "ar"]) == "العربية والفرنسية"
+      assert Languages.names(["fr", "pt", "de"]) == "الألمانية والبرتغالية والفرنسية"
     end
 
     test "the same languages are put in the English order when the reader's language is English" do
@@ -257,7 +257,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
   describe "admin/1 — the language an admin reads the dashboard in" do
     test "is the one the session keeps" do
-      assert Languages.admin(%{Languages.admin_session() => "fa"}) == "fa"
+      assert Languages.admin(%{Languages.admin_session() => "he"}) == "he"
     end
 
     test "is English when the session keeps none" do
@@ -267,29 +267,29 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
     test "is kept apart from the language a visitor reads the site in" do
       assert Languages.admin_session() != Languages.session()
-      assert Languages.admin(%{Languages.session() => "fa"}) == "en"
+      assert Languages.admin(%{Languages.session() => "he"}) == "en"
     end
   end
 
   describe "admin_choices/1" do
     test "offers the site's languages, in its order, and English", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "de"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["he", "de"], site_id: site.id)
 
-      assert Languages.admin_choices(site.id) == ["fa", "de", "en"]
+      assert Languages.admin_choices(site.id) == ["he", "de", "en"]
     end
 
     test "offers English once when the site lists it", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["he", "en"], site_id: site.id)
 
-      assert Languages.admin_choices(site.id) == ["fa", "en"]
+      assert Languages.admin_choices(site.id) == ["he", "en"]
     end
   end
 
   describe "site/1" do
     test "reads the site's own list", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa", "ar"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he", "ar"], site_id: site.id)
 
-      assert Languages.site(site.id) == ["en", "fa", "ar"]
+      assert Languages.site(site.id) == ["en", "he", "ar"]
     end
 
     test "reads each code as its canonical tag and drops what is not a language", %{site: site} do
@@ -302,7 +302,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     end
 
     test "is English alone when nothing usable is set", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", "en, fa", site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", "en, he", site_id: site.id)
       assert Languages.site(site.id) == ["en"]
 
       {:ok, _} = Settings.put("site.languages", [], site_id: site.id)
@@ -347,41 +347,41 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     defp for_site(site_id),
       do: MishkaCmsCore.Runtime.Page |> Ash.Changeset.new() |> Ash.Changeset.set_tenant(site_id)
 
-    test "a site publishing in Persian and English keeps both scripts and drops others", %{
+    test "a site publishing in Arabic and English keeps both scripts and drops others", %{
       site: site
     } do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["ar", "en"], site_id: site.id)
 
-      assert Languages.slug_locales(for_site(site.id)) == ["fa", "en"]
+      assert Languages.slug_locales(for_site(site.id)) == ["ar", "en"]
 
-      assert public_slug("آموزش React در ۱۰ دقیقه", for_site(site.id)) ==
-               {:ok, "آموزش-react-در-۱۰-دقیقه"}
+      assert public_slug("دروس React في ١٠ دقائق", for_site(site.id)) ==
+               {:ok, "دروس-react-في-١٠-دقائق"}
 
       assert public_slug("Привет React", for_site(site.id)) == {:ok, "react"}
     end
 
     test "the record's own site_id is read when the write names no tenant", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["ar"], site_id: site.id)
 
       changeset =
         MishkaCmsCore.Runtime.Page
         |> Ash.Changeset.new()
         |> Ash.Changeset.force_change_attribute(:site_id, site.id)
 
-      assert public_slug("قیمت‌گذاری", changeset) == {:ok, "قیمتگذاری"}
+      assert public_slug("قائمة‌الأسعار", changeset) == {:ok, "قائمةالأسعار"}
     end
 
     test "a site with no languages set keeps Latin letters only", %{site: site} do
       assert Languages.slug_locales(for_site(site.id)) == ["en"]
-      assert public_slug("Café آموزش", for_site(site.id)) == {:ok, "cafe"}
-      assert public_slug("قیمت‌گذاری", for_site(site.id)) == {:error, :no_allowed_script}
+      assert public_slug("Café دروس", for_site(site.id)) == {:ok, "cafe"}
+      assert public_slug("قائمة‌الأسعار", for_site(site.id)) == {:error, :no_allowed_script}
     end
   end
 
   describe "scripts/1" do
     test "gives the script CLDR writes a language in" do
       assert Languages.scripts("en") == {:ok, [:latin]}
-      assert {:ok, [:arabic]} = Languages.scripts("fa")
+      assert {:ok, [:arabic]} = Languages.scripts("ar")
       assert {:ok, [:cyrillic]} = Languages.scripts("tt")
       assert {:ok, [:latin]} = Languages.scripts("sr-Latn")
       assert {:ok, [:arabic]} = Languages.scripts("pa-Arab")
@@ -418,7 +418,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     end
 
     test "pa-Arab allows Arabic letters", %{site: site} do
-      assert {:ok, _} = slug_for(site, ["pa-Arab"], "قیمت")
+      assert {:ok, _} = slug_for(site, ["pa-Arab"], "سعر")
     end
   end
 
@@ -427,7 +427,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
       n = System.unique_integer([:positive])
       site = create_site!(name: "languages-#{n}", host: "languages-#{n}.test")
       forget_settings(~w(site.languages), [site.id])
-      {:ok, _} = Settings.put("site.languages", ["fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["he"], site_id: site.id)
 
       :ok =
         SiteState.save(%{
@@ -441,7 +441,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
       on_exit(fn -> SiteState.delete(site.id) end)
 
-      assert Languages.site_named(site.name) == ["fa"]
+      assert Languages.site_named(site.name) == ["he"]
     end
 
     test "is English alone for a site it does not know" do
@@ -454,7 +454,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     assert Languages.captures?("/docs/:lang/:section")
     assert Languages.captures?("/shop/:category/:lang")
     assert Languages.captures?("/files/*lang")
-    refute Languages.captures?("/fa/about")
+    refute Languages.captures?("/he/about")
     refute Languages.captures?("/:language/about")
     refute Languages.captures?(nil)
   end
@@ -463,7 +463,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
   # template, a page's editions, the sitemap, robots.txt and a redirect all read it.
   describe "url/3 — a stored path's public address" do
     setup %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
       :ok
     end
 
@@ -474,9 +474,9 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
       assert Languages.url_mode(site.id) == "prefix_others"
 
       assert Languages.url("/:lang/blog", %{"lang" => "en"}, site.id) == "/blog"
-      assert Languages.url("/:lang/blog", %{"lang" => "fa"}, site.id) == "/fa/blog"
+      assert Languages.url("/:lang/blog", %{"lang" => "he"}, site.id) == "/he/blog"
       assert Languages.url("/:lang", %{"lang" => "en"}, site.id) == "/"
-      assert Languages.url("/:lang", %{"lang" => "fa"}, site.id) == "/fa"
+      assert Languages.url("/:lang", %{"lang" => "he"}, site.id) == "/he"
     end
 
     test "drops a literal first segment that is the primary language, and only that one", %{
@@ -484,7 +484,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     } do
       assert Languages.url("/en/pricing", %{}, site.id) == "/pricing"
       assert Languages.url("/en", %{}, site.id) == "/"
-      assert Languages.url("/fa/pricing", %{}, site.id) == "/fa/pricing"
+      assert Languages.url("/he/pricing", %{}, site.id) == "/he/pricing"
       assert Languages.url("/pricing", %{}, site.id) == "/pricing"
       assert Languages.url("/", %{}, site.id) == "/"
 
@@ -503,9 +503,9 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     end
 
     test "follows the site's first language", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["he", "en"], site_id: site.id)
 
-      assert Languages.url("/:lang/blog", %{"lang" => "fa"}, site.id) == "/blog"
+      assert Languages.url("/:lang/blog", %{"lang" => "he"}, site.id) == "/blog"
       assert Languages.url("/:lang/blog", %{"lang" => "en"}, site.id) == "/en/blog"
     end
 
@@ -514,17 +514,17 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     } do
       refute Languages.url("/:lang/blog", %{"lang" => "de"}, site.id)
       refute Languages.url("/:lang/blog", %{}, site.id)
-      refute Languages.url("/:lang/blog/:slug", %{"lang" => "fa"}, site.id)
+      refute Languages.url("/:lang/blog/:slug", %{"lang" => "he"}, site.id)
 
       # A literal path names no capture to hold to the list.
       assert Languages.url("/de/about", %{}, site.id) == "/de/about"
     end
 
     test "fills every capture, percent-encoding each and each segment of a rest", %{site: site} do
-      captures = %{"lang" => "fa", "slug" => "hello world", "rest" => "a b/c"}
+      captures = %{"lang" => "he", "slug" => "hello world", "rest" => "a b/c"}
 
-      assert Languages.url("/:lang/blog/:slug", captures, site.id) == "/fa/blog/hello%20world"
-      assert Languages.url("/:lang/docs/*rest", captures, site.id) == "/fa/docs/a%20b/c"
+      assert Languages.url("/:lang/blog/:slug", captures, site.id) == "/he/blog/hello%20world"
+      assert Languages.url("/:lang/docs/*rest", captures, site.id) == "/he/docs/a%20b/c"
 
       assert Languages.url("/:lang/blog/:slug", %{captures | "lang" => "en"}, site.id) ==
                "/blog/hello%20world"
@@ -537,10 +537,10 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
       assert Languages.url(
                "/docs/:lang/:section",
-               %{"lang" => "fa", "section" => "setup"},
+               %{"lang" => "he", "section" => "setup"},
                site.id
              ) ==
-               "/docs/fa/setup"
+               "/docs/he/setup"
 
       assert Languages.url(
                "/shop/:category/:lang",
@@ -572,7 +572,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
   describe "implied/2 — the language of an address that names none" do
     setup %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
       :ok
     end
 
@@ -583,7 +583,7 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
     end
 
     test "is nil for an address that names one of the site's languages", %{site: site} do
-      refute Languages.implied(["fa", "blog"], site.id)
+      refute Languages.implied(["he", "blog"], site.id)
       refute Languages.implied(["en", "blog"], site.id)
     end
 
@@ -596,17 +596,17 @@ defmodule MishkaCmsCore.Runtime.LanguagesTest do
 
   describe "in_site_order/3" do
     test "is the site's order, the primary first, other languages after by code", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en", "de"], site_id: site.id)
-      items = for language <- ["de", "zz", "en", "ar", "fa"], do: %{language: language}
+      {:ok, _} = Settings.put("site.languages", ["he", "en", "de"], site_id: site.id)
+      items = for language <- ["de", "zz", "en", "ar", "he"], do: %{language: language}
 
       assert Enum.map(Languages.in_site_order(items, site.id), & &1.language) ==
-               ["fa", "en", "de", "ar", "zz"]
+               ["he", "en", "de", "ar", "zz"]
     end
 
     test "reads the code with the function given", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["he", "en"], site_id: site.id)
 
-      assert Languages.in_site_order(["en", "fa"], site.id, & &1) == ["fa", "en"]
+      assert Languages.in_site_order(["en", "he"], site.id, & &1) == ["he", "en"]
     end
   end
 

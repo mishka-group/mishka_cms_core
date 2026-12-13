@@ -82,13 +82,13 @@ defmodule MishkaCmsCore.Runtime.FollowSlugTest do
       assert page.name == name
     end
 
-    test "a Persian title keeps only its Latin words, and one with none leaves the name empty",
+    test "an Arabic title keeps only its Latin words, and one with none leaves the name empty",
          ctx do
-      {name, state} = change(creating(ctx), "آموزش React", "")
+      {name, state} = change(creating(ctx), "دروس React", "")
       assert name == "react"
-      assert name == InternalName.slug("آموزش React")
+      assert name == InternalName.slug("دروس React")
 
-      {name, _state} = change(state, "قیمت‌گذاری", name)
+      {name, _state} = change(state, "قائمة‌الأسعار", name)
       assert name == ""
     end
 

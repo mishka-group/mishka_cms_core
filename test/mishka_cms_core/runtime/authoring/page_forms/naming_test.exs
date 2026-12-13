@@ -79,7 +79,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
       assert unmarked(Naming.seed(nil)) == "form"
       assert unmarked(Naming.seed("   ")) == "form"
       assert unmarked(Naming.seed("!!! ???")) == "form"
-      assert unmarked(Naming.seed("تماس با ما")) == "form"
+      assert unmarked(Naming.seed("اتصل بنا")) == "form"
     end
 
     test "a very long label is cut short rather than becoming the DOM id from hell" do
@@ -90,7 +90,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.PageForms.NamingTest do
     end
 
     test "every seed is a legal atom literal, assign name and DOM id" do
-      for label <- ["Contact us", "Contáct — Üs!!", "2024 Signup", "", "تماس با ما", "a-b-c"] do
+      for label <- ["Contact us", "Contáct — Üs!!", "2024 Signup", "", "اتصل بنا", "a-b-c"] do
         seed = Naming.seed(label)
 
         assert seed =~ ~r/^[a-z][a-z0-9_]*$/

@@ -123,9 +123,9 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
     |> Ash.create!(authorize?: false)
   end
 
-  @refused_archive "This is the original English version. Its Persian translation is still live, so it " <>
+  @refused_archive "This is the original English version. Its Arabic translation is still live, so it " <>
                      "can't be archived yet. Archive or delete that translation first, then this one."
-  @refused "This is the original English version. Its Persian translation is still live, so it " <>
+  @refused "This is the original English version. Its Arabic translation is still live, so it " <>
              "can't be deleted yet. Archive or delete that translation first, then this one."
 
   @isolates ["\u2066", "\u2067", "\u2068", "\u2069"]
@@ -432,7 +432,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
       master_user: master_user
     } do
       page = create_page_via_ash(%{name: "Translated Master"}, site.id)
-      translate_via_ash(page, "fa")
+      translate_via_ash(page, "ar")
       token = sign_in_master(master_user)
 
       response =
@@ -536,9 +536,9 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
       master_user: master_user
     } do
       page = create_page_via_ash(%{name: "Archived Group"}, site.id)
-      fa = translate_via_ash(page, "fa")
+      ar = translate_via_ash(page, "ar")
 
-      Enum.each([fa, page], fn row ->
+      Enum.each([ar, page], fn row ->
         row
         |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id)
         |> Ash.destroy!(authorize?: false)
@@ -548,7 +548,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
 
       response =
         make_api_request(
-          "#{@master_path}/#{fa.id}/unarchive",
+          "#{@master_path}/#{ar.id}/unarchive",
           %{
             "type" => "page",
             "attributes" => %{}
@@ -564,10 +564,10 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
       assert response.status == 400
 
       assert refusal(response) ==
-               "This is the Persian translation. Its original English version is archived, so " <>
+               "This is the Arabic translation. Its original English version is archived, so " <>
                  "it can't be restored yet. Restore the original first, then this one."
 
-      assert Ash.get!(Page, fa.id, action: :master_get_archived, authorize?: false).archived_at
+      assert Ash.get!(Page, ar.id, action: :master_get_archived, authorize?: false).archived_at
     end
   end
 
@@ -592,7 +592,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
       master_user: master_user
     } do
       page = create_page_via_ash(%{name: "Translated For Good"}, site.id)
-      translate_via_ash(page, "fa")
+      translate_via_ash(page, "ar")
       token = sign_in_master(master_user)
 
       response =
@@ -912,7 +912,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
       tenant_admin: tenant_admin
     } do
       page = create_page_via_ash(%{name: "Tenant Translated Master"}, site.id)
-      translate_via_ash(page, "fa")
+      translate_via_ash(page, "ar")
       token = sign_in_tenant(tenant_admin)
 
       response =

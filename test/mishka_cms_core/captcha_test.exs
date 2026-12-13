@@ -146,7 +146,7 @@ defmodule MishkaCmsCore.CaptchaTest do
     } do
       turnstile!(site)
 
-      browser = Captcha.browser(site.id, :register, "fa")
+      browser = Captcha.browser(site.id, :register, "ar")
 
       assert browser.provider == "turnstile"
       assert browser.mode == :widget
@@ -156,7 +156,7 @@ defmodule MishkaCmsCore.CaptchaTest do
       assert %{
                "sitekey" => "1x00000000000000000000AA",
                "action" => "register",
-               "language" => "fa"
+               "language" => "ar"
              } =
                browser.options
 
@@ -402,11 +402,11 @@ defmodule MishkaCmsCore.CaptchaTest do
     end
 
     test "is a widget, in the page's language, loaded from hCaptcha's origins", %{site: site} do
-      browser = Captcha.browser(site.id, :sign_in, "fa")
+      browser = Captcha.browser(site.id, :sign_in, "ar")
 
       assert browser.mode == :widget
       assert browser.global == "hcaptcha"
-      assert browser.script =~ "https://js.hcaptcha.com/1/api.js?render=explicit&hl=fa"
+      assert browser.script =~ "https://js.hcaptcha.com/1/api.js?render=explicit&hl=ar"
       assert browser.options["sitekey"] == "10000000-ffff-ffff-ffff-000000000001"
 
       sources = Captcha.csp_sources([site.id])

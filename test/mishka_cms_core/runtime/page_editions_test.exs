@@ -31,7 +31,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
   setup do
     site = create_site!()
     forget_settings(~w(site.languages site.language_urls), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["en", "fa", "ar"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he", "ar"], site_id: site.id)
     %{site: site}
   end
 
@@ -48,22 +48,22 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
     test "is the captured lang on a page whose path captures one", %{site: site} do
       assert PageEditions.language(
                %{path: "/docs/:lang", language: "en"},
-               %{"lang" => "fa"},
+               %{"lang" => "he"},
                site.id
-             ) == "fa"
+             ) == "he"
     end
 
     test "and the page's own language everywhere else", %{site: site} do
-      assert PageEditions.language(%{path: "/fa/about", language: "fa"}, %{}, site.id) == "fa"
+      assert PageEditions.language(%{path: "/he/about", language: "he"}, %{}, site.id) == "he"
 
-      assert PageEditions.language(%{path: "/:slug", language: "ar"}, %{"lang" => "fa"}, site.id) ==
+      assert PageEditions.language(%{path: "/:slug", language: "ar"}, %{"lang" => "he"}, site.id) ==
                "ar"
     end
 
     test "and the site's first language for a page that names none", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["he", "en"], site_id: site.id)
 
-      assert PageEditions.language(%{path: "/no-lang", language: nil}, %{}, site.id) == "fa"
+      assert PageEditions.language(%{path: "/no-lang", language: nil}, %{}, site.id) == "he"
     end
   end
 
@@ -72,15 +72,15 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       site: site
     } do
       assert PageEditions.urls(%{path: "/en/pricing", language: "en"}, site.id) == ["/pricing"]
-      assert PageEditions.urls(%{path: "/fa/pricing", language: "fa"}, site.id) == ["/fa/pricing"]
+      assert PageEditions.urls(%{path: "/he/pricing", language: "he"}, site.id) == ["/he/pricing"]
 
       assert PageEditions.urls(
                %{path: "/:lang/blog", language: "en", extra: @every_language},
                site.id
-             ) == ["/blog", "/fa/blog", "/ar/blog"]
+             ) == ["/blog", "/he/blog", "/ar/blog"]
 
-      assert PageEditions.urls(%{path: "/:lang/about", language: "fa", extra: %{}}, site.id) ==
-               ["/fa/about"]
+      assert PageEditions.urls(%{path: "/:lang/about", language: "he", extra: %{}}, site.id) ==
+               ["/he/about"]
     end
 
     test "none for a pattern only the component owning its rows can fill", %{site: site} do
@@ -91,25 +91,25 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       prefix_all!(site)
       page = %{path: "/:lang", language: "en", extra: @every_language}
 
-      assert PageEditions.urls(page, site.id) == ["/en", "/fa", "/ar"]
-      assert PageEditions.urls(page, site.id, "prefix_others") == ["/", "/fa", "/ar"]
+      assert PageEditions.urls(page, site.id) == ["/en", "/he", "/ar"]
+      assert PageEditions.urls(page, site.id, "prefix_others") == ["/", "/he", "/ar"]
     end
   end
 
   describe "translation_path/2" do
     test "prefixes a path that names no language" do
-      assert PageEditions.translation_path(%{path: "/about", language: "en"}, "fa") == "/fa/about"
-      assert PageEditions.translation_path(%{path: "/", language: "en"}, "fa") == "/fa"
+      assert PageEditions.translation_path(%{path: "/about", language: "en"}, "he") == "/he/about"
+      assert PageEditions.translation_path(%{path: "/", language: "en"}, "he") == "/he"
     end
 
     test "swaps a literal segment naming the page's language, wherever it sits" do
-      assert PageEditions.translation_path(%{path: "/docs/en/intro", language: "en"}, "fa") ==
-               "/docs/fa/intro"
+      assert PageEditions.translation_path(%{path: "/docs/en/intro", language: "en"}, "he") ==
+               "/docs/he/intro"
     end
 
     test "swaps the lang capture, keeping every other one" do
-      assert PageEditions.translation_path(%{path: "/:lang/post/:slug", language: "en"}, "fa") ==
-               "/fa/post/:slug"
+      assert PageEditions.translation_path(%{path: "/:lang/post/:slug", language: "en"}, "he") ==
+               "/he/post/:slug"
 
       assert PageEditions.translation_path(%{path: "/shop/:category/:lang", language: "en"}, "ar") ==
                "/shop/:category/ar"
@@ -120,12 +120,12 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
     test "lists a group's active literal editions, the same from each of them", %{site: site} do
       master = create_page!(site_id: site.id, name: "about", path: "/about")
 
-      fa =
+      he =
         create_page!(
           site_id: site.id,
-          name: "about-fa",
-          path: "/fa/about",
-          language: "fa",
+          name: "about-he",
+          path: "/he/about",
+          language: "he",
           language_group_id: master.id
         )
 
@@ -138,17 +138,17 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
         active: false
       )
 
-      expected = [%{language: "en", path: "/about"}, %{language: "fa", path: "/fa/about"}]
+      expected = [%{language: "en", path: "/about"}, %{language: "he", path: "/he/about"}]
 
       assert PageEditions.alternates(editions(master, site), %{}, site.id) == expected
-      assert PageEditions.alternates(editions(fa, site), %{}, site.id) == expected
+      assert PageEditions.alternates(editions(he, site), %{}, site.id) == expected
     end
 
     test "lists the editions in the site's order of languages, not by code", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa", "de"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he", "de"], site_id: site.id)
       master = create_page!(site_id: site.id, name: "team", path: "/team", language: "en")
 
-      for language <- ["de", "fa"] do
+      for language <- ["de", "he"] do
         create_page!(
           site_id: site.id,
           name: "team-#{language}",
@@ -161,7 +161,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       assert PageEditions.alternates(editions(master, site), %{}, site.id) ==
                [
                  %{language: "en", path: "/team"},
-                 %{language: "fa", path: "/fa/team"},
+                 %{language: "he", path: "/he/team"},
                  %{language: "de", path: "/de/team"}
                ]
     end
@@ -176,17 +176,17 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
           ] do
         page = create_page!(site_id: site.id, path: path, extra: @every_language)
 
-        assert PageEditions.alternates(editions(page, site), %{"lang" => "fa"}, site.id) ==
-                 Enum.map(~w(en fa ar), &%{language: &1, path: url.(&1)}),
+        assert PageEditions.alternates(editions(page, site), %{"lang" => "he"}, site.id) ==
+                 Enum.map(~w(en he ar), &%{language: &1, path: url.(&1)}),
                "#{path} did not make the same page in each language"
       end
     end
 
     test "offers nothing for a pattern that captures more than the language", %{site: site} do
       for {path, captured} <- [
-            {"/:lang/blog/:slug", %{"lang" => "fa", "slug" => "my-post"}},
-            {"/guides/:lang/*rest", %{"lang" => "fa", "rest" => "setup/linux"}},
-            {"/shop/:category/:lang", %{"category" => "books", "lang" => "fa"}}
+            {"/:lang/blog/:slug", %{"lang" => "he", "slug" => "my-post"}},
+            {"/guides/:lang/*rest", %{"lang" => "he", "rest" => "setup/linux"}},
+            {"/shop/:category/:lang", %{"category" => "books", "lang" => "he"}}
           ] do
         page = create_page!(site_id: site.id, path: path)
 
@@ -201,7 +201,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       for {path, en} <- [{"/:lang/guide", "/guide"}, {"/docs/:lang/setup", "/docs/en/setup"}] do
         page = create_page!(site_id: site.id, path: path, extra: @every_language)
 
-        alternates = PageEditions.alternates(editions(page, site), %{"lang" => "fa"}, site.id)
+        alternates = PageEditions.alternates(editions(page, site), %{"lang" => "he"}, site.id)
 
         assert %{language: "en", path: ^en} = Enum.find(alternates, &(&1.language == "en"))
       end
@@ -212,9 +212,9 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
 
       create_page!(
         site_id: site.id,
-        name: "post-fa",
-        path: "/fa/blog/neveshte",
-        language: "fa",
+        name: "post-he",
+        path: "/he/blog/neveshte",
+        language: "he",
         language_group_id: master.id
       )
 
@@ -224,7 +224,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
                site.id
              ) == [
                %{language: "en", path: "/blog/my-post"},
-               %{language: "fa", path: "/fa/blog/neveshte"}
+               %{language: "he", path: "/he/blog/neveshte"}
              ]
     end
 
@@ -239,15 +239,15 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
 
       create_page!(
         site_id: site.id,
-        name: "guide-fa",
-        path: "/fa/rahnama",
-        language: "fa",
+        name: "guide-he",
+        path: "/he/madrich",
+        language: "he",
         language_group_id: master.id
       )
 
       assert PageEditions.alternates(editions(master, site), %{"lang" => "en"}, site.id) == [
                %{language: "en", path: "/guide"},
-               %{language: "fa", path: "/fa/rahnama"},
+               %{language: "he", path: "/he/madrich"},
                %{language: "ar", path: "/ar/guide"}
              ]
     end
@@ -259,7 +259,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
     end
 
     # `/:lang/about` WRITTEN IN ENGLISH ANSWERS `/en/about` AND NOTHING ELSE: the resolver refuses
-    # `/fa/about` to it. Offering that URL was a link to a 404, in the head and in a language switcher.
+    # `/he/about` to it. Offering that URL was a link to a 404, in the head and in a language switcher.
     test "swaps a pattern page not marked for every language into its own alone", %{site: site} do
       page = create_page!(site_id: site.id, name: "about", path: "/:lang/about")
 
@@ -267,22 +267,22 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
 
       create_page!(
         site_id: site.id,
-        name: "about-fa",
-        path: "/fa/about",
-        language: "fa",
+        name: "about-he",
+        path: "/he/about",
+        language: "he",
         language_group_id: page.id
       )
 
       assert PageEditions.alternates(editions(page, site), %{"lang" => "en"}, site.id) == [
                %{language: "en", path: "/about"},
-               %{language: "fa", path: "/fa/about"}
+               %{language: "he", path: "/he/about"}
              ]
 
       prefix_all!(site)
 
       assert PageEditions.alternates(editions(page, site), %{"lang" => "en"}, site.id) == [
                %{language: "en", path: "/en/about"},
-               %{language: "fa", path: "/fa/about"}
+               %{language: "he", path: "/he/about"}
              ]
     end
   end
@@ -291,13 +291,13 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
     test "is every language of the site for a page marked as serving them all", %{site: site} do
       page = create_page!(site_id: site.id, path: "/:lang/blog", extra: @every_language)
 
-      assert PageEditions.served_languages(page, site.id) == ~w(en fa ar)
+      assert PageEditions.served_languages(page, site.id) == ~w(en he ar)
     end
 
     test "is its own language alone for a page not marked", %{site: site} do
-      page = create_page!(site_id: site.id, path: "/:lang/about", language: "fa")
+      page = create_page!(site_id: site.id, path: "/:lang/about", language: "he")
 
-      assert PageEditions.served_languages(page, site.id) == ["fa"]
+      assert PageEditions.served_languages(page, site.id) == ["he"]
     end
 
     test "is none for a page in a language the site does not list", %{site: site} do
@@ -317,7 +317,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
     test "reads the mark off a compiled page's extra", %{site: site} do
       page = %{path: "/:lang/blog", language: "en", extra: %{serves_all_languages: true}}
 
-      assert PageEditions.served_languages(page, site.id) == ~w(en fa ar)
+      assert PageEditions.served_languages(page, site.id) == ~w(en he ar)
     end
 
     # THE ONE RULE, the resolver's and this: each page's routing row is saved the way the compile
@@ -326,7 +326,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       n = System.unique_integer([:positive])
       site = create_site!(name: "served-#{n}", host: "served-#{n}.test")
       forget_settings(~w(site.languages), [site.id])
-      {:ok, _} = Settings.put("site.languages", ["en", "fa", "ar"], site_id: site.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "he", "ar"], site_id: site.id)
       :ok = SiteState.save(Map.take(site, [:id, :name, :host, :priority, :active, :master]))
 
       on_exit(fn ->
@@ -334,7 +334,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
         SiteState.delete(site.id)
       end)
 
-      for {language, extra} <- [{"en", @every_language}, {"fa", %{}}, {"de", %{}}] do
+      for {language, extra} <- [{"en", @every_language}, {"he", %{}}, {"de", %{}}] do
         page =
           create_page!(
             site_id: site.id,
@@ -358,7 +358,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
           })
 
         answered =
-          for code <- ~w(en fa ar de),
+          for code <- ~w(en he ar de),
               match?(
                 {:ok, %{id: ^id}, _captured},
                 WebRunTimeMetaDataState.resolve("/#{code}/#{language}-page", site.name)
@@ -549,9 +549,9 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
 
       create_page!(
         site_id: site.id,
-        name: "team-fa",
-        path: "/fa/team",
-        language: "fa",
+        name: "team-he",
+        path: "/he/team",
+        language: "he",
         language_group_id: master.id,
         active: false
       )
@@ -579,7 +579,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
         |> Ash.Changeset.for_destroy(:destroy, %{}, tenant: site.id, actor: tenant)
         |> Ash.destroy()
 
-      assert PageEditions.untranslated(master) == ["fa"]
+      assert PageEditions.untranslated(master) == ["he"]
     end
   end
 
@@ -605,19 +605,19 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
     } do
       tenant = create_user_with_permissions!(["admin:dashboard:*"], site_id: site.id)
 
-      assert {:ok, %Page{} = fa} = PageEditions.translate(master, "fa", "/fa/team", tenant)
+      assert {:ok, %Page{} = he} = PageEditions.translate(master, "he", "/he/team", tenant)
 
       assert %{
-               name: "team-fa",
-               path: "/fa/team",
-               language: "fa",
+               name: "team-he",
+               path: "/he/team",
+               language: "he",
                active: false,
                section: "company"
-             } = fa
+             } = he
 
-      assert fa.language_group_id == master.id
-      assert fa.template == master.template
-      assert fa.layout_id == master.layout_id
+      assert he.language_group_id == master.id
+      assert he.template == master.template
+      assert he.layout_id == master.layout_id
     end
 
     test "and for a master user, on the page's own site", %{site: site, master: master} do
@@ -659,7 +659,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
     test "is the whole page but its name, path, language, group and state", %{source: source} do
       master_user = create_user_with_permissions!(["*"])
 
-      assert {:ok, fa} = PageEditions.translate(source, "fa", "/fa/members", master_user)
+      assert {:ok, he} = PageEditions.translate(source, "he", "/he/members", master_user)
 
       copied =
         Page
@@ -667,10 +667,10 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
         |> Map.fetch!(:accept)
         |> Kernel.--([:name, :path, :language, :language_group_id, :active])
 
-      assert Map.take(fa, copied) == Map.take(source, copied)
-      assert fa.permissions == ["members:read"]
-      assert [%{name: "shout"}] = fa.helpers
-      assert [%{name: "wave"}] = fa.events
+      assert Map.take(he, copied) == Map.take(source, copied)
+      assert he.permissions == ["members:read"]
+      assert [%{name: "shout"}] = he.helpers
+      assert [%{name: "wave"}] = he.events
     end
 
     # THE PAGE SECTION WRITES A PAGE'S CODE, so it translates one carrying code — while the
@@ -678,8 +678,8 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
     test "is the page section's to make", %{site: site, source: source} do
       tenant = create_user_with_permissions!(["admin:dashboard:runtime:page"], site_id: site.id)
 
-      assert {:ok, fa} = PageEditions.translate(source, "fa", "/fa/members", tenant)
-      assert [%{name: "wave"}] = fa.events
+      assert {:ok, he} = PageEditions.translate(source, "he", "/he/members", tenant)
+      assert [%{name: "wave"}] = he.events
     end
 
     test "is refused while author-written Elixir is off", %{site: site, source: source} do
@@ -688,7 +688,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       Application.put_env(:mishka_cms_core, :page_code, :off)
 
       assert {:error, %Ash.Error.Invalid{errors: errors}} =
-               PageEditions.translate(source, "fa", "/fa/members", tenant)
+               PageEditions.translate(source, "he", "/he/members", tenant)
 
       assert Enum.any?(errors, &(Map.get(&1, :field) in [:events, :infos, :helpers])),
              "the refusal does not name the field that carried the code"
@@ -721,16 +721,16 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       {:ok, _} = ElementCss.put(actor, site.id, owner(source), @handle, "color: red;")
       {:ok, rules} = ElementCss.put(actor, site.id, owner(source), @dead, "margin: 0;")
 
-      assert {:ok, fa} = PageEditions.translate(source, "fa", "/fa/styled", actor)
+      assert {:ok, he} = PageEditions.translate(source, "he", "/he/styled", actor)
 
-      %{actor: actor, source: source, rules: rules, fa: fa, fresh: fresh_scopes(source, fa)}
+      %{actor: actor, source: source, rules: rules, he: he, fresh: fresh_scopes(source, he)}
     end
 
     # The class is a CSS key and a handle both — an interaction points at `.pb-…` — so the swap is
     # over the whole text rather than over `class` attributes.
     test "carries a class of its own, everywhere the markup names it", %{
       source: source,
-      fa: fa,
+      he: he,
       fresh: fresh
     } do
       assert Map.keys(fresh) |> Enum.sort() == Enum.sort([@styled, @handle])
@@ -739,7 +739,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
 
       assert Enum.reduce(fresh, source.template, fn {old, new}, text ->
                String.replace(text, old, new)
-             end) == fa.template
+             end) == he.template
     end
 
     # A rule whose element is no longer in the markup is one the builder prunes on the original's
@@ -747,10 +747,10 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
     test "holds the CSS of those elements in its own row, under its own classes", %{
       actor: actor,
       site: site,
-      fa: fa,
+      he: he,
       fresh: fresh
     } do
-      assert ElementCss.all(actor, site.id, owner(fa)) == %{
+      assert ElementCss.all(actor, site.id, owner(he)) == %{
                fresh[@styled] => "padding: 20px;",
                fresh[@handle] => "color: red;"
              }
@@ -761,10 +761,10 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       site: site,
       source: source,
       rules: rules,
-      fa: fa,
+      he: he,
       fresh: fresh
     } do
-      {:ok, _} = ElementCss.put(actor, site.id, owner(fa), fresh[@styled], "padding: 99px;")
+      {:ok, _} = ElementCss.put(actor, site.id, owner(he), fresh[@styled], "padding: 99px;")
 
       assert ElementCss.all(actor, site.id, owner(source)) == rules
 
@@ -772,7 +772,7 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
                source.template
 
       refute Enum.any?(
-               Map.keys(ElementCss.all(actor, site.id, owner(fa))),
+               Map.keys(ElementCss.all(actor, site.id, owner(he))),
                &Map.has_key?(rules, &1)
              )
     end
@@ -783,9 +783,9 @@ defmodule MishkaCmsCore.Runtime.PageEditionsTest do
       actor = create_user_with_permissions!(["admin:dashboard:*"], site_id: site.id)
       source = create_page!(site_id: site.id, name: "plain", path: "/plain")
 
-      assert {:ok, fa} = PageEditions.translate(source, "fa", "/fa/plain", actor)
+      assert {:ok, he} = PageEditions.translate(source, "he", "/he/plain", actor)
 
-      row = ElementCss.row_name(owner(fa))
+      row = ElementCss.row_name(owner(he))
 
       assert Stylesheet
              |> Ash.Query.for_read(:read, %{}, tenant: site.id, authorize?: false)

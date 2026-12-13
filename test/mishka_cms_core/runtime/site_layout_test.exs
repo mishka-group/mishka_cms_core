@@ -31,7 +31,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
     snapshot = SettingsState.snapshot()
     name = "frame-#{System.unique_integer([:positive])}"
     site = create_site!(name: name, host: "#{name}.test", active: true)
-    {:ok, _} = Settings.put("site.languages", ["en", "ar", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "ar", "he"], site_id: site.id)
 
     on_exit(fn -> SettingsState.restore(snapshot) end)
 
@@ -44,12 +44,12 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
     @moduledoc false
     use MishkaInstaller.Event.Hook, event: "runtime:page:frame"
 
-    # "News" in English, "الأخبار" in Arabic and "اخبار" in Persian: one row per language, each at
+    # "News" in English, "الأخبار" in Arabic and "חדשות" in Hebrew: one row per language, each at
     # an address of its own.
     @news [
       %{language: "en", slug: "news", name: "News"},
       %{language: "ar", slug: "akhbar", name: "الأخبار"},
-      %{language: "fa", slug: "akhbar-fa", name: "اخبار"}
+      %{language: "he", slug: "hadashot", name: "חדשות"}
     ]
 
     @impl true
@@ -62,7 +62,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
       {:reply, :halt, %{frame | translations: translations}}
     end
 
-    # AN ENGLISH POST WITH AN ARABIC TRANSLATION AND NO PERSIAN ONE.
+    # AN ENGLISH POST WITH AN ARABIC TRANSLATION AND NO HEBREW ONE.
     def call(%{record: "probe:post"} = frame) do
       {:reply, :halt,
        %{
@@ -86,7 +86,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
          | translations: [
              %{language: "en", path: "/probe/x"},
              %{language: "de", path: "/de/probe/x"},
-             %{language: "fa", path: "/fa/probe/x"}
+             %{language: "he", path: "/he/probe/x"}
            ]
        }}
     end
@@ -165,7 +165,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
 
   # WHAT A PAGE OF THE CMS'S OWN IS OFFERED IN: the same path in each language it answers in.
   @editions [
-    %{language: "fa", path: "/fa/about"},
+    %{language: "he", path: "/he/about"},
     %{language: "en", path: "/about"},
     %{language: "ar", path: "/ar/about"}
   ]
@@ -177,7 +177,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
       assert frame.translations == [
                %{language: "en", path: "/about", name: Languages.name("en"), title: nil},
                %{language: "ar", path: "/ar/about", name: Languages.name("ar"), title: nil},
-               %{language: "fa", path: "/fa/about", name: Languages.name("fa"), title: nil}
+               %{language: "he", path: "/he/about", name: Languages.name("he"), title: nil}
              ]
 
       assert frame.section_bar == nil
@@ -196,7 +196,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
     test "keep a name a page gives, and drop what has no language or no address", %{site: site} do
       entries = [
         %{"language" => "en", "path" => "/about", "name" => "EN"},
-        %{language: "fa", path: "//elsewhere.test/fa"},
+        %{language: "he", path: "//elsewhere.test/he"},
         %{language: "ar"},
         %{path: "/de/about"},
         %{language: "ar", path: "https://ar.example.test/about"},
@@ -230,7 +230,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
       assert Enum.map(frame.translations, &{&1.language, &1.path, &1.title}) == [
                {"en", "/probe/category/news", "News"},
                {"ar", "/ar/probe/category/akhbar", "الأخبار"},
-               {"fa", "/fa/probe/category/akhbar-fa", "اخبار"}
+               {"he", "/he/probe/category/hadashot", "חדשות"}
              ]
 
       # THE ARABIC ENTRY OPENS THE ARABIC CATEGORY, not the English slug under `/ar`.
@@ -247,7 +247,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
         )
 
       assert Enum.map(frame.translations, & &1.language) == ["en", "ar"]
-      refute Enum.any?(frame.translations, &(&1.language == "fa"))
+      refute Enum.any?(frame.translations, &(&1.language == "he"))
     end
 
     test "are none for a record in one language", %{site: site} do
@@ -268,13 +268,13 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
           extra: %{"record" => "probe:german"}
         )
 
-      assert Enum.map(frame.translations, & &1.language) == ["en", "fa"]
+      assert Enum.map(frame.translations, & &1.language) == ["en", "he"]
     end
 
     test "leave every other page with its own editions", %{site: site} do
       frame = SiteLayout.frame(page("/:lang/about"), site_id: site.id, translations: @editions)
 
-      assert Enum.map(frame.translations, & &1.path) == ["/about", "/ar/about", "/fa/about"]
+      assert Enum.map(frame.translations, & &1.path) == ["/about", "/ar/about", "/he/about"]
       assert frame.section_bar == nil
     end
   end
@@ -325,7 +325,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
   describe "the map a plugin is handed" do
     test "names the page, its section, its record, its captures and its language", %{site: site} do
       given =
-        SiteLayout.given(page("/:lang/probe/post/:slug", section: "probe", language: "fa"),
+        SiteLayout.given(page("/:lang/probe/post/:slug", section: "probe", language: "he"),
           site_id: site.id,
           extra: %{"record" => "probe:post"},
           params: %{"slug" => "hello"},
@@ -335,7 +335,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
       assert given.section == "probe"
       assert given.record == "probe:post"
       assert given.params == %{"slug" => "hello"}
-      assert given.language == "fa"
+      assert given.language == "he"
       assert given.site_id == site.id
       assert given.page.path == "/:lang/probe/post/:slug"
       assert length(given.translations) == 3
@@ -540,7 +540,7 @@ defmodule MishkaCmsCore.Runtime.SiteLayoutTest do
       assert Enum.map(assigns.page_languages, & &1.path) == [
                "/probe/category/news",
                "/ar/probe/category/akhbar",
-               "/fa/probe/category/akhbar-fa"
+               "/he/probe/category/hadashot"
              ]
 
       # THE CATEGORY ANSWER HALTS THE CHAIN, so the section's bar is the section clause's alone.

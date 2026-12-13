@@ -76,7 +76,7 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
         master: site.master
       })
 
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
     {:ok, _} = Settings.put("site.language_urls", "prefix_others", site_id: site.id)
 
     on_exit(fn ->
@@ -257,9 +257,9 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
                Disallow: /auth$
                Disallow: /auth?
                Disallow: /auth/
-               Disallow: /fa/auth$
-               Disallow: /fa/auth?
-               Disallow: /fa/auth/
+               Disallow: /ar/auth$
+               Disallow: /ar/auth?
+               Disallow: /ar/auth/
                Disallow: /_preview/
 
                Sitemap: #{origin(site)}/sitemap.xml
@@ -289,7 +289,7 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
               "/en/authors",
               "/de/authentic",
               "/en/about/auth",
-              "/fa/auth",
+              "/ar/auth",
               "/en"
             ] do
           refute kept_out?(rules, path), "#{path} is kept out in #{mode}"
@@ -675,15 +675,15 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
     } do
       register!(SiteManifestTheme, SiteIcon.manifest_event())
       {:ok, _} = Settings.put("site.title", "Acme Studio", site_id: site.id)
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
-      TranslationsState.put(site.id, "fa", "Acme Studio", "استودیو آکمه")
+      {:ok, _} = Settings.put("site.languages", ["ar", "en"], site_id: site.id)
+      TranslationsState.put(site.id, "ar", "Acme Studio", "استوديو أكمي")
 
       {:ok, _} =
         Settings.put("site.favicon", media!(dir, site, "icon.svg", @wide_svg), site_id: site.id)
 
       manifest = fetch(site, "/site.webmanifest").resp_body |> Jason.decode!()
 
-      assert manifest["name"] == "استودیو آکمه"
+      assert manifest["name"] == "استوديو أكمي"
       refute Map.has_key?(manifest, "short_name")
       assert manifest["theme_color"] == "#07070d"
       assert manifest["background_color"] == "#07070d"
@@ -841,16 +841,16 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
       site: site
     } do
       create_page!(site_id: site.id, path: "/:lang/guide", extra: @every_language)
-      create_page!(site_id: site.id, path: "/:lang/team", language: "fa")
+      create_page!(site_id: site.id, path: "/:lang/team", language: "ar")
       create_page!(site_id: site.id, path: "/:lang/careers", language: "de")
 
       assert site |> built_locs() |> Enum.sort() ==
-               Enum.map(["/fa/guide", "/fa/team", "/guide"], &(origin(site) <> &1))
+               Enum.map(["/ar/guide", "/ar/team", "/guide"], &(origin(site) <> &1))
 
       {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
 
       assert site |> built_locs() |> Enum.sort() ==
-               Enum.map(["/en/guide", "/fa/guide", "/fa/team"], &(origin(site) <> &1))
+               Enum.map(["/ar/guide", "/ar/team", "/en/guide"], &(origin(site) <> &1))
     end
 
     test "hands a page with a capture only its owner fills to the plugins, and lists theirs", %{
@@ -916,14 +916,14 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
     test "lists a non-ASCII address as the canonical address and its own hreflang name it", %{
       site: site
     } do
-      create_page!(site_id: site.id, path: "/:lang/داستان-ما", extra: @every_language)
-      {:ok, _} = Settings.put("seo.sitemap.paths", ["/fa/blog/داستان"], site_id: site.id)
+      create_page!(site_id: site.id, path: "/:lang/قصتنا", extra: @every_language)
+      {:ok, _} = Settings.put("seo.sitemap.paths", ["/ar/blog/قصة"], site_id: site.id)
 
       base = Seo.base(site.host)
-      page = %{title: "Page", language: "fa", seo: %{description: nil, schema: []}}
+      page = %{title: "Page", language: "ar", seo: %{description: nil, schema: []}}
 
-      literal = Languages.url("/:lang/داستان-ما", %{"lang" => "fa"}, site.id)
-      slug = Languages.url("/:lang/blog/:slug", %{"lang" => "fa", "slug" => "داستان"}, site.id)
+      literal = Languages.url("/:lang/قصتنا", %{"lang" => "ar"}, site.id)
+      slug = Languages.url("/:lang/blog/:slug", %{"lang" => "ar", "slug" => "قصة"}, site.id)
 
       addresses =
         for path <- [literal, slug] do
@@ -939,9 +939,9 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
             for {"meta", a} <- head.tags, {"property", "og:url"} in a, {"content", c} <- a, do: c
 
           own_hreflang =
-            for %{attrs: %{"hreflang" => "fa", "href" => href}} <-
+            for %{attrs: %{"hreflang" => "ar", "href" => href}} <-
                   Seo.alternate_links(
-                    [%{language: "en", path: "/about"}, %{language: "fa", path: path}],
+                    [%{language: "en", path: "/about"}, %{language: "ar", path: path}],
                     base,
                     site.id
                   ),
@@ -950,12 +950,12 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
           assert canonical == [head.url]
           assert og_url == [head.url]
           assert own_hreflang == [head.url]
-          refute head.url =~ "داستان"
+          refute head.url =~ "قصة"
           head.url
         end
 
       assert Enum.sort(addresses) ==
-               site |> built_locs() |> Enum.filter(&(&1 =~ "/fa/")) |> Enum.sort()
+               site |> built_locs() |> Enum.filter(&(&1 =~ "/ar/")) |> Enum.sort()
     end
 
     # THE ADDRESSES ARE COUNTED AS THEY ARE WRITTEN, so a plugin's rows are read from the database
@@ -1000,8 +1000,8 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
 
       create_page!(
         site_id: site.id,
-        path: "/fa/members",
-        language: "fa",
+        path: "/ar/members",
+        language: "ar",
         permissions: ["members:read"]
       )
 
@@ -1014,7 +1014,7 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
       assert built_locs(site) == [
                origin(site) <> "/about",
                origin(site) <> "/guide",
-               origin(site) <> "/fa/guide",
+               origin(site) <> "/ar/guide",
                origin(site) <> "/%C3%BCber%20uns"
              ]
     end
@@ -1089,18 +1089,18 @@ defmodule MishkaCmsCoreWeb.SeoControllerTest do
     # listed where a visitor lands, once, whoever named it.
     test "lists an address where a visitor is served it, whoever names it", %{site: site} do
       create_page!(site_id: site.id, path: "/en/pricing")
-      create_page!(site_id: site.id, path: "/fa/pricing", language: "fa")
+      create_page!(site_id: site.id, path: "/ar/pricing", language: "ar")
 
       {:ok, _} =
-        Settings.put("seo.sitemap.paths", ["/en/pricing", "/en/search", "/fa/search"],
+        Settings.put("seo.sitemap.paths", ["/en/pricing", "/en/search", "/ar/search"],
           site_id: site.id
         )
 
       assert built_locs(site) == [
+               origin(site) <> "/ar/pricing",
                origin(site) <> "/pricing",
-               origin(site) <> "/fa/pricing",
                origin(site) <> "/search",
-               origin(site) <> "/fa/search"
+               origin(site) <> "/ar/search"
              ]
     end
 

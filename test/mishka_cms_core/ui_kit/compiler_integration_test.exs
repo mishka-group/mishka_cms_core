@@ -99,7 +99,7 @@ defmodule MishkaCmsCore.UiKit.CompilerIntegrationTest do
       assert match?(%Phoenix.LiveView.Rendered{}, hero)
 
       other =
-        apply(module, :icon_like, [%{name: "fa-star", class: nil, rest: %{}, __changed__: nil}])
+        apply(module, :icon_like, [%{name: "mdi-star", class: nil, rest: %{}, __changed__: nil}])
 
       assert match?(%Phoenix.LiveView.Rendered{}, other)
     end
@@ -283,11 +283,11 @@ defmodule MishkaCmsCore.UiKit.CompilerIntegrationTest do
 
       other =
         module
-        |> apply(:icon_like, [%{name: "fa-star", class: nil, rest: %{}, __changed__: nil}])
+        |> apply(:icon_like, [%{name: "mdi-star", class: nil, rest: %{}, __changed__: nil}])
         |> rendered_to_string()
 
       assert hero == ~S(<span class="hero-bell"></span>)
-      assert other == ~S(<span class="unknown ">fa-star</span>)
+      assert other == ~S(<span class="unknown ">mdi-star</span>)
     end
 
     test "trim: true strips surrounding whitespace (pins the trim opt)" do

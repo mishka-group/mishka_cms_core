@@ -197,14 +197,14 @@ defmodule MishkaCmsCore.Runtime.States.RedirectsStateTest do
   test "an address is looked up the way it is stored, however the request spelled it", %{
     site: site
   } do
-    create!(site, %{from_path: "/fa/%D8%A8%D9%84%D8%A7%DA%AF/", to: "/fa/blog"})
+    create!(site, %{from_path: "/ar/%D9%85%D8%AF%D9%88%D9%86%D8%A9/", to: "/ar/blog"})
 
-    assert Redirects.lookup(site.id, "/fa/%D8%A8%D9%84%D8%A7%DA%AF", "") ==
-             {:redirect, "/fa/blog", 301}
+    assert Redirects.lookup(site.id, "/ar/%D9%85%D8%AF%D9%88%D9%86%D8%A9", "") ==
+             {:redirect, "/ar/blog", 301}
 
-    assert Redirects.lookup(site.id, "/fa/بلاگ/", "") == {:redirect, "/fa/blog", 301}
+    assert Redirects.lookup(site.id, "/ar/مدونة/", "") == {:redirect, "/ar/blog", 301}
 
-    assert Redirects.lookup(site.id, "//fa//بلاگ", "page=2") ==
-             {:redirect, "/fa/blog?page=2", 301}
+    assert Redirects.lookup(site.id, "//ar//مدونة", "page=2") ==
+             {:redirect, "/ar/blog?page=2", 301}
   end
 end

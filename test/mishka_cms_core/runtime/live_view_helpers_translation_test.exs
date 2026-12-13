@@ -26,7 +26,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
 
   @moduletag :integration
 
-  @categories "دسته‌بندی‌ها"
+  @categories "الفئات‌والوسوم‌معًا"
 
   describe "imports/1 — what a runtime template imports from LiveViewHelpers" do
     test "is component/1,2, captcha/1, sign_in_providers/1, rich_content/1, t/1,2, csp_nonce/0 and site_path/2 when there are no helpers" do
@@ -140,11 +140,11 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
       answering_in(site, "en")
 
       assert LiveViewHelpers.site_path("/:lang/blog", "en") == "/blog"
-      assert LiveViewHelpers.site_path("/:lang/blog", "fa") == "/fa/blog"
+      assert LiveViewHelpers.site_path("/:lang/blog", "ar") == "/ar/blog"
       assert LiveViewHelpers.site_path("/:lang", nil) == "/"
 
-      assert LiveViewHelpers.site_path("/:lang/blog/:slug", %{"lang" => "fa", "slug" => "a b"}) ==
-               "/fa/blog/a%20b"
+      assert LiveViewHelpers.site_path("/:lang/blog/:slug", %{"lang" => "ar", "slug" => "a b"}) ==
+               "/ar/blog/a%20b"
 
       refute LiveViewHelpers.site_path("/:lang/blog", "de")
 
@@ -158,14 +158,14 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
       component =
         make_component(
           site,
-          ~s|<a class="sp-probe" href={site_path("/:lang/about", "en")}>en</a><a href={site_path("/:lang/about", "fa")}>fa</a>|
+          ~s|<a class="sp-probe" href={site_path("/:lang/about", "en")}>en</a><a href={site_path("/:lang/about", "ar")}>ar</a>|
         )
 
       answering_in(site, "en")
       html = render(component, site)
 
       assert html =~ ~s(href="/about")
-      assert html =~ ~s(href="/fa/about")
+      assert html =~ ~s(href="/ar/about")
 
       {:ok, _} = Settings.put("site.language_urls", "prefix_all", site_id: site.id)
 
@@ -178,8 +178,8 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
 
     test "renders the site's translation in the language the process answers in", %{site: site} do
       component = make_component(site, ~s|<h2 class="tr-probe">{t("Categories")}</h2>|)
-      cache!(site.id, "fa", "Categories", @categories)
-      answering_in(site, "fa")
+      cache!(site.id, "ar", "Categories", @categories)
+      answering_in(site, "ar")
 
       html = render(component, site)
 
@@ -190,10 +190,10 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
 
     # The two ZWNJs are what make it the word and not three words run together, and HEEx's escaping
     # is the one step between the cache and the page that could have touched them.
-    test "keeps every zero-width non-joiner of a Persian value", %{site: site} do
+    test "keeps every zero-width non-joiner of an Arabic value", %{site: site} do
       component = make_component(site, ~s|<h2>{t("Categories")}</h2>|)
-      cache!(site.id, "fa", "Categories", @categories)
-      answering_in(site, "fa")
+      cache!(site.id, "ar", "Categories", @categories)
+      answering_in(site, "ar")
 
       html = render(component, site)
 
@@ -202,14 +202,14 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
 
     test "renders the key itself when nobody has translated it", %{site: site} do
       component = make_component(site, ~s|<h2>{t("Categories")}</h2>|)
-      answering_in(site, "fa")
+      answering_in(site, "ar")
 
       assert render(component, site) =~ "<h2>Categories</h2>"
     end
 
     test "renders the key in a language the translation was not written in", %{site: site} do
       component = make_component(site, ~s|<h2>{t("Categories")}</h2>|)
-      cache!(site.id, "fa", "Categories", @categories)
+      cache!(site.id, "ar", "Categories", @categories)
       answering_in(site, "en")
 
       html = render(component, site)
@@ -221,8 +221,8 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
     test "falls back to the global translation when the site has none", %{site: site} do
       key = "Global categories #{unique()}"
       component = make_component(site, ~s|<h2>{t("#{key}")}</h2>|)
-      cache!(nil, "fa", key, @categories)
-      answering_in(site, "fa")
+      cache!(nil, "ar", key, @categories)
+      answering_in(site, "ar")
 
       assert render(component, site) =~ "<h2>#{@categories}</h2>"
     end
@@ -230,14 +230,14 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
     test "prefers the site's own translation to the global one", %{site: site} do
       key = "Shared categories #{unique()}"
       component = make_component(site, ~s|<h2>{t("#{key}")}</h2>|)
-      cache!(nil, "fa", key, "سراسری")
-      cache!(site.id, "fa", key, @categories)
-      answering_in(site, "fa")
+      cache!(nil, "ar", key, "عام")
+      cache!(site.id, "ar", key, @categories)
+      answering_in(site, "ar")
 
       html = render(component, site)
 
       assert html =~ "<h2>#{@categories}</h2>"
-      refute html =~ "سراسری"
+      refute html =~ "عام"
     end
 
     # Another site's row sits in the same table under the same key; the process names whose words
@@ -245,8 +245,8 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
     test "never renders another site's translation", %{site: site} do
       other = create_site!()
       component = make_component(site, ~s|<h2>{t("Categories")}</h2>|)
-      cache!(other.id, "fa", "Categories", "مال دیگری")
-      answering_in(site, "fa")
+      cache!(other.id, "ar", "Categories", "ملك آخر")
+      answering_in(site, "ar")
 
       assert render(component, site) =~ "<h2>Categories</h2>"
     end
@@ -254,21 +254,21 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
     test "fills its bindings into the translation, and into the key when untranslated",
          %{site: site} do
       component = make_component(site, ~s|<p>{t("Read %{count} posts", count: 3)}</p>|)
-      answering_in(site, "fa")
+      answering_in(site, "ar")
 
       assert render(component, site) =~ "<p>Read 3 posts</p>"
 
-      cache!(site.id, "fa", "Read %{count} posts", "%{count} نوشته را بخوانید")
+      cache!(site.id, "ar", "Read %{count} posts", "اقرأ %{count} مقالات")
 
       # The row is an MF2 message: the count in the language's digits, isolated for the direction.
-      assert render(component, site) =~ "<p>\u2068۳\u2069 نوشته را بخوانید</p>"
+      assert render(component, site) =~ "<p>اقرأ \u20683\u2069 مقالات</p>"
     end
 
     # A translation is text somebody typed into the admin. It must reach the page as text.
     test "escapes a translation that carries markup", %{site: site} do
       component = make_component(site, ~s|<h2>{t("Categories")}</h2>|)
-      cache!(site.id, "fa", "Categories", ~s|<script>alert("x")</script>|)
-      answering_in(site, "fa")
+      cache!(site.id, "ar", "Categories", ~s|<script>alert("x")</script>|)
+      answering_in(site, "ar")
 
       html = render(component, site)
 
@@ -280,12 +280,12 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
     # the next render of a component that is already a module, with nothing rebuilt.
     test "reads the cache on every render of a module built once", %{site: site} do
       component = make_component(site, ~s|<h2>{t("Categories")}</h2>|)
-      answering_in(site, "fa")
+      answering_in(site, "ar")
 
       assert render(component, site) =~ "<h2>Categories</h2>"
       assert Helpers.loaded?(module_for(component, site))
 
-      cache!(site.id, "fa", "Categories", @categories)
+      cache!(site.id, "ar", "Categories", @categories)
 
       assert render(component, site) =~ "<h2>#{@categories}</h2>"
     end
@@ -295,7 +295,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
     setup :site
 
     # The whole loop an author and a translator walk: the save registers the key in every language
-    # the site publishes in, the translator fills the Persian row, the broadcast reaches the cache,
+    # the site publishes in, the translator fills the Arabic row, the broadcast reaches the cache,
     # and the next render reads it.
     test "a key the save registered, once translated, is what renders", %{site: site} do
       key = "Categories #{unique()}"
@@ -307,13 +307,13 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
         |> Ash.Query.filter(site_id == ^site.id and key == ^key)
         |> Ash.read!(authorize?: false)
 
-      assert rows |> Enum.map(& &1.language) |> Enum.sort() == ["en", "fa"]
+      assert rows |> Enum.map(& &1.language) |> Enum.sort() == ["ar", "en"]
       assert Enum.all?(rows, &is_nil(&1.value))
 
-      on_exit(fn -> TranslationsState.put(site.id, "fa", key, nil) end)
+      on_exit(fn -> TranslationsState.put(site.id, "ar", key, nil) end)
 
       rows
-      |> Enum.find(&(&1.language == "fa"))
+      |> Enum.find(&(&1.language == "ar"))
       |> Ash.Changeset.for_update(:update, %{value: @categories},
         tenant: site.id,
         authorize?: false
@@ -321,7 +321,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
       |> Ash.update!(authorize?: false)
 
       :sys.get_state(TranslationsState)
-      answering_in(site, "fa")
+      answering_in(site, "ar")
 
       assert render(component, site) =~ "<h2>#{@categories}</h2>"
     end
@@ -338,11 +338,11 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
     } do
       outside = module.answers()
 
-      assert outside.fa == "/fa/about"
+      assert outside.ar == "/ar/about"
       assert outside.primary == "/about"
-      assert outside.captured == "/fa/blog/a%20b"
+      assert outside.captured == "/ar/blog/a%20b"
       assert outside.word == @categories
-      assert outside.bound == "\u2068۳\u2069 نوشته را بخوانید"
+      assert outside.bound == "اقرأ \u20683\u2069 مقالات"
       assert outside.nonce == CspNonce.current()
       assert outside.nonce =~ ~r/^nonce-\d+$/
 
@@ -360,7 +360,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
     test "and a task started any other way answers for no site", %{module: module} do
       in_task = Task.async(fn -> module.answers() end) |> Task.await()
 
-      assert in_task.fa == nil
+      assert in_task.ar == nil
       assert in_task.word == "Categories"
       assert in_task.nonce == nil
     end
@@ -378,15 +378,15 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
           helpers: [%{name: "t", args: "key", code: ~s("own:" <> key)}]
         )
 
-      cache!(site.id, "fa", "Hello", "سلام")
-      answering_in(site, "fa")
+      cache!(site.id, "ar", "Hello", "مرحبا")
+      answering_in(site, "ar")
 
       html = render(component, site)
 
       assert Helpers.loaded?(module_for(component, site))
       refute html =~ "failed to render"
       assert html =~ "own:Hello"
-      refute html =~ "سلام"
+      refute html =~ "مرحبا"
     end
   end
 
@@ -402,7 +402,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
     on_exit(fn -> SiteState.delete(site.id) end)
 
     forget_settings(~w(site.languages site.language_urls), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
 
     %{site: site}
   end
@@ -421,9 +421,9 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
         args: "",
         code: ~S"""
         %{
-          fa: site_path("/:lang/about", "fa"),
+          ar: site_path("/:lang/about", "ar"),
           primary: site_path("/:lang/about", nil),
-          captured: site_path("/:lang/blog/:slug", %{"lang" => "fa", "slug" => "a b"}),
+          captured: site_path("/:lang/blog/:slug", %{"lang" => "ar", "slug" => "a b"}),
           word: t("Categories"),
           bound: t("Read %{count} posts", count: 3),
           nonce: csp_nonce()
@@ -434,9 +434,9 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpersTranslationTest do
 
     component = make_component(site, ~s|<span class="task-probe">probe</span>|, helpers: helpers)
 
-    cache!(site.id, "fa", "Categories", @categories)
-    cache!(site.id, "fa", "Read %{count} posts", "%{count} نوشته را بخوانید")
-    answering_in(site, "fa")
+    cache!(site.id, "ar", "Categories", @categories)
+    cache!(site.id, "ar", "Read %{count} posts", "اقرأ %{count} مقالات")
+    answering_in(site, "ar")
     :ok = CspNonce.put("nonce-#{unique()}")
 
     assert render(component, site) =~ "task-probe"

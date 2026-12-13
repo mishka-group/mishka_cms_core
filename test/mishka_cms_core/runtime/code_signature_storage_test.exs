@@ -251,7 +251,7 @@ defmodule MishkaCmsCore.Runtime.CodeSignatureStorageTest do
     defp trust_of(row), do: Map.new(reread(row).helpers, &{&1.name, CodeSignature.trusted?(&1)})
 
     test "a translation keeps each helper's trust", %{page: page, master: master} do
-      assert {:ok, translation} = PageEditions.translate(page, "fa", "/fa/planted", master)
+      assert {:ok, translation} = PageEditions.translate(page, "ar", "/ar/planted", master)
 
       assert trust_of(translation) == %{"shout" => false, "greet" => true}
     end

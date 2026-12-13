@@ -29,7 +29,7 @@ defmodule MishkaCmsCore.Runtime.States.PageAddressTest do
       })
 
     forget_settings(~w(site.languages site.language_urls), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["en", "fa", "ar"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he", "ar"], site_id: site.id)
 
     on_exit(fn ->
       WebRunTimeMetaDataState.delete_by_site(site.name)
@@ -60,12 +60,12 @@ defmodule MishkaCmsCore.Runtime.States.PageAddressTest do
       |> then(&WebRunTimeMetaDataState.resolve_all(path, &1.name))
       |> Enum.map(&elem(&1, 0).id)
 
-  describe "a path in Persian or Arabic" do
+  describe "a path in Arabic" do
     test "is reached decoded, %-escaped and in another composition", %{site: site} do
-      route!(site, "wordpress", "/fa/وردپرس")
+      route!(site, "wordpress", "/ar/ووردبريس")
       route!(site, "news", "/ar/أخبار")
 
-      for path <- ["/fa/وردپرس", "/fa/%D9%88%D8%B1%D8%AF%D9%BE%D8%B1%D8%B3"] do
+      for path <- ["/ar/ووردبريس", "/ar/%D9%88%D9%88%D8%B1%D8%AF%D8%A8%D8%B1%D9%8A%D8%B3"] do
         assert {:ok, %{id: "wordpress"}, %{}} = WebRunTimeMetaDataState.resolve(path, site.name)
       end
 
@@ -74,15 +74,18 @@ defmodule MishkaCmsCore.Runtime.States.PageAddressTest do
     end
 
     test "is captured decoded by a pattern", %{site: site} do
-      route!(site, "post", "/fa/blog/:slug")
+      route!(site, "post", "/ar/blog/:slug")
 
-      assert {:ok, %{id: "post"}, %{"slug" => "سلام"}} =
-               WebRunTimeMetaDataState.resolve("/fa/blog/%D8%B3%D9%84%D8%A7%D9%85", site.name)
+      assert {:ok, %{id: "post"}, %{"slug" => "مرحبا"}} =
+               WebRunTimeMetaDataState.resolve(
+                 "/ar/blog/%D9%85%D8%B1%D8%AD%D8%A8%D8%A7",
+                 site.name
+               )
     end
 
     test "an escape that is not UTF-8 answers nothing", %{site: site} do
-      route!(site, "post", "/fa/blog/:slug")
-      assert {:error, :not_found} = WebRunTimeMetaDataState.resolve("/fa/%FF", site.name)
+      route!(site, "post", "/ar/blog/:slug")
+      assert {:error, :not_found} = WebRunTimeMetaDataState.resolve("/ar/%FF", site.name)
     end
   end
 
@@ -148,14 +151,14 @@ defmodule MishkaCmsCore.Runtime.States.PageAddressTest do
       assert {:error, :not_found} = WebRunTimeMetaDataState.resolve("/docs/a/b", site.name)
     end
 
-    test "captures a Persian chain decoded, typed or %-escaped", %{site: site} do
+    test "captures an Arabic chain decoded, typed or %-escaped", %{site: site} do
       route!(site, "post", "/:lang/*category/:slug")
 
       for path <- [
-            "/fa/طراحی/دسترسی/نوشته",
-            "/fa/" <> URI.encode("طراحی/دسترسی/نوشته")
+            "/ar/تصميم/وصول/مقالة",
+            "/ar/" <> URI.encode("تصميم/وصول/مقالة")
           ] do
-        assert {:ok, %{id: "post"}, %{"category" => "طراحی/دسترسی", "slug" => "نوشته"}} =
+        assert {:ok, %{id: "post"}, %{"category" => "تصميم/وصول", "slug" => "مقالة"}} =
                  WebRunTimeMetaDataState.resolve(path, site.name)
       end
     end
@@ -199,11 +202,11 @@ defmodule MishkaCmsCore.Runtime.States.PageAddressTest do
       site: site
     } do
       route!(site, "all", "/:lang/blog/:slug", record: "blog:post")
-      route!(site, "fa", "/fa/نوشته/:slug", record: "blog:post", language: "fa")
+      route!(site, "he", "/he/פוסט/:slug", record: "blog:post", language: "he")
       route!(site, "tag", "/:lang/tag/:slug", record: "blog:tag")
 
-      assert {:ok, "/fa/نوشته/:slug"} =
-               WebRunTimeMetaDataState.path_for_record(site.name, "blog:post", "fa")
+      assert {:ok, "/he/פוסט/:slug"} =
+               WebRunTimeMetaDataState.path_for_record(site.name, "blog:post", "he")
 
       assert {:ok, "/:lang/blog/:slug"} =
                WebRunTimeMetaDataState.path_for_record(site.name, "blog:post", "en")
@@ -212,11 +215,11 @@ defmodule MishkaCmsCore.Runtime.States.PageAddressTest do
                WebRunTimeMetaDataState.path_for_record(site.name, "blog:post")
 
       assert {:ok, "/:lang/tag/:slug"} =
-               WebRunTimeMetaDataState.path_for_record(site.name, "blog:tag", "fa")
+               WebRunTimeMetaDataState.path_for_record(site.name, "blog:tag", "he")
     end
 
     test "is not a page in another language, nor one that is gone", %{site: site} do
-      route!(site, "fa", "/fa/blog/:slug", record: "blog:post", language: "fa")
+      route!(site, "he", "/he/blog/:slug", record: "blog:post", language: "he")
 
       assert {:error, :not_found} =
                WebRunTimeMetaDataState.path_for_record(site.name, "blog:post", "en")
@@ -224,10 +227,10 @@ defmodule MishkaCmsCore.Runtime.States.PageAddressTest do
       assert {:error, :not_found} =
                WebRunTimeMetaDataState.path_for_record(site.name, "blog:category")
 
-      :ok = WebRunTimeMetaDataState.delete("fa")
+      :ok = WebRunTimeMetaDataState.delete("he")
 
       assert {:error, :not_found} =
-               WebRunTimeMetaDataState.path_for_record(site.name, "blog:post", "fa")
+               WebRunTimeMetaDataState.path_for_record(site.name, "blog:post", "he")
     end
 
     test "follows a page whose path or record changed", %{site: site} do

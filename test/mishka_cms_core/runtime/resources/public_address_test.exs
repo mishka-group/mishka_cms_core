@@ -18,7 +18,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PublicAddressTest do
   setup do
     site = create_site!()
     forget_settings(~w(site.languages site.language_urls), [site.id])
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
     admin = create_user_with_permissions!(["admin:dashboard:*"], site_id: site.id)
     %{site: site, admin: admin}
   end
@@ -80,8 +80,8 @@ defmodule MishkaCmsCore.Runtime.Resources.PublicAddressTest do
       assert {:ok, _guide} =
                create(site, %{path: "/:lang/guide", title: "Guide", extra: @every_language})
 
-      assert message(create(site, %{path: "/fa/guide", language: "fa"})) =~
-               "The page “Guide” at /:lang/guide already answers at /fa/guide"
+      assert message(create(site, %{path: "/ar/guide", language: "ar"})) =~
+               "The page “Guide” at /:lang/guide already answers at /ar/guide"
 
       assert message(create(site, %{path: "/guide"})) =~
                "The page “Guide” at /:lang/guide already answers at /guide"
@@ -89,7 +89,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PublicAddressTest do
 
     test "is not refused where a pattern answers another language alone", %{site: site} do
       assert {:ok, _about} = create(site, %{path: "/:lang/about"})
-      assert {:ok, _fa} = create(site, %{path: "/fa/about", language: "fa"})
+      assert {:ok, _ar} = create(site, %{path: "/ar/about", language: "ar"})
     end
 
     test "leaves a pattern with another capture to the resolver's precedence", %{site: site} do
@@ -127,7 +127,7 @@ defmodule MishkaCmsCore.Runtime.Resources.PublicAddressTest do
     test "on another site is no concern of this one", %{site: site} do
       other = create_site!()
       forget_settings(~w(site.languages), [other.id])
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: other.id)
+      {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: other.id)
 
       assert {:ok, _about} = create(site, %{path: "/about"})
       assert {:ok, _elsewhere} = create(other, %{path: "/en/about"})

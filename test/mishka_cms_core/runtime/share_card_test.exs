@@ -233,8 +233,8 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
 
     test "draws right-to-left text", %{site: site} do
       card = %{
-        "title" => "معرفی میشکا چلکم",
-        "site" => "میشکا",
+        "title" => "تقديم ميشكا تشيليكوم",
+        "site" => "ميشكا",
         "people" => [%{"name" => "مونا"}]
       }
 
@@ -421,11 +421,11 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
       assert {:ok, %{description: @category}} = ShareCard.layout(card)
     end
 
-    test "is shown whole in Persian, drawn from the right" do
+    test "is shown whole in Arabic, drawn from the right" do
       description =
-        "این کتابخانه مجموعه‌ای از اجزای رابط کاربری برای فونیکس و لایووی است که با یک فرمان در پروژه شما کپی می‌شود، با حالت تاریک و رنگ‌های سفارشی."
+        "هذه المكتبة مجموعة من مكونات واجهة المستخدم لفينيكس ولايف فيو تُنسخ إلى مشروعك بأمر واحد، مع الوضع الداكن وألوان مخصصة."
 
-      card = %{"title" => "معرفی میشکا چلکم", "description" => description}
+      card = %{"title" => "تقديم ميشكا تشيليكوم", "description" => description}
       assert {:ok, %{description: ^description}} = ShareCard.layout(card)
     end
 
@@ -493,7 +493,7 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
     end
 
     test "reads the sentence marks of Arabic script" do
-      assert ShareCard.shorten("آیا این کار می‌کند؟ بله، می‌کند.") == "آیا این کار می‌کند؟"
+      assert ShareCard.shorten("هل يعمل هذا؟ نعم، يعمل.") == "هل يعمل هذا؟"
     end
 
     test "never ends inside a word: each step is the words of the text, whole" do
@@ -608,18 +608,18 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
     end
 
     test "names the site in the page's language when Translations has its title", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
-      TranslationsState.put(site.id, "fa", "Acme Studio", "استودیو آکمه")
+      {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
+      TranslationsState.put(site.id, "ar", "Acme Studio", "استوديو أكمي")
 
-      fa = Seo.head(seo(site, language: "fa"), base: @base, card: true)
+      ar = Seo.head(seo(site, language: "ar"), base: @base, card: true)
       en = Seo.head(seo(site), base: @base, card: true)
 
-      assert value(fa, "property", "og:site_name") == "استودیو آکمه"
+      assert value(ar, "property", "og:site_name") == "استوديو أكمي"
       assert value(en, "property", "og:site_name") == "Acme Studio"
-      assert Seo.site_name(site.id, "fa") == "استودیو آکمه"
+      assert Seo.site_name(site.id, "ar") == "استوديو أكمي"
 
       sites = for %{args: %{"card" => card}} <- all_enqueued(worker: ShareCard), do: card["site"]
-      assert Enum.sort(sites) == ["Acme Studio", "استودیو آکمه"]
+      assert Enum.sort(sites) == ["Acme Studio", "استوديو أكمي"]
     end
 
     test "links the site.favicon setting as the page's icon, a path on the host it is read on", %{

@@ -26,7 +26,7 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
     site = create_site!(name: host, host: host, active: true)
 
     {:ok, _} = Settings.put("site.title", "Acme Studio", site_id: site.id)
-    {:ok, _} = Settings.put("site.languages", ["en", "fa"], site_id: site.id)
+    {:ok, _} = Settings.put("site.languages", ["en", "he"], site_id: site.id)
     on_exit(fn -> SettingsState.restore(snapshot) end)
 
     %{site: site}
@@ -86,23 +86,23 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
     end
 
     test "links each edition absolutely, the primary language as x-default", %{site: site} do
-      languages = [%{language: "en", path: "/en/about"}, %{language: "fa", path: "/fa/about"}]
+      languages = [%{language: "en", path: "/en/about"}, %{language: "he", path: "/he/about"}]
 
       head =
-        Seo.head(seo(site, language: "fa", url: "/fa/about"), base: @base, languages: languages)
+        Seo.head(seo(site, language: "he", url: "/he/about"), base: @base, languages: languages)
 
       assert alternates(head) == [
                {"en", "#{@base}/en/about"},
-               {"fa", "#{@base}/fa/about"},
+               {"he", "#{@base}/he/about"},
                {"x-default", "#{@base}/en/about"}
              ]
 
-      assert value(head, "meta", "property", "og:locale") == "fa_IR"
+      assert value(head, "meta", "property", "og:locale") == "he_IL"
       assert value(head, "meta", "property", "og:locale:alternate") == "en_US"
     end
 
     test "writes the home page's address with no slash, as the sitemap lists it", %{site: site} do
-      languages = [%{language: "en", path: "/"}, %{language: "fa", path: "/fa"}]
+      languages = [%{language: "en", path: "/"}, %{language: "he", path: "/he"}]
       home = seo(site, title: "Home", url: Seo.absolute("/", @base))
 
       head = Seo.head(home, base: @base, languages: languages)
@@ -110,14 +110,14 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
       assert value(head, "link", "rel", "canonical") == @base
       assert value(head, "meta", "property", "og:url") == @base
       assert head.url == @base
-      assert alternates(head) == [{"en", @base}, {"fa", "#{@base}/fa"}, {"x-default", @base}]
+      assert alternates(head) == [{"en", @base}, {"he", "#{@base}/he"}, {"x-default", @base}]
 
       assert [%{"@type" => "WebPage", "url" => @base} | _site_nodes] =
                Enum.map(head.schema, &Jason.decode!/1)
     end
 
     test "writes a nested page's address with no slash either", %{site: site} do
-      languages = [%{language: "en", path: "/blog/"}, %{language: "fa", path: "/fa/blog/"}]
+      languages = [%{language: "en", path: "/blog/"}, %{language: "he", path: "/he/blog/"}]
       nested = seo(site, title: "Blog", url: "/blog/")
 
       head = Seo.head(nested, base: @base, languages: languages)
@@ -127,7 +127,7 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
 
       assert alternates(head) == [
                {"en", "#{@base}/blog"},
-               {"fa", "#{@base}/fa/blog"},
+               {"he", "#{@base}/he/blog"},
                {"x-default", "#{@base}/blog"}
              ]
 
@@ -145,14 +145,14 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
       absolute = [
         meta("property", "og:url", "#{@base}/"),
         link("canonical", "#{@base}/blog/"),
-        link("alternate", "#{@base}/fa/")
+        link("alternate", "#{@base}/he/")
       ]
 
       head = Seo.head(seo(site), base: @base, layers: [[], absolute])
 
       assert value(head, "meta", "property", "og:url") == @base
       assert value(head, "link", "rel", "canonical") == "#{@base}/blog"
-      assert value(head, "link", "rel", "alternate") == "#{@base}/fa"
+      assert value(head, "link", "rel", "alternate") == "#{@base}/he"
 
       elsewhere = [link("canonical", "https://other.test/")]
       head = Seo.head(seo(site), base: @base, layers: [[], elsewhere])
@@ -165,8 +165,8 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
     end
 
     test "names x-default once, at the edition in the site's first language", %{site: site} do
-      {:ok, _} = Settings.put("site.languages", ["fa", "en"], site_id: site.id)
-      languages = [%{language: "en", path: "/en/about"}, %{language: "fa", path: "/about"}]
+      {:ok, _} = Settings.put("site.languages", ["he", "en"], site_id: site.id)
+      languages = [%{language: "en", path: "/en/about"}, %{language: "he", path: "/about"}]
 
       head = Seo.head(seo(site), base: @base, languages: languages)
 
@@ -750,13 +750,13 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
     test "starts from the page's own values", %{site: site} do
       page = %{
         title: "About",
-        language: "fa",
-        path: "/fa/about",
+        language: "he",
+        path: "/he/about",
         seo: %{description: "D", schema: [%{"@type" => "AboutPage"}], meta_tags: []}
       }
 
       site_id = site.id
-      url = "#{@base}/fa/about"
+      url = "#{@base}/he/about"
 
       assert %{
                title: "About",
@@ -764,7 +764,7 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
                image: nil,
                type: "website",
                url: ^url,
-               language: "fa",
+               language: "he",
                tags: [],
                schema: [%{"@type" => "AboutPage"}],
                vars: %{},
@@ -914,7 +914,7 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
     assert Seo.locale("zh-hant-tw") == "zh_TW"
     assert Seo.locale("EN_gb") == "en_GB"
     assert Seo.locale("en") == "en_US"
-    assert Seo.locale("fa") == "fa_IR"
+    assert Seo.locale("he") == "he_IL"
     assert Seo.locale("de") == "de_DE"
     assert Seo.locale("ar") == "ar_EG"
     assert Seo.locale("zh-hant") == "zh_TW"
@@ -1198,7 +1198,7 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
 
   describe "the catalog" do
     test "names every tag the default head emits, each marked default", %{site: site} do
-      languages = [%{language: "en", path: "/en/about"}, %{language: "fa", path: "/fa/about"}]
+      languages = [%{language: "en", path: "/en/about"}, %{language: "he", path: "/he/about"}]
 
       head =
         Seo.head(seo(site, description: "D", image: "/a.png"),
@@ -1370,7 +1370,7 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
 
   describe "alternate_links/3" do
     test "links each edition and x-default at the primary one, as stored tags", %{site: site} do
-      editions = [%{language: "en", path: "/about"}, %{language: "fa", path: "/fa/about"}]
+      editions = [%{language: "en", path: "/about"}, %{language: "he", path: "/he/about"}]
 
       assert Seo.alternate_links(editions, @base, site.id) == [
                %{
@@ -1379,7 +1379,7 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
                },
                %{
                  tag: "link",
-                 attrs: %{"rel" => "alternate", "hreflang" => "fa", "href" => "#{@base}/fa/about"}
+                 attrs: %{"rel" => "alternate", "hreflang" => "he", "href" => "#{@base}/he/about"}
                },
                %{
                  tag: "link",
@@ -1397,16 +1397,16 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
     } do
       editions = [
         %{language: "en", path: "/about"},
-        %{language: "fa", path: "/fa/about"},
+        %{language: "he", path: "/he/about"},
         %{language: "ar", path: "/ar/about"}
       ]
 
       assert Enum.map(Seo.alternate_links(editions, @base, site.id), & &1.attrs["hreflang"]) ==
-               ["en", "fa", "ar", "x-default"]
+               ["en", "he", "ar", "x-default"]
     end
 
     test "names no x-default when no edition is in the primary language", %{site: site} do
-      editions = [%{language: "fa", path: "/fa/about"}, %{language: "ar", path: "/ar/about"}]
+      editions = [%{language: "he", path: "/he/about"}, %{language: "ar", path: "/ar/about"}]
 
       refute Enum.any?(
                Seo.alternate_links(editions, @base, site.id),
