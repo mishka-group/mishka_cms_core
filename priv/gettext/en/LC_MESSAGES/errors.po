@@ -950,16 +950,6 @@ msgstr ""
 msgid "File source not supported"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:67
-#, elixir-autogen, icu-format
-msgid "Frontend domain must be a valid domain format (e.g., app.example.com)"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:39
-#, elixir-autogen, icu-format
-msgid "Host must be a valid domain format\n\nLike:\n  mishka.tools without scheme!, not http://mishka.tools or https://mishka.tools\n"
-msgstr ""
-
 #: lib/mishka_cms_core/runtime/resources/site.ex:1244
 #, elixir-autogen, icu-format
 msgid "Host must be unique."
@@ -968,11 +958,6 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/preview_helpers.ex:1361
 #, elixir-autogen, icu-format
 msgid "Invalid"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:92
-#, elixir-autogen, icu-format
-msgid "Invalid origin format: %{origins}. Origins must start with http:// or https://"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:199
@@ -1014,31 +999,6 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/page.ex:2726
 #, elixir-autogen, icu-format
 msgid "Page path must be unique within a site."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:87
-#, elixir-autogen, icu-format
-msgid "Path may only contain letters, digits, and the characters - _ / . : *"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:77
-#, elixir-autogen, icu-format
-msgid "Path must be at most %{max} characters"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:80
-#, elixir-autogen, icu-format
-msgid "Path must not contain '..' (directory traversal)"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:83
-#, elixir-autogen, icu-format
-msgid "Path must not contain '//' (empty path segment)"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:74
-#, elixir-autogen, icu-format
-msgid "Path must start with '/'"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:44
@@ -1124,11 +1084,6 @@ msgstr ""
 #: lib/mishka_cms_core/accounts/__changes/enforce_master_email_separation.ex:56
 #, elixir-autogen, icu-format
 msgid "This email exists and cannot be used as a master account"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:66
-#, elixir-autogen, icu-format
-msgid "This path is kept for the site's error pages"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:1885
@@ -1455,16 +1410,6 @@ msgstr ""
 msgid "Enter where this rule sends or serves the address."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:97
-#, elixir-autogen, icu-format
-msgid "A wildcard like *rest must start a path segment"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:94
-#, elixir-autogen, icu-format
-msgid "Path may hold only one wildcard like *rest"
-msgstr ""
-
 #: lib/mishka_cms_core/runtime/head_codes.ex:381
 #, elixir-autogen, icu-format
 msgid "Add at least one page path, such as /pricing."
@@ -1625,4 +1570,59 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/media.ex:2369
 #, elixir-autogen, icu-format
 msgid "tracking identifiers"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:97
+#, elixir-autogen, icu-format
+msgid "A wildcard like *rest must start a path segment."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:94
+#, elixir-autogen, icu-format
+msgid "Path may hold only one wildcard like *rest."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:87
+#, elixir-autogen, icu-format
+msgid "Path may only contain letters, digits, and the characters - _ / . : *."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:77
+#, elixir-autogen, icu-format
+msgid "Path must be at most %{max} characters."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:80
+#, elixir-autogen, icu-format
+msgid "Path must not contain '..' (directory traversal)."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:83
+#, elixir-autogen, icu-format
+msgid "Path must not contain '//' (empty path segment)."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:74
+#, elixir-autogen, icu-format
+msgid "Path must start with '/'."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:94
+#, elixir-autogen, icu-format
+msgid "These origins are not valid: %{origins}. Each one starts with http:// or https://."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/path_format.ex:66
+#, elixir-autogen, icu-format
+msgid "This path is kept for the site's error pages."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:69
+#, elixir-autogen, icu-format
+msgid "Use a domain such as app.example.com, app.example.com:3000 or https://app.example.com."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:46
+#, elixir-autogen, icu-format
+msgid "Use a host name such as mishka.tools or an address such as 127.0.0.1, without http:// or https://."
 msgstr ""

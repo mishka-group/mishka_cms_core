@@ -187,6 +187,19 @@ defmodule MishkaCmsCore.Runtime.AnchoredValidatorsTest do
       assert {:error, field: :host, message: _} = refused(%{host: "http://127.0.0.1"})
     end
 
+    # #177: gervaz writes a message that ends a sentence as it stands, so none names its field again.
+    test "each refusal is a sentence that does not name its field" do
+      for {field, value} <- [
+            host: "http://example.com",
+            frontend_domain: "app.example.com/x",
+            allowed_origins: ["example.com"]
+          ] do
+        assert {:error, field: ^field, message: message} = refused(%{field => value})
+        assert MishkaGervaz.Errors.sentence?(message), message
+        refute message =~ ~r/\A(Host|Frontend domain|Allowed origins|Invalid)/i, message
+      end
+    end
+
     test "end in a line break and are refused" do
       for newline <- @newlines do
         assert {:error, field: :host, message: _} = refused(%{host: "example.com" <> newline})

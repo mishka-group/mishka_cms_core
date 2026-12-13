@@ -390,10 +390,10 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       site = create_site!()
 
       for {path, message} <- [
-            {"about", "Path must start with '/'"},
+            {"about", "Path must start with '/'."},
             {"/about?x=1",
-             "Path may only contain letters, digits, and the characters - _ / . : *"},
-            {"/about#a", "Path may only contain letters, digits, and the characters - _ / . : *"}
+             "Path may only contain letters, digits, and the characters - _ / . : *."},
+            {"/about#a", "Path may only contain letters, digits, and the characters - _ / . : *."}
           ] do
         assert {:error, %Ash.Error.Invalid{errors: errors}} = create(site, path)
         assert Enum.any?(errors, &match?(%{field: :path, message: ^message}, &1)), path

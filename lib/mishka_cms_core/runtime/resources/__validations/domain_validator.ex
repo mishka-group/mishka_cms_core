@@ -4,10 +4,15 @@
 
 defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
   @moduledoc """
-  Validates domain formats for Site resources including host, frontend_domain, and allowed_origins.
+  Validates the addresses of a Site: its `host`, its `frontend_domain` and its `allowed_origins`.
 
-  This module provides comprehensive domain validation for multi-tenant CMS configurations,
-  ensuring proper format for API hosts, frontend domains, and CORS origins.
+    * `host` is a host name (`mishka.tools`) or an IP address (`127.0.0.1`, `::1`), with no scheme.
+    * `frontend_domain` is any form `MishkaCmsCore.Runtime.OriginValidator.site_origins/1` reads:
+      a domain, `domain:port` or a bare origin (`MishkaCmsCore.Runtime.OriginValidator.domain_origin?/1`).
+    * each of `allowed_origins` is an `http` or `https` address with a host.
+
+  Each refusal is a whole sentence that does not name its field, so the admin form shows it under
+  the field's label as written (`MishkaGervaz.Errors.sentence?/1`).
   """
 
   use Ash.Resource.Validation
@@ -40,12 +45,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
           msg =
             dgettext_noop(
               "errors",
-              """
-              Host must be a valid domain format
-
-              Like:
-                mishka.tools without scheme!, not http://mishka.tools or https://mishka.tools
-              """
+              "Use a host name such as mishka.tools or an address such as 127.0.0.1, without http:// or https://."
             )
 
           {:error, field: :host, message: msg}
@@ -68,7 +68,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
           msg =
             dgettext_noop(
               "errors",
-              "Frontend domain must be a valid domain format (e.g., app.example.com)"
+              "Use a domain such as app.example.com, app.example.com:3000 or https://app.example.com."
             )
 
           {:error, field: :frontend_domain, message: msg}
@@ -93,7 +93,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
           msg =
             dgettext(
               "errors",
-              "Invalid origin format: %{origins}. Origins must start with http:// or https://",
+              "These origins are not valid: %{origins}. Each one starts with http:// or https://.",
               origins: Enum.join(invalid_origins, ", ")
             )
 
