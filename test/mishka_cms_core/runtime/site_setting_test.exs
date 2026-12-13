@@ -194,6 +194,43 @@ defmodule MishkaCmsCore.Runtime.SiteSettingTest do
                Runtime.clear_site_secret("site.title", actor: ctx.admin, tenant: ctx.site.id)
     end
 
+    test "an agent never sets or clears one, and is told a person sets it in the admin", ctx do
+      agent = [context: %{shared: %{hub: %{client_id: "agent"}}}]
+      {:ok, _} = Settings.put(@secret_key, "re_kept", site_id: ctx.site.id)
+
+      assert {:error, %Ash.Error.Invalid{errors: [refusal]}} =
+               Runtime.put_site_settings(
+                 %{@secret_key => "re_from_agent", "site.title" => "Agent title"},
+                 [actor: ctx.admin, tenant: ctx.site.id] ++ agent
+               )
+
+      assert refusal.path == [@secret_key]
+      assert refusal.message =~ "ask a person to set it in the admin"
+      assert Settings.secret(@secret_key, ctx.site.id) == "re_kept"
+      refute Settings.get_own("site.title", nil, ctx.site.id) == "Agent title"
+
+      assert {:error, %Ash.Error.Invalid{}} =
+               Runtime.master_put_site_settings(
+                 ctx.site.id,
+                 %{@secret_key => "re_from_agent"},
+                 [actor: ctx.master] ++ agent
+               )
+
+      assert {:error, %Ash.Error.Invalid{}} =
+               Runtime.clear_site_secret(
+                 @secret_key,
+                 [actor: ctx.admin, tenant: ctx.site.id] ++ agent
+               )
+
+      assert Settings.secret(@secret_key, ctx.site.id) == "re_kept"
+
+      assert {:ok, %{saved: ["site.title"]}} =
+               Runtime.put_site_settings(
+                 %{"site.title" => "Agent title"},
+                 [actor: ctx.admin, tenant: ctx.site.id] ++ agent
+               )
+    end
+
     test "a master clears any site's with the twin", ctx do
       {:ok, _} = Settings.put(@secret_key, "re_other", site_id: ctx.other.id)
 

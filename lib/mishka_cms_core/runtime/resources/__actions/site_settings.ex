@@ -25,6 +25,13 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   with no path, carrying `locks_out/0`. A test email the provider refused is one on `:to` with the
   provider's words.
 
+  ## Secrets and agents
+
+  An agent never writes a secret: a `:put` an agent sends (its input's context holds
+  `shared.hub`, as the CMS hub's door sets it) refuses every key whose definition is `:secret`,
+  saying a person sets it in the admin, and so does its `:clear_secret`. A person's save from the
+  settings page writes them as before, and no answer ever holds a secret's value.
+
   ## Telemetry
 
     * `[:mishka_cms, :settings, :saved]` — a save or a reset wrote. Measurements: `count` (keys
@@ -46,6 +53,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   @refused dgettext_noop("errors", "is not a value this setting takes")
   @not_secret dgettext_noop("errors", "is not a secret")
   @secret dgettext_noop("errors", "is a secret, cleared with clear_secret")
+  @person_only dgettext_noop(
+                 "errors",
+                 "is a secret an agent never sets: ask a person to set it in the admin"
+               )
   @too_many dgettext_noop("errors", "holds more settings than one save takes")
   @locks_out dgettext_noop(
                "errors",
@@ -119,9 +130,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
        when map_size(values) > @most,
        do: {:error, refusal(:values, nil, @too_many)}
 
-  defp step(:put, %{arguments: %{values: values}}, site_id, actor) do
+  defp step(:put, %{arguments: %{values: values}, context: context}, site_id, actor) do
     values
-    |> Enum.map(fn {key, raw} -> planned(to_string(key), raw, site_id, actor, :cast) end)
+    |> Enum.map(fn {key, raw} ->
+      context |> agent?() |> put(to_string(key), raw, site_id, actor)
+    end)
     |> saved(site_id, actor, :put)
   end
 
@@ -132,8 +145,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     |> saved(site_id, actor, :reset)
   end
 
-  defp step(:clear_secret, %{arguments: %{key: key}}, site_id, actor) do
-    with {:ok, definition} <- secret(key, site_id, actor),
+  defp step(:clear_secret, %{arguments: %{key: key}, context: context}, site_id, actor) do
+    with :ok <- person(agent?(context), key),
+         {:ok, definition} <- secret(key, site_id, actor),
          {:ok, _cleared} <- write(definition, "", site_id, actor) do
       written(:clear_secret, site_id, [key])
 
@@ -203,6 +217,21 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   defp stored(nil), do: :unset
   defp stored(:unreadable), do: :unreadable
   defp stored(_last_four), do: :set
+
+  defp agent?(%{shared: %{hub: _hub}}), do: true
+  defp agent?(_context), do: false
+
+  defp put(true, key, raw, site_id, actor) do
+    case Settings.definition(key) do
+      %{type: :secret} -> {:refused, key, @person_only}
+      _definition -> planned(key, raw, site_id, actor, :cast)
+    end
+  end
+
+  defp put(false, key, raw, site_id, actor), do: planned(key, raw, site_id, actor, :cast)
+
+  defp person(true, key), do: {:error, refusal(:key, key, @person_only)}
+  defp person(false, _key), do: :ok
 
   defp planned(key, raw, site_id, actor, how) do
     with {:ok, definition} <- defined(key),
