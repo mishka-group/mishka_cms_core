@@ -272,6 +272,17 @@ defmodule MishkaCmsCoreWeb.Live.LoadMoreListTest do
       assert last > 20 and last <= 50
       assert length(reads) == @load_more_reads
     end
+
+    test "heads today with the count of its events in the plural form", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @activity)
+      render_async(view)
+
+      page = view |> render() |> LazyHTML.from_fragment() |> LazyHTML.text() |> unmarked()
+
+      assert page =~ ~r/\b[\d,]+\+? events/
+      refute page =~ "{$count}"
+      refute page =~ ".match"
+    end
   end
 
   describe "the rows-per-page choice in the address" do

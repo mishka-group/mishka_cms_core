@@ -46,7 +46,7 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
   See `MishkaCmsCore.Activity.Query` and `MishkaCmsCoreWeb.Live.Admin.Dashboard.Activity.Index`.
   """
   use MishkaGervaz.Table.Behaviours.Template
-  use MishkaGervaz.Messages
+  use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
   import MishkaGervaz.Helpers,
     only: [dynamic_component: 1, get_visible_columns: 2, translate_options: 1]
@@ -460,7 +460,11 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
   end
 
   defp event_count(count, _max_cap) when is_integer(count) and count >= 0 do
-    dngettext("mishka_gervaz", "{$count} event", "{$count} events", count)
+    dgettext(
+      "mishka_gervaz",
+      ".input {$count :number}\n.match $count\none {{{$count} event}}\n* {{{$count} events}}",
+      count: count
+    )
   end
 
   defp event_count(_count, _max_cap), do: nil

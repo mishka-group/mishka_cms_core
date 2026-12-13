@@ -22,7 +22,7 @@ defmodule MishkaCmsCoreWeb.Templates.NotificationCard do
   """
 
   use MishkaGervaz.Table.Behaviours.Template
-  use MishkaGervaz.Messages
+  use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
   import MishkaGervaz.Helpers,
     only: [dynamic_component: 1, get_visible_columns: 2, translate_options: 1]
