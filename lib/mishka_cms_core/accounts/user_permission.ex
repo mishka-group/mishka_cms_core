@@ -26,6 +26,7 @@ defmodule MishkaCmsCore.Accounts.UserPermission do
     domain: MishkaCmsCore.Accounts,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
+    extensions: [GuardedStruct.AshResource],
     notifiers: [
       MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook,
       MishkaCmsCore.Accounts.Notifiers.DisconnectLiveSockets
@@ -49,6 +50,13 @@ defmodule MishkaCmsCore.Accounts.UserPermission do
     custom_indexes do
       index [:permission_id]
     end
+  end
+
+  guardedstruct do
+    auto_wire true
+
+    field :user_id, :uuid, derives: "validate(uuid)"
+    field :permission_id, :uuid, derives: "validate(uuid)"
   end
 
   actions do

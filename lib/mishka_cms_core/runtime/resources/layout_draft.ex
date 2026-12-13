@@ -30,7 +30,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     otp_app: :mishka_cms_core,
     domain: MishkaCmsCore.Runtime,
     data_layer: AshPostgres.DataLayer,
-    extensions: [MishkaGervaz.Resource],
+    extensions: [MishkaGervaz.Resource, GuardedStruct.AshResource],
     notifiers: [Ash.Notifier.PubSub, MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook],
     authorizers: [Ash.Policy.Authorizer]
 
@@ -284,6 +284,52 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
         end
       end
     end
+  end
+
+  guardedstruct do
+    auto_wire true
+    validate_derive MishkaCmsCore.InputBounds
+
+    field :label, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=120])"
+
+    field :name, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(string, not_empty, min_len=3, max_len=200)"
+
+    field :path, :string,
+      derives:
+        ~S|sanitize(trim) validate(string, not_empty, min_len=1, max_len=255, regex=^(?!.*\.\.)/[a-zA-Z0-9/_*.:-]*$)|
+
+    field :description, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=500])"
+
+    field :template, :string,
+      derives:
+        "sanitize(trim, no_zero_width, no_control) validate(string, not_empty, min_len=3, max_len=1000000)"
+
+    field :example, :string,
+      derives:
+        "sanitize(trim, no_zero_width, no_control) validate(optional=[string, min_len=3, max_len=1000000])"
+
+    field :format, :atom, derives: "validate(atom, enum=Atom[heex::eex::markdown])"
+    field :priority, :integer, derives: "validate(integer, min_len=0, max_len=100)"
+    field :active, :boolean, derives: "validate(boolean)"
+    field :precompile, :boolean, derives: "validate(boolean)"
+
+    dynamic_field :extra, derives: "validate(map, max_bytes=262144, max_depth=8)"
+    dynamic_field :content, derives: "validate(map, max_bytes=1048576, max_depth=16)"
+    dynamic_field :element_css, derives: "validate(map, max_bytes=1048576, max_depth=2)"
+
+    dynamic_field :resource_links, derives: "validate(list, max_len=200, max_bytes=262144)"
+
+    dynamic_field :seo_tags, derives: "validate(list, max_len=200, max_bytes=262144)"
+    dynamic_field :helpers, derives: "validate(list, max_len=200, max_bytes=1048576)"
+
+    field :permissions, {:array, :string},
+      derives: "sanitize(each=[trim, downcase], reject_empty, uniq) validate(list, max_len=200)"
   end
 
   actions do

@@ -40,7 +40,8 @@ defmodule MishkaCmsCore.Accounts.User do
       MishkaCmsCore.Accounts.ProviderStrategy,
       AshJsonApi.Resource,
       MishkaGervaz.Resource,
-      AshRateLimiter
+      AshRateLimiter,
+      GuardedStruct.AshResource
     ]
 
   import Phoenix.Component, only: [sigil_H: 2]
@@ -696,6 +697,14 @@ defmodule MishkaCmsCore.Accounts.User do
       limit: 5,
       per: :timer.minutes(5),
       key: &MishkaCmsCore.Accounts.AuthRateLimit.by_user/2
+  end
+
+  guardedstruct do
+    auto_wire true
+
+    field :name, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=120])"
   end
 
   actions do

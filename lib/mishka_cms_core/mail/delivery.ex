@@ -33,7 +33,7 @@ defmodule MishkaCmsCore.Mail.Delivery do
     otp_app: :mishka_cms_core,
     domain: MishkaCmsCore.Mail,
     data_layer: AshPostgres.DataLayer,
-    extensions: [MishkaGervaz.Resource],
+    extensions: [MishkaGervaz.Resource, GuardedStruct.AshResource],
     notifiers: [Ash.Notifier.PubSub],
     authorizers: [Ash.Policy.Authorizer]
 
@@ -203,6 +203,25 @@ defmodule MishkaCmsCore.Mail.Delivery do
       empty_state message: dgettext_noop("mishka_gervaz", "No email has been sent yet."),
                   icon: "hero-envelope"
     end
+  end
+
+  guardedstruct do
+    auto_wire true
+
+    field :purpose, :string, derives: "sanitize(trim) validate(string, not_empty, max_len=60)"
+    field :recipient, :string, derives: "sanitize(trim) validate(string, not_empty, max_len=320)"
+
+    field :subject, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=500])"
+
+    field :provider, :string, derives: "sanitize(trim) validate(optional=[string, max_len=60])"
+    field :message_id, :string, derives: "sanitize(trim) validate(optional=[string, max_len=500])"
+    field :error, :string, derives: "validate(optional=[string, max_len=300])"
+    field :attempts, :integer, derives: "validate(integer, min_len=0, max_len=100)"
+
+    field :about_resource, :string,
+      derives: "sanitize(trim) validate(optional=[string, max_len=255])"
   end
 
   actions do
