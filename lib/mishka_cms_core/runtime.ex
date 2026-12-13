@@ -426,6 +426,14 @@ defmodule MishkaCmsCore.Runtime do
       define :master_compile_runtime_record, action: :master_compile, args: [:source, :id]
     end
 
+    resource MishkaCmsCore.Runtime.UiKit do
+      define :ui_kits, action: :kits
+      define :plan_ui_kit, action: :plan, args: [:kit]
+      define :master_plan_ui_kit, action: :master_plan, args: [:site_id, :kit]
+      define :upgrade_ui_kit, action: :upgrade, args: [:kit]
+      define :master_upgrade_ui_kit, action: :master_upgrade, args: [:site_id, :kit]
+    end
+
     resource MishkaCmsCore.Runtime.SiteSetting do
       define :read_site_settings, action: :read
       define :master_read_site_settings, action: :master_read

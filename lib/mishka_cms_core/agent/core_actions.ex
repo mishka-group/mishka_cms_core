@@ -66,6 +66,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     Site,
     SiteSetting,
     Stylesheet,
+    UiKit,
     Translation
   }
 
@@ -168,6 +169,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {SiteSetting, :reset, :ask},
              {SiteSetting, :clear_secret, :ask},
              {SiteSetting, :send_test_email, :ask},
+             {UiKit, :upgrade, :ask},
              {Notification, :destroy, :ask},
              {User, :destroy, :person},
              {User, :tenant_destroy, :person},
