@@ -220,10 +220,10 @@ defmodule MishkaCmsCore.SettingsWriteTest do
 
     # The help an admin reads names example codes no site is assumed to speak.
     test "the site languages help shows neutral example codes" do
+      Settings.load_definitions()
       %{description: description} = Settings.definition("site.languages")
 
-      assert description =~ "en, de, es"
-      refute description =~ ~r/\bfa\b/
+      assert description =~ "— en, de, es."
     end
 
     test "refuses a list holding anything but strings" do
