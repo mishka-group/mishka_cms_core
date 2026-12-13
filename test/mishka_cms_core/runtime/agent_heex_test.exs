@@ -184,6 +184,49 @@ defmodule MishkaCmsCore.Runtime.AgentHeexTest do
   defp save(page, attrs, opts),
     do: page |> Ash.Changeset.for_update(:update, attrs, opts) |> Ash.update()
 
+  describe "check/2" do
+    test "passes assigns, :if and :for, strings, the runtime's helpers and JS" do
+      for heex <- [
+            ~S|<h1>{@title}</h1>|,
+            ~S|<ul><li :for={item <- @items} :if={@show}>{item.name} {@form[:email]}</li></ul>|,
+            ~S|<p class={"note #{@tone}"}>{t("Hello")} {length(@items) + 1}</p>|,
+            ~S|<a href={site_path("/:lang/about", @lang)}>{@a && @b}</a>|,
+            ~S|<button phx-click={JS.push("go")}>Go</button>|,
+            ~S|<%= if @signed_in do %><b>Hi</b><% else %><i>Sign in</i><% end %>|
+          ] do
+        assert AgentHeex.check(heex) == :ok, heex
+      end
+    end
+
+    test "refuses a remote component, a module as a value, @socket, a call through a variable, a capture and a cond arm" do
+      for heex <- [
+            ~S|<System.halt />|,
+            ~S|<p :for={m <- [:erlang]}>{m.halt}</p>|,
+            ~S|<p>{@socket.endpoint}</p>|,
+            ~S|<p>{@run.()}</p>|,
+            ~S|<p>{Enum.map(@items, &System.cmd(&1, []))}</p>|,
+            ~S|<%= cond do %><% System.halt() -> %>x<% end %>|
+          ] do
+        assert {:error, _sentence} = AgentHeex.check(heex), heex
+      end
+    end
+
+    test "does not ask again of an expression the template already held, and asks of a new one" do
+      assert AgentHeex.check(
+               ~S|<div><p>{String.upcase("hi")}</p><b>{String.upcase("hi")}</b></div>|,
+               @held
+             ) == :ok
+
+      assert {:error, sentence} =
+               AgentHeex.check(
+                 ~S|<div><p>{String.upcase("hi")}</p>{String.downcase("x")}</div>|,
+                 @held
+               )
+
+      assert sentence =~ "String.downcase/1"
+    end
+  end
+
   test "check/2 reads a list of templates the record held, and agent?/1 the hub's context" do
     assert :ok = AgentHeex.check(@held, ["<div></div>", @held])
     assert {:error, _sentence} = AgentHeex.check(@held, ["<div></div>"])
