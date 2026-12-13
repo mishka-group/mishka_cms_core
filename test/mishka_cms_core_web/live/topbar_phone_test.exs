@@ -208,6 +208,16 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
           do: assert(classes(html, selector) =~ "max-[560px]:size-10!")
     end
 
+    test "keeps the account button a 44px tap target on a narrow phone" do
+      html = topbar(section: %{eyebrow: nil, title: "Subscriptions"})
+      button = classes(html, "#topbar-user-button")
+
+      assert button =~ "max-[560px]:min-h-11!"
+      assert button =~ "max-[560px]:min-w-11!"
+      assert button =~ "justify-center"
+      refute button =~ "min-h-10"
+    end
+
     test "names the console where the sidebar names nothing" do
       html = topbar(section: nil)
 
