@@ -184,4 +184,9 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
       authorize_if actor_attribute_equals(:site_id, nil)
     end
   end
+
+  multitenancy do
+    strategy :context
+    global? true
+  end
 end

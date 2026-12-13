@@ -57,4 +57,19 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
     assert rules["accounts:user_permission:create"] == :ask
     assert rules["runtime:page:read"] == nil
   end
+
+  test "the settings page's, the translation page's and the preview's work are a site's own, with a twin" do
+    maps = served()
+
+    for name <- ~w(runtime:site_setting:put runtime:site_setting:read runtime:translation:sync
+                   runtime:translation:add_language runtime:runtime_artifact:status
+                   runtime:runtime_artifact:compile) do
+      assert %{open_to: :staff, master_action: master} = maps[name], name
+      assert "master_" <> _stem = Atom.to_string(master)
+    end
+
+    assert maps["runtime:site_setting:put"].rule == :ask
+    assert maps["runtime:site_setting:send_test_email"].rule == :ask
+    assert maps["runtime:translation:purge_unused"].rule == :ask
+  end
 end

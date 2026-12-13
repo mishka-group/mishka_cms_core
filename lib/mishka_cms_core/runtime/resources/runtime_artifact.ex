@@ -80,4 +80,9 @@ defmodule MishkaCmsCore.Runtime.RuntimeArtifact do
       authorize_if actor_attribute_equals(:site_id, nil)
     end
   end
+
+  multitenancy do
+    strategy :context
+    global? true
+  end
 end
