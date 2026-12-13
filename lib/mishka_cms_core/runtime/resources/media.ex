@@ -1113,6 +1113,49 @@ defmodule MishkaCmsCore.Runtime.Media do
       end
     end
 
+    action :upload_content, :struct do
+      description "Uploads a file sent as base64 text, at most 10 MB once decoded, and creates its media record on the site. original_filename names it and decides its type; the file is checked as an upload is, its first bytes against its extension and a picture's metadata as the site's privacy setting says."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :content, :string,
+        allow_nil?: false,
+        sensitive?: true,
+        constraints: [min_length: 4, max_length: 13_981_016, trim?: false]
+
+      argument :original_filename, :string,
+        allow_nil?: false,
+        constraints: [min_length: 3, max_length: 255]
+
+      argument :description, :string, constraints: [max_length: 2000]
+      argument :featured, :boolean, default: false
+      argument :media_category_id, :uuid
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent, upload: :upload}
+    end
+
+    action :master_upload_content, :struct do
+      description "Uploads a file sent as base64 text onto one site (site_id), as upload_content does (master only)."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :content, :string,
+        allow_nil?: false,
+        sensitive?: true,
+        constraints: [min_length: 4, max_length: 13_981_016, trim?: false]
+
+      argument :original_filename, :string,
+        allow_nil?: false,
+        constraints: [min_length: 3, max_length: 255]
+
+      argument :site_id, :uuid, allow_nil?: false
+      argument :description, :string, constraints: [max_length: 2000]
+      argument :featured, :boolean, default: false
+      argument :media_category_id, :uuid
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent, upload: :master_upload}
+    end
+
     create :form_upload do
       description "Creates media from file upload via form for tenant users"
       accept [:description, :featured, :media_category_id]
