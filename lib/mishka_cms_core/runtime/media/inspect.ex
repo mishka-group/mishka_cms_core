@@ -19,10 +19,18 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   and the site icons (`MishkaCmsCore.Runtime.ShareCard`), and set once in the server BEAM when the
   application starts (`MishkaCmsCore.Runtime.Media.allow_loaders!/1`):
 
-    * `:picture`: JPEG, PNG, WebP, GIF and AVIF (the HEIF loader); a HEIC photo is refused by its
-      extension before this, since the precompiled libvips that `vix` ships has no HEVC decoder
+    * `:picture`: JPEG, PNG, WebP, GIF, and AVIF and HEIC (the HEIF loader)
     * `:logo`: the same and SVG, for a share card or a home-screen icon that draws a site's logo;
       only ever set inside a peer
+
+  ## AVIF and HEIC
+
+  libvips reads both through libheif, and which codecs that build carries differs per system: the
+  precompiled libvips `vix` ships decodes AV1 (AVIF) but not HEVC (HEIC), a distribution's libvips
+  may decode both, or neither. `decodes?/1` asks this process's libvips, by decoding a few hundred
+  bytes made for each codec (`sample/1`), so an upload is answered by what the machine it runs on
+  can do, never by a list. A HEIC photo it can decode is stored as a JPEG, which every browser
+  shows; one it cannot is `{:error, {:no_decoder, :heic}}`, and so is an AVIF without AV1.
 
   ## An upload
 
@@ -77,9 +85,10 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   `dominant_color` (`"#rrggbb"`), both `nil` when the pixels cannot be read; and `privacy`,
   the `media.privacy` mode it was read under, the kinds of `Image.Privacy.Finding` the file
   carried (`found`), the ones taken out of it (`removed`) and whether it was rewritten. `privacy` is for the editor's message only and is never
-  stored.
+  stored. `converted`, only for a HEIC, is the extension the picture was rewritten as.
   """
   @type facts :: %{
+          optional(:converted) => String.t(),
           dimensions: %{width: pos_integer(), height: pos_integer(), unit: String.t()},
           placeholder: String.t() | nil,
           dominant_color: String.t() | nil,
@@ -111,6 +120,7 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   @typedoc "Why `read/2` refused a picture."
   @type refusal ::
           :unreadable
+          | {:no_decoder, codec()}
           | {:not_cleaned, [atom()]}
           | {:too_many_pixels,
              %{
@@ -122,28 +132,138 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
 
   @max_pixels 250_000_000
 
+  @typedoc "A codec libheif may or may not carry: AV1 for AVIF, HEVC for HEIC."
+  @type codec :: :avif | :heic
+
+  @heif_suffixes %{".avif" => :avif, ".heic" => :heic, ".heif" => :heic}
+
+  @browser_suffixes [".heic", ".heif"]
+
+  @samples %{
+    avif:
+      Base.decode64!(
+        """
+        AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAA
+        AAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAACQAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAA
+        AAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgQAMAAAAABRpc3BlAAAAAAAA
+        AAIAAAACAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAsbWRhdBIACggYADaICGg0IDIW
+        GUeHhiGAAGgAAJBAyRuo2leTCS/owA==
+        """,
+        ignore: :whitespace
+      ),
+    heic:
+      Base.decode64!(
+        """
+        AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABw21ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBp
+        Y3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEA
+        AAA4aWluZgAAAAAAAgAAABVpbmZlAgAAAAABAABodmMxAAAAABVpbmZlAgAAAQACAABFeGlmAAAAABppcmVmAAAA
+        AAAAAA5jZHNjAAIAAQABAAAA5mlwcnAAAADFaXBjbwAAABNjb2xybmNseAACAAIABoAAAAAMY2xsaQDLAEAAAAAU
+        aXNwZQAAAAAAAAAQAAAAEAAAAAlpcm90AAAAABBwaXhpAAAAAAMICAgAAABxaHZjQwEDcAAAALAAAAAAAB7wAPz9
+        +PgAAAsDoAABABdAAQwB//8DcAAAAwCwAAADAAADAB5wJKEAAQAjQgEBA3AAAAMAsAAAAwAAAwAeoBQgQcCTDOIe
+        5FlU3AgIGAKiAAEACUQBwGFyyEBTJAAAABlpcG1hAAAAAAAAAAEAAQaBAgMFhoQAAAAsaWxvYwAAAABEAAACAAEA
+        AAABAAACqQAAAEgAAgAAAAEAAAH3AAAAsgAAAAFtZGF0AAAAAAAAAQoAAAAGRXhpZgAATU0AKgAAAAgABQESAAMA
+        AAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAABIAAAA
+        AQAAAEgAAAABAAaQAAAHAAAABDAyMTCRAQAHAAAABAECAwCgAAAHAAAABDAxMDCgAQADAAAAAf//AACgAgAEAAAA
+        AQAAABCgAwAEAAAAAQAAABAAAAAAAAAARCgBr6LyRoF8xfAj//4SPsvfAP1f/cnyPqvwv8JM90yyZ/o+g2D/0k1p
+        FZa5yx6t2fDv0u6r9PyXon7xJr13rNvVgkfg
+        """,
+        ignore: :whitespace
+      )
+  }
+
+  @doc """
+  A whole picture of a few hundred bytes encoded with `codec`: a 2 x 2 AVIF, or a 16 x 16 HEIC as
+  an iPhone writes it. What `decodes?/1` decodes, and what a test can upload.
+  """
+  @spec sample(codec()) :: binary()
+  def sample(codec), do: Map.fetch!(@samples, codec)
+
+  @doc """
+  Whether the libvips of this operating-system process decodes the pixels of `codec`: it decodes
+  `sample/1` and says whether that worked. Opening a file is not enough, since libheif reads the
+  header of a picture whose codec it lacks. Runs where libvips may: in a peer, or in a test.
+  """
+  @spec decodes?(codec()) :: boolean()
+  def decodes?(codec) do
+    with {:ok, image} <- Vix.Vips.Image.new_from_buffer(sample(codec)),
+         {:ok, _pixels} <- Vix.Vips.Image.copy_memory(image) do
+      true
+    else
+      _no_decoder -> false
+    end
+  end
+
   @doc """
   Reads the uploaded picture at `path`. Runs inside `MishkaCmsCore.Isolated.run/4`.
 
   `{:ok, facts}`, or `{:error, refusal}`: `:unreadable` for a file libvips cannot open as a
-  picture, `{:too_many_pixels, %{width:, height:, frames:, max:}}` for one over `:max_pixels`,
-  `{:not_cleaned, kinds}` for one that carries `kinds` the setting removes but could not be
-  rewritten without them.
+  picture, `{:no_decoder, codec}` for an AVIF or HEIC whose codec this libvips does not decode
+  (`decodes?/1`), `{:too_many_pixels, %{width:, height:, frames:, max:}}` for one over
+  `:max_pixels`, `{:not_cleaned, kinds}` for one that carries `kinds` the setting removes but
+  could not be rewritten without them.
+
+  A HEIC photo is rewritten in place as a JPEG once it is under the limit, and its facts carry
+  `converted: ".jpg"`, the extension it is stored with; the privacy step then reads the JPEG.
   """
   @spec read(Path.t(), keyword()) :: {:ok, facts()} | {:error, refusal()}
   def read(path, opts \\ []) do
     :ok = allow_loaders!(:picture)
+    max = Keyword.get(opts, :max_pixels, @max_pixels)
 
-    with {:ok, image} <- open(path),
-         dimensions = shown_size(image),
-         frames = frames(image),
-         :ok <- within_limit(dimensions, frames, Keyword.get(opts, :max_pixels, @max_pixels)),
-         {:ok, findings} <- scan(path),
-         mode = Keyword.get(opts, :privacy, "remove_sensitive"),
+    with {:ok, image} <- open_upload(path, Keyword.get(opts, :suffix)),
+         :ok <- within_limit(shown_size(image), frames(image), max),
+         {:ok, image, opts} <- browser_format(path, image, opts) do
+      facts(path, image, opts)
+    end
+  end
+
+  defp facts(path, image, opts) do
+    frames = frames(image)
+    mode = Keyword.get(opts, :privacy, "remove_sensitive")
+
+    with {:ok, findings} <- scan(path),
          {:ok, privacy} <-
            clean(path, image, findings, mode, {frames, Keyword.get(opts, :suffix)}) do
-      {:ok,
-       Map.merge(%{dimensions: dimensions, privacy: Map.put(privacy, :mode, mode)}, look(path))}
+      facts =
+        %{dimensions: shown_size(image), privacy: Map.put(privacy, :mode, mode)}
+        |> Map.merge(look(path))
+        |> Map.merge(Map.new(Keyword.take(opts, [:converted])))
+
+      {:ok, facts}
+    end
+  end
+
+  # An AVIF or HEIC opens by its header even when libheif lacks its codec, so its codec is asked
+  # once the file is open, or once it failed to.
+  defp open_upload(path, suffix) do
+    codec = Map.get(@heif_suffixes, suffix)
+
+    case {open(path), codec} do
+      {opened, nil} -> opened
+      {opened, codec} -> if decodes?(codec), do: opened, else: {:error, {:no_decoder, codec}}
+    end
+  end
+
+  # No browser but Safari shows a HEIC, so it is stored as the JPEG an iPhone set to "Most
+  # Compatible" writes, its metadata kept for the privacy step. The rewrite goes beside the upload
+  # and is renamed over it.
+  defp browser_format(path, image, opts) do
+    case Keyword.get(opts, :suffix) in @browser_suffixes do
+      true -> as_jpeg(path, image, opts)
+      false -> {:ok, image, opts}
+    end
+  end
+
+  defp as_jpeg(path, image, opts) do
+    with {:ok, bytes} <- Image.write(image, :memory, suffix: ".jpg", quality: 92),
+         :ok <- File.write(path <> ".jpg", bytes),
+         :ok <- File.rename(path <> ".jpg", path),
+         {:ok, jpeg} <- open(path) do
+      {:ok, jpeg, Keyword.merge(opts, suffix: ".jpg", converted: ".jpg")}
+    else
+      _not_written ->
+        File.rm(path <> ".jpg")
+        {:error, :unreadable}
     end
   end
 

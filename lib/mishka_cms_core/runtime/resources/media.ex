@@ -2088,12 +2088,10 @@ defmodule MishkaCmsCore.Runtime.Media do
   defdelegate allow_loaders!(kind), to: MishkaCmsCore.Runtime.Media.Inspect
 
   @allowed_extensions %{
-    images: ~w(.jpg .jpeg .png .gif .webp .avif),
+    images: ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif),
     videos: ~w(.mp4 .webm .mov),
     documents: ~w(.pdf .doc .docx .xls .xlsx .ppt .pptx .txt .csv .woff2)
   }
-
-  @undecodable_extensions ~w(.heic .heif)
 
   @max_file_size 50_000_000
 
@@ -2115,7 +2113,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
     * `[:mishka_cms, :media, :inspect, :start | :stop]`, a span around the peer's read of a
       picture; `:stop` metadata has `:site_id`, `:extension` and `:outcome` (`:ok`,
-      `:too_many_pixels`, `:not_cleaned`, `:unreadable`)
+      `:too_many_pixels`, `:not_cleaned`, `:no_decoder`, `:unreadable`)
 
   A picture is stored with the metadata the site's `media.privacy` setting leaves it
   (`privacy/1`): by default without its GPS position, serial numbers and hidden data.
@@ -2136,6 +2134,7 @@ defmodule MishkaCmsCore.Runtime.Media do
          :ok <- validate_file_size(size),
          :ok <- validate_signature(path, ext),
          {:ok, picture} <- inspect_picture(path, type, ext, Map.get(upload, :site_id)),
+         ext = Map.get(picture, :converted, ext),
          {:ok, size} <- stored_size(path, ext, size, picture) do
       {:ok,
        %{
@@ -2150,17 +2149,25 @@ defmodule MishkaCmsCore.Runtime.Media do
     end
   end
 
-  # A picture rewritten without its metadata is a new file: its size is read again, and its first
-  # bytes checked again, before the row describes it.
-  defp stored_size(path, ext, _size, %{privacy: %{rewritten?: true}}) do
-    with {:ok, size} <- get_file_size(path),
-         :ok <- validate_file_size(size),
-         :ok <- validate_signature(path, ext) do
-      {:ok, size}
+  # A picture rewritten without its metadata, or a HEIC rewritten as a JPEG, is a new file: its size
+  # is read again, and its first bytes checked again, before the row describes it.
+  defp stored_size(path, ext, size, picture) do
+    case rewritten?(picture) do
+      true ->
+        with {:ok, size} <- get_file_size(path),
+             :ok <- validate_file_size(size),
+             :ok <- validate_signature(path, ext) do
+          {:ok, size}
+        end
+
+      false ->
+        {:ok, size}
     end
   end
 
-  defp stored_size(_path, _ext, size, _picture), do: {:ok, size}
+  defp rewritten?(%{converted: _extension}), do: true
+  defp rewritten?(%{privacy: %{rewritten?: true}}), do: true
+  defp rewritten?(_as_uploaded), do: false
 
   @inspect_event [:mishka_cms, :media, :inspect]
 
@@ -2196,6 +2203,26 @@ defmodule MishkaCmsCore.Runtime.Media do
       )
 
     {{:error, file_error(message, pixel_bindings(size))}, :too_many_pixels}
+  end
+
+  defp inspected({:ok, {:error, {:no_decoder, :heic}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "HEIC photos cannot be read by this site yet. Save the photo as JPEG and upload it again: on an iPhone, Settings, Camera, Formats, Most Compatible."
+      )
+
+    {{:error, file_error(message)}, :no_decoder}
+  end
+
+  defp inspected({:ok, {:error, {:no_decoder, :avif}}}) do
+    message =
+      dgettext_noop(
+        "errors",
+        "AVIF pictures cannot be read by this site yet. Save the picture as JPEG, PNG or WebP and upload it again."
+      )
+
+    {{:error, file_error(message)}, :no_decoder}
   end
 
   defp inspected({:ok, {:error, {:not_cleaned, _kinds}}}) do
@@ -2351,16 +2378,6 @@ defmodule MishkaCmsCore.Runtime.Media do
     do: dgettext("errors", "hidden data such as a small copy of the uncropped picture")
 
   defp kind_phrase(:person), do: dgettext("errors", "the name of a person")
-
-  defp validate_extension(ext) when ext in @undecodable_extensions do
-    message =
-      dgettext_noop(
-        "errors",
-        "HEIC photos cannot be read by this site yet. Save the photo as JPEG and upload it again: on an iPhone, Settings, Camera, Formats, Most Compatible."
-      )
-
-    {:error, file_error(message)}
-  end
 
   defp validate_extension(ext) do
     all_extensions =

@@ -229,43 +229,92 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
     end
   end
 
+  # libvips decodes AVIF and HEIC through libheif, and which codecs that build carries differs per
+  # system: the precompiled libvips `vix` ships has AV1 but no HEVC, a distribution's may have both
+  # or neither. Each test asks this machine's libvips (`Inspect.decodes?/1`) and checks the answer
+  # an upload gets on it, so the same test is true on a Mac, on CI and in the release image.
   describe "AVIF and HEIC" do
-    test "an AVIF is taken on every path, measured, and served as image/avif", %{
-      site: site,
-      admin: admin
-    } do
+    test "an AVIF is taken on every path, measured and served as image/avif where libvips decodes AV1, and refused in plain words where it does not",
+         %{site: site, admin: admin} do
       master = create_user_with_permissions!(["*"])
 
-      assert {:ok, a} = upload(site, admin, "a.avif", Pictures.avif(40, 30))
-      assert {:ok, b} = form_upload(site, admin, "b.avif", Pictures.avif(40, 30))
-      assert {:ok, c} = master_upload(master, site, "c.avif", Pictures.avif(40, 30))
+      if Inspect.decodes?(:avif) do
+        assert {:ok, a} = upload(site, admin, "a.avif", Pictures.avif(40, 30))
+        assert {:ok, b} = form_upload(site, admin, "b.avif", Pictures.avif(40, 30))
+        assert {:ok, c} = master_upload(master, site, "c.avif", Pictures.avif(40, 30))
 
-      for media <- [a, b, c] do
-        assert %{width: 40, height: 30} = media.dimensions
-        assert media.format == "avif"
-        assert String.ends_with?(media.relative_path, ".avif")
+        for media <- [a, b, c] do
+          assert %{width: 40, height: 30} = media.dimensions
+          assert media.format == "avif"
+          assert String.ends_with?(media.relative_path, ".avif")
+        end
+      else
+        for {fun, name} <- [{&upload/4, "a.avif"}, {&form_upload/4, "b.avif"}] do
+          assert {:error, error} = fun.(site, admin, name, Inspect.sample(:avif))
+          assert Exception.message(error) =~ "AVIF pictures cannot be read by this site yet"
+        end
+
+        assert [] = Ash.read!(Media, tenant: site.id, authorize?: false)
       end
 
       assert Media.get_content_type("avif") == "image/avif"
     end
 
-    test "a HEIC photo is refused in plain words, on every path, and nothing is stored", %{
-      site: site,
-      admin: admin
-    } do
+    test "a HEIC photo is stored as a JPEG where libvips decodes HEVC, and refused in plain words, with nothing stored, where it does not",
+         %{site: site, admin: admin, dir: dir} do
       master = create_user_with_permissions!(["*"])
 
-      for {fun, user, name} <- [
-            {&upload/4, admin, "phone.heic"},
-            {&form_upload/4, admin, "phone2.heic"},
-            {fn site, master, name, bytes -> master_upload(master, site, name, bytes) end, master,
-             "phone3.heif"}
-          ] do
-        assert {:error, error} = fun.(site, user, name, Pictures.heic())
-        assert Exception.message(error) =~ "HEIC photos cannot be read by this site yet"
+      paths = [
+        {&upload/4, admin, "phone.heic"},
+        {&form_upload/4, admin, "phone2.heic"},
+        {fn site, master, name, bytes -> master_upload(master, site, name, bytes) end, master,
+         "phone3.heif"}
+      ]
+
+      for {fun, user, name} <- paths do
+        case Inspect.decodes?(:heic) do
+          true ->
+            assert {:ok, media} = fun.(site, user, name, Pictures.heic()), name
+            assert media.format == "jpg"
+            assert String.ends_with?(media.relative_path, ".jpg")
+            assert %{width: 16, height: 16} = media.dimensions
+
+            assert <<0xFF, 0xD8, 0xFF, _rest::binary>> =
+                     File.read!(Path.join(dir, media.relative_path))
+
+          false ->
+            assert {:error, error} = fun.(site, user, name, Pictures.heic()), name
+            assert Exception.message(error) =~ "HEIC photos cannot be read by this site yet"
+        end
       end
 
-      assert [] = Ash.read!(Media, tenant: site.id, authorize?: false)
+      unless Inspect.decodes?(:heic) do
+        assert [] = Ash.read!(Media, tenant: site.id, authorize?: false)
+        assert on_disk(dir) == []
+      end
+    end
+
+    test "the peer says which codec it lacks, and never blames the codec for a file it can read" do
+      path = staged("phone.heic", Pictures.heic())
+
+      case Inspect.decodes?(:heic) do
+        true -> assert {:ok, {:ok, %{converted: ".jpg"}}} = read_in_peer(path, ".heic")
+        false -> assert {:ok, {:error, {:no_decoder, :heic}}} = read_in_peer(path, ".heic")
+      end
+
+      jpeg = staged("photo.jpg", Pictures.jpeg(20, 10))
+      assert {:ok, {:ok, facts}} = read_in_peer(jpeg, ".jpg")
+      refute Map.has_key?(facts, :converted)
+    end
+
+    test "decodes?/1 answers what this libvips can draw, from a few hundred bytes made for it" do
+      for kind <- [:avif, :heic] do
+        assert is_boolean(Inspect.decodes?(kind))
+        assert byte_size(Inspect.sample(kind)) < 1_024
+      end
+
+      assert {:ok, answer} = Isolated.run(Inspect, :decodes?, [:heic])
+      assert answer == Inspect.decodes?(:heic)
     end
 
     test "a HEIC named .avif is refused by its bytes", %{site: site, admin: admin} do
@@ -274,6 +323,8 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
       assert [] = Ash.read!(Media, tenant: site.id, authorize?: false)
     end
   end
+
+  defp read_in_peer(path, suffix), do: Isolated.run(Inspect, :read, [path, [suffix: suffix]])
 
   describe "the placeholder and the dominant colour" do
     test "are stored for a picture, and are the new picture's after a replace", %{

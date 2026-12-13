@@ -28,23 +28,6 @@ defmodule MishkaCmsCore.Test.Pictures do
 
   alias Vix.Vips.{MutableImage, Operation}
 
-  @heic Base.decode64!(
-          """
-          AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABw21ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBpY3QA
-          AAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEAAAA4aWlu
-          ZgAAAAAAAgAAABVpbmZlAgAAAAABAABodmMxAAAAABVpbmZlAgAAAQACAABFeGlmAAAAABppcmVmAAAAAAAAAA5jZHNj
-          AAIAAQABAAAA5mlwcnAAAADFaXBjbwAAABNjb2xybmNseAACAAIABoAAAAAMY2xsaQDLAEAAAAAUaXNwZQAAAAAAAAAQ
-          AAAAEAAAAAlpcm90AAAAABBwaXhpAAAAAAMICAgAAABxaHZjQwEDcAAAALAAAAAAAB7wAPz9+PgAAAsDoAABABdAAQwB
-          //8DcAAAAwCwAAADAAADAB5wJKEAAQAjQgEBA3AAAAMAsAAAAwAAAwAeoBQgQcCTDOIe5FlU3AgIGAKiAAEACUQBwGFy
-          yEBTJAAAABlpcG1hAAAAAAAAAAEAAQaBAgMFhoQAAAAsaWxvYwAAAABEAAACAAEAAAABAAACqQAAAEgAAgAAAAEAAAH3
-          AAAAsgAAAAFtZGF0AAAAAAAAAQoAAAAGRXhpZgAATU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUA
-          AAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAABIAAAAAQAAAEgAAAABAAaQAAAHAAAABDAyMTCRAQAH
-          AAAABAECAwCgAAAHAAAABDAxMDCgAQADAAAAAf//AACgAgAEAAAAAQAAABCgAwAEAAAAAQAAABAAAAAAAAAARCgBr6Ly
-          RoF8xfAj//4SPsvfAP1f/cnyPqvwv8JM90yyZ/o+g2D/0k1pFZa5yx6t2fDv0u6r9PyXon7xJr13rNvVgkfg
-          """,
-          ignore: :whitespace
-        )
-
   @color [200, 120, 40]
 
   @doc """
@@ -141,7 +124,7 @@ defmodule MishkaCmsCore.Test.Pictures do
 
   @doc "A 16 x 16 HEIC, as an iPhone takes it (HEVC inside an ISO `ftyp heic` box)."
   @spec heic() :: binary()
-  def heic, do: @heic
+  def heic, do: MishkaCmsCore.Runtime.Media.Inspect.sample(:heic)
 
   @doc """
   A PNG whose header declares a `width` x `height` canvas, in a few dozen bytes: what a crafted
