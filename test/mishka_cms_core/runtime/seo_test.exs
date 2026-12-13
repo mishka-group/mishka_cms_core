@@ -1392,6 +1392,19 @@ defmodule MishkaCmsCore.Runtime.SeoTest do
              ]
     end
 
+    test "lists the editions in the order they come, the site's, with x-default last", %{
+      site: site
+    } do
+      editions = [
+        %{language: "en", path: "/about"},
+        %{language: "fa", path: "/fa/about"},
+        %{language: "ar", path: "/ar/about"}
+      ]
+
+      assert Enum.map(Seo.alternate_links(editions, @base, site.id), & &1.attrs["hreflang"]) ==
+               ["en", "fa", "ar", "x-default"]
+    end
+
     test "names no x-default when no edition is in the primary language", %{site: site} do
       editions = [%{language: "fa", path: "/fa/about"}, %{language: "ar", path: "/ar/about"}]
 

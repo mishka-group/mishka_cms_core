@@ -1582,7 +1582,14 @@ defmodule MishkaCmsCore.Runtime.Seo do
     # A MAP CANNOT FAIL WITH `invalid: :skip`: an entry that is not a language is logged and left out.
     {:ok, alternates} = Localize.HTML.Hreflang.alternates(pairs, invalid: :skip)
 
-    for {hreflang, href} <- alternates,
+    # Localize sorts by tag; the head keeps the editions' order (the site's), with x-default last.
+    position =
+      urls |> Enum.with_index() |> Map.new(fn {{_language, url}, index} -> {url, index} end)
+
+    for {hreflang, href} <-
+          Enum.sort_by(alternates, fn {hreflang, href} ->
+            {hreflang == "x-default", Map.get(position, href)}
+          end),
         do: %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => hreflang, "href" => href}}
   end
 
