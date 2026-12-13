@@ -19,6 +19,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
 
   @moduletag :integration
 
+  doctest Message, import: false
+
   @plural """
   .input {$count :number}
   .match $count
@@ -255,6 +257,85 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
         assert [%{field: :value, vars: vars}] = error.errors
         assert vars[:name] == "cnt"
       end
+    end
+  end
+
+  # THE EXAMPLE OF THE `Translation` MODULEDOC, word for word, read the way a page reads it.
+  describe "the plural example of the docs" do
+    @docs_en """
+    .input {$count :number}
+    .match $count
+    one {{{$count} post}}
+    *   {{{$count} posts}}
+    """
+
+    @docs_ar """
+    .input {$count :number}
+    .match $count
+    zero {{لا توجد مقالات}}
+    one  {{مقالة واحدة}}
+    two  {{مقالتان}}
+    few  {{{$count} مقالات}}
+    many {{{$count} مقالة}}
+    *    {{{$count} مقالة}}
+    """
+
+    test "is the text the moduledoc shows" do
+      {:docs_v1, _, _, _, %{"en" => moduledoc}, _, _} = Code.fetch_docs(Translation)
+
+      for message <- [@docs_en, @docs_ar] do
+        indented =
+          message |> String.split("\n", trim: true) |> Enum.map_join("\n", &("    " <> &1))
+
+        assert moduledoc =~ indented
+      end
+    end
+
+    test "an English and an Arabic page read their forms, in their digits" do
+      site = create_site_in!(["en", "ar", "ar-EG"])
+      key = unique("%{count} posts")
+      cache!(site.id, "en", key, @docs_en)
+      cache!(site.id, "ar", key, @docs_ar)
+
+      reading("en", site)
+      assert unmarked(Translations.translate(key, count: 1)) == "1 post"
+      assert unmarked(Translations.translate(key, count: 3)) == "3 posts"
+
+      reading("ar", site)
+
+      for {count, text} <- [
+            {0, "لا توجد مقالات"},
+            {1, "مقالة واحدة"},
+            {2, "مقالتان"},
+            {3, "3 مقالات"},
+            {11, "11 مقالة"},
+            {100, "100 مقالة"}
+          ] do
+        assert unmarked(Translations.translate(key, count: count)) == text, "#{count}"
+      end
+
+      reading("ar-EG", site)
+      assert unmarked(Translations.translate(key, count: 3)) == "٣ مقالات"
+    end
+
+    test "the template the Translate window offers parses, saves and reads each form" do
+      template = Message.plural_template("%{count} posts", "ar")
+      assert {:ok, parsed} = Message.parse(template)
+      assert Message.variables(parsed) == ["count"]
+
+      site = create_site_in!(["en", "ar"])
+      key = unique("%{count} posts")
+      on_exit(fn -> TranslationsState.put(site.id, "ar", key, nil) end)
+
+      {:ok, row} =
+        Translation
+        |> Ash.Changeset.for_create(:master_create, %{key: key, language: "ar", site_id: site.id},
+          authorize?: false
+        )
+        |> Ash.create()
+
+      assert {:ok, saved} = write(row, :master_update, Message.plural_template(key, "ar"))
+      assert saved.value == Message.plural_template(key, "ar")
     end
   end
 

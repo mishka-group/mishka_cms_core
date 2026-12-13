@@ -80,6 +80,70 @@ defmodule MishkaCmsCore.Runtime.Message do
     read |> Enum.uniq() |> Kernel.--(declared) |> Enum.sort()
   end
 
+  @doc """
+  A plural message a translator can start from for `key` in `language`: one branch for each
+  plural form the language has (CLDR's cardinal categories, six for Arabic, two for English, three
+  for Hebrew), `*` standing for `other`, each holding the key's own text to translate. It matches
+  on `count` when the key reads one, else on the first by name of the bindings the key reads, which
+  the template calling `t/1` passes as a number. The admin's Translate window offers it for the
+  picked language.
+
+      iex> MishkaCmsCore.Runtime.Message.plural_template("%{count} posts", "en")
+      ".input {$count :number}\\n.match $count\\none {{{$count} posts}}\\n* {{{$count} posts}}"
+
+      iex> MishkaCmsCore.Runtime.Message.plural_template("%{count} posts", "ar") |> String.split("\\n") |> Enum.drop(2) |> Enum.map(&hd(String.split(&1)))
+      ["zero", "one", "two", "few", "many", "*"]
+
+  `nil` for a key that reads no binding, a language with one form only (`ja`), what is not a
+  language, and a key whose text cannot stand in a branch.
+
+      iex> MishkaCmsCore.Runtime.Message.plural_template("Categories", "ar")
+      nil
+
+      iex> MishkaCmsCore.Runtime.Message.plural_template("%{count} posts", "ja")
+      nil
+  """
+  @spec plural_template(String.t(), String.t()) :: String.t() | nil
+  def plural_template(key, language) when is_binary(key) and is_binary(language) do
+    source = Interpolation.mf2_source(key)
+
+    with {:ok, parsed} <- parse(source),
+         [_ | _] = variables <- variables(parsed),
+         [_, _ | _] = forms <- plural_forms(language) do
+      variable = if "count" in variables, do: "count", else: hd(variables)
+
+      branches = Enum.map(forms, &"#{branch_key(&1)} {{#{source}}}")
+
+      template =
+        Enum.join([".input {$#{variable} :number}", ".match $#{variable}" | branches], "\n")
+
+      parsed_template(template)
+    else
+      _no_template -> nil
+    end
+  end
+
+  def plural_template(_key, _language), do: nil
+
+  @plural_order [:zero, :one, :two, :few, :many, :other]
+
+  defp plural_forms(language) do
+    case Localize.Number.PluralRule.Cardinal.plural_rules_for(language) do
+      rules when is_list(rules) -> Enum.filter(@plural_order, &Keyword.has_key?(rules, &1))
+      _not_a_language -> []
+    end
+  end
+
+  defp branch_key(:other), do: "*"
+  defp branch_key(form), do: Atom.to_string(form)
+
+  defp parsed_template(template) do
+    case Localize.Message.parse(template) do
+      {:ok, _parsed} -> template
+      {:error, _cannot_stand_in_a_branch} -> nil
+    end
+  end
+
   defp walk({:local, {:variable, name}, expression}, {read, declared}),
     do: walk(expression, {read, [name | declared]})
 

@@ -22,6 +22,44 @@ defmodule MishkaCmsCore.Runtime.Translation do
   language, translated or missing, and a modal with every language to fill in. Searching or
   filtering by language still lists a word once — see `Translations.one_row_per_key/2`.
 
+  ## Plural forms
+
+  `value` is a [MessageFormat 2](https://unicode.org/reports/tr35/tr35-messageFormat.html) message
+  (`MishkaCmsCore.Runtime.Message`), so one row holds every plural form its language has. A
+  template asks with the number as a binding:
+
+      <p>{t("%{count} posts", count: @count)}</p>
+
+  The `en` row of that key, with English's two forms:
+
+      .input {$count :number}
+      .match $count
+      one {{{$count} post}}
+      *   {{{$count} posts}}
+
+  The `ar` row, with Arabic's six (`*` is `other`, and a form need not show the number):
+
+      .input {$count :number}
+      .match $count
+      zero {{لا توجد مقالات}}
+      one  {{مقالة واحدة}}
+      two  {{مقالتان}}
+      few  {{{$count} مقالات}}
+      many {{{$count} مقالة}}
+      *    {{{$count} مقالة}}
+
+  An Arabic page then reads `لا توجد مقالات` for 0, `مقالتان` for 2, `3 مقالات` for 3 and
+  `11 مقالة` for 11, and an English page `1 post` and `3 posts`. The number is written in the
+  page language's digits, so an `ar-EG` page (whose `ar-EG` chain reads this `ar` row) reads
+  `٣ مقالات`. A key with no row is its own text and is not read as MF2, so an English plural
+  needs its `en` row.
+
+  The Translate window writes out the branches of the picked language for the translator to start
+  from (`MishkaCmsCore.Runtime.Message.plural_template/2`), and says which way the language is
+  written; the text box follows it, so an Arabic or Hebrew message is typed right to left. A
+  value that does not parse, or reads a binding the key does not pass, is refused on save with the
+  parser's reason.
+
   ## Multitenant like `MishkaCmsCore.Runtime.Setting`
 
   `global? true`: a row with `site_id` nil is a translation every site gets, a row with a `site_id`
@@ -397,10 +435,13 @@ defmodule MishkaCmsCore.Runtime.Translation do
           end
         end
 
+        # THE BOX IS WRITTEN THE WAY ITS LANGUAGE IS. `dir="auto"` reads the first strong letter, and
+        # an MF2 plural starts with `.input`, so an Arabic message would be typed left to right.
         field :value, :textarea do
           ui do
             label fn -> dgettext("mishka_gervaz", "Translation") end
             placeholder fn -> dgettext("mishka_gervaz", "Leave empty to show the key itself") end
+            extra &Translations.value_input/1
           end
         end
 

@@ -781,6 +781,24 @@ defmodule MishkaCmsCore.Runtime.Translations do
 
   def language_options_for(_state), do: []
 
+  @doc """
+  The `extra` of the form's value box, from the form's own state: `%{dir: "rtl"}` or
+  `%{dir: "ltr"}` once the row's language is known (the edited row's, or the one picked in the Add
+  form), else nothing, so the box keeps reading `dir="auto"`.
+  """
+  @spec value_input(map()) :: %{optional(:dir) => String.t()}
+  def value_input(%{form: %Phoenix.HTML.Form{} = form}) do
+    case Phoenix.HTML.Form.input_value(form, :language) do
+      language when is_binary(language) and language != "" ->
+        %{dir: Languages.direction(language)}
+
+      _not_picked ->
+        %{}
+    end
+  end
+
+  def value_input(_state), do: %{}
+
   defp options(languages), do: Enum.map(languages, &{String.upcase(&1), &1})
 
   @doc """

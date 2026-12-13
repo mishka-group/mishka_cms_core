@@ -112,6 +112,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
   def handle_event("translation_add_language", %{"language" => language}, socket),
     do: {:noreply, TranslationGroup.add_language(socket, language)}
 
+  def handle_event("translation_plural_template", _params, socket),
+    do: {:noreply, TranslationGroup.start_plural(socket)}
+
   def handle_event("close_translation_modal", _params, socket),
     do: {:noreply, close_modal(socket)}
 

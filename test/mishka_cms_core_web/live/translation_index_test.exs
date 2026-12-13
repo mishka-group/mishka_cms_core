@@ -20,7 +20,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
-  alias MishkaCmsCore.Runtime.{Translation, Translations}
+  alias MishkaCmsCore.Runtime.{Message, Translation, Translations}
   alias MishkaCmsCore.Runtime.States.{SiteState, TranslationsState}
   alias MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index
@@ -986,6 +986,129 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       assert has_text?(view, "#flash-error", "no longer there")
       assert stored(key, site.id) == []
       assert Settings.get("site.languages", nil, site.id) == ["en", "he"]
+    end
+  end
+
+  # THE WINDOW SAYS WHICH WAY THE LANGUAGE IS WRITTEN AND OFFERS ITS PLURAL FORMS. An MF2 plural
+  # starts with `.input`, so the box takes the row's direction rather than guessing it from the text.
+  describe "the Translate window's direction and plural template" do
+    setup %{site: site} do
+      MishkaCmsCore.DataCase.forget_settings(~w(site.languages), [site.id])
+      {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: site.id)
+
+      key = key("%{count} posts")
+      :ok = Translations.register(site.id, [key])
+      rows = Map.new(stored(key, site.id), &{&1.language, &1})
+
+      on_exit(fn ->
+        for {language, _row} <- rows, do: TranslationsState.put(site.id, language, key, nil)
+      end)
+
+      %{key: key, en: rows["en"], ar: rows["ar"]}
+    end
+
+    defp pick(view, language) do
+      view |> element("#translation-group-language-#{language}") |> render_click()
+      settle(view)
+    end
+
+    defp opened(conn, row) do
+      view = conn |> as_master() |> open()
+      send(view.pid, {:row_action, "edit_translation", %{"id" => row.id}})
+      settle(view)
+    end
+
+    defp box(view) do
+      view
+      |> render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("#translation_form-form textarea[name='form[value]']")
+    end
+
+    test "an Arabic row is written right to left, and offers its six forms", %{
+      conn: conn,
+      key: key,
+      en: en
+    } do
+      view = conn |> opened(en) |> pick("ar")
+
+      assert has_element?(view, ~s(#translation-group-direction[data-direction="rtl"]))
+      assert has_text?(view, "#translation-group-direction", "Right to left")
+      assert view |> box() |> LazyHTML.attribute("dir") == ["rtl"]
+
+      [template] =
+        view
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("#translation-group-plural-template")
+        |> Enum.map(&LazyHTML.text/1)
+
+      assert template == Message.plural_template(key, "ar")
+      assert {:ok, _parsed} = Message.parse(template)
+
+      forms = template |> String.split("\n") |> Enum.drop(2) |> Enum.map(&hd(String.split(&1)))
+      assert forms == ["zero", "one", "two", "few", "many", "*"]
+    end
+
+    test "an English row is written left to right, with two forms", %{
+      conn: conn,
+      key: key,
+      en: en
+    } do
+      view = conn |> opened(en) |> pick("en")
+
+      assert has_element?(view, ~s(#translation-group-direction[data-direction="ltr"]))
+      assert view |> box() |> LazyHTML.attribute("dir") == ["ltr"]
+      template = Message.plural_template(key, "en")
+      assert has_text?(view, "#translation-group-plural-template", "one {{{$count} posts")
+      refute render(view) =~ "zero {{"
+
+      assert template |> String.split("\n") |> Enum.drop(2) |> Enum.map(&hd(String.split(&1))) ==
+               ["one", "*"]
+    end
+
+    test "Start from this template fills the box, and the save keeps it", %{
+      conn: conn,
+      site: site,
+      key: key,
+      en: en
+    } do
+      view = conn |> opened(en) |> pick("ar")
+
+      view |> element("#translation-group-plural-start") |> render_click()
+      settle(view)
+
+      template = Message.plural_template(key, "ar")
+      assert view |> box() |> Enum.map(&LazyHTML.text/1) == [template]
+
+      view |> element("#translation_form-form") |> render_submit()
+      settle(view)
+
+      [ar] = key |> stored(site.id) |> Enum.filter(&(&1.language == "ar"))
+      assert ar.value == template
+    end
+
+    test "the template is shown and hidden on the page alone", %{conn: conn, en: en} do
+      view = conn |> opened(en) |> pick("ar")
+
+      assert has_element?(view, "#translation-group-plural.hidden")
+
+      assert has_element?(
+               view,
+               ~s(#translation-group-plural-toggle[aria-controls="translation-group-plural"][phx-click*="toggle"])
+             )
+    end
+
+    test "a key that reads no binding offers no template", %{conn: conn, site: site} do
+      key = key("Categories")
+      :ok = Translations.register(site.id, [key])
+      [ar | _] = key |> stored(site.id) |> Enum.filter(&(&1.language == "ar"))
+
+      view = conn |> opened(ar) |> pick("ar")
+
+      assert has_element?(view, ~s(#translation-group-direction[data-direction="rtl"]))
+      refute has_element?(view, "#translation-group-plural-toggle")
+      refute has_element?(view, "#translation-group-plural-start")
     end
   end
 
