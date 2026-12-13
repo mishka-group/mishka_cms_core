@@ -9,6 +9,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
   alias MishkaCmsCore.Accounts.SecondFactor
   alias MishkaCmsCore.Dashboard.Widget
   alias MishkaCmsCore.Localized
+  alias MishkaCmsCore.Runtime
 
   @impl true
   def mount(_params, _session, socket) do
@@ -48,10 +49,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
   end
 
   @doc """
-  One of a widget's own settings changed in its gear panel (`Widget.config_control/1`). Every posted
-  key is re-validated against that widget's declaration by `Widget.set_config/4` — an undeclared key
-  or an uncoercible value is dropped, never persisted — and only a widget the viewer actually has on
-  their board can be configured. Each value lands in its own per-user Setting row, the one its
+  One of a widget's own settings changed in its gear panel (`Widget.config_control/1`), saved through
+  `MishkaCmsCore.Runtime.SiteSetting`'s `put_widget_settings` (a master's `master_put_widget_settings`),
+  the action an agent runs. The save is checked whole against that widget's declaration — an
+  undeclared key or an uncoercible value refuses it and nothing is written — and only a widget the
+  viewer may see and actually has on their board can be configured. Each value lands in its own per-user Setting row, the one its
   extension registered under its own settings tab, NOT in the layout blob. The widget's load is then
   re-run with the new settings so its card updates without touching the rest of the board.
   """
@@ -64,11 +66,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
       widget ->
         before = Widget.config(widget, socket.assigns.current_user, socket.assigns.widget_layout)
 
-        params
-        |> Map.drop(~w(id _target))
-        |> Enum.each(fn {key, value} ->
-          Widget.set_config(socket.assigns.current_user, widget, key, value)
-        end)
+        save_widget(socket.assigns.current_user, id, Map.drop(params, ~w(id _target)))
 
         after_save =
           Widget.config(widget, socket.assigns.current_user, socket.assigns.widget_layout)
@@ -219,4 +217,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
   defp role_name(%{site_id: nil}), do: gettext("master")
   defp role_name(%{site_id: site_id}) when not is_nil(site_id), do: gettext("admin")
   defp role_name(_nobody), do: gettext("there")
+
+  # The gear saves through `MishkaCmsCore.Runtime.SiteSetting`'s widget action, the one an agent
+  # runs, a master through its twin; a refused save writes nothing and the card stays as it was.
+  defp save_widget(%{site_id: nil} = user, id, values),
+    do: Runtime.master_put_widget_settings(id, values, actor: user)
+
+  defp save_widget(%{site_id: site_id} = user, id, values),
+    do: Runtime.put_widget_settings(id, values, actor: user, tenant: site_id)
 end

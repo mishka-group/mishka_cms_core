@@ -63,12 +63,16 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
 
     for name <- ~w(runtime:site_setting:put runtime:site_setting:read runtime:translation:sync
                    runtime:translation:add_language runtime:runtime_artifact:status
-                   runtime:runtime_artifact:compile) do
+                   runtime:runtime_artifact:compile runtime:site_setting:languages
+                   runtime:site_setting:put_languages runtime:site_setting:widget_settings
+                   runtime:site_setting:put_widget_settings) do
       assert %{open_to: :staff, master_action: master} = maps[name], name
       assert "master_" <> _stem = Atom.to_string(master)
     end
 
     assert maps["runtime:site_setting:put"].rule == :ask
+    assert maps["runtime:site_setting:put_languages"].rule == :ask
+    assert maps["runtime:site_setting:put_widget_settings"].rule == nil
     assert maps["runtime:site_setting:send_test_email"].rule == :ask
     assert maps["runtime:translation:purge_unused"].rule == :ask
   end

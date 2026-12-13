@@ -18,6 +18,10 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
   | `:reset` | `:master_reset` | Reset, then Save |
   | `:send_test_email` | `:master_send_test_email` | Send test email |
   | `:test_captcha` | `:master_test_captcha` | Test, under the captcha |
+  | `:languages` | `:master_languages` | the Languages fields of the General tab |
+  | `:put_languages` | `:master_put_languages` | Save, on those fields |
+  | `:widget_settings` | `:master_widget_settings` | a dashboard card's gear |
+  | `:put_widget_settings` | `:master_put_widget_settings` | a change in that gear |
 
   ## Scope
 
@@ -26,6 +30,10 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
   none for the Global values. A setting's own `scope` then decides whether it is written there, as
   on the page: a `:master` setting only in Global, a `:site` one only on a site, a `:global` one is
   read on a site and written in Global alone, and a `:user` one is the actor's own preference.
+
+  A dashboard widget's settings are always the actor's own (`MishkaCmsCore.Dashboard.Widget`), on
+  any site and for a master alike: the twins of the widget actions take no `site_id`, and only the
+  widgets the actor may see are listed or written.
 
   ## Who may
 
@@ -163,6 +171,72 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
       validate {TenantContext, require_master: true}
       run {SiteSettings, step: :test_captcha}
     end
+
+    action :languages, :map do
+      description "The languages the site publishes in, in its order, its first being its default, each with its name and writing direction; how its addresses name a language (url_mode: prefix_others or prefix_all); and the languages the master allows (empty: any) and requires on every site."
+      validate {TenantContext, require_master: false}
+      run {SiteSettings, step: :languages}
+    end
+
+    action :master_languages, :map do
+      description "The languages one site (site_id) or the Global setting (no site_id) publishes in, as languages answers (master only)."
+      argument :site_id, :uuid
+      validate {TenantContext, require_master: true}
+      run {SiteSettings, step: :languages}
+    end
+
+    action :put_languages, :map do
+      description "Sets the languages the site publishes in, its first being its default, and, with url_mode, how its addresses name a language. Checked as a save of those settings is: a code that is not a language, or one the master does not allow, refuses the save; a language the master requires stays. Answers the keys saved and the ones left as they were."
+
+      argument :languages, {:array, :string},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 100, items: [min_length: 2, max_length: 35]]
+
+      argument :url_mode, :atom, constraints: [one_of: [:prefix_others, :prefix_all]]
+      validate {TenantContext, require_master: false}
+      run {SiteSettings, step: :put_languages}
+    end
+
+    action :master_put_languages, :map do
+      description "Sets the languages of one site (site_id) or the Global ones (no site_id), as put_languages does (master only)."
+      argument :site_id, :uuid
+
+      argument :languages, {:array, :string},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 100, items: [min_length: 2, max_length: 35]]
+
+      argument :url_mode, :atom, constraints: [one_of: [:prefix_others, :prefix_all]]
+      validate {TenantContext, require_master: true}
+      run {SiteSettings, step: :put_languages}
+    end
+
+    action :widget_settings, {:array, :map} do
+      description "The actor's own settings of each dashboard widget they may see: the widget's id and title, and each setting's key, type, label, value, default and the options or bounds it takes. Nobody else sees or changes them."
+      validate {TenantContext, require_master: false}
+      run {SiteSettings, step: :widget_settings}
+    end
+
+    action :master_widget_settings, {:array, :map} do
+      description "A master's own dashboard widget settings, as widget_settings answers (master only)."
+      validate {TenantContext, require_master: true}
+      run {SiteSettings, step: :widget_settings}
+    end
+
+    action :put_widget_settings, :map do
+      description "Saves the actor's own settings of one dashboard widget (widget, its id): values maps each setting's key to its new value. The whole save is refused, and nothing written, when the widget is not one the actor may see, a key is not one it declares or a value is not one it takes. Answers the widget and the keys saved."
+      argument :widget, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 200]
+      argument :values, :map, allow_nil?: false
+      validate {TenantContext, require_master: false}
+      run {SiteSettings, step: :put_widget_settings}
+    end
+
+    action :master_put_widget_settings, :map do
+      description "Saves a master's own settings of one dashboard widget, as put_widget_settings does (master only)."
+      argument :widget, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 200]
+      argument :values, :map, allow_nil?: false
+      validate {TenantContext, require_master: true}
+      run {SiteSettings, step: :put_widget_settings}
+    end
   end
 
   policies do
@@ -179,7 +253,11 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
              :master_clear_secret,
              :master_reset,
              :master_send_test_email,
-             :master_test_captcha
+             :master_test_captcha,
+             :master_languages,
+             :master_put_languages,
+             :master_widget_settings,
+             :master_put_widget_settings
            ]) do
       authorize_if actor_attribute_equals(:site_id, nil)
     end

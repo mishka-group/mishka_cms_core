@@ -321,13 +321,17 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   A declaration of an unsupported type is skipped, like everywhere else.
   """
   @spec settings_definitions(t()) :: [Settings.definition()]
-  def settings_definitions(%{config: settings} = widget) when is_list(settings) do
-    settings
-    |> Enum.filter(&editable?/1)
-    |> Enum.map(&definition(widget, &1))
-  end
+  def settings_definitions(widget), do: widget |> settings() |> Enum.map(&definition(widget, &1))
 
-  def settings_definitions(_widget), do: []
+  @doc """
+  The settings a widget declares that a person can change: each `config` entry with a key and a
+  type `config` understands (`:integer`, `:boolean`, `:select`), as declared.
+  """
+  @spec settings(t()) :: [map()]
+  def settings(%{config: settings}) when is_list(settings),
+    do: Enum.filter(settings, &editable?/1)
+
+  def settings(_widget), do: []
 
   @doc """
   A widget's effective settings for one viewer, `%{"key" => value}` — every declared setting read
@@ -369,8 +373,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   """
   @spec set_config(map(), t(), String.t(), term()) :: {:ok, term()} | :error
   def set_config(%{id: user_id}, widget, key, value) when not is_nil(user_id) do
-    with %{} = setting <- declared(widget, key),
-         {:ok, coerced} <- cast(setting, value),
+    with {:ok, coerced} <- cast_config(widget, key, value),
          {:ok, _stored} <- Settings.put_user(setting_key(widget, key), coerced, user_id) do
       {:ok, coerced}
     else
@@ -379,6 +382,18 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   end
 
   def set_config(_user, _widget, _key, _value), do: :error
+
+  @doc """
+  The value `set_config/4` would store for `key`, coerced to the widget's declaration, writing
+  nothing: `{:ok, coerced}`, or `:error` for a key the widget never declared or a value it refuses.
+  """
+  @spec cast_config(t(), String.t(), term()) :: {:ok, term()} | :error
+  def cast_config(widget, key, value) do
+    case declared(widget, key) do
+      %{} = setting -> cast(setting, value)
+      nil -> :error
+    end
+  end
 
   @doc """
   Puts every one of a widget's settings back to the value it declared, for this user — what the

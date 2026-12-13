@@ -25,6 +25,20 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     * the raw setting rows, which an agent reads and writes through `MishkaCmsCore.Runtime.SiteSetting`
       instead, so every value is cast by its definition and a secret is never answered.
 
+  A site's languages and a person's dashboard widget settings are `SiteSetting` actions too
+  (`languages`, `put_languages`, `widget_settings`, `put_widget_settings`, each with its master
+  twin), declared here like the rest.
+
+  ## The installer's operations
+
+  Installing or removing a runtime library, a plugin's lifecycle step and an extension's setup on
+  a site have no resource, and no generic action is added for them: a library and a plugin change
+  the code every site on the node runs, so no site's resource is theirs, and the extension's setup
+  already runs one shared call (`MishkaCmsCore.Agent.Installer.install_extension/5`) that the
+  dashboards and the operation both make. They stay the hand-written operations of
+  `MishkaCmsCore.Agent.Installer` on `"agent:operations"`, with their receipts, and nothing here
+  declares or skips them, as they are not actions of these domains.
+
   ## Rules
 
     * `:never` — removing a site for good.
@@ -169,6 +183,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {SiteSetting, :reset, :ask},
              {SiteSetting, :clear_secret, :ask},
              {SiteSetting, :send_test_email, :ask},
+             {SiteSetting, :put_languages, :ask},
              {UiKit, :upgrade, :ask},
              {Notification, :destroy, :ask},
              {User, :destroy, :person},

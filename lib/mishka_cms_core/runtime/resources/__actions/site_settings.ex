@@ -17,6 +17,12 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     * `:clear_secret` — `%{site_id: site_id | nil, key: key}`.
     * `:send_test_email` — `%{to: address, message_id: id | nil}`.
     * `:test_captcha` — `%{passed: boolean, message: text}`.
+    * `:languages` — `%{site_id, languages: [%{code, name, direction}], url_mode, allowed,
+      required}`, `languages` as the site publishes them (`MishkaCmsCore.Runtime.Languages.site/1`).
+    * `:put_languages` — as `:put` answers, over `site.languages` and `site.language_urls`.
+    * `:widget_settings` — `[%{widget, title, settings: [%{key, type, label, value, default,
+      options, min, max}]}]`, one per widget the actor may see that declares a setting.
+    * `:put_widget_settings` — `%{widget, saved: [key]}`.
 
   ## Refusals
 
@@ -43,6 +49,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
 
   alias Ash.Error.Changes.InvalidArgument
   alias MishkaCmsCore.Accounts.AuthGate
+  alias MishkaCmsCore.Dashboard.Widget
+  alias MishkaCmsCore.Runtime.Languages
   alias MishkaCmsCore.{Captcha, Mail, Settings}
 
   @most 200
@@ -58,6 +66,12 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
                  "is a secret an agent never sets: ask a person to set it in the admin"
                )
   @too_many dgettext_noop("errors", "holds more settings than one save takes")
+  @no_widget dgettext_noop("errors", "is not a dashboard widget you can see")
+  @not_declared dgettext_noop(
+                  "errors",
+                  "is not a setting of this widget, or not a value it takes"
+                )
+  @language_keys %{languages: "site.languages", url_mode: "site.language_urls"}
   @locks_out dgettext_noop(
                "errors",
                "would shut you out too: add your permission or email to Still allowed first"
@@ -136,6 +150,60 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
       context |> agent?() |> put(to_string(key), raw, site_id, actor)
     end)
     |> saved(site_id, actor, :put)
+  end
+
+  defp step(:languages, _input, site_id, _actor) do
+    answered = %{
+      site_id: site_id,
+      languages: site_id |> Languages.site() |> Enum.map(&language/1),
+      url_mode: Languages.url_mode(site_id),
+      allowed: Languages.allowed(),
+      required: Languages.required()
+    }
+
+    {:ok, answered}
+  end
+
+  defp step(:put_languages, %{arguments: arguments}, site_id, actor) do
+    plan =
+      for {name, key} <- @language_keys,
+          raw = Map.get(arguments, name),
+          raw != nil,
+          do: planned(key, language_value(raw), site_id, actor, :cast)
+
+    saved(plan, site_id, actor, :put)
+  end
+
+  defp step(:widget_settings, _input, _site_id, actor) do
+    layout = Widget.layout(actor)
+
+    answered =
+      for widget <- Widget.collect(actor),
+          settings = Widget.settings(widget),
+          settings != [] do
+        values = Widget.config(widget, actor, layout)
+
+        %{
+          widget: widget.id,
+          title: Settings.text(widget.title),
+          settings: Enum.map(settings, &widget_setting(&1, values))
+        }
+      end
+
+    {:ok, answered}
+  end
+
+  defp step(:put_widget_settings, %{arguments: %{values: values}}, _site_id, _actor)
+       when map_size(values) > @most,
+       do: {:error, refusal(:values, nil, @too_many)}
+
+  defp step(:put_widget_settings, %{arguments: %{widget: id, values: values}}, _site_id, actor) do
+    with {:ok, widget} <- seen_widget(id, actor),
+         {:ok, coerced} <- widget_values(widget, values),
+         :ok <- widget_written(actor, widget, coerced) do
+      answered = %{widget: id, saved: Map.keys(coerced)}
+      {:ok, answered}
+    end
   end
 
   defp step(:reset, %{arguments: %{keys: keys}}, site_id, actor) do
@@ -217,6 +285,56 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   defp stored(nil), do: :unset
   defp stored(:unreadable), do: :unreadable
   defp stored(_last_four), do: :set
+
+  defp language(code),
+    do: %{code: code, name: Languages.name(code), direction: Languages.direction(code)}
+
+  defp language_value(url_mode) when is_atom(url_mode), do: Atom.to_string(url_mode)
+  defp language_value(languages), do: languages
+
+  defp widget_setting(setting, values),
+    do: %{
+      key: setting.key,
+      type: setting.type,
+      label: Settings.text(Map.get(setting, :label, setting.key)),
+      value: Map.get(values, setting.key),
+      default: Map.get(setting, :default),
+      options: for({_label, value} <- Map.get(setting, :options, []), do: value),
+      min: Map.get(setting, :min),
+      max: Map.get(setting, :max)
+    }
+
+  defp seen_widget(id, actor) do
+    case Enum.find(Widget.collect(actor), &(&1.id == id)) do
+      nil -> {:error, refusal(:widget, id, @no_widget)}
+      widget -> {:ok, widget}
+    end
+  end
+
+  defp widget_values(widget, values) do
+    casts =
+      Map.new(values, fn {key, raw} ->
+        {to_string(key), Widget.cast_config(widget, to_string(key), raw)}
+      end)
+
+    case for({key, :error} <- casts, do: refusal(:values, key, @not_declared)) do
+      [] ->
+        coerced = Map.new(casts, fn {key, {:ok, value}} -> {key, value} end)
+        {:ok, coerced}
+
+      errors ->
+        {:error, Ash.Error.Invalid.exception(errors: errors)}
+    end
+  end
+
+  defp widget_written(actor, widget, coerced) do
+    Enum.reduce_while(coerced, :ok, fn {key, value}, :ok ->
+      case Widget.set_config(actor, widget, key, value) do
+        {:ok, _stored} -> {:cont, :ok}
+        :error -> {:halt, {:error, refusal(:values, key, @not_declared)}}
+      end
+    end)
+  end
 
   defp agent?(%{shared: %{hub: _hub}}), do: true
   defp agent?(_context), do: false

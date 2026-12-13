@@ -447,6 +447,21 @@ defmodule MishkaCmsCore.Runtime do
       define :master_send_test_email, action: :master_send_test_email, args: [:site_id, :to]
       define :test_captcha, action: :test_captcha, args: [:token]
       define :master_test_captcha, action: :master_test_captcha, args: [:site_id, :token]
+      define :site_languages, action: :languages
+      define :master_site_languages, action: :master_languages, args: [:site_id]
+      define :put_site_languages, action: :put_languages, args: [:languages]
+
+      define :master_put_site_languages,
+        action: :master_put_languages,
+        args: [:site_id, :languages]
+
+      define :widget_settings, action: :widget_settings
+      define :master_widget_settings, action: :master_widget_settings
+      define :put_widget_settings, action: :put_widget_settings, args: [:widget, :values]
+
+      define :master_put_widget_settings,
+        action: :master_put_widget_settings,
+        args: [:widget, :values]
     end
 
     resource MishkaCmsCore.Runtime.Translation do
