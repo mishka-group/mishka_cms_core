@@ -7,7 +7,8 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
   The media library's folders, through the controls a site's admin and a master press: opening a
   folder from the rail and the breadcrumb, making a folder inside the one open, uploading into it,
   moving a file or a folder with the move dialog, archiving one that is not empty, and switching
-  the library between its grid and its table.
+  the library between its grid and its table. What the upload form says back: a name already in
+  the library, a refusal that goes once another file is picked, and what a photo gave away.
 
   `:media_static_dir` points the files at the test's own folder; this case is not async.
 
@@ -23,7 +24,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
   alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCore.Runtime.States.SiteState
-  alias MishkaCmsCore.Test.Files
+  alias MishkaCmsCore.Test.{Files, Pictures}
 
   require Ash.Query
 
@@ -416,6 +417,51 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
     assert Ash.read!(Media, tenant: site.id, authorize?: false) == []
     assert Path.wildcard(Path.join([dir, "uploads", "**", "*.svg"])) == []
+  end
+
+  describe "the upload form" do
+    defp pick(view, name, content, type) do
+      file =
+        file_input(view, "#media_form-form", :media_files_media_form, [
+          %{name: name, content: content, type: type}
+        ])
+
+      render_upload(file, name)
+      file
+    end
+
+    defp upload(view, name, content, type) do
+      pick(view, name, content, type)
+      view |> element("#media_form-form") |> render_submit(%{"form" => %{}})
+    end
+
+    defp on_disk(dir), do: Path.wildcard(Path.join([dir, "uploads", "**", "*.*"]))
+
+    test "a file whose name is already in the library is refused with a sentence that says so, and leaves no file behind",
+         %{conn: conn, site: site, dir: dir, covers: covers} do
+      master = log_in(conn, create_admin("master@example.com"))
+
+      for {who, conn, name} <- [
+            {"site admin", tenant_conn(conn, site), "gps"},
+            {"master", master, "trip"}
+          ] do
+        view = open(conn, covers)
+
+        upload(view, name <> ".jpg", Pictures.jpeg(64, 48), "image/jpeg")
+        html = upload(view, name <> ".jpg", Pictures.jpeg(64, 48), "image/jpeg")
+
+        assert html =~ "A file named #{name} is already in this library", who
+        assert has_element?(view, "#media_form-form-errors", "Rename it and upload again"), who
+
+        assert [_one] =
+                 Media
+                 |> Ash.Query.filter(name == ^name)
+                 |> Ash.read!(tenant: site.id, authorize?: false),
+               who
+      end
+
+      assert length(on_disk(dir)) == 2, "one file for each row, none left by a refused upload"
+    end
   end
 
   describe "moving" do
