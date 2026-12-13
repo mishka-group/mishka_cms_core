@@ -379,7 +379,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
 
   def handle_info({:row_action, "preview", %{"id" => id}}, socket) do
     media = get_media(id, socket.assigns.current_user)
-    data_url = Derivatives.url(media.relative_path, :large, v: media.updated_at)
+    data_url = Derivatives.url(media, :large, v: media.updated_at)
     {:noreply, assign(socket, :preview_media, %{name: media.name, data_url: data_url})}
   end
 

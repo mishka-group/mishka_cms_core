@@ -115,6 +115,9 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
     |> AshAuthentication.Plug.Helpers.store_in_session(user)
   end
 
+  defp animation("image/gif"), do: Pictures.gif(200, 100, frames: 3)
+  defp animation("image/webp"), do: Pictures.webp(200, 100, :animated)
+
   defp tenant_conn(conn, site), do: log_in(conn, create_admin("tenant@example.com", site.id))
 
   defp open(conn, folder \\ nil) do
@@ -376,7 +379,38 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
     send(view.pid, {:row_action, "preview", %{"id" => media.id}})
     large = Derivatives.url(media.relative_path, :large, v: media.updated_at)
+    assert large =~ "/variants/"
     assert render(view) =~ ~s(src="#{large}")
+  end
+
+  # AN ANIMATION HAS NO `large` FILE, only its cropped first frame, so the preview draws the
+  # original itself: the browser follows no 302 and the picture still moves.
+  for {name, type} <- [{"moving.gif", "image/gif"}, {"moving.webp", "image/webp"}] do
+    test "the preview draws an animated #{Path.extname(name)} from its original", %{
+      conn: conn,
+      site: site,
+      covers: covers
+    } do
+      view = conn |> tenant_conn(site) |> open(covers)
+
+      file =
+        file_input(view, "#media_form-form", :media_files_media_form, [
+          %{name: unquote(name), content: animation(unquote(type)), type: unquote(type)}
+        ])
+
+      render_upload(file, unquote(name))
+      view |> element("#media_form-form") |> render_submit(%{"form" => %{}})
+
+      [media] = Ash.read!(Media, tenant: site.id, authorize?: false)
+      assert %{frames: frames} = media.dimensions
+      assert frames > 1
+
+      send(view.pid, {:row_action, "preview", %{"id" => media.id}})
+      html = render(view)
+
+      assert html =~ ~s(src="#{media.relative_path}?v=#{DateTime.to_unix(media.updated_at)}")
+      refute html =~ Derivatives.url(media.relative_path, :large)
+    end
   end
 
   # THE LIBRARY IS SERVED FROM THE SITE'S OWN ORIGIN, so what an editor uploads is read, not trusted

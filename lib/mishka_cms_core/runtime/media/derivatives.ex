@@ -32,8 +32,9 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
   always exactly its box and the others are never wider than the picture. Every variant is turned
   as the EXIF orientation says, moved into sRGB and written without metadata. An animated picture
   gets its `fit: :cover` variants from its first frame and no others, so `small`, `medium` and
-  `large` answer with the original, which keeps the animation; `attributes/2` names the original
-  itself for one (its row's `dimensions` count its `frames`), so a page never asks for those.
+  `large` answer with the original, which keeps the animation; `attributes/2`, and `url/3` given
+  the row, name the original itself for one (its row's `dimensions` count its `frames`), so neither
+  a page nor the admin ever asks for those.
 
   ## Addresses and files
 
@@ -146,9 +147,24 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
 
       iex> url(nil, :thumb)
       nil
+
+  Given a Media row, or a map with `relative_path` and `dimensions`, it answers the address the
+  row is drawn from at `variant`. That is the variant's address, except for an animation
+  (`frames` above 1 in its dimensions) at a variant without `fit: :cover`, which is never made
+  for one: it answers the original, with its `v:`, so the browser never follows a `302` and the
+  animation plays.
+
+      iex> url(%{relative_path: "/uploads/0b5fd6c0-1c55-4b8e-9a43-0d3e1f6a8c11/media/news/a.gif", dimensions: %{width: 200, height: 100, frames: 3}}, :large, v: 1)
+      "/uploads/0b5fd6c0-1c55-4b8e-9a43-0d3e1f6a8c11/media/news/a.gif?v=1"
+
+      iex> url(%{relative_path: "/uploads/0b5fd6c0-1c55-4b8e-9a43-0d3e1f6a8c11/media/news/a.gif", dimensions: %{width: 200, height: 100, frames: 3}}, :thumb)
+      "/uploads/0b5fd6c0-1c55-4b8e-9a43-0d3e1f6a8c11/variants/news/a.gif/thumb.webp"
+
+      iex> url(%{relative_path: "/uploads/0b5fd6c0-1c55-4b8e-9a43-0d3e1f6a8c11/media/news/a.gif", dimensions: %{width: 200, height: 100}}, :large)
+      "/uploads/0b5fd6c0-1c55-4b8e-9a43-0d3e1f6a8c11/variants/news/a.gif/large.webp"
   """
-  @spec url(String.t() | nil, atom(), keyword()) :: String.t() | nil
-  def url(path, variant, opts \\ [])
+  @spec url(String.t() | map() | nil, atom(), keyword()) :: String.t() | nil
+  def url(path_or_media, variant, opts \\ [])
 
   def url(path, variant, opts) when is_binary(path) and is_atom(variant) do
     with {:ok, spec} <- spec(variant),
@@ -159,7 +175,22 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
     end
   end
 
+  def url(%{} = media, variant, opts) when is_atom(variant) do
+    path = field(media, :relative_path)
+
+    with true <- animated?(field(media, :dimensions)),
+         {:ok, spec} <- spec(variant),
+         {:ok, _site_id, _inner} <- media_picture(path) do
+      drawn(path, variant, Keyword.get(spec, :fit), opts)
+    else
+      _made_or_not_a_media_picture -> url(path, variant, opts)
+    end
+  end
+
   def url(path, _variant, _opts), do: path
+
+  defp drawn(path, variant, :cover, opts), do: url(path, variant, opts)
+  defp drawn(path, _variant, _not_cropped, opts), do: versioned(path, opts[:v])
 
   defp address(nil, _path, {variant, spec}, {site_id, inner}, opts) do
     "/uploads/#{site_id}/variants/#{Enum.join(inner, "/")}/#{variant}.#{extension(spec)}"
