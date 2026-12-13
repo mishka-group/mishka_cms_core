@@ -14,15 +14,14 @@ defmodule MishkaCmsCore.Test.Text do
   and a test about the marks themselves reads the string as it is.
   """
 
-  @isolates ~r/[\x{2066}-\x{2069}]/u
-
   @doc """
-  `text` without its bidi isolates; anything that is not a string as it is.
+  `text` without its bidi isolates (`MishkaCmsCore.Localized.unmark/1`); anything that is not a
+  string as it is.
 
       unmarked("Entry \\u20683\\u2069 is a second \\u2068404\\u2069 page.")
       #=> "Entry 3 is a second 404 page."
   """
   @spec unmarked(term()) :: term()
-  def unmarked(text) when is_binary(text), do: String.replace(text, @isolates, "")
+  def unmarked(text) when is_binary(text), do: MishkaCmsCore.Localized.unmark(text)
   def unmarked(other), do: other
 end

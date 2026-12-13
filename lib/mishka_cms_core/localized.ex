@@ -158,6 +158,20 @@ defmodule MishkaCmsCore.Localized do
     end
   end
 
+  @isolates ["\u2066", "\u2067", "\u2068", "\u2069"]
+
+  @doc """
+  `text` without bidi isolates (U+2066 to U+2069): for a text a message formatted for a page, such
+  as a label `gettext/2` wrote, that goes somewhere the marks would be characters of the value — a
+  mail subject, a log line, a field stored as data. A message of your own is written with `plain/3`
+  instead, which formats it without them. Anything that is not a string reads as `""`.
+
+      unmark("Continue with \\u2068GitHub\\u2069") #=> "Continue with GitHub"
+  """
+  @spec unmark(term()) :: String.t()
+  def unmark(text) when is_binary(text), do: String.replace(text, @isolates, "")
+  def unmark(_not_text), do: ""
+
   @doc """
   `strings` in the language's alphabetical order — accents, case and its own letters where it puts
   them (CLDR collation).

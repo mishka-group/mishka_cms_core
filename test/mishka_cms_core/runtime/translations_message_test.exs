@@ -46,8 +46,6 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
 
   defp reading(language, site), do: Languages.speak(language) && Translations.put_site(site.id)
 
-  defp plain(text), do: String.replace(text, ~r/[\x{2066}-\x{2069}]/u, "")
-
   describe "plural forms" do
     test "an en row's one and other forms" do
       site = create_site_in!(["en"])
@@ -55,8 +53,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
       cache!(site.id, "en", key, @plural)
       reading("en", site)
 
-      assert plain(Translations.translate(key, count: 1)) == "Read 1 post"
-      assert plain(Translations.translate(key, count: 5)) == "Read 5 posts"
+      assert unmarked(Translations.translate(key, count: 1)) == "Read 1 post"
+      assert unmarked(Translations.translate(key, count: 5)) == "Read 5 posts"
     end
 
     test "an ar row's six forms, each for its count" do
@@ -73,7 +71,8 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
             {11, "many"},
             {100, "other"}
           ] do
-        assert plain(Translations.translate(key, count: count)) == "#{form} #{count}", "#{count}"
+        assert unmarked(Translations.translate(key, count: count)) == "#{form} #{count}",
+               "#{count}"
       end
     end
 
@@ -83,7 +82,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
       cache!(site.id, "ar-EG", key, ".input {$count :number}\n{{{$count} عنصر}}")
       reading("ar-EG", site)
 
-      assert plain(Translations.translate(key, count: 12)) == "١٢ عنصر"
+      assert unmarked(Translations.translate(key, count: 12)) == "١٢ عنصر"
     end
   end
 
@@ -200,7 +199,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
 
     queries =
       count_queries(fn ->
-        for key <- keys, do: assert(plain(Translations.translate(key, count: 2)) == "Mot 2")
+        for key <- keys, do: assert(unmarked(Translations.translate(key, count: 2)) == "Mot 2")
       end)
 
     assert {:call_count, 0} = :erlang.trace_info(parse, :call_count)

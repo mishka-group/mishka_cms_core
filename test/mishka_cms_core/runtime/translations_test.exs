@@ -304,7 +304,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
       # An MF2 message writes the count in the language's digits, isolated for the direction.
       assert key
              |> Translations.translate(count: 3)
-             |> String.replace(~r/[\x{2066}-\x{2069}]/u, "") ==
+             |> unmarked() ==
                "خواندن ۳ نوشته"
     end
 

@@ -197,5 +197,21 @@ defmodule MishkaCmsCore.LocalizedTest do
     assert Localized.number("12") == ""
     assert Localized.list(nil) == ""
     assert Localized.language(nil) == nil
+    assert Localized.unmark(nil) == ""
+  end
+
+  describe "unmark/1" do
+    test "takes out every bidi isolate and leaves the rest of the text as it is" do
+      marked = "\u2066a\u2069 \u2067عربي\u2069 \u2068GitHub\u2069 \u200Fmark"
+
+      assert Localized.unmark(marked) == "a عربي GitHub \u200Fmark"
+    end
+
+    test "is what a page message is without its marks" do
+      label = Gettext.gettext(MishkaCmsCore.Gettext, "Continue with {$provider}", provider: "x")
+
+      assert label =~ "\u2068"
+      assert Localized.unmark(label) == "Continue with x"
+    end
   end
 end
