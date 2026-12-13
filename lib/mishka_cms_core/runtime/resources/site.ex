@@ -793,7 +793,7 @@ defmodule MishkaCmsCore.Runtime.Site do
 
     field :host, :string,
       derives:
-        "sanitize(trim, downcase) validate(string, not_empty, min_len=3, max_len=200, hostname)"
+        "sanitize(trim, downcase) validate(string, not_empty, min_len=3, max_len=200, either=[hostname, ip])"
 
     field :priority, :integer, derives: "validate(integer, min_len=0, max_len=100)"
     field :active, :boolean, derives: "validate(boolean)"

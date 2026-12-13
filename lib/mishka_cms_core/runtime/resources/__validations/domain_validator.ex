@@ -34,7 +34,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
         :ok
 
       host ->
-        if valid_domain?(host) do
+        if valid_domain?(host) or ip?(host) do
           :ok
         else
           msg =
@@ -111,6 +111,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
   end
 
   defp valid_domain?(_), do: false
+
+  defp ip?(host),
+    do: match?({:ok, _address}, :inet.parse_strict_address(String.to_charlist(host)))
 
   # The scheme is mandatory: an `Origin` header always carries one, and the Site guardedstruct
   # already rejects scheme-less entries on write, so accepting them here only disagreed with the

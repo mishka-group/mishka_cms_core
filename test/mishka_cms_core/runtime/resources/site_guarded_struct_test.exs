@@ -334,8 +334,8 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteGuardedStructTest do
     end
   end
 
-  describe "Proof that GuardedStruct.validate fires through Ash — using :hostname (no Ash equivalent)" do
-    test "host with underscore passes Ash constraints, fails GuardedStruct :hostname" do
+  describe "Proof that GuardedStruct.validate fires through Ash — using either=[hostname, ip] (no Ash equivalent)" do
+    test "host with underscore passes Ash constraints, fails GuardedStruct's either=[hostname, ip]" do
       changeset =
         Ash.Changeset.for_create(
           Site,
@@ -352,8 +352,24 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteGuardedStructTest do
         |> Enum.filter(&match?(%{field: :host}, &1))
         |> Enum.map(& &1.message)
 
-      assert Enum.any?(host_messages, &String.contains?(&1, "Invalid hostname format")),
-             "expected GuardedStruct :hostname error in #{inspect(host_messages)}"
+      assert Enum.any?(host_messages, &String.contains?(&1, "None of the conditions")),
+             "expected GuardedStruct's either error in #{inspect(host_messages)}"
+    end
+
+    # #175: `hostname` alone refused a loopback address, so `http://127.0.0.1:4000` had no site.
+    test "an IPv4 or IPv6 address is a host as much as a name is" do
+      for host <- ["127.0.0.1", "::1"] do
+        assert {:ok, %{host: ^host}} =
+                 Site
+                 |> Ash.Changeset.for_create(:create, %{name: "loopback #{host}", host: host},
+                   authorize?: false
+                 )
+                 |> Ash.create()
+      end
+
+      refute Ash.Changeset.for_create(Site, :create, %{name: "bad-ip", host: "127.0.0.1:4000"},
+               authorize?: false
+             ).valid?
     end
 
     test "host matching the hostname pattern passes the GuardedStruct layer" do

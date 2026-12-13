@@ -178,6 +178,15 @@ defmodule MishkaCmsCore.Runtime.AnchoredValidatorsTest do
       end
     end
 
+    # #175: a loopback address is a host as much as `localhost` is.
+    test "a host may be an IP address" do
+      for good <- ["127.0.0.1", "10.0.0.7", "::1"] do
+        assert refused(%{host: good}) == :ok, good
+      end
+
+      assert {:error, field: :host, message: _} = refused(%{host: "http://127.0.0.1"})
+    end
+
     test "end in a line break and are refused" do
       for newline <- @newlines do
         assert {:error, field: :host, message: _} = refused(%{host: "example.com" <> newline})
