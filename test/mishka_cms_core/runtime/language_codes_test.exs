@@ -150,7 +150,8 @@ defmodule MishkaCmsCore.Runtime.LanguageCodesTest do
     # A language is written right to left because of its script, and one language can be written
     # in two scripts: the answer comes from the script CLDR gives the code.
     test "reads the script of the code, named or likely" do
-      for rtl <- ~w(pa-Arab az-Arab uz-Arab ha-Arab ms-Arab ks syr nqo rhg mzn lrc ar he he ur) do
+      for rtl <-
+            ~w(pa-Arab az-Arab uz-Arab ha-Arab ms-Arab ks syr nqo rhg mzn lrc ar he he ur fa) do
         assert Languages.direction(rtl) == "rtl", "#{rtl} is written right to left"
       end
 

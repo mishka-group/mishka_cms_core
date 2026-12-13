@@ -86,6 +86,15 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
 
       assert unmarked(Translations.translate(key, count: 12)) == "١٢ عنصر"
     end
+
+    test "a Persian number is written in Extended Arabic-Indic digits, unlike Arabic" do
+      site = create_site_in!(["en", "fa"])
+      key = unique("%{count} items")
+      cache!(site.id, "fa", key, ".input {$count :number}\n{{{$count} مورد}}")
+      reading("fa", site)
+
+      assert unmarked(Translations.translate(key, count: 12)) == "\u06F1\u06F2 مورد"
+    end
   end
 
   describe "a key with no row" do

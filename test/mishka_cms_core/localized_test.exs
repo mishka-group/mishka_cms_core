@@ -66,6 +66,23 @@ defmodule MishkaCmsCore.LocalizedTest do
     assert Localized.number(1284, locale: "ar-SA") == "\u0661\u066C\u0662\u0668\u0664"
   end
 
+  # Persian writes Extended Arabic-Indic digits (U+06F0..U+06F9), a different set from Arabic's
+  # Arabic-Indic digits (U+0660..U+0669), so a test that only checks Arabic cannot tell the two apart.
+  test "Persian writes its own digits, not Arabic-Indic and not ASCII" do
+    now = ~U[2025-07-03 18:00:00Z]
+    extended = ~r/[\x{06F0}-\x{06F9}]/u
+
+    assert Localized.number(1284, locale: "fa") == "\u06F1\u066C\u06F2\u06F8\u06F4"
+
+    for text <- [
+          Localized.ago(DateTime.add(now, -3 * 3600), relative_to: now, locale: "fa"),
+          Localized.date(~D[2025-07-03], :yMMMd, locale: "fa")
+        ] do
+      assert text =~ extended, text
+      refute text =~ ~r/[0-9\x{0660}-\x{0669}]/u, text
+    end
+  end
+
   # The field this reads was named `cldr_locale_id` before Localize 1.12, and a wider requirement let
   # a host lock an older Localize: every value then read in English with no error.
   test "a language other than English is formatted in it" do
