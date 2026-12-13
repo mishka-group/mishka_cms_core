@@ -117,7 +117,9 @@ defmodule MishkaCmsCore.Gettext do
       defp mark(locale, _msgctxt, {:missing_bindings, incomplete, missing}),
         do: {:missing_bindings, marked(locale, incomplete), missing}
 
-      defp mark(_locale, _msgctxt, answer), do: answer
+      if @site_backend != __MODULE__ do
+        defp mark(_locale, _msgctxt, answer), do: answer
+      end
 
       defp marked(locale, text), do: "[#{locale}] " <> text
     else
