@@ -159,7 +159,9 @@ defmodule MishkaCmsCore.Runtime.MediaContentTest do
                Runtime.master_upload_media_from_url(
                  ctx.other.id,
                  "https://files.example/dot.png",
-                 %{original_filename: "logo.png"}, actor: ctx.master)
+                 %{original_filename: "logo.png"},
+                 actor: ctx.master
+               )
 
       assert media.site_id == ctx.other.id
     end
