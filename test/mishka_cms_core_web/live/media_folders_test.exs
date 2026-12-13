@@ -21,6 +21,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
+  alias MishkaCmsCore.Localized
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
   alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCore.Runtime.States.SiteState
@@ -450,7 +451,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
         upload(view, name <> ".jpg", Pictures.jpeg(64, 48), "image/jpeg")
         html = upload(view, name <> ".jpg", Pictures.jpeg(64, 48), "image/jpeg")
 
-        assert html =~ "A file named #{name} is already in this library", who
+        assert Localized.unmark(html) =~ "A file named #{name} is already in this library", who
         assert has_element?(view, "#media_form-form-errors", "Rename it and upload again"), who
 
         assert [_one] =
@@ -475,7 +476,11 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
         view = open(conn, covers)
 
         upload(view, "huge.png", Pictures.huge_png(60_000, 60_000), "image/png")
-        assert has_element?(view, "#media_form-form-errors", "60000 x 60000"), who
+        assert has_element?(view, "#media_form-form-errors", "This picture is"), who
+
+        assert view |> element("#media_form-form-errors") |> render() |> Localized.unmark() =~
+                 "60,000 x 60,000",
+               who
 
         view |> element("#media_form-form button[phx-click='cancel_upload']") |> render_click()
         refute has_element?(view, "#media_form-form-errors"), who
