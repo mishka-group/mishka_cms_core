@@ -61,6 +61,27 @@ defmodule MishkaCmsCore.Runtime.Media.PictureTest do
     assert %{"loading" => "lazy", "decoding" => "async", "class" => "w-full"} = attrs
   end
 
+  test "a picture above the fold may load eagerly, saying so once" do
+    assigns = %{path: @path}
+
+    html =
+      rendered_to_string(~H"""
+      <Picture.picture
+        media={%{relative_path: @path, dimensions: %{width: 4000, height: 3000}}}
+        alt="A harbour"
+        loading="eager"
+        decoding="sync"
+        fetchpriority="high"
+      />
+      """)
+
+    [tag] = Regex.run(~r/<img[^>]*>/, html)
+
+    assert Regex.scan(~r/ loading="([^"]*)"/, tag, capture: :all_but_first) == [["eager"]]
+    assert Regex.scan(~r/ decoding="([^"]*)"/, tag, capture: :all_but_first) == [["sync"]]
+    assert %{"fetchpriority" => "high"} = img(html)
+  end
+
   test "a picture narrower than a variant names its own width once" do
     attrs = img(render(%{relative_path: @path, dimensions: %{"width" => 700, "height" => 500}}))
 
