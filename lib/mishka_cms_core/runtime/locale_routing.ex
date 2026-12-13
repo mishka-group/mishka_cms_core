@@ -20,7 +20,9 @@ defmodule MishkaCmsCore.Runtime.LocaleRouting do
   `vary`. Under `"prefix_all"` the address, then the visitor's remembered language, then the
   browser's `accept-language` (`[:path_prefix, :session, :accept_language]`), so a first visit to
   `/blog` from an Arabic browser goes to `/ar/blog`. A route Phoenix owns — the admin, sign-in, an
-  extension's own pages — reads the session and then the browser (`[:session, :accept_language]`).
+  extension's own pages — reads the session and then the browser (`[:session, :accept_language]`);
+  a dashboard page (`admin_route?/1`) still answers `content-language` in the admin's language,
+  `admin_session/1`, the one its `<html lang>` names.
   A header asking for a language the site does not publish never becomes the locale: every source
   is matched against `locales/2`.
   """
@@ -55,6 +57,29 @@ defmodule MishkaCmsCore.Runtime.LocaleRouting do
     do: true
 
   def cms_route?(_conn, _live_view), do: false
+
+  @doc """
+  Whether `conn` is routed to a dashboard LiveView: one whose `live_session` takes its session from
+  `admin_session/1`, given directly or in the list `ash_authentication_live_session` wraps. Such a
+  page reads in the admin's language, not the visitor's. Read from the route Phoenix matched.
+  """
+  @spec admin_route?(Plug.Conn.t()) :: boolean()
+  def admin_route?(%Plug.Conn{
+        private: %{phoenix_live_view: {_view, _opts, %{extra: %{session: session}}}}
+      }),
+      do: names_admin_session?(session)
+
+  def admin_route?(_conn), do: false
+
+  defp names_admin_session?({__MODULE__, :admin_session, []}), do: true
+
+  defp names_admin_session?({_module, _function, args}) when is_list(args),
+    do: Enum.any?(args, &names_admin_session?/1)
+
+  defp names_admin_session?(sessions) when is_list(sessions),
+    do: Enum.any?(sessions, &names_admin_session?/1)
+
+  defp names_admin_session?(_other), do: false
 
   @doc "The site's languages (`Languages.site/1`), for `Localize.Plug.PutLocale`'s `:supported`."
   @spec locales(Plug.Conn.t() | Request.t(), keyword()) :: [String.t()]

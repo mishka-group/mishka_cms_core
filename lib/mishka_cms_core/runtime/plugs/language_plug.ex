@@ -38,7 +38,9 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
   or remembered, even when an author stored a page at `/en/admin`: only a request routed to the
   `:live_view` that answers the CMS's catch-all is a page. It is read in the visitor's remembered
   language, else the browser's, else the site's first. The admin keeps its own,
-  `MishkaCmsCore.Runtime.LocaleRouting.admin_session/1`.
+  `MishkaCmsCore.Runtime.LocaleRouting.admin_session/1`, and a dashboard page
+  (`MishkaCmsCore.Runtime.LocaleRouting.admin_route?/1`) answers `content-language` in it, the
+  language its `<html lang>` names, whatever the visitor's is.
 
   ## Asked in two places
 
@@ -83,12 +85,26 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
   def call(%Plug.Conn{assigns: %{current_site: %{id: _id}}} = conn, opts) do
     conn = PutLocale.call(conn, opts.locale)
 
-    if LocaleRouting.cms_route?(conn, opts.live_view),
-      do: conn |> page(opts) |> speaking(),
-      else: speaking(conn)
+    cond do
+      LocaleRouting.cms_route?(conn, opts.live_view) -> conn |> page(opts) |> speaking()
+      LocaleRouting.admin_route?(conn) -> conn |> speaking() |> admin_language()
+      true -> speaking(conn)
+    end
   end
 
   def call(conn, _opts), do: conn
+
+  defp admin_language(conn) do
+    language = conn |> LocaleRouting.admin_session() |> Languages.admin()
+
+    tag =
+      case Languages.canonical(language) do
+        {:ok, canonical} -> canonical
+        :error -> language
+      end
+
+    put_resp_header(conn, "content-language", tag)
+  end
 
   defp page(%Plug.Conn{private: %{mishka_cms_rewrite: _target}} = conn, _opts), do: conn
 

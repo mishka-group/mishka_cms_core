@@ -384,6 +384,75 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
     end
   end
 
+  # THE DASHBOARD READS IN THE ADMIN'S LANGUAGE, so its response says so: `<html lang>` and
+  # `content-language` name the same one, whatever the visitor reads the site in. The route is the
+  # test router's own, so its `live_session` is the one `ash_authentication_live_session` built.
+  describe "a dashboard page" do
+    @dashboard "/admin/dashboard/runtime/translations"
+
+    defp dashboard(site, opts) do
+      %{phoenix_live_view: {view, _action, route_opts, live_session}} =
+        Phoenix.Router.route_info(MishkaCmsCore.TestRouter, "GET", @dashboard, "localhost")
+
+      :get
+      |> conn(@dashboard)
+      |> put_private(:phoenix_live_view, {view, route_opts, live_session})
+      |> assign(:current_site, %{name: site.name, id: site.id})
+      |> init_test_session(opts[:session] || %{})
+      |> then(&Enum.reduce(opts[:headers] || [], &1, fn {k, v}, c -> put_req_header(c, k, v) end))
+      |> LanguagePlug.call(LanguagePlug.init(live_view: @cms))
+    end
+
+    test "answers content-language ar to an ar admin whose visitor language is en", %{site: site} do
+      conn =
+        dashboard(site,
+          session: %{Languages.admin_session() => "ar", Languages.session() => "en"}
+        )
+
+      assert get_resp_header(conn, "content-language") == ["ar"]
+      assert conn.assigns.site_language == "en"
+    end
+
+    test "answers content-language en to an en admin whose visitor language is ar", %{site: site} do
+      conn =
+        dashboard(site,
+          session: %{Languages.admin_session() => "en", Languages.session() => "ar"},
+          headers: [{"accept-language", "ar"}]
+        )
+
+      assert get_resp_header(conn, "content-language") == ["en"]
+      assert conn.assigns.site_language == "ar"
+    end
+
+    test "with no admin choice, the browser's among the admin's languages", %{site: site} do
+      conn = dashboard(site, headers: [{"accept-language", "ar"}])
+      assert get_resp_header(conn, "content-language") == ["ar"]
+
+      conn = dashboard(site, session: %{Languages.session() => "ar"})
+      assert get_resp_header(conn, "content-language") == ["en"]
+    end
+
+    test "is never moved", %{site: site} do
+      route!(site, "/en/admin/dashboard/runtime/translations")
+      prefix_all!(site)
+
+      conn = dashboard(site, headers: [{"accept-language", "ar"}])
+
+      refute conn.halted
+      assert location(conn) == []
+    end
+
+    test "a route Phoenix owns outside the dashboard keeps the visitor's", %{site: site} do
+      conn =
+        request(site, "/sign-in",
+          view: @admin,
+          session: %{Languages.admin_session() => "en", Languages.session() => "ar"}
+        )
+
+      assert get_resp_header(conn, "content-language") == ["ar"]
+    end
+  end
+
   test "a request with no site is not this module's business" do
     conn =
       :get
