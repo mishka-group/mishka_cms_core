@@ -128,7 +128,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
     do: dgettext("mishka_gervaz", "That word is no longer there.")
 
   defp refused(_reason, _code, _group),
-    do: dgettext("mishka_gervaz", "That is not a language code — try en, fa or pt-br.")
+    do: dgettext("mishka_gervaz", "That is not a language code — try en, de or pt-BR.")
 
   @doc "Closes the open key."
   @spec close(Phoenix.LiveView.Socket.t()) :: Phoenix.LiveView.Socket.t()

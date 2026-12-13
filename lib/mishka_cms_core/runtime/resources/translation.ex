@@ -385,7 +385,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Language") end
-            placeholder "en, fa, ar, …"
+            placeholder "en, de, es, …"
             disabled_prompt fn -> dgettext("mishka_gervaz", "Pick a site first") end
 
             description fn ->

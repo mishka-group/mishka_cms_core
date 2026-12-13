@@ -870,7 +870,7 @@ defmodule MishkaCmsCore.Settings do
         label: gettext_noop("Languages"),
         description:
           gettext_noop(
-            "The languages this site publishes in, as codes separated by commas — en, fa, ar. A page path's :lang segment answers only these. Only languages the master allows can be saved, and the ones the master requires are always included."
+            "The languages this site publishes in, as codes separated by commas — en, de, es. A page path's :lang segment answers only these. Only languages the master allows can be saved, and the ones the master requires are always included."
           )
       ),
       # Read on every request — see `MishkaCmsCore.Runtime.Languages.url_mode/1`.
@@ -879,8 +879,8 @@ defmodule MishkaCmsCore.Settings do
         category: "general",
         scope: :both,
         options: [
-          {gettext_noop("The first language has no prefix — /blog, /fa/blog"), "prefix_others"},
-          {gettext_noop("Every language has a prefix — /en/blog, /fa/blog"), "prefix_all"}
+          {gettext_noop("The first language has no prefix — /blog, /de/blog"), "prefix_others"},
+          {gettext_noop("Every language has a prefix — /en/blog, /de/blog"), "prefix_all"}
         ],
         label: gettext_noop("Language in addresses"),
         description:

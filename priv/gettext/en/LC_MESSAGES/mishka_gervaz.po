@@ -1096,7 +1096,7 @@ msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/translation_group.ex:131
 #, elixir-autogen, elixir-format
-msgid "That is not a language code — try en, fa or pt-br."
+msgid "That is not a language code — try en, de or pt-BR."
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/translation_group.ex:45

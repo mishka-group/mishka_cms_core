@@ -822,7 +822,7 @@ defmodule MishkaCmsCore.Runtime.Page do
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Language") end
-            placeholder "en, fa, ar, ..."
+            placeholder "en, de, es, ..."
 
             description fn ->
               dgettext(

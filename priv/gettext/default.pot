@@ -5311,7 +5311,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/settings.ex:872
 #, elixir-autogen, elixir-format
-msgid "The languages this site publishes in, as codes separated by commas — en, fa, ar. A page path's :lang segment answers only these. Only languages the master allows can be saved, and the ones the master requires are always included."
+msgid "The languages this site publishes in, as codes separated by commas — en, de, es. A page path's :lang segment answers only these. Only languages the master allows can be saved, and the ones the master requires are always included."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/runtime_status.ex:261
@@ -6413,7 +6413,7 @@ msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/page/index.html.heex:102
 #, elixir-autogen, elixir-format
-msgid "en, fa, ar, ..."
+msgid "en, de, es, ..."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/authoring/html_tokenizer.ex:548
@@ -8544,7 +8544,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/settings.ex:883
 #, elixir-autogen, elixir-format
-msgid "Every language has a prefix — /en/blog, /fa/blog"
+msgid "Every language has a prefix — /en/blog, /de/blog"
 msgstr ""
 
 #: lib/mishka_cms_core/settings.ex:887
@@ -8564,7 +8564,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/settings.ex:882
 #, elixir-autogen, elixir-format
-msgid "The first language has no prefix — /blog, /fa/blog"
+msgid "The first language has no prefix — /blog, /de/blog"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/page_provision.ex:380

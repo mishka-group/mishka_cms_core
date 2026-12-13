@@ -218,6 +218,14 @@ defmodule MishkaCmsCore.SettingsWriteTest do
       assert Settings.cast(definition, "") == {:ok, []}
     end
 
+    # The help an admin reads names example codes no site is assumed to speak.
+    test "the site languages help shows neutral example codes" do
+      %{description: description} = Settings.definition("site.languages")
+
+      assert description =~ "en, de, es"
+      refute description =~ ~r/\bfa\b/
+    end
+
     test "refuses a list holding anything but strings" do
       definition = Settings.define("k", :list, default: ["en"])
 
