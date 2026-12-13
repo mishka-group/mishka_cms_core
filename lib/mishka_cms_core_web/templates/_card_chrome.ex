@@ -30,7 +30,7 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   """
 
   use Phoenix.Component
-  use MishkaGervaz.Messages
+  use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1, select_chevron: 1]
   import MishkaGervaz.Helpers, only: [dynamic_component: 1, accessible?: 2]

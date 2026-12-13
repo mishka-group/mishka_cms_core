@@ -27,7 +27,7 @@ defmodule MishkaCmsCoreWeb.TableActions.Fork do
   @behaviour MishkaGervaz.Table.Behaviours.ActionType
 
   use Phoenix.Component
-  use MishkaGervaz.Messages
+  use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
   import MishkaGervaz.Helpers, only: [dynamic_component: 1, maybe_assign: 3, resolve_label: 1]
 
