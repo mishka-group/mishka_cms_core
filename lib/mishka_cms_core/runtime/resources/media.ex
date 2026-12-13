@@ -80,8 +80,10 @@ defmodule MishkaCmsCore.Runtime.Media do
   # so an edit may not repoint it, at another site's file or out of the folder with `..`. An edit
   # also never moves a row to another site. A create takes it from the server alone too, as the
   # private argument `stored_path` (see `:create`). What the picture itself says (`dimensions`) is
-  # measured from the file, never typed: the private argument `picture`, see `put_picture/2`.
-  @editable_fields @admin_fields -- [:site_id, :relative_path]
+  # measured from the file, never typed: the private argument `picture`, see `put_picture/2`. So
+  # are its `type`, `size` and `format`: an edit takes a new file to change them
+  # (`ProcessFileUpload`), never a typed value.
+  @editable_fields @admin_fields -- [:site_id, :relative_path, :type, :size, :format]
 
   postgres do
     table "media"
@@ -815,8 +817,10 @@ defmodule MishkaCmsCore.Runtime.Media do
           end
         end
 
+        # Shown, never sent, as `size`, `format` and `relative_path`: read from the file.
         field :type, :select do
           show_on :update
+          readonly true
 
           options fn ->
             [

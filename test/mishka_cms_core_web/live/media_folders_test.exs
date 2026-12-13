@@ -690,4 +690,36 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
       refute showing?(reopened, :media_gallery)
     end
   end
+
+  describe "the edit form" do
+    # The file's type, size and format are shown and never sent: only the file says them. A name
+    # changed in the form is saved, and they stay what the file is.
+    test "saves an edit, for a site admin and a master, and leaves the file's type, size and format alone",
+         %{conn: conn, site: site} do
+      master = log_in(conn, create_admin("master@example.com"))
+
+      for {who, conn} <- [{"site admin", tenant_conn(conn, site)}, {"master", master}] do
+        media =
+          create_media!(site_id: site.id, name: "before-#{System.unique_integer([:positive])}")
+
+        view = open(conn)
+
+        view
+        |> element("button[title='Edit'][phx-click*='#{media.id}']")
+        |> render_click()
+
+        render_async(view)
+        assert has_element?(view, "#media_form-form [name='form[type]'][disabled]"), who
+
+        view
+        |> element("#media_form-form")
+        |> render_submit(%{"form" => %{"name" => "#{media.name}-renamed", "description" => who}})
+
+        render_async(view)
+        stored = Ash.get!(Media, media.id, tenant: site.id, authorize?: false)
+        assert {stored.name, stored.description} == {"#{media.name}-renamed", who}
+        assert {stored.type, stored.size, stored.format} == {media.type, media.size, media.format}
+      end
+    end
+  end
 end

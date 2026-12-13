@@ -151,6 +151,38 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
     end
   end
 
+  describe "what the file is" do
+    test "its type, size and format are read from the file, never an input of an edit, by a site admin or a master",
+         %{site: site, admin: admin} do
+      master = create_user_with_permissions!(["*"])
+      assert {:ok, media} = upload(site, admin, "cover.png", Files.png())
+
+      edits = [
+        {:update, [actor: admin, tenant: site.id]},
+        {:master_update, [actor: master]}
+      ]
+
+      for {action, opts} <- edits,
+          input <- [%{type: :videos}, %{size: 1}, %{format: "exe"}] do
+        assert {:error, %Ash.Error.Invalid{errors: errors}} =
+                 media |> Ash.Changeset.for_update(action, input, opts) |> Ash.update()
+
+        assert Enum.any?(errors, &match?(%Ash.Error.Invalid.NoSuchInput{}, &1)),
+               inspect({action, input})
+      end
+
+      assert {:ok, edited} =
+               media
+               |> Ash.Changeset.for_update(:update, %{name: "renamed"},
+                 actor: admin,
+                 tenant: site.id
+               )
+               |> Ash.update()
+
+      assert {edited.type, edited.size, edited.format} == {media.type, media.size, media.format}
+    end
+  end
+
   describe "the pixel limit" do
     defp master_upload(master, site, name, content) do
       Media
