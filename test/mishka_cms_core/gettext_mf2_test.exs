@@ -64,10 +64,39 @@ defmodule MishkaCmsCore.GettextMF2Test do
   end
 
   test "an escaped brace is a brace, through the backend and through a gervaz label" do
-    assert dgettext("mishka_gervaz", "Showing \\{count\\} emails") == "Showing {count} emails"
+    assert gettext("This handler has no code. It must end in \\{:noreply, socket\\}.") ==
+             "This handler has no code. It must end in {:noreply, socket}."
 
-    assert MishkaGervaz.Messages.translate_text("Showing \\{count\\} emails") ==
-             "Showing {count} emails"
+    assert MishkaGervaz.Messages.translate_text("Use \\{@uploads.avatar\\} here.") ==
+             "Use {@uploads.avatar} here."
+  end
+
+  describe "a gervaz DSL string with a %{name} placeholder" do
+    test "a paged table's default page line fills the page and the number of pages" do
+      line = fn total_pages ->
+        %{__changed__: nil, page: 2, total_pages: total_pages, total_count: 50, inner_block: []}
+        |> MishkaGervaz.UIAdapters.Tailwind.pagination_container()
+        |> Phoenix.HTML.Safe.to_iodata()
+        |> IO.iodata_to_binary()
+        |> strip()
+      end
+
+      assert line.(5) =~ "Page 2 of 5"
+      assert line.(nil) =~ "Page 2 of ?"
+    end
+
+    test "a bulk confirm fills its count, and keeps %{count} when there is none" do
+      assert strip(MishkaGervaz.Helpers.resolve_bulk_confirm("Delete %{count} posts?", 3)) ==
+               "Delete 3 posts?"
+
+      assert MishkaGervaz.Helpers.resolve_bulk_confirm("Delete %{count} posts?", nil) ==
+               "Delete %{count} posts?"
+    end
+
+    test "a page_info_format with %{count} reads the count" do
+      assert strip(MishkaGervaz.Messages.translate_text("Showing %{count} emails", count: 7)) ==
+               "Showing 7 emails"
+    end
   end
 
   test "a Gettext %{name} message (Ecto's, Ash's) still fills its binding" do

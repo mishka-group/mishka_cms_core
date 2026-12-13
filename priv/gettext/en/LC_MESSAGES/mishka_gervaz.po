@@ -2154,7 +2154,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/notify/notification.ex:276
 #, elixir-autogen, elixir-format
-msgid "Showing \\{count\\} notifications"
+msgid "Showing %{count} notifications"
 msgstr ""
 
 #: lib/mishka_cms_core/notify/notification.ex:181
@@ -2309,7 +2309,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/mail/delivery.ex:190
 #, elixir-autogen, elixir-format
-msgid "Showing \\{count\\} emails"
+msgid "Showing %{count} emails"
 msgstr ""
 
 #: lib/mishka_cms_core/mail/delivery.ex:90
