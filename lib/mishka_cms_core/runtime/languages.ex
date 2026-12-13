@@ -85,6 +85,8 @@ defmodule MishkaCmsCore.Runtime.Languages do
   @default ["en"]
   @session "site_language"
   @admin_session "admin_language"
+  @topic "site_languages"
+  @pubsub MishkaCmsCore.PubSub
 
   # Every language and script variant CLDR holds data for, with no regional duplicates: a part of an
   # id that is a territory (two capitals, or a UN M49 number) makes it regional.
@@ -135,6 +137,21 @@ defmodule MishkaCmsCore.Runtime.Languages do
     master = if Keyword.get(opts, :master, false), do: allowed(), else: []
     Enum.uniq(site(site_id) ++ @default ++ master)
   end
+
+  @doc """
+  Tells this node's open pages that the languages of `site_id` changed (`nil`: the global lists,
+  which every site reads), once the settings cache holds them: `{:site_languages_changed, site_id}`
+  on `topic/0`. `MishkaCmsCore.Runtime.States.SettingsState` calls it for `site.languages`,
+  `site.allowed_languages` and `site.required_languages`; `MishkaCmsCore.Layouts.Nav` listens, so an
+  admin page's language menu and language follow the site.
+  """
+  @spec changed(String.t() | nil) :: :ok
+  def changed(site_id),
+    do: Phoenix.PubSub.local_broadcast(@pubsub, @topic, {:site_languages_changed, site_id})
+
+  @doc "The topic `changed/1` announces on."
+  @spec topic() :: String.t()
+  def topic, do: @topic
 
   @doc """
   The languages a site publishes in, by its id — its own list, else the global one, else `default/0`.

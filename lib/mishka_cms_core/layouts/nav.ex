@@ -15,6 +15,14 @@ defmodule MishkaCmsCore.Layouts.Nav do
   `@footer_credit`: the name and address of the extension that owns the page, or `nil` on the core's
   own (`MishkaCmsCore.Sidebar.credit/1`); `@footer_shown` is `false` for an extension that draws no such line (`MishkaCmsCore.Sidebar.footer?/1`).
 
+  The language menu follows the site's languages live: the hook listens on
+  `MishkaCmsCore.Runtime.Languages.topic/0` and reads `@admin_languages` again when the page's site,
+  or the global lists, change. When the language the page reads in is no longer among them, the page
+  is loaded again at its address, and `MishkaCmsCore.Runtime.LocaleRouting.admin_session/1` reads it
+  in the site's first language, since `<html lang dir>` is drawn once per load. Each reading emits
+  `[:mishka_cms, :admin_languages, :refreshed]` from the page's own process, with the `count` of
+  choices as its measurement and the page's `view` and the `languages` as its metadata.
+
   The sidebar follows its settings live: the hook subscribes to `MishkaCmsCore.Sidebar.changed/1` for
   the menu its viewer is shown and raises `@sidebar_version`, which `MishkaCmsCore.Layouts.sidebar/1`
   redraws on. Changes that arrive together are drawn once. Each redraw emits
@@ -59,7 +67,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
   whether the viewer may see each nav entry, once per entry, through `AccessPermissions.match?/3`,
   which loads an unloaded actor — so without this the chrome would issue a query on every render.
   """
-  import Phoenix.LiveView, only: [attach_hook: 4, connected?: 1, put_private: 3]
+  import Phoenix.LiveView, only: [attach_hook: 4, connected?: 1, put_private: 3, redirect: 2]
   import Phoenix.Component, only: [assign: 2, assign: 3]
 
   alias MishkaCmsCore.Layouts.{TopbarBands, TopbarItems, TopbarNeeds, TopbarSearch}
@@ -75,6 +83,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
   @status_refresh_ms 50
   @status_refreshed [:mishka_cms, :sidebar_status, :refreshed]
   @status_tick_ms 60_000
+  @languages_refreshed [:mishka_cms, :admin_languages, :refreshed]
 
   def on_mount(:default, _params, session, socket) do
     language = Languages.admin(session)
@@ -128,8 +137,54 @@ defmodule MishkaCmsCore.Layouts.Nav do
      end)
      |> follow_sidebar()
      |> follow_needs()
-     |> follow_status()}
+     |> follow_status()
+     |> follow_languages(site_id(session))}
   end
+
+  defp follow_languages(socket, site_id) do
+    if connected?(socket) do
+      Phoenix.PubSub.subscribe(MishkaCmsCore.PubSub, Languages.topic())
+
+      socket
+      |> put_private(:admin_site_id, site_id)
+      |> attach_hook(:admin_languages, :handle_info, &languages_message/2)
+    else
+      socket
+    end
+  end
+
+  defp languages_message({:site_languages_changed, changed}, socket) do
+    site_id = socket.private[:admin_site_id]
+
+    if changed in [nil, site_id],
+      do: {:halt, reread_languages(socket, site_id)},
+      else: {:halt, socket}
+  end
+
+  defp languages_message(_message, socket), do: {:cont, socket}
+
+  defp reread_languages(socket, site_id) do
+    choices =
+      Languages.admin_choices(site_id,
+        master: MishkaCmsCore.Accounts.AdminSite.master?(socket.assigns[:current_user])
+      )
+
+    :telemetry.execute(@languages_refreshed, %{count: length(choices)}, %{
+      view: socket.view,
+      languages: choices
+    })
+
+    if socket.assigns[:admin_language] in choices,
+      do: assign(socket, :admin_languages, choices),
+      else: redirect(socket, to: here(socket.assigns))
+  end
+
+  defp here(%{current_path: "/" <> _rest = path, current_query: query})
+       when is_binary(query) and query != "",
+       do: path <> "?" <> query
+
+  defp here(%{current_path: "/" <> _rest = path}), do: path
+  defp here(_assigns), do: "/admin/dashboard"
 
   defp at_path(%{assigns: %{current_path: path, topbar_items: _items}} = socket, path, _site),
     do: socket

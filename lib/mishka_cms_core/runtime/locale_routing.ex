@@ -136,27 +136,31 @@ defmodule MishkaCmsCore.Runtime.LocaleRouting do
 
   @doc """
   The session a dashboard LiveView is given, for `live_session`'s `:session`: the admin's chosen
-  language (`Languages.admin_session/0`) when the session holds one, else the best match of the
-  browser's `accept-language` among `Languages.admin_choices/2`, else English. The choice is not
-  written to the cookie; the topbar's language menu does that.
+  language (`Languages.admin_session/0`) while it is still one of `Languages.admin_choices/2`, the
+  site's first language once the site no longer offers it, and, before one is chosen, the best
+  match of the browser's `accept-language` among those choices, else English. Nothing is written to
+  the cookie; the topbar's language menu does that, so a language the site offers again is read
+  again. The choices come from the settings cache: no query.
 
       live_session :admin, session: {MishkaCmsCore.Runtime.LocaleRouting, :admin_session, []}
   """
   @spec admin_session(Plug.Conn.t()) :: %{String.t() => String.t()}
   def admin_session(conn) do
-    case get_session(conn, Languages.admin_session()) do
-      language when is_binary(language) -> %{Languages.admin_session() => language}
-      _none -> %{Languages.admin_session() => browser_admin_language(conn)}
-    end
-  end
-
-  defp browser_admin_language(conn) do
-    header = conn |> get_req_header("accept-language") |> Enum.join(",")
-
     choices =
       Languages.admin_choices(site_id(conn),
         master: AdminSite.master?(conn.assigns[:current_user])
       )
+
+    language = admin_language(get_session(conn, Languages.admin_session()), choices, conn)
+    %{Languages.admin_session() => language}
+  end
+
+  defp admin_language(chosen, [first | _others] = choices, _conn) when is_binary(chosen) do
+    if chosen in choices, do: chosen, else: first
+  end
+
+  defp admin_language(_none, choices, conn) do
+    header = conn |> get_req_header("accept-language") |> Enum.join(",")
 
     case Localize.AcceptLanguage.best_match(header, supported: choices) do
       {:ok, tag} -> Localize.LanguageTag.to_string(tag)
