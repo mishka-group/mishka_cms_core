@@ -59,10 +59,10 @@ defmodule MishkaCmsCore.Agent.Runtime do
   @publish [{:db_read_back, expect: [status: :published, applied_at: :present]}]
 
   @resources [
-    {"page", Page, "page",
+    {"page", Page, ~w(admin:dashboard:runtime:page admin:api:runtime:page),
      create: {"Creates a page on the site. " <> @language, @page_fields},
      update: {"Changes a page on the site. " <> @language, @page_fields}},
-    {"page_draft", PageDraft, "page",
+    {"page_draft", PageDraft, ~w(admin:dashboard:runtime:page admin:api:runtime:page),
      create:
        {"Creates a draft of a page, unseen until it is published. " <> @language, @page_fields},
      update:
@@ -70,19 +70,19 @@ defmodule MishkaCmsCore.Agent.Runtime do
      publish:
        {"Publishes a page's draft over the live page visitors see.",
         {:page_written, Page, &__MODULE__.page_written/1}}},
-    {"layout", Layout, "layout",
+    {"layout", Layout, ~w(admin:dashboard:runtime:layout admin:api:runtime:layout),
      create: {"Creates a layout on the site.", @layout_fields},
      update: {"Changes a layout on the site.", @layout_fields}},
-    {"layout_draft", LayoutDraft, "layout",
+    {"layout_draft", LayoutDraft, ~w(admin:dashboard:runtime:layout admin:api:runtime:layout),
      create: {"Creates a draft of a layout, unseen until it is published.", @layout_fields},
      update: {"Changes a draft of a layout, unseen until it is published.", @layout_fields},
      publish:
        {"Publishes a layout's draft over the live layout visitors see.",
         {:layout_written, Layout, &__MODULE__.layout_written/1}}},
-    {"component", Component, "component",
+    {"component", Component, ~w(admin:dashboard:runtime:component admin:api:runtime:component),
      create: {"Creates a component on the site.", [name: :claimed, template: :claimed]},
      update: {"Changes a component on the site.", [name: :claimed, template: :claimed]}},
-    {"redirect", Redirect, "redirect",
+    {"redirect", Redirect, ~w(admin:dashboard:runtime:redirect admin:api:runtime:redirect),
      create:
        {"Creates a redirect on the site.",
         [from_path: :claimed, to: :claimed, status: :claimed, active: :claimed]},
@@ -92,7 +92,7 @@ defmodule MishkaCmsCore.Agent.Runtime do
   ]
 
   @operations for(
-                {segment, resource, area, writes} <- @resources,
+                {segment, resource, visibility, writes} <- @resources,
                 {action, {description, checked}} <- writes,
                 do:
                   Operation.new!(%{
@@ -100,7 +100,7 @@ defmodule MishkaCmsCore.Agent.Runtime do
                     resource: resource,
                     action: action,
                     master_action: :"master_#{action}",
-                    visibility: ["admin:dashboard:runtime:#{area}", "admin:api:runtime:#{area}"],
+                    visibility: visibility,
                     description: description,
                     stages:
                       @written ++
@@ -123,14 +123,14 @@ defmodule MishkaCmsCore.Agent.Runtime do
                   })
               ) ++
                 for(
-                  {segment, resource, area, _writes} <- @resources,
+                  {segment, resource, visibility, _writes} <- @resources,
                   do:
                     Operation.new!(%{
                       name: "runtime:#{segment}:read",
                       resource: resource,
                       action: :read,
                       master_action: :master_read,
-                      visibility: ["admin:dashboard:runtime:#{area}", "admin:api:runtime:#{area}"],
+                      visibility: visibility,
                       description:
                         "Reads the site's #{String.replace(segment, "_", " ")}s, as the person who asks may see them.",
                       stages: [:dispatched, :action_committed],
