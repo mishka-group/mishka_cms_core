@@ -108,8 +108,6 @@ defmodule MishkaCmsCore.Runtime.Page do
     :site_id
   ]
 
-  @repo Application.compile_env!(:mishka_cms_core, :repo)
-
   # Database configuration for page storage with indexing
   postgres do
     table "pages"
@@ -820,15 +818,7 @@ defmodule MishkaCmsCore.Runtime.Page do
         end
 
         field :language, :combobox do
-          options fn ->
-            case Ecto.Adapters.SQL.query(
-                   @repo,
-                   "SELECT DISTINCT language FROM pages WHERE language IS NOT NULL ORDER BY language"
-                 ) do
-              {:ok, %{rows: rows}} -> Enum.map(rows, fn [lang] -> {String.upcase(lang), lang} end)
-              _ -> []
-            end
-          end
+          options &MishkaCmsCore.Runtime.Resources.Helpers.Languages.options/1
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Language") end
