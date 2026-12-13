@@ -10,6 +10,7 @@
   - `Media`'s `upload_content` uploads a file sent as base64 text through every upload check.
 
   The settings page, the translation page and the preview's Compile now call these actions.
+- A runtime table's expanded row reads `MishkaCmsCore.Runtime.RuntimeArtifact`'s `status` action, a master's `master_status`, once when the row opens and again only when its record changes, never for the rows nobody opened; the status answer also says the record's `name`
 - An extension's UI kit is found where extensions ship it, `priv/cms_ui_kits/<app>.json` (`MishkaCmsCore.Runtime.ExtensionKit`): it looked in `priv/cms_components`, which no extension has, so `UiKit`'s `kits`, `plan` and `upgrade` never found Blog's or Document's kit
 - `KitUpgradePanel` compares and upgrades through `MishkaCmsCore.Runtime.UiKit`'s `plan` and `upgrade` actions, a master through their `master_` twins on the site they picked, so the page and an agent meet the same policies: `setup/2` takes `kit:` and `app:` (`kit: "mishka_blog", app: "mishka_blog"`) instead of `bundle:`, a path
 - A setting, a page, layout or error-page draft, an account, a permission grant and an email's record check their input with guarded_struct inside the resource: free text loses its markup (`MishkaCmsCore.PlainText`) and has a length, a free map or list has a size and a depth through the new `MishkaCmsCore.InputBounds` ops (`max_bytes`, `max_depth`, `only_keys`, a resource's `validate_derive`), and a setting's value refuses any key but `value`. Maps and lists of maps keep their string keys (`dynamic_field`)

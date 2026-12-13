@@ -9,8 +9,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.RuntimeArtifacts do
 
   ## Answers
 
-    * `:status` — `%{source, id, state, label, message, mode, active, archived, artifact_loaded,
-      artifact_label, site_name, module, job_state}`: `module` is the module's name as text, or
+    * `:status` — `%{source, id, name, state, label, message, mode, active, archived,
+      artifact_loaded, artifact_label, site_name, module, job_state}`: `name` is the record's,
+      `module` the module's name as text, or
       `nil` for a stylesheet or a hook; `job_state` the last compile job's, or `nil`.
     * `:compile` — `%{source, id, module, status}`, `status` as `:status` answers it after the build.
 
@@ -98,6 +99,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.RuntimeArtifacts do
   defp compiled({:error, reason}, _source, _resource, record),
     do: {:error, InvalidArgument.exception(field: :id, value: record.id, message: reason(reason))}
 
+  @doc "The `source` argument that names `resource`, such as `:js_hook` for `MishkaCmsCore.Runtime.JsHook`."
+  @spec source(module()) :: atom()
+  def source(resource),
+    do: Enum.find_value(@resources, fn {source, named} -> named == resource && source end)
+
   @doc """
   What compiling `record` of `resource` takes, or `nil` when it has nothing to compile. Only a
   module-backed record compiles, and only an active one: the compile reads the row back through
@@ -150,6 +156,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.RuntimeArtifacts do
     %{
       source: source,
       id: record.id,
+      name: Map.get(record, :name),
       state: status.state,
       label: status.label,
       message: status.message,
