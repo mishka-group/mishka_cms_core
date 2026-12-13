@@ -27,7 +27,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
 
   A site's languages and a person's dashboard widget settings are `SiteSetting` actions too
   (`languages`, `put_languages`, `widget_settings`, `put_widget_settings`, each with its master
-  twin), declared here like the rest.
+  twin), declared here like the rest. `Media`'s `upload_from_url` asks first: the server downloads
+  an address the agent names, through `MishkaCmsCore.Runtime.SafeFetch`.
 
   ## The installer's operations
 
@@ -185,6 +186,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {SiteSetting, :send_test_email, :ask},
              {SiteSetting, :put_languages, :ask},
              {UiKit, :upgrade, :ask},
+             {Media, :upload_from_url, :ask},
              {Notification, :destroy, :ask},
              {User, :destroy, :person},
              {User, :tenant_destroy, :person},

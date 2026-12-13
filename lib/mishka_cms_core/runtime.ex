@@ -578,6 +578,12 @@ defmodule MishkaCmsCore.Runtime do
       define :master_upload_media_content,
         action: :master_upload_content,
         args: [:site_id, :content, :original_filename]
+
+      define :upload_media_from_url, action: :upload_from_url, args: [:url]
+
+      define :master_upload_media_from_url,
+        action: :master_upload_from_url,
+        args: [:site_id, :url]
     end
 
     resource MishkaCmsCore.Runtime.MediaCategory do
