@@ -460,6 +460,9 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
 
     read :read do
       primary? true
+
+      description "The activity log the reader may see: who changed what, on which site, newest first."
+
       manual fn query, _data_layer_query, context -> manual_read(query, context) end
 
       pagination offset?: true,

@@ -206,7 +206,12 @@ defmodule MishkaCmsCore.Mail.Delivery do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+
+      description "The emails the site sent and what each provider answered, as the reader may see them."
+    end
 
     create :record do
       description "System-internal: an email handed to `MishkaCmsCore.Mail.deliver/2`."

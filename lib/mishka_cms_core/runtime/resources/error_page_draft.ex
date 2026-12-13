@@ -276,7 +276,11 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+      description "The error page drafts of the request's site."
+    end
 
     default_accept @admin_fields
 
@@ -339,6 +343,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     update :update do
+      description "Changes one of the site's error page drafts, unseen by visitors until it is published."
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
       change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
@@ -359,6 +364,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     update :master_update do
+      description "Changes any site's error page draft, unseen by visitors until it is published (master only)."
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
       change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
@@ -436,6 +442,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     read :master_get do
+      description "One error page draft of any site (master only)."
       multitenancy :bypass
       get? true
 
@@ -476,6 +483,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     read :by_source_error_page do
+      description "Every draft of one error page, published ones included, newest first."
       multitenancy :bypass
       argument :source_error_page_id, :uuid, allow_nil?: false
       filter expr(source_error_page_id == ^arg(:source_error_page_id))
@@ -485,6 +493,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     # Paginated list of an error page's PENDING (unpublished) drafts, newest first — backs the
     # multi-draft picker in the preview modal. Tenant-scoped variant + master bypass variant.
     read :drafts_for_error_page do
+      description "The error page's drafts not yet published on the site, newest first, a page at a time."
       argument :source_error_page_id, :uuid, allow_nil?: false
       filter expr(source_error_page_id == ^arg(:source_error_page_id) and is_nil(applied_at))
       prepare build(sort: [inserted_at: :desc])
@@ -492,6 +501,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     read :master_drafts_for_error_page do
+      description "Any site's error page's drafts not yet published, newest first, a page at a time (master only)."
       multitenancy :bypass
       argument :source_error_page_id, :uuid, allow_nil?: false
       filter expr(source_error_page_id == ^arg(:source_error_page_id) and is_nil(applied_at))
@@ -502,12 +512,14 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     destroy :destroy do
+      description "Removes one of the site's error page drafts for good; the live error page stays as it is."
       primary? true
       require_atomic? false
       validate {TenantContext, require_master: false}
     end
 
     destroy :master_destroy do
+      description "Removes any site's error page draft for good; the live error page stays as it is (master only)."
       require_atomic? false
       multitenancy :bypass
       validate {TenantContext, require_master: true}

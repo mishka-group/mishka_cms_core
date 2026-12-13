@@ -110,6 +110,7 @@ defmodule MishkaCmsCore.Activity.RecordEntry do
 
     read :read do
       primary? true
+      description "The history of one record the reader may see, newest first."
       manual fn query, _data_layer_query, context -> manual_read(query, context) end
 
       pagination offset?: true, default_limit: 10, max_page_size: 50, required?: false

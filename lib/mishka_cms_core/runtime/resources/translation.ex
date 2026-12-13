@@ -503,7 +503,11 @@ defmodule MishkaCmsCore.Runtime.Translation do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+      description "The translations of the request's site, a word's row per language."
+    end
 
     # The cache's own read, and nobody else's — see the `:register`/`:read_any` policy below.
     # KEYSET, because the whole table is walked through it — the cache load, and `purge_unused/2`
@@ -538,12 +542,14 @@ defmodule MishkaCmsCore.Runtime.Translation do
       get? true
       multitenancy :bypass
       validate {TenantContext, require_master: true}
+      description "One translation row of any site, or a global one (master only)."
     end
 
     read :tenant_get do
       get? true
       multitenancy :bypass
       validate {TenantContext, require_master: false}
+      description "One translation row of the site, or a global one it reads."
 
       prepare fn query, context ->
         Ash.Query.filter(query, site_id == ^context.tenant or is_nil(site_id))
@@ -564,6 +570,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     end
 
     create :create do
+      description "Writes a word's translation in one language the site publishes in. The value is an MF2 message that may read only the bindings its key passes."
       accept [:key, :language, :value]
       change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
 
@@ -577,6 +584,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     end
 
     create :master_create do
+      description "Writes a word's translation for any site, or a global one with no site_id (master only)."
       multitenancy :bypass
       accept [:key, :language, :value, :site_id]
       change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
@@ -588,6 +596,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
     # The message is parsed against the row's key, read from the record, so the write is not atomic.
     update :update do
+      description "Changes the value of one of the site's translations."
       require_atomic? false
       accept [:value]
       validate {TenantContext, require_master: false}
@@ -595,6 +604,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     end
 
     update :master_update do
+      description "Changes the value of any site's translation, or a global one (master only)."
       require_atomic? false
       multitenancy :bypass
       accept [:value]
@@ -605,11 +615,13 @@ defmodule MishkaCmsCore.Runtime.Translation do
     destroy :destroy do
       primary? true
       validate {TenantContext, require_master: false}
+      description "Removes one language's row of one of the site's words."
     end
 
     destroy :master_destroy do
       multitenancy :bypass
       validate {TenantContext, require_master: true}
+      description "Removes one language's row of any site's word, or a global one (master only)."
     end
   end
 

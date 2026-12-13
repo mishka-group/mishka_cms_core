@@ -287,7 +287,11 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+      description "The layout drafts of the request's site."
+    end
 
     default_accept @admin_fields
 
@@ -353,6 +357,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     end
 
     update :update do
+      description "Changes one of the site's layout drafts, unseen by visitors until it is published."
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
       change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
@@ -374,6 +379,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     end
 
     update :master_update do
+      description "Changes any site's layout draft, unseen by visitors until it is published (master only)."
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
       change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
@@ -452,6 +458,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     end
 
     read :master_get do
+      description "One layout draft of any site (master only)."
       multitenancy :bypass
       get? true
 
@@ -492,6 +499,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     end
 
     read :by_source_layout do
+      description "Every draft of one layout, published ones included, newest first."
       multitenancy :bypass
       argument :source_layout_id, :uuid, allow_nil?: false
       filter expr(source_layout_id == ^arg(:source_layout_id))
@@ -501,6 +509,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     # Paginated list of a layout's PENDING (unpublished) drafts, newest first — backs the
     # multi-draft picker in the preview modal. Tenant-scoped variant + master bypass variant.
     read :drafts_for_layout do
+      description "The layout's drafts not yet published on the site, newest first, a page at a time."
       argument :source_layout_id, :uuid, allow_nil?: false
       filter expr(source_layout_id == ^arg(:source_layout_id) and is_nil(applied_at))
       prepare build(sort: [inserted_at: :desc])
@@ -508,6 +517,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     end
 
     read :master_drafts_for_layout do
+      description "Any site's layout's drafts not yet published, newest first, a page at a time (master only)."
       multitenancy :bypass
       argument :source_layout_id, :uuid, allow_nil?: false
       filter expr(source_layout_id == ^arg(:source_layout_id) and is_nil(applied_at))
@@ -518,12 +528,14 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     end
 
     destroy :destroy do
+      description "Removes one of the site's layout drafts for good; the live layout stays as it is."
       primary? true
       require_atomic? false
       validate {TenantContext, require_master: false}
     end
 
     destroy :master_destroy do
+      description "Removes any site's layout draft for good; the live layout stays as it is (master only)."
       require_atomic? false
       multitenancy :bypass
       validate {TenantContext, require_master: true}

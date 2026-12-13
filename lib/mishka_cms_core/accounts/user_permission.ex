@@ -52,7 +52,23 @@ defmodule MishkaCmsCore.Accounts.UserPermission do
   end
 
   actions do
-    defaults [:create, :read, :destroy]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+
+      description "Which account holds which permission: a master reads any grant, a site's admin the grants of its own site's accounts."
+    end
+
+    create :create do
+      accept []
+
+      description "Grants an account one permission (master only, and only a permission the master holds)."
+    end
+
+    destroy :destroy do
+      primary? true
+      description "Takes one permission away from an account (master only)."
+    end
 
     create :assign do
       description "Assigns a permission to a user, updating if already exists"
