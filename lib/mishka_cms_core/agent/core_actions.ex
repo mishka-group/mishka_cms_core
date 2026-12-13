@@ -162,6 +162,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {Site, :unset_as_master, :person},
              {Site, :deactivate, :ask},
              {Translation, :destroy, :ask},
+             {Translation, :purge_unused, :ask},
              {Notification, :destroy, :ask},
              {User, :destroy, :person},
              {User, :tenant_destroy, :person},

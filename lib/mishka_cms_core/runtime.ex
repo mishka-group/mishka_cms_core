@@ -418,7 +418,18 @@ defmodule MishkaCmsCore.Runtime do
 
   resources do
     resource MishkaCmsCore.Runtime.Setting
-    resource MishkaCmsCore.Runtime.Translation
+
+    resource MishkaCmsCore.Runtime.Translation do
+      define :sync_translations, action: :sync
+      define :master_sync_translations, action: :master_sync
+      define :purge_unused_translations, action: :purge_unused
+      define :master_purge_unused_translations, action: :master_purge_unused
+      define :add_translation_language, action: :add_language, args: [:key, :language]
+
+      define :master_add_translation_language,
+        action: :master_add_language,
+        args: [:site_id, :key, :language]
+    end
 
     resource MishkaCmsCore.Runtime.Site
 
