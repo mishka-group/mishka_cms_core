@@ -10732,3 +10732,70 @@ msgstr ""
 #, elixir-autogen, icu-format
 msgid "you may not compile it"
 msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:181
+#, elixir-autogen, icu-format
+msgid "This HEEx could not be read."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:331
+#, elixir-autogen, icu-format
+msgid "a module chosen while the page renders"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:327
+#, elixir-autogen, icu-format
+msgid "calls a function chosen while the page renders"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:197
+#, elixir-autogen, icu-format
+msgid "calls a function of another module"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:291
+#: lib/mishka_cms_core/runtime/agent_heex.ex:323
+#, elixir-autogen, icu-format
+msgid "calls {$call}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:214
+#, elixir-autogen, icu-format
+msgid "cannot be read as Elixir"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:286
+#, elixir-autogen, icu-format
+msgid "defines a function"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:204
+#, elixir-autogen, icu-format
+msgid "is a clause only else may be"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:306
+#, elixir-autogen, icu-format
+msgid "is not an expression a template may hold"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:258
+#: lib/mishka_cms_core/runtime/agent_heex.ex:301
+#, elixir-autogen, icu-format
+msgid "names the module {$module}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:280
+#, elixir-autogen, icu-format
+msgid "names {$name}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:317
+#, elixir-autogen, icu-format
+msgid "reads {$name}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:223
+#, elixir-autogen, icu-format
+msgid "{$expression} cannot be written here: it {$reason}. This HEEx may read assigns such as @title, loop and branch with :for and :if, and call {$helpers}."
+msgstr ""

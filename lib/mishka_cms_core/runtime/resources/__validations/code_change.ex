@@ -35,10 +35,20 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.CodeChange do
 
   A write with no actor is the system's own — a seed, a fixture, a background job. Its templates are
   let through, and its Elixir is refused.
+
+  ## An agent's templates
+
+  A write whose context carries `shared.hub` is an agent's. When it is typed (no `page_code`
+  origin above), each template it brings — `template`, `root_layout_template` and an error page's
+  templates — is held to `MishkaCmsCore.Runtime.AgentHeex`: an expression beyond assigns, loop
+  variables, literals, operators, `if`/`case`/`for`, the runtime's template helpers and `JS` is
+  refused, whatever the actor may otherwise write. An expression the record already held is not
+  asked again, so an agent may move what a person wrote.
   """
 
   use Ash.Resource.Validation
 
+  alias MishkaCmsCore.Runtime.AgentHeex
   alias MishkaCmsCore.Runtime.Authoring.CodeAccess
   alias MishkaCmsCore.Runtime.Authoring.PageStarter
 
@@ -49,10 +59,51 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.CodeChange do
 
   @impl true
   def validate(changeset, _opts, context) do
-    case Map.get(changeset.context, :page_code) do
-      exempt when exempt in [:package, :publish, :fork] -> :ok
-      origin -> check(changeset, origin, whose(context))
+    origin = Map.get(changeset.context, :page_code)
+
+    with :ok <- agent_heex(changeset, origin, AgentHeex.agent?(changeset.context)) do
+      case origin do
+        exempt when exempt in [:package, :publish, :fork] -> :ok
+        origin -> check(changeset, origin, whose(context))
+      end
     end
+  end
+
+  defp agent_heex(changeset, nil, true) do
+    @template_fields
+    |> Enum.filter(&declared?(changeset.resource, &1))
+    |> Enum.map(
+      &{&1, [Ash.Changeset.get_attribute(changeset, &1)], [Map.get(changeset.data, &1)]}
+    )
+    |> Kernel.++(status_heex(changeset))
+    |> Enum.find_value(:ok, &agent_refusal/1)
+  end
+
+  defp agent_heex(_changeset, _origin, _agent?), do: :ok
+
+  defp status_heex(changeset) do
+    case declared?(changeset.resource, :error_pages) do
+      true ->
+        now = changeset |> Ash.Changeset.get_attribute(:error_pages) |> status_templates()
+        was = changeset.data |> Map.get(:error_pages) |> status_templates()
+        [{:error_pages, now, was}]
+
+      false ->
+        []
+    end
+  end
+
+  defp agent_refusal({field, now, was}) do
+    was = Enum.filter(was, &is_binary/1)
+
+    Enum.find_value(now, fn template ->
+      with true <- is_binary(template) and template not in was,
+           {:error, message} <- AgentHeex.check(template, was) do
+        {:error, field: field, message: message}
+      else
+        _allowed -> nil
+      end
+    end)
   end
 
   defp check(changeset, origin, actor) do
