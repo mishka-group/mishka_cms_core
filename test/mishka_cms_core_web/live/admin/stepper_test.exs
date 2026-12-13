@@ -32,6 +32,45 @@ defmodule MishkaCmsCoreWeb.Live.Admin.StepperTest do
     assert Stepper.state(:nope) == Stepper.state(:todo)
   end
 
+  test "a line between two steps has one colour, from both steps" do
+    steps = [
+      %{id: "read", name: "Read", state: :done},
+      %{id: "check", name: "Check", state: :skipped},
+      %{id: "wait", name: "Wait", state: :skipped},
+      %{id: "a", name: "A", state: :wait},
+      %{id: "b", name: "B", state: :wait},
+      %{id: "go", name: "Go", state: :done},
+      %{id: "now", name: "Now", state: :run},
+      %{id: "next", name: "Next", state: :todo}
+    ]
+
+    assigns = %{steps: steps}
+
+    doc =
+      LazyHTML.from_fragment(
+        rendered_to_string(~H"""
+        <Stepper.lane steps={@steps} testid="lane" />
+        """)
+      )
+
+    halves =
+      for step <- steps do
+        doc
+        |> LazyHTML.query(~s([data-testid="lane-step-#{step.id}"] span[data-line]))
+        |> Enum.map(&(&1 |> LazyHTML.attribute("data-line") |> List.first()))
+      end
+
+    lines =
+      halves
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.map(fn [from, to] ->
+        assert List.last(from) == List.first(to)
+        List.last(from)
+      end)
+
+    assert lines == ~w(done off off off off run off)
+  end
+
   test "one stop per step, in its state, with its pill and meta line" do
     assigns = %{steps: @steps}
 

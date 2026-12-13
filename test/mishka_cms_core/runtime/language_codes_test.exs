@@ -20,7 +20,7 @@ defmodule MishkaCmsCore.Runtime.LanguageCodesTest do
             {"zh-hant", "zh-Hant"},
             {" en ", "en"},
             {"sr-latn", "sr-Latn"},
-            {"ar_eg", "ar-EG"},
+            {"ar_ae", "ar-AE"},
             {"iw", "he"}
           ] do
         assert Languages.canonical(typed) == {:ok, stored}, "#{typed} is stored #{stored}"
@@ -120,9 +120,13 @@ defmodule MishkaCmsCore.Runtime.LanguageCodesTest do
     test "is the country CLDR gives a language as its most likely" do
       assert Languages.flag("en") == "\u{1F1FA}\u{1F1F8}"
       assert Languages.flag("pt") == "\u{1F1E7}\u{1F1F7}"
-      assert Languages.flag("ar") == "\u{1F1EA}\u{1F1EC}"
       assert Languages.flag("de") == "\u{1F1E9}\u{1F1EA}"
       assert Languages.flag("zh-Hant") == "\u{1F1F9}\u{1F1FC}"
+    end
+
+    test "a bare ar draws the United Arab Emirates, and a named country still wins" do
+      assert Languages.flag("ar") == "\u{1F1E6}\u{1F1EA}"
+      assert Languages.flag("ar-SA") == "\u{1F1F8}\u{1F1E6}"
     end
 
     test "is a globe for a language of no one country, and for what is not a language" do
@@ -146,7 +150,8 @@ defmodule MishkaCmsCore.Runtime.LanguageCodesTest do
     # A language is written right to left because of its script, and one language can be written
     # in two scripts: the answer comes from the script CLDR gives the code.
     test "reads the script of the code, named or likely" do
-      for rtl <- ~w(pa-Arab az-Arab uz-Arab ha-Arab ms-Arab ks syr nqo rhg mzn lrc ar he he ur) do
+      for rtl <-
+            ~w(pa-Arab az-Arab uz-Arab ha-Arab ms-Arab ks syr nqo rhg mzn lrc ar he he ur fa) do
         assert Languages.direction(rtl) == "rtl", "#{rtl} is written right to left"
       end
 

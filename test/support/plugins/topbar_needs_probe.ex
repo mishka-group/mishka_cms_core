@@ -4,7 +4,8 @@
 
 defmodule MishkaCmsCore.Test.Plugins.TopbarNeedsProbe do
   @moduledoc """
-  Test plugin on `topbar:needs`: a refund item whose count a test sets with `put_count/1`, an item
+  Test plugin on `topbar:needs`: a refund item whose count and link a test sets with `put_count/1`
+  and `put_link/1`, an item
   behind a permission the test admin does not hold, an item of 0, an item linking to another site
   and a second item reusing a taken id. The refund item and the one of another site are the only
   ones the bell may list, the second with no link. The refund item is in the group "Probe shop"; the
@@ -13,12 +14,19 @@ defmodule MishkaCmsCore.Test.Plugins.TopbarNeedsProbe do
   use MishkaInstaller.Event.Hook, event: "topbar:needs"
 
   @count {__MODULE__, :count}
+  @link {__MODULE__, :link}
 
   @doc "Sets the refund item's count until the test ends."
   def put_count(count), do: :persistent_term.put(@count, count)
 
-  @doc "Forgets the count a test set."
-  def reset, do: :persistent_term.erase(@count)
+  @doc "Sets the refund item's link until the test ends."
+  def put_link(link), do: :persistent_term.put(@link, link)
+
+  @doc "Forgets the count and the link a test set."
+  def reset do
+    :persistent_term.erase(@count)
+    :persistent_term.erase(@link)
+  end
 
   @impl true
   def call(%{needs: needs} = data) do
@@ -29,7 +37,7 @@ defmodule MishkaCmsCore.Test.Plugins.TopbarNeedsProbe do
         detail: "MS-4806 · wants Team instead",
         count: :persistent_term.get(@count, 3),
         tone: :warn,
-        link: "/admin/dashboard/settings",
+        link: :persistent_term.get(@link, "/admin/dashboard/settings"),
         priority: 10,
         group: "Probe shop",
         group_id: "probe"

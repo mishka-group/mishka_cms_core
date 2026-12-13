@@ -34,6 +34,9 @@ defmodule MishkaCmsCore.Activity.EntryAttributes do
     attribute :site_label, :string, public?: true
     attribute :skip_reason, :string, public?: true
 
+    # A job's worker, as Oban names it: what tells whose job it is (`Sources.Oban.owner_of/2`).
+    attribute :worker, :string, public?: true
+
     # A path of the same site the message links to (an order's page); a source sets it when its
     # record has a page, and `from_entry/1` keeps only a local path (`Helpers.local_path/1`).
     attribute :link, :string, public?: true

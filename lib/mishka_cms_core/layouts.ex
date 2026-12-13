@@ -353,6 +353,7 @@ defmodule MishkaCmsCore.Layouts do
     """
   end
 
+  @inbox "/admin/dashboard/notifications"
   @card_hover "transition-shadow hover:shadow-[0_2px_10px_rgba(30,28,24,0.08)]"
 
   attr :card, :map, default: nil, doc: "the card of `MishkaCmsCore.Layouts.SidebarStatus.card/2`"
@@ -1147,7 +1148,7 @@ defmodule MishkaCmsCore.Layouts do
             </div>
 
             <.link
-              navigate="/admin/dashboard/notifications"
+              navigate={inbox_link(@notification_count)}
               class="block min-h-11 px-4 py-3 text-center text-[12.5px] font-semibold text-[#5b57d6] hover:bg-[#faf9f6]"
             >
               {gettext("View all activity")}
@@ -1701,9 +1702,19 @@ defmodule MishkaCmsCore.Layouts do
       else: [
         type: "button",
         "phx-click": "notify_open",
-        "phx-value-link": notification.link || ""
+        "phx-value-link": notif_link(notification)
       ]
   end
+
+  # A notification opens its own link, on the tab of its severity when that is the activity log or
+  # the inbox (`TopbarNeeds.tab_link/2`); one with no link opens the inbox on its severity's tab.
+  defp notif_link(notification),
+    do:
+      TopbarNeeds.tab_link(notification.link || @inbox, Map.get(notification, :severity) || :info)
+
+  # "View all" opens the inbox on what is still unread, and on everything once all is read.
+  defp inbox_link(unread) when unread > 0, do: @inbox <> "?notifs_filter_read=false"
+  defp inbox_link(_unread), do: @inbox
 
   # Tinted icon-chip per notification severity, in the redesign palette (matches the KPI/widget tones).
   defp notif_chip_class(:success), do: "bg-[#e6f6ee] text-[#1f9d6b]"

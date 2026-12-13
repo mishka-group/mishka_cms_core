@@ -52,6 +52,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
 
   alias MishkaCmsCore.Activity.{Helpers, Query}
   alias MishkaCmsCore.Activity.Behaviours.UnionSource
+  alias MishkaCmsCore.Activity.Sources.Oban, as: ObanSource
   alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer
   alias MishkaCmsCoreWeb.Templates.ActivityTimeline
 
@@ -71,6 +72,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
     :actor_label,
     :site_label,
     :skip_reason,
+    :worker,
     :link,
     :source,
     :payload,
@@ -282,6 +284,21 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
           ui do
             prompt dgettext_noop("mishka_gervaz", "All sources")
             label fn -> dgettext("mishka_gervaz", "Source") end
+          end
+        end
+
+        # Whose background jobs (`MishkaCmsCore.Activity.Sources.Oban.owners/0`): the core's or one
+        # extension's, read off the installer's registry, so a new extension is listed by registering.
+        filter :owner, :select do
+          source :worker
+
+          options fn ->
+            for owner <- MishkaCmsCore.Activity.Sources.Oban.owners(), do: {owner.label, owner.id}
+          end
+
+          ui do
+            prompt dgettext_noop("mishka_gervaz", "Every job")
+            label fn -> dgettext("mishka_gervaz", "Jobs of") end
           end
         end
 
@@ -545,6 +562,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
 
     severity_match?(record, Map.get(filters, :severity), Map.get(filters, :finished)) and
       kind_match?(record.kind, Map.get(filters, :kind)) and
+      owner_match?(record, Map.get(filters, :owner)) and
       resource_match?(record, Map.get(filters, :resource)) and
       search_match?(record, Map.get(filters, :search))
   end
@@ -556,6 +574,13 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
 
   defp kind_match?(_kind, nil), do: true
   defp kind_match?(kind, value), do: to_string(kind) == value
+
+  defp owner_match?(_record, nil), do: true
+
+  defp owner_match?(%{kind: :job, worker: worker}, owner),
+    do: ObanSource.owner_of(worker) == owner
+
+  defp owner_match?(_record, _owner), do: false
 
   defp resource_match?(_record, nil), do: true
   defp resource_match?(record, value), do: record.resource_label == Query.resource_label_of(value)
@@ -688,6 +713,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
           kind: Map.get(filters, :kind),
           severity: Map.get(filters, :severity),
           finished: Map.get(filters, :finished),
+          owner: Map.get(filters, :owner),
           resource: Map.get(filters, :resource),
           search: Map.get(filters, :search)
         },
@@ -753,6 +779,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
       kind: Map.get(filters, :kind),
       severity: Map.get(filters, :severity),
       finished: Map.get(filters, :finished),
+      owner: Map.get(filters, :owner),
       resource: Map.get(filters, :resource),
       search: Map.get(filters, :search),
       resources: resources
@@ -808,6 +835,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
       severity: allowed(filter_value(map, :severity), ~w(info warn error skipped)),
       finished: allowed(filter_value(map, :finished), ~w(show)) || "hide",
       kind: allowed(filter_value(map, :kind), ~w(content job email)),
+      owner: owner(filter_value(map, :owner)),
       resource: filter_value(map, :resource),
       search: filter_value(map, :search)
     }
@@ -823,6 +851,9 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   # is the boundary that stops an out-of-enum value (e.g. ?…severity=evil) from ever
   # reaching the SQL clause builders.
   defp allowed(value, set), do: if(value in set, do: value, else: nil)
+
+  defp owner(nil), do: nil
+  defp owner(value), do: allowed(value, Enum.map(ObanSource.owners(), & &1.id))
 
   # One actor's label for a live insert, through the same resolver as a page.
   @doc false

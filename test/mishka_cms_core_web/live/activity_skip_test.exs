@@ -87,7 +87,7 @@ defmodule MishkaCmsCoreWeb.Test.ActivitySkipTest do
 
       assert ObanSource.failed_count(admin) == 1
       assert [%{id: "core-failed-jobs", count: 1}] = SidebarStatus.collect(context(admin))
-      assert [%{id: "runtime-jobs", count: 1}] = TopbarNeeds.collect(context(admin))
+      assert [%{id: "jobs-cms", count: 1}] = TopbarNeeds.collect(context(admin))
       assert %{error: 1, skipped: 0} = ActivityEntry.counts(admin)
 
       assert {:ok, %{state: "discarded", meta: %{"skipped" => %{"reason" => nil}}}} =
@@ -104,7 +104,7 @@ defmodule MishkaCmsCoreWeb.Test.ActivitySkipTest do
 
       assert ObanSource.failed_count(admin) == 1
       assert [%{id: "core-failed-jobs", count: 1}] = SidebarStatus.collect(context(admin))
-      assert [%{id: "runtime-jobs", count: 1}] = TopbarNeeds.collect(context(admin))
+      assert [%{id: "jobs-cms", count: 1}] = TopbarNeeds.collect(context(admin))
     end
 
     test "a job the skip cancelled comes back given up on, not waiting to run", %{

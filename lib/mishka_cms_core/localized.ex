@@ -16,7 +16,7 @@ defmodule MishkaCmsCore.Localized do
       Localized.date(~D[2025-07-03])                          #=> "Jul 3, 2025"
       Localized.date(~D[2025-07-03], :MMMd, locale: "de")     #=> "3. Juli"
       Localized.ago(DateTime.add(DateTime.utc_now(), -150))   #=> "3 minutes ago"
-      Localized.number(1284, locale: "ar-EG")                 #=> "١٬٢٨٤"
+      Localized.number(1284, locale: "ar-SA")                 #=> "١٬٢٨٤"
       Localized.compact(8429)                                 #=> "8.4K"
       Localized.list(["French", "Arabic"])                    #=> "French and Arabic"
 
@@ -101,7 +101,7 @@ defmodule MishkaCmsCore.Localized do
 
   @doc """
   A number with the language's digits and separators: `1,284` in English, `1.284` in German,
-  `١٬٢٨٤` in Egyptian Arabic. Other options are `Localize.Number.to_string/2`'s, such as
+  `١٬٢٨٤` in Saudi Arabian Arabic. Other options are `Localize.Number.to_string/2`'s, such as
   `format: :percent` or `fractional_digits: 1`.
   """
   @spec number(term(), keyword()) :: String.t()
@@ -214,8 +214,8 @@ defmodule MishkaCmsCore.Localized do
   @doc """
   The name of the language `code` names, in the reader's language: `language("de")` is `German`
   in English and `Deutsch` in German. A region is the language's own name where CLDR has one —
-  `pt-BR` is `Brazilian Portuguese` — and in brackets where it has none, `ar-EG` is
-  `Arabic (Egypt)`. `nil` for a code CLDR does not know.
+  `pt-BR` is `Brazilian Portuguese` — and in brackets where it has none, `ar-AE` is
+  `Arabic (United Arab Emirates)`. `nil` for a code CLDR does not know.
   """
   @spec language(String.t(), keyword()) :: String.t() | nil
   def language(code, opts \\ [])

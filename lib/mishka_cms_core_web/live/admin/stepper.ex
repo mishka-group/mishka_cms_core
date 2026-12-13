@@ -6,7 +6,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
   @moduledoc """
   The steps of something that goes in order (a run's steps, an import's stages, a checkout), drawn
   as a lane: one round stop per step joined by a line, its name, its state's pill and a short meta
-  line under it.
+  line under it. A line between two steps has one colour, from both of them: green after a step
+  that is done, purple into the step running now, pale green after a step kept from before, and
+  grey into a step not reached or after a step that did not finish (waiting, skipped, failed).
+  Both halves of a line carry the same `data-line` (`done`, `run`, `kept` or `off`).
 
       <Stepper.lane steps={@steps} selected={@step_id} event="pick_step" testid="run-lane" />
 
@@ -130,6 +133,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
       assigns
       |> assign(:last, length(assigns.steps) - 1)
       |> assign(:icons, @icons)
+      |> assign(:lines, lines(assigns.steps))
 
     ~H"""
     <ol
@@ -144,11 +148,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
         data-state={step.state}
       >
         <div class={["flex items-center", stop_row_class(@orientation)]}>
-          <span class={[
-            "h-[3px] flex-1",
-            line_shown(@orientation),
-            if(index == 0, do: "bg-transparent", else: left_line(step.state))
-          ]} />
+          <span
+            class={[
+              "h-[3px] flex-1",
+              line_shown(@orientation),
+              line_class(index > 0 && Enum.at(@lines, index - 1))
+            ]}
+            data-line={index > 0 && Enum.at(@lines, index - 1)}
+          />
           <button
             type="button"
             disabled={is_nil(@event)}
@@ -185,11 +192,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
               class="absolute -inset-[5px] animate-spin rounded-full border-2 border-transparent border-t-[#6d69e6]"
             />
           </button>
-          <span class={[
-            "h-[3px] flex-1",
-            line_shown(@orientation),
-            if(index == @last, do: "bg-transparent", else: right_line(step.state))
-          ]} />
+          <span
+            class={[
+              "h-[3px] flex-1",
+              line_shown(@orientation),
+              line_class(index < @last && Enum.at(@lines, index))
+            ]}
+            data-line={index < @last && Enum.at(@lines, index)}
+          />
         </div>
         <div class={text_class(@orientation)}>
           <div
@@ -248,14 +258,23 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
   defp text_class(:horizontal), do: "mt-[9px] w-full min-w-28 px-1.5"
   defp text_class(:vertical), do: "min-w-0"
 
-  defp left_line(:todo), do: "bg-[#e4e2dc]"
-  defp left_line(:run), do: "bg-[#6d69e6]"
-  defp left_line(:kept), do: "bg-[#cfe9db]"
-  defp left_line(_state), do: "bg-[#1f9d6b]"
+  defp lines(steps) do
+    steps
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.map(fn [from, to] -> line(from.state, to.state) end)
+  end
 
-  defp right_line(:done), do: "bg-[#1f9d6b]"
-  defp right_line(:kept), do: "bg-[#cfe9db]"
-  defp right_line(_state), do: "bg-[#e4e2dc]"
+  defp line(_from, :todo), do: :off
+  defp line(:done, :run), do: :run
+  defp line(:done, _to), do: :done
+  defp line(:kept, _to), do: :kept
+  defp line(_from, _to), do: :off
+
+  defp line_class(false), do: "bg-transparent"
+  defp line_class(:done), do: "bg-[#1f9d6b]"
+  defp line_class(:run), do: "bg-[#6d69e6]"
+  defp line_class(:kept), do: "bg-[#cfe9db]"
+  defp line_class(:off), do: "bg-[#e4e2dc]"
 
   defp stop(:done), do: "bg-[#1f9d6b] text-white"
   defp stop(:kept), do: "bg-[#cfe9db] text-[#177a53]"

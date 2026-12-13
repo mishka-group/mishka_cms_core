@@ -439,7 +439,7 @@ defmodule MishkaCmsCore.Dashboard.WidgetTest do
 
   describe "stat/1" do
     test "writes a count in the reader's digits, and anything else as it is" do
-      MishkaCmsCore.Runtime.Languages.speak("ar-EG")
+      MishkaCmsCore.Runtime.Languages.speak("ar-SA")
       on_exit(fn -> MishkaCmsCore.Runtime.Languages.speak("en") end)
 
       assert render_component(&Widget.stat/1, label: "Users", value: 1284) =~ "١٬٢٨٤"

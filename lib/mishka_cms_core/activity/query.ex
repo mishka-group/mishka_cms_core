@@ -115,6 +115,9 @@ defmodule MishkaCmsCore.Activity.Query do
       other value, or none, keeps them. `total/1` and `day_counts/1` take it too
     * `:about_id`, `:about_resource`, `:recipient`, `:until` — one record's story (see "One record's
       story")
+    * `:owner` — the `id` of who runs the jobs read (`MishkaCmsCore.Activity.Sources.Oban.owners/0`):
+      `"cms"` the core's, or an extension's OTP app; the read is then that owner's jobs alone, no
+      content or email row. `total/1`, `counts/1` and `day_counts/1` take it too
     * `:limit`    — page size (Ash sets this to `page_size + 1` so `more?` works)
     * `:offset`   — page offset
   """
@@ -332,8 +335,9 @@ defmodule MishkaCmsCore.Activity.Query do
     do: %{sql: [], params: [], sources: %{}}
 
   defp branches(scope, kind, severity, shown, union_sources, search) do
-    content? = kind in [nil, "content"] and severity != "skipped"
-    mail? = kind in [nil, "email"] and severity != "skipped"
+    all? = is_nil(scope.owner)
+    content? = kind in [nil, "content"] and severity != "skipped" and all?
+    mail? = kind in [nil, "email"] and severity != "skipped" and all?
     job? = kind in [nil, "job"] and is_nil(scope.about_id) and is_nil(scope.recipient)
 
     union =
@@ -364,11 +368,14 @@ defmodule MishkaCmsCore.Activity.Query do
   defp scope(opts) do
     about_id = Map.get(opts, :about_id)
 
+    {owner, workers} = owner(Map.get(opts, :owner))
+
     values = [
       site: Map.get(opts, :site_id),
       about_id: uuid(about_id),
       recipient: blank(Map.get(opts, :recipient)),
-      until: until(Map.get(opts, :until))
+      until: until(Map.get(opts, :until)),
+      workers: workers
     ]
 
     {params, positions, _next} =
@@ -390,9 +397,25 @@ defmodule MishkaCmsCore.Activity.Query do
       positions: positions,
       next: 6 + length(params),
       none?: about_id not in [nil, ""] and is_nil(values[:about_id]),
-      finished: finished(Map.get(opts, :finished))
+      finished: finished(Map.get(opts, :finished)),
+      owner: owner
     }
   end
+
+  # WHOSE JOBS, when the read names an owner (`Sources.Oban.owner_workers/2`): an extension's
+  # workers, or for the core every worker but theirs. An id no owner has narrows nothing.
+  defp owner(owner_id) when is_binary(owner_id) and owner_id != "",
+    do: Oban.owner_workers(owner_id) || {nil, nil}
+
+  defp owner(_none), do: {nil, nil}
+
+  defp owner_clause(%{owner: :only, positions: %{workers: at}}),
+    do: " AND worker::text = ANY(#{at}::text[])"
+
+  defp owner_clause(%{owner: :except, positions: %{workers: at}}),
+    do: " AND NOT (worker::text = ANY(#{at}::text[]))"
+
+  defp owner_clause(_scope), do: ""
 
   defp finished("hide"), do: :hide
   defp finished(_shown), do: :show
@@ -704,7 +727,7 @@ defmodule MishkaCmsCore.Activity.Query do
                     THEN args || jsonb_build_object('#{Oban.skip_key()}', meta->'skipped')
                     ELSE args END) AS payload
          FROM #{@oban_table}
-        WHERE #{oban_states(severity)}#{finished_clause(scope)}#{site_text_clause(site_id, site_expr)}#{resource_clause("('Elixir.' || (args->>'resource'))")}#{shown_clause("('Elixir.' || (args->>'resource'))", shown)}#{search_clause(["worker::text", "args::text"])}#{scope_clause(scope, at: at_expr)}
+        WHERE #{oban_states(severity)}#{owner_clause(scope)}#{finished_clause(scope)}#{site_text_clause(site_id, site_expr)}#{resource_clause("('Elixir.' || (args->>'resource'))")}#{shown_clause("('Elixir.' || (args->>'resource'))", shown)}#{search_clause(["worker::text", "args::text"])}#{scope_clause(scope, at: at_expr)}
         ORDER BY #{at_expr} DESC
         LIMIT $1)\
       """

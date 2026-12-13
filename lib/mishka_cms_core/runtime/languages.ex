@@ -576,7 +576,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
 
       Languages.name("ar")    #=> "Arabic"
       Languages.name("pt-BR") #=> "Brazilian Portuguese"
-      Languages.name("ar-EG") #=> "Arabic (Egypt)"
+      Languages.name("ar-AE") #=> "Arabic (United Arab Emirates)"
       Languages.name("xx")    #=> "XX"
       Languages.name(nil)     #=> nil
   """
@@ -602,7 +602,7 @@ defmodule MishkaCmsCore.Runtime.Languages do
       Languages.flag("pt-BR") #=> "🇧🇷"
       Languages.flag("en-GB") #=> "🇬🇧"
       Languages.flag("en")    #=> "🇺🇸"
-      Languages.flag("ar")    #=> "🇪🇬"
+      Languages.flag("ar")    #=> "🇦🇪"
       Languages.flag("eo")    #=> "🌐"
       Languages.flag(nil)     #=> "🌐"
 
@@ -616,11 +616,23 @@ defmodule MishkaCmsCore.Runtime.Languages do
   def flag(language) when is_binary(language) do
     with {:ok, tag} <- Localize.validate_locale(String.trim(language)),
          {:ok, likely} <- Localize.LanguageTag.add_likely_subtags(tag),
-         <<_, _>> = country <- to_string(likely.territory) do
+         <<_, _>> = country <- flag_country(tag, likely) do
       regional_indicators(country)
     else
       _no_country -> @globe
     end
+  end
+
+  # A language written without a country draws the flag of the country in `@language_flags` when
+  # it has one, else the country CLDR gives it.
+  @language_flags %{"ar" => "AE"}
+
+  defp flag_country(tag, likely) do
+    language = to_string(tag.language)
+
+    if to_string(tag.canonical_locale_id) == language,
+      do: Map.get(@language_flags, language, to_string(likely.territory)),
+      else: to_string(likely.territory)
   end
 
   # Each letter of a country's two-letter code as the regional indicator symbol that spells its flag.
