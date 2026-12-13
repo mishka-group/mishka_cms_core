@@ -13,25 +13,12 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
   It goes after `MishkaCmsCore.Runtime.Plugs.SiteLookupPlug`, which runs the site's redirect rules
   first, so a rule for `/en/old` wins over the language's 301.
 
-  ## The rule
-
-  `site.language_urls` (`MishkaCmsCore.Runtime.Languages.url_mode/1`) says how an address names a
-  language, and only the first segment is ever read as one:
-
-      # "prefix_others", the default: the address alone decides
-      /blog        -> served in the first language, whatever the session or the browser says
-      /ar/blog     -> served, and ar is remembered
-      /en/blog     -> 301 /blog            (en is the first language)
-
-      # "prefix_all"
-      /ar/pricing  -> served, and ar is remembered
-      /blog        -> 302 /ar/blog         (the remembered language, else the browser's, else the
-                                            first; the first when the page has no edition in it)
-      /no-lang     -> served in its page's own language, when a page is stored there
-
-  A redirect keeps the query string. The primary language's prefix goes with a 301, which a
-  browser may keep; an address with no language goes with a 302, since where it goes depends on the
-  visitor, and carries the `vary` header of what was read.
+  The rules are Localize's (`Localize.Plug.LocalePrefix`, `Localize.Routes.Prefix.target/3`), in
+  the site's URL mode, `site.language_urls`: under `"prefix_others"` `/en/blog` is a 301 to
+  `/blog` and `/blog` is the first language whatever the visitor chose; under `"prefix_all"`
+  `/blog` is a 302 to the visitor's language (the first when the page has no edition in it), and
+  `/no-lang` is served in its stored page's language. A redirect keeps the query, only a `GET` or
+  `HEAD` is redirected, and a prefixed language is remembered in the session.
 
   ## What Localize does not do, done here
 
@@ -44,9 +31,6 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
     * The language is set for Localize and every Gettext backend through
       `MishkaCmsCore.Runtime.Languages.speak/1`, whose catalog match is memoized, and kept in
       `conn.assigns.site_language`.
-
-  Only a `GET` or `HEAD` is redirected, as Localize does: a browser follows a redirect of any other
-  method with a `GET`, so a `POST` to `/en/form` is answered where it is.
 
   ## Not a page
 
@@ -153,7 +137,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
 
     case written(segments, request) do
       {:moved, path} -> {:redirect, path, 301}
-      :written -> prefix_target(request, Languages.remembered(visitor, id))
+      :written -> prefix_target(request, visitor)
     end
   end
 
@@ -175,30 +159,23 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
     end
   end
 
-  # A first segment naming one of the site's languages in a form other than its address's, moved
-  # straight to where the site's form of the address goes: `/EN/blog` to `/blog` when en is the
-  # unprefixed first language, never through `/en/blog`. Only the first segment is rewritten; the
-  # others are the request's own, as sent.
-  defp written([first | rest], request) do
-    with {:ok, code} <- Languages.canonical(first),
-         true <- code in LocaleRouting.locales(request),
-         segment when segment != first <- Languages.segment(code) do
-      {:moved, settled(path([segment | rest]), request)}
+  # `Prefix.split/2` reads `/AR`, `/ara` as ar and Localize serves them where they stand; here a
+  # first segment that is not `url_segment/1` of the language it names is moved to the page's
+  # address in it, `Prefix.path/3`, in one hop: `/EN/blog` to `/blog` when en goes unprefixed.
+  defp written([first | _rest] = segments, request) do
+    [primary | _others] = languages = LocaleRouting.locales(request)
+    options = [mode: LocaleRouting.url_mode(request), default: primary, supported: languages]
+
+    with {:ok, {%Localize.LanguageTag{} = tag, rest}} <- Prefix.split(path(segments), languages),
+         {:ok, segment} when segment != first <- Localize.LanguageTag.url_segment(tag),
+         {:ok, address} <- Prefix.path(rest, tag, options) do
+      {:moved, address}
     else
       _written_or_not_a_language -> :written
     end
   end
 
   defp written([], _request), do: :written
-
-  # A prefixed address is moved again only off the first language's prefix, a 301 that depends on
-  # nobody's choice; one that names any other language is served where it is.
-  defp settled(path, request) do
-    case prefix_target(%{request | path: path}, nil) do
-      {:redirect, unprefixed, 301} -> unprefixed
-      _served -> path
-    end
-  end
 
   defp moved(conn, path) do
     query = if conn.query_string == "", do: "", else: "?" <> conn.query_string
