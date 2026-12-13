@@ -225,10 +225,13 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
     do: MishkaCmsCore.Runtime.SiteAvailability.changed(site_id)
 
   # A SITE'S LANGUAGES decide the chain `t/1` looks a word up along, which
-  # `MishkaCmsCore.Runtime.States.TranslationsState` keeps per site and language.
-  defp written(_site_id, key)
-       when key in ["site.languages", "site.allowed_languages", "site.required_languages"],
-       do: MishkaCmsCore.Runtime.States.TranslationsState.languages_changed()
+  # `MishkaCmsCore.Runtime.States.TranslationsState` keeps per site and language, and the languages
+  # an open admin page may read in.
+  defp written(site_id, key)
+       when key in ["site.languages", "site.allowed_languages", "site.required_languages"] do
+    MishkaCmsCore.Runtime.States.TranslationsState.languages_changed()
+    MishkaCmsCore.Runtime.Languages.changed(site_id)
+  end
 
   # A SIDEBAR PLACE'S POSITION OR SWITCH is drawn by every open admin page, so they are told once the
   # cache holds the value.

@@ -72,6 +72,23 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
 
   defp choose(conn, params), do: put(conn, "/admin/language", params)
 
+  defp attach_languages_handler do
+    parent = self()
+    handler = "admin-languages-#{inspect(make_ref())}"
+
+    :ok =
+      :telemetry.attach(
+        handler,
+        [:mishka_cms, :admin_languages, :refreshed],
+        fn _event, measurements, metadata, _config ->
+          send(parent, {:admin_languages_refreshed, metadata, measurements})
+        end,
+        nil
+      )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+  end
+
   describe "the user menu" do
     test "the account chip is the avatar and the email, with no chevron, and still opens the menu",
          %{conn: conn} do
@@ -251,6 +268,46 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
         )
 
       assert get_session(master_conn, Languages.admin_session()) == "ja"
+    end
+
+    test "a language the site stops offering falls back to its first on the next page", %{
+      conn: conn,
+      site: site
+    } do
+      MishkaCmsCore.DataCase.forget_settings(~w(site.allowed_languages), [nil])
+      conn = choose(conn, %{"language" => "ar", "return_to" => @home})
+      {:ok, _} = Settings.put("site.languages", ["de"], site_id: site.id)
+
+      conn = conn |> recycle() |> on_localhost() |> get(@home)
+
+      assert Plug.Conn.get_resp_header(conn, "content-language") == ["de"]
+      assert html_response(conn, 200) =~ "[de] Sign out"
+
+      {:ok, view, _html} = conn |> recycle() |> on_localhost() |> live(@home)
+
+      assert has_element?(view, "#admin-language-de[aria-current='true']")
+      refute has_element?(view, "#admin-language-ar")
+      assert has_element?(view, "#topbar-user #admin-sign-out-form", "[de] Sign out")
+      close(view)
+    end
+
+    test "an open page reloads once the site stops offering its language", %{
+      conn: conn,
+      site: site
+    } do
+      MishkaCmsCore.DataCase.forget_settings(~w(site.allowed_languages), [nil])
+      conn = choose(conn, %{"language" => "ar", "return_to" => @home})
+      {:ok, view, _html} = conn |> recycle() |> on_localhost() |> live(@pages)
+      attach_languages_handler()
+
+      {:ok, _} = Settings.put("site.languages", ["ar", "de", "fr"], site_id: site.id)
+      assert_receive {:admin_languages_refreshed, %{languages: languages}, %{count: 4}}
+      assert "fr" in languages
+      assert has_element?(view, "#admin-language-fr")
+
+      {:ok, _} = Settings.put("site.languages", ["de"], site_id: site.id)
+      {to, _flash} = assert_redirect(view)
+      assert URI.parse(to).path == @pages
     end
 
     test "leaves the visitor's language alone", %{conn: conn} do

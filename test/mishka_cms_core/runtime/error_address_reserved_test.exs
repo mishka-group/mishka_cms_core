@@ -29,7 +29,7 @@ defmodule MishkaCmsCore.Runtime.ErrorAddressReservedTest do
       for path <- [path, String.replace(path, "errors", "%65rrors"), ErrorAddress.path("another")],
           do:
             assert(
-              "This path is kept for the site's error pages" in refusals(
+              "This path is kept for the site's error pages." in refusals(
                 unquote(resource),
                 path,
                 site

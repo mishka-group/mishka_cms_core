@@ -60,6 +60,23 @@ defmodule MishkaCmsCore.Runtime.LocaleRoutingTest do
       assert LocaleRouting.admin_session(conn) == %{"admin_language" => "en"}
     end
 
+    test "a chosen language the site no longer offers falls back to the site's first", %{
+      site: site,
+      tenant: tenant,
+      master: master
+    } do
+      {:ok, _} = Settings.put("site.languages", ["fr", "en"], site_id: site.id)
+
+      assert LocaleRouting.admin_session(admin_conn(site, tenant, %{"admin_language" => "ar"})) ==
+               %{"admin_language" => "fr"}
+
+      assert LocaleRouting.admin_session(admin_conn(site, master, %{"admin_language" => "ar"})) ==
+               %{"admin_language" => "ar"}
+
+      assert LocaleRouting.admin_session(admin_conn(site, master, %{"admin_language" => "ja"})) ==
+               %{"admin_language" => "fr"}
+    end
+
     test "a master's browser may pick any language the master allows; a site admin's may not", %{
       site: site,
       tenant: tenant,

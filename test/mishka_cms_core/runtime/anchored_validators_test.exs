@@ -15,7 +15,7 @@ defmodule MishkaCmsCore.Runtime.AnchoredValidatorsTest do
   use MishkaCmsCore.DataCase, async: true
 
   alias MishkaCmsCore.Runtime.Compilers.NpmPackages
-  alias MishkaCmsCore.Runtime.PageState
+  alias MishkaCmsCore.Runtime.{OriginValidator, PageState}
   alias MishkaCmsWeb.Runtime.Plugs.SecurityHeaders
   alias MishkaCmsCore.Runtime.Resources.Validations.{DomainValidator, HookPackages, PathFormat}
   alias MishkaCmsCore.Runtime.{Page, Site}
@@ -142,6 +142,61 @@ defmodule MishkaCmsCore.Runtime.AnchoredValidatorsTest do
           ] do
         assert {:error, field: :allowed_origins, message: _} = refused(%{allowed_origins: [bad]}),
                bad
+      end
+    end
+
+    # #174: every form `OriginValidator.site_origins/1` reads a frontend domain in, and nothing it
+    # does not.
+    test "a frontend domain is a domain, a domain and port, or a bare origin" do
+      for good <- [
+            "app.example.com",
+            "app.example.com:3000",
+            "localhost:5173",
+            "https://app.example.com",
+            "https://app.example.com:8443",
+            "http://localhost:3000"
+          ] do
+        assert refused(%{frontend_domain: good}) == :ok, good
+        assert OriginValidator.site_origins(%{frontend_domain: good}) != [], good
+      end
+
+      for bad <- [
+            "app.example.com/path",
+            "https://app.example.com/path",
+            "https://app.example.com/",
+            "app.example.com?x=1",
+            "https://app.example.com?x=1",
+            "user@app.example.com",
+            "https://user@app.example.com",
+            "ftp://app.example.com",
+            "app.example.com:port",
+            "app example.com"
+          ] do
+        assert {:error, field: :frontend_domain, message: _} =
+                 refused(%{frontend_domain: bad}),
+               bad
+      end
+    end
+
+    # #175: a loopback address is a host as much as `localhost` is.
+    test "a host may be an IP address" do
+      for good <- ["127.0.0.1", "10.0.0.7", "::1"] do
+        assert refused(%{host: good}) == :ok, good
+      end
+
+      assert {:error, field: :host, message: _} = refused(%{host: "http://127.0.0.1"})
+    end
+
+    # #177: gervaz writes a message that ends a sentence as it stands, so none names its field again.
+    test "each refusal is a sentence that does not name its field" do
+      for {field, value} <- [
+            host: "http://example.com",
+            frontend_domain: "app.example.com/x",
+            allowed_origins: ["example.com"]
+          ] do
+        assert {:error, field: ^field, message: message} = refused(%{field => value})
+        assert MishkaGervaz.Errors.sentence?(message), message
+        refute message =~ ~r/\A(Host|Frontend domain|Allowed origins|Invalid)/i, message
       end
     end
 

@@ -63,7 +63,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PathFormat do
 
   defp validate_path(path, resource) do
     case resource not in [ErrorPage, ErrorPageDraft] and ErrorAddress.reserved?(path) do
-      true -> error(dgettext_noop("errors", "This path is kept for the site's error pages"))
+      true -> error(dgettext_noop("errors", "This path is kept for the site's error pages."))
       false -> validate_format(path)
     end
   end
@@ -71,30 +71,32 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.PathFormat do
   defp validate_format(path) do
     cond do
       !String.starts_with?(path, "/") ->
-        error(dgettext_noop("errors", "Path must start with '/'"))
+        error(dgettext_noop("errors", "Path must start with '/'."))
 
       String.length(path) > @max_length ->
-        error(dgettext_noop("errors", "Path must be at most %{max} characters"), max: @max_length)
+        error(dgettext_noop("errors", "Path must be at most %{max} characters."),
+          max: @max_length
+        )
 
       String.contains?(path, "..") ->
-        error(dgettext_noop("errors", "Path must not contain '..' (directory traversal)"))
+        error(dgettext_noop("errors", "Path must not contain '..' (directory traversal)."))
 
       String.contains?(path, "//") ->
-        error(dgettext_noop("errors", "Path must not contain '//' (empty path segment)"))
+        error(dgettext_noop("errors", "Path must not contain '//' (empty path segment)."))
 
       !String.match?(path, @allowed_chars) ->
         error(
           dgettext_noop(
             "errors",
-            "Path may only contain letters, digits, and the characters - _ / . : *"
+            "Path may only contain letters, digits, and the characters - _ / . : *."
           )
         )
 
       match?([_, _, _ | _], String.split(path, "*")) ->
-        error(dgettext_noop("errors", "Path may hold only one wildcard like *rest"))
+        error(dgettext_noop("errors", "Path may hold only one wildcard like *rest."))
 
       String.match?(path, ~r{[^/]\*}) ->
-        error(dgettext_noop("errors", "A wildcard like *rest must start a path segment"))
+        error(dgettext_noop("errors", "A wildcard like *rest must start a path segment."))
 
       true ->
         :ok

@@ -11,6 +11,9 @@ defmodule MishkaCmsCore.Runtime.Media.Picture do
 
       <MishkaCmsCore.Runtime.Media.Picture.picture media={@cover} alt="The harbour" sizes="(min-width: 960px) 50vw, 100vw" />
 
+  It loads lazily and decodes off the main thread; a picture above the fold, such as the cover at the
+  head of an article, passes `loading="eager"` and `fetchpriority="high"`.
+
   `media` is a Media row, or a map with `relative_path`, `dimensions` and, for the placeholder,
   `placeholder`. A row with no dimensions gets `src` only; an SVG or an external address gets its
   own address and nothing else; `nil` renders nothing.
@@ -37,7 +40,13 @@ defmodule MishkaCmsCore.Runtime.Media.Picture do
     default: nil,
     doc: "the page's `csp_nonce`; needed only for the placeholder"
 
-  attr :rest, :global, include: ~w(loading decoding fetchpriority)
+  attr :loading, :string,
+    default: "lazy",
+    doc: "`\"eager\"` for a picture above the fold, with `fetchpriority=\"high\"`"
+
+  attr :decoding, :string, default: "async"
+
+  attr :rest, :global, include: ~w(fetchpriority)
 
   @doc "The `<img>` of `media`, see the moduledoc."
   def picture(assigns) do
@@ -50,7 +59,15 @@ defmodule MishkaCmsCore.Runtime.Media.Picture do
     <style :if={@background} nonce={@nonce}>
       <%= @background %>
     </style>
-    <img :if={@img} id={@id} alt={@alt} loading="lazy" decoding="async" {@img} {@rest} />
+    <img
+      :if={@img}
+      id={@id}
+      alt={@alt}
+      loading={@loading}
+      decoding={@decoding}
+      {@img}
+      {@rest}
+    />
     """
   end
 

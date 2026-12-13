@@ -128,6 +128,32 @@ defmodule MishkaCmsCore.Runtime.OriginValidator do
   end
 
   @doc """
+  Whether `value`, a site's `host` or `frontend_domain`, is written in a form `site_origins/1`
+  allows an origin from: a domain, `domain:port`, or a bare origin (`scheme://host[:port]`). A
+  path, a query, a fragment, credentials or white space anywhere make it none, as they make a
+  request's `Origin` none (`request_origin/1`), so what a site saves and what the CORS check reads
+  cannot drift apart.
+
+      domain_origin?("app.example.com:3000")          #=> true
+      domain_origin?("https://app.example.com:8443")  #=> true
+      domain_origin?("https://app.example.com/path")  #=> false
+      domain_origin?("user@app.example.com")          #=> false
+  """
+  @spec domain_origin?(term()) :: boolean()
+  def domain_origin?(value) when is_binary(value) do
+    with false <- String.contains?(value, [" ", "\t", "\n", "\r", "\v", "\f"]),
+         %URI{scheme: scheme, host: host} when scheme in @schemes and is_binary(host) <-
+           URI.parse(value) do
+      match?({:ok, _origin}, request_origin(value))
+    else
+      true -> false
+      _bare_domain -> bare_origins(URI.parse("//" <> value)) != []
+    end
+  end
+
+  def domain_origin?(_value), do: false
+
+  @doc """
   `origin` written the way a browser writes it in an `Origin` header: no port when it is the
   scheme's own, and an IPv6 host in brackets.
 
