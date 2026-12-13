@@ -7,9 +7,10 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
   `MishkaCmsCore.Runtime.SafeFetch` reaches only public https servers. Every address class a
   request must never reach is refused before any request is made, a name resolving to one of them
   is refused as the address itself is, the connection goes to the address that was checked, each
-  redirect is checked again, and a download stops at its size, its type and a timeout. The server
-  is a local plug through Req's `plug:` and names resolve through a test resolver: nothing here
-  touches the network.
+  redirect is checked again, and a download stops at its size, its type and a timeout, leaving no
+  connection pool behind. The server is a local plug through Req's `plug:`, or a TLS server on
+  `127.0.0.1` with a test certificate where a real connection is needed, and names resolve through
+  a test resolver: nothing here leaves the machine.
   """
   use ExUnit.Case, async: true
 
@@ -20,6 +21,7 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
 
   @names %{
     "files.example" => [@public],
+    "other.example" => [@public],
     "v6.example" => [@public_v6],
     "inside.example" => [{10, 0, 0, 7}],
     "mixed.example" => [@public, {127, 0, 0, 1}],
@@ -258,6 +260,103 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
       assert {:error, "The address could not be reached."} =
                SafeFetch.download("https://files.example/a.png", options(stub))
     end
+  end
+
+  describe "a real connection" do
+    setup do
+      san = {:Extension, {2, 5, 29, 17}, false, [{:dNSName, ~c"files.example"}]}
+      key = [key: {:namedCurve, :secp256r1}, digest: :sha256]
+
+      %{server_config: server, client_config: client} =
+        :public_key.pkix_test_data(%{
+          server_chain: %{root: key, intermediates: [], peer: [{:extensions, [san]} | key]},
+          client_chain: %{root: key, intermediates: [], peer: key}
+        })
+
+      {:ok, listen} =
+        :ssl.listen(0, [:binary, active: false, reuseaddr: true, ip: {127, 0, 0, 1}] ++ server)
+
+      {:ok, {_ip, port}} = :ssl.sockname(listen)
+      test_pid = self()
+      start_supervised!({Task, fn -> serve_tls(listen, test_pid) end})
+
+      handler = "safe-fetch-pool-#{System.unique_integer([:positive])}"
+
+      :telemetry.attach(
+        handler,
+        [:finch, :queue, :start],
+        fn _event, _measurements, %{request: request, pool: pool}, _config ->
+          request.port == port and send(test_pid, {:pool, pool})
+        end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach(handler) end)
+
+      req_options = [
+        url: "https://127.0.0.1:#{port}/a.png",
+        connect_options: [hostname: "other.example", transport_opts: [cacerts: client[:cacerts]]]
+      ]
+
+      %{req_options: req_options}
+    end
+
+    test "names the checked host for TLS, and each download's pool is gone when it returns",
+         %{req_options: req_options} do
+      pools =
+        for _download <- 1..5 do
+          assert {:ok, path} =
+                   SafeFetch.download("https://files.example/a.png",
+                     resolver: &resolve/1,
+                     req_options: req_options
+                   )
+
+          assert File.read!(path) == "png bytes"
+          assert_receive {:served, ~c"files.example"}
+          assert_receive {:pool, pool}
+          gone(pool)
+          pool
+        end
+
+      assert pools |> Enum.uniq() |> length() == 5
+    end
+
+    test "a certificate that does not name the host is refused, and its pool is gone too",
+         %{req_options: req_options} do
+      assert {:error, "The address could not be reached."} =
+               SafeFetch.download("https://other.example/a.png",
+                 resolver: &resolve/1,
+                 req_options: req_options
+               )
+
+      assert_receive {:pool, pool}
+      gone(pool)
+      refute_received {:served, _sni}
+    end
+  end
+
+  defp gone(pool) do
+    ref = Process.monitor(pool)
+    assert_receive {:DOWN, ^ref, :process, ^pool, _reason}
+  end
+
+  defp serve_tls(listen, test_pid) do
+    {:ok, socket} = :ssl.transport_accept(listen)
+
+    with {:ok, socket} <- :ssl.handshake(socket),
+         {:ok, [sni_hostname: sni]} <- :ssl.connection_information(socket, [:sni_hostname]),
+         {:ok, _request} <- :ssl.recv(socket, 0) do
+      send(test_pid, {:served, sni})
+
+      :ssl.send(
+        socket,
+        "HTTP/1.1 200 OK\r\ncontent-type: image/png\r\ncontent-length: 9\r\n\r\npng bytes"
+      )
+
+      :ssl.close(socket)
+    end
+
+    serve_tls(listen, test_pid)
   end
 
   defp redirect(conn, location) do

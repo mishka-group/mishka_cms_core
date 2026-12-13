@@ -103,6 +103,7 @@ defmodule MishkaCmsCore.MixProject do
        only: [:dev, :test]},
       {:swoosh, "~> 1.29"},
       {:req, "~> 0.7"},
+      {:finch, "~> 0.25"},
       {:telemetry, "~> 1.4"},
       {:telemetry_metrics, "~> 1.2"},
       {:telemetry_poller, "~> 1.3"},

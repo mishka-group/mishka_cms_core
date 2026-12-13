@@ -223,8 +223,8 @@ defmodule MishkaCmsCore.Application do
     # nothing outside the core reads or writes it: a host that never lists it still gets the
     # component preview's render times. `Authoring.CodeCheckMemo`, what the page and error page code
     # check already compiled, is the same. `Sidebar.Counts`, the sidebar status row's short-lived
-    # counts (`Layouts.SidebarStatus`) and the agent receipts' store likewise need nothing of the
-    # host's.
+    # counts (`Layouts.SidebarStatus`), the agent receipts' store and the Finch instance
+    # `Runtime.SafeFetch` connects through likewise need nothing of the host's.
     children =
       [{Phoenix.PubSub, name: MishkaCmsCore.PubSub}] ++
         installer_children() ++
@@ -234,7 +234,8 @@ defmodule MishkaCmsCore.Application do
           MishkaCmsCore.Runtime.Authoring.CodeCheckMemo,
           MishkaCmsCore.Sidebar.Counts,
           MishkaCmsCore.Layouts.SidebarStatus,
-          MishkaCmsCore.Agent.ReceiptStore
+          MishkaCmsCore.Agent.ReceiptStore,
+          MishkaCmsCore.Runtime.SafeFetch
         ] ++
         plugins()
 

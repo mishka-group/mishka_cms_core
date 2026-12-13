@@ -12,6 +12,7 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
 
     * `check/2` says whether an address is safe to connect to, without connecting, and answers the
       address to connect to and the options that make a client connect there;
+    * `request/2` runs a `Req` request to an address `check/2` allowed;
     * `download/2` checks the address, downloads it into a temporary file and answers its path.
 
   Both answer `{:error, sentence}` for a refusal, the sentence one a person or an agent can read.
@@ -33,6 +34,15 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
   connection (DNS rebinding) reaches nothing. The original host still names the server for TLS
   (SNI and certificate verification) and the `Host` header (Mint's `:hostname`).
 
+  ## No pool left behind
+
+  A `Req` request with `connect_options` of its own starts a Finch pool for those options and
+  keeps it for good, so a caller naming many hosts, or the same host with another timeout, would
+  grow pools without end. Every request here goes through one Finch instance the core supervises
+  (`child_spec/1`), on a pool of its own, started for that request with the host for TLS and
+  stopped when the request ends, so no connection or pool outlives it. A pool whose caller died
+  before stopping it stops after a minute without use.
+
   ## Downloading
 
   No redirect is followed blindly: each `Location` is checked as the first address was, up to
@@ -51,7 +61,8 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
     * `:max_redirects` — `3` by default, `0` to follow none;
     * `:resolver` — a function from a host name to `{:ok, [address]}` or `{:error, reason}`,
       `:inet.getaddrs/2` for IPv4 and IPv6 by default;
-    * `:req_options` — merged into the `Req` request last, such as a test's `plug:`.
+    * `:req_options` — merged into the `Req` request last, such as a test's `plug:`; its
+      `connect_options` are added to the checked host's, which they never replace.
 
   `config :mishka_cms_core, MishkaCmsCore.Runtime.SafeFetch, [...]` sets defaults for all of these,
   which a call's own options override.
@@ -105,6 +116,9 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
 
   @redirects [301, 302, 303, 307, 308]
 
+  @finch MishkaCmsCore.Runtime.SafeFetch.Finch
+  @pool [size: 1, count: 1, pool_max_idle_time: 60_000]
+
   @typedoc "Where `check/2` says to connect."
   @type target :: %{
           url: String.t(),
@@ -116,10 +130,10 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
   @doc """
   Whether `url` is safe to connect to, connecting to nothing. Answers the target to connect to:
   `url` with the checked address in place of the host, the original `host`, the `address`, and the
-  `connect_options` a `Req` request takes to connect there and still name the host for TLS.
+  `connect_options` that connect there and still name the host for TLS.
 
       {:ok, target} = SafeFetch.check("https://example.com/export.xml")
-      Req.get(target.url, connect_options: target.connect_options, redirect: false)
+      SafeFetch.request(target, redirect: false)
 
   A redirect such a request answers is an address of its own: check it again before following it.
   """
@@ -131,6 +145,59 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
          {:ok, address} <- resolved(uri.host, options) do
       {:ok, target(uri, address)}
     end
+  end
+
+  @doc """
+  Runs a `Req` request to `target`, as `check/2` answered it, with `options` merged into the
+  request (`Req.new/1`'s options; `finch:` is this module's own, and a `url:` would replace the
+  checked address, which only a test pointing at a local server does). The connection goes to the
+  checked address and names the checked host for TLS; `options[:connect_options]` add to that (a
+  connect `timeout`, a `transport_opts` such as `cacerts`) and never replace the host or the
+  address family. The request runs on a Finch pool of its own, which is stopped when it ends, so
+  nothing of it stays open. Answers what `Req.request/1` answers.
+
+      {:ok, target} = SafeFetch.check("https://example.com/export.xml")
+      {:ok, response} = SafeFetch.request(target, redirect: false, receive_timeout: 5_000)
+  """
+  @spec request(target(), keyword()) :: {:ok, Req.Response.t()} | {:error, Exception.t()}
+  def request(target, options \\ []) do
+    {connect, options} = Keyword.pop(options, :connect_options, [])
+    tag = make_ref()
+
+    request =
+      [url: target.url]
+      |> Req.new()
+      |> Req.merge(options)
+      |> Req.merge(finch: [name: @finch, pool_tag: tag])
+
+    pool = request.url |> URI.to_string() |> Finch.Pool.new(tag: tag)
+    :ok = Finch.start_pool(@finch, pool, pool_options(target, connect))
+    result = Req.request(request)
+    Finch.stop_pool(@finch, pool)
+    result
+  end
+
+  @doc """
+  The Finch instance `request/2` connects through, which the core's application supervises. It
+  holds no pool of its own: each request starts one and stops it.
+  """
+  @spec child_spec(term()) :: Supervisor.child_spec()
+  def child_spec(_arg), do: Finch.child_spec(name: @finch, pools: %{default: @pool})
+
+  defp pool_options(target, connect) do
+    transport =
+      connect
+      |> Keyword.get(:transport_opts, [])
+      |> Keyword.merge(Keyword.get(target.connect_options, :transport_opts, []))
+
+    connect_options =
+      connect
+      |> Keyword.merge(target.connect_options)
+      |> Keyword.put(:transport_opts, transport)
+
+    [connect_options: connect_options]
+    |> Req.Finch.pool_options()
+    |> Keyword.merge(@pool)
   end
 
   @doc """
@@ -206,19 +273,21 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
 
     result =
       [
-        url: target.url,
         method: :get,
         redirect: false,
         retry: false,
         compressed: false,
         decode_body: false,
         receive_timeout: remaining,
-        connect_options: [{:timeout, remaining} | target.connect_options],
         into: collector(device, options, deadline)
       ]
-      |> Req.new()
-      |> Req.merge(Keyword.get(options, :req_options, []))
-      |> Req.request()
+      |> Keyword.merge(Keyword.get(options, :req_options, []))
+      |> Keyword.update(
+        :connect_options,
+        [timeout: remaining],
+        &Keyword.put_new(&1, :timeout, remaining)
+      )
+      |> then(&request(target, &1))
 
     File.close(device)
     responded(result, path, target)
