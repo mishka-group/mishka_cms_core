@@ -1163,7 +1163,7 @@ defmodule MishkaCmsCore.Layouts do
             aria-haspopup="menu"
             phx-click={JS.toggle(to: "#topbar-user")}
             class={[
-              "flex items-center gap-2.5 rounded-[30px] border border-[#ecebe6] bg-white py-1 ps-1 pe-3 hover:bg-[#f7f6f3] pointer-coarse:min-h-11 pointer-coarse:ps-1.5 max-[560px]:min-h-10! max-[560px]:py-0.5! max-[560px]:pe-1!",
+              "flex items-center justify-center gap-2.5 rounded-[30px] border border-[#ecebe6] bg-white py-1 ps-1 pe-3 hover:bg-[#f7f6f3] pointer-coarse:min-h-11 pointer-coarse:ps-1.5 max-[560px]:min-h-11! max-[560px]:min-w-11! max-[560px]:py-0.5! max-[560px]:pe-1!",
               @sheet? && "max-[640px]:hidden!"
             ]}
           >
