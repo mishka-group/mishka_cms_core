@@ -19,8 +19,6 @@ defmodule MishkaCmsCore.GettextMF2Test do
   alias MishkaCmsCore.Localized
   alias MishkaCmsCore.Runtime.Languages
 
-  @isolates ~r/[\x{2066}-\x{2069}]/u
-
   @seconds ".input {$count :number}\n.match $count\none {{Try again in {$count} second.}}\n* {{Try again in {$count} seconds.}}"
 
   setup do
@@ -110,13 +108,23 @@ defmodule MishkaCmsCore.GettextMF2Test do
         Localized.plain("default", gettext_noop("Continue with {$provider}"), provider: "متجر")
 
       assert text == "Continue with متجر"
-      refute text =~ @isolates
+      assert text == Localized.unmark(text)
     end
 
     test "translates in the reader's language, from the site's catalogue too" do
       :ok = Languages.speak("ar")
 
       assert Localized.plain("default", @seconds, count: 3) == "حاول بعد 3 ثوان"
+    end
+
+    test "formats a .match message no catalogue translates, the marker in front of the text" do
+      :ok = Languages.speak("ar")
+
+      files =
+        ".input {$count :number}\n.match $count\none {{{$count} file left.}}\n* {{{$count} files left.}}"
+
+      assert Localized.plain("default", files, count: 1) == "[ar] 1 file left."
+      assert Localized.plain("default", files, count: 3) == "[ar] 3 files left."
     end
 
     test "keeps the untranslated marker of the tests" do
@@ -139,7 +147,7 @@ defmodule MishkaCmsCore.GettextMF2Test do
       for language <- ["de", "ar", "en"] do
         Task.async(fn ->
           :ok = Languages.speak(language)
-          {language, strip(gettext(@seconds, count: 2)), gettext("Finishing up")}
+          {language, Localized.unmark(gettext(@seconds, count: 2)), gettext("Finishing up")}
         end)
       end
 
@@ -150,5 +158,5 @@ defmodule MishkaCmsCore.GettextMF2Test do
            ]
   end
 
-  defp strip(text), do: String.replace(text, @isolates, "")
+  defp strip(text), do: Localized.unmark(text)
 end

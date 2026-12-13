@@ -142,20 +142,16 @@ defmodule MishkaCmsCore.Localized do
 
   A page keeps `gettext/2`: in a page the marks show a right-to-left value inside a left-to-right
   sentence, or the reverse, the right way round.
+
+  It is `dgettext/3` of the message, so it is formatted, a `.match` message's form picked and the
+  tests' untranslated marker put in front, exactly as a page reads it, and then `unmark/1` of that.
+  An isolate a binding's value carries itself goes with them.
   """
   @spec plain(String.t(), String.t(), keyword() | map()) :: String.t()
   def plain(domain, msgid, bindings \\ []) do
-    source =
-      Gettext.dgettext(MishkaCmsCore.Gettext, domain, msgid, %{
-        __localize_skip_interpolation__: true
-      })
-
-    values = Map.new(bindings, fn {name, value} -> {to_string(name), value} end)
-
-    case Localize.Message.format(source, values, bidi: :none) do
-      {:ok, text} -> text
-      {:error, _not_formatted} -> source
-    end
+    MishkaCmsCore.Gettext
+    |> Gettext.dgettext(domain, msgid, Map.new(bindings))
+    |> unmark()
   end
 
   @isolates ["\u2066", "\u2067", "\u2068", "\u2069"]

@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.8
 
+- `Localized.plain/3` formats a `.match` (plural) message no catalogue translates: it reads the message as `dgettext/3` does and then takes the isolates out (`Localized.unmark/1`), so the tests' untranslated marker goes in front of the formatted text instead of in front of the MF2 source, which then came back unformatted
 - `Localized.unmark/1` takes the bidi isolates (U+2066 to U+2069) out of a text a page message wrote, for an extension that hands such a text (an operation's label, a gervaz message) to a mail, a log or a stored field; `MishkaCmsCore.Test.Text.unmarked/1` calls it
 - `Localized.sort_by/3` sorts records by a name in the reader's alphabet (CLDR collation, one sort key per item); the admin's site picker uses it
 - A page's `hreflang` links come from `Localize.HTML.Hreflang.alternates/2`: canonical tags (`pt-BR`, `zh-Hant`), an edition that names no language logged and left out. The starter header's language switcher is `Languages.switcher/2` (`Localize.HTML.LanguageSwitcher.links/2`): each language named in itself with its `lang` and `dir`, the current one marked. Editions are listed in the site's order of languages (`Languages.in_site_order/3`), not by code
