@@ -495,6 +495,20 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
         assert on_disk(dir) == [], who
       end
     end
+
+    test "what a photo gave away stays on screen until the editor closes it", %{
+      conn: conn,
+      site: site,
+      covers: covers
+    } do
+      view = conn |> tenant_conn(site) |> open(covers)
+
+      upload(view, "trip.jpg", Pictures.jpeg(64, 48, gps: true), "image/jpeg")
+
+      assert has_element?(view, "#flash-notice", "the place it was taken")
+      refute has_element?(view, "#flash-notice[data-dismiss-after]")
+      assert has_element?(view, "#flash-success[data-dismiss-after]")
+    end
   end
 
   describe "moving" do

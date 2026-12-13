@@ -50,13 +50,15 @@ defmodule MishkaCmsCore.Layouts do
   embed_templates "layouts/*"
 
   @doc """
-  Renders the `:success`, `:info`, `:warning` and `:error` flashes from the `@flash` map.
+  Renders the `:success`, `:info`, `:warning`, `:error` and `:notice` flashes from the `@flash` map.
 
   Each kind has its own colour and icon: success green with a check, info blue with an "i",
-  warning amber with a triangle, error red with a cross. Errors and warnings are announced
-  assertively (`role="alert"`), success and info politely (`role="status"`). A notice goes away on
-  its own, after four seconds for success and info, six for warning and seven for error, or on a
-  click.
+  warning amber with a triangle, error red with a cross, notice indigo with an "i". Errors and
+  warnings are announced assertively (`role="alert"`), the others politely (`role="status"`). A
+  flash goes away on its own, after four seconds for success and info, six for warning and seven
+  for error, or on a click. A `:notice` has no time: it is for a sentence the reader must not
+  miss, such as what was removed from an uploaded photo (`MishkaCmsCore.Runtime.Media.privacy_notice/1`),
+  and stays until it is clicked.
 
   Styled with classes rather than `style` attributes. Every surface that renders this — the admin
   chrome via `app.html.heex` and the page builder shell — sets `admin_css`, so the compiled admin
@@ -139,6 +141,13 @@ defmodule MishkaCmsCore.Layouts do
       role: "alert",
       aria_live: "assertive",
       dismiss_after: 7000
+    },
+    notice: %{
+      color: "[background:#4f46e5]",
+      icon: "hero-information-circle",
+      role: "status",
+      aria_live: "polite",
+      dismiss_after: nil
     }
   ]
 

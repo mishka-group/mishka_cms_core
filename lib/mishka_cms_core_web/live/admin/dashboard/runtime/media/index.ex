@@ -46,7 +46,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   # blog and document card pages use, rather than crammed into the narrow rail. The element stays
   # rendered and JS is pushed to it, so it fades the way every other admin modal does.
   defp privacy_flash(socket, nil), do: socket
-  defp privacy_flash(socket, notice), do: put_flash(socket, :info, notice)
+  defp privacy_flash(socket, notice), do: put_flash(socket, :notice, notice)
 
   defp open_modal(socket, id),
     do: exec_modal_js(socket, id, MishkaCmsCore.CoreComponents.show_modal(id))

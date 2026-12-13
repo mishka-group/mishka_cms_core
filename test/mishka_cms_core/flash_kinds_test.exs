@@ -58,6 +58,22 @@ defmodule MishkaCmsCore.FlashKindsTest do
       refute html =~ "flash-error"
     end
 
+    test "a notice stays until it is clicked, in a colour no timed kind has" do
+      html = group(%{"notice" => "Removed from this picture"})
+
+      assert html =~ ~s(id="flash-notice")
+      assert html =~ "Removed from this picture"
+      assert html =~ ~s(role="status")
+      assert html =~ ~s(phx-click=)
+      refute html =~ "data-dismiss-after"
+
+      [notice] = Regex.run(~r/\[background:#[0-9a-f]{6}\]/, html)
+
+      for kind <- Map.keys(@kinds) do
+        refute group(%{to_string(kind) => "x"}) =~ notice
+      end
+    end
+
     test "kinds stack together" do
       html = group(%{"success" => "a", "warning" => "b"})
 
