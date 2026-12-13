@@ -104,6 +104,18 @@ defmodule MishkaCmsCore.Builder.Kind.Info do
     end
   end
 
+  @doc """
+  The data keys of the kind's document that hold HEEx, as strings, from its document's
+  `heex_fields/0` (`MishkaCmsCore.Builder.Kind.Document`); `[]` when the document answers none.
+  """
+  @spec heex_fields(module()) :: [String.t()]
+  def heex_fields(kind) do
+    case answers?(kind, :heex_fields, 0) do
+      true -> editor_document!(kind).heex_fields() |> List.wrap() |> Enum.map(&to_string/1)
+      false -> []
+    end
+  end
+
   defp tone_colours(line) when is_binary(line),
     do: %{line: line, fill: "#ffffff", border: line, ink: line}
 

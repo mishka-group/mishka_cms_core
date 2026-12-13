@@ -59,6 +59,17 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   | `new_edge/4`, `topics/1`, `overlay/3` | dragging an edge, the live overlay | — |
   | `marks/2` | small badges on nodes and containers, from the whole document | — |
   | `edge_colours/0` | edge tones of the kind's plugins, beside its own `edge_colours` | — |
+  | `heex_fields/0` | the HEEx check on an agent's change | the document holds HEEx |
+
+  ## An agent's HEEx
+
+  An agent changes a kind's record through the same session a person does, and `check/3` holds it
+  to the kind's own rules. A document that keeps HEEx in its data (a step's `template`, say) names
+  those data keys with `heex_fields/0`. Every new value an agent's change brings under such a key,
+  at any depth of the document, is held to `MishkaCmsCore.Runtime.AgentHeex`: it may read assigns,
+  branch and loop, and call the helpers the runtime offers every template, and anything else
+  refuses the whole change. A value the document already held may be moved or copied. A person's
+  change is not checked by it.
 
   The kind's verifiers say what is missing when it compiles. An op handed back (`{:ops, ops,
   label}`) is a plain map the builder validates into its own op, as `new_node/3`'s are.
@@ -363,6 +374,14 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
             ) ::
               {:ops, [op()], label :: String.t()} | {:window, module()} | {:error, String.t()}
 
+  @doc """
+  The data keys whose values are HEEx, such as `["template"]`: every new value an agent's change
+  brings under one of them is held to `MishkaCmsCore.Runtime.AgentHeex` (see "An agent's HEEx").
+  Read through `MishkaCmsCore.Builder.Kind.Info.heex_fields/1`, which answers `[]` for a document
+  that does not answer it.
+  """
+  @callback heex_fields() :: [String.t() | atom()]
+
   @optional_callbacks code: 2,
                       fix: 5,
                       topics: 1,
@@ -377,5 +396,6 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
                       preview: 4,
                       splice: 4,
                       marks: 2,
-                      edge_colours: 0
+                      edge_colours: 0,
+                      heex_fields: 0
 end
