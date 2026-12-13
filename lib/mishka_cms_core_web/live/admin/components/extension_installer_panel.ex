@@ -591,16 +591,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
 
   Drawn only when there is something to do about it: an extension already installed here needs no
   badge, and an admin who may not install one is not offered a button that would refuse them.
+
+  `button_id` names the button when the page draws it twice, such as in a phone's row while the
+  header is hidden there; `"<id>-badge"` otherwise.
   """
   attr :setup, :map, required: true
   attr :id, :string, required: true
+  attr :button_id, :string, default: nil
   attr :allowed?, :boolean, default: false
 
   def badge(assigns) do
     ~H"""
     <button
       :if={@allowed? and not Extensions.installed?(@setup.site_id || "", @setup.app)}
-      id={"#{@id}-badge"}
+      id={@button_id || "#{@id}-badge"}
       type="button"
       phx-click="extension_open"
       title={gettext("This site has not been set up with the {$noun} yet", noun: @setup.noun)}
@@ -617,16 +621,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
   Never drawn with `badge/1` and never instead of it: a site that has not been set up has nothing
   to compare and is offered the installer, and a site that has been set up has nothing to be warned
   about and is offered the check. Which of the two a header carries is which of the two is true.
+
+  `button_id` names the button when the page draws it twice, such as in a phone's row while the
+  header is hidden there; `"<id>-open"` otherwise. Both open the one modal of `id`.
   """
   attr :setup, :map, required: true
   attr :id, :string, required: true
+  attr :button_id, :string, default: nil
   attr :allowed?, :boolean, default: false
 
   def doctor_button(assigns) do
     ~H"""
     <button
       :if={@allowed? and Extensions.installed?(@setup.site_id || "", @setup.app)}
-      id={"#{@id}-open"}
+      id={@button_id || "#{@id}-open"}
       type="button"
       phx-click={show_doctor(@id)}
       title={gettext("Check and repair the {$noun} on this site", noun: @setup.noun)}
