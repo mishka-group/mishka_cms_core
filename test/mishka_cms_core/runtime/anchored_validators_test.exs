@@ -15,7 +15,7 @@ defmodule MishkaCmsCore.Runtime.AnchoredValidatorsTest do
   use MishkaCmsCore.DataCase, async: true
 
   alias MishkaCmsCore.Runtime.Compilers.NpmPackages
-  alias MishkaCmsCore.Runtime.PageState
+  alias MishkaCmsCore.Runtime.{OriginValidator, PageState}
   alias MishkaCmsWeb.Runtime.Plugs.SecurityHeaders
   alias MishkaCmsCore.Runtime.Resources.Validations.{DomainValidator, HookPackages, PathFormat}
   alias MishkaCmsCore.Runtime.{Page, Site}
@@ -141,6 +141,39 @@ defmodule MishkaCmsCore.Runtime.AnchoredValidatorsTest do
             "https://-bad.example.com"
           ] do
         assert {:error, field: :allowed_origins, message: _} = refused(%{allowed_origins: [bad]}),
+               bad
+      end
+    end
+
+    # #174: every form `OriginValidator.site_origins/1` reads a frontend domain in, and nothing it
+    # does not.
+    test "a frontend domain is a domain, a domain and port, or a bare origin" do
+      for good <- [
+            "app.example.com",
+            "app.example.com:3000",
+            "localhost:5173",
+            "https://app.example.com",
+            "https://app.example.com:8443",
+            "http://localhost:3000"
+          ] do
+        assert refused(%{frontend_domain: good}) == :ok, good
+        assert OriginValidator.site_origins(%{frontend_domain: good}) != [], good
+      end
+
+      for bad <- [
+            "app.example.com/path",
+            "https://app.example.com/path",
+            "https://app.example.com/",
+            "app.example.com?x=1",
+            "https://app.example.com?x=1",
+            "user@app.example.com",
+            "https://user@app.example.com",
+            "ftp://app.example.com",
+            "app.example.com:port",
+            "app example.com"
+          ] do
+        assert {:error, field: :frontend_domain, message: _} =
+                 refused(%{frontend_domain: bad}),
                bad
       end
     end

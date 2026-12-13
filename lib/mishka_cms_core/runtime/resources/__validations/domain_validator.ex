@@ -13,6 +13,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
   use Ash.Resource.Validation
   use Gettext, backend: MishkaCmsCore.Gettext
 
+  alias MishkaCmsCore.Runtime.OriginValidator
+
   @impl true
   def init(opts) do
     {:ok, opts}
@@ -60,7 +62,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
         :ok
 
       domain ->
-        if valid_domain?(domain) do
+        if OriginValidator.domain_origin?(domain) do
           :ok
         else
           msg =
