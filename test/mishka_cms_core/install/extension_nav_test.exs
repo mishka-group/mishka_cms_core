@@ -133,4 +133,20 @@ defmodule MishkaCmsCore.Install.ExtensionNavTest do
     other = create_site!(name: "bare#{System.unique_integer([:positive])}", active: true)
     assert StarterContent.add_nav_link(other.id, %{label: "Docs", path: "/docs"}) == :no_header
   end
+
+  test "a signed-in-only link keeps its mark into the header, and is held like any other", %{
+    site: site
+  } do
+    link = %{label: "Agent access", to: "/account/agent-access", signed_in_only: true}
+
+    assert Extensions.nav([link, %{label: "News", to: "/news", signed_in_only: false}]) == [
+             link,
+             %{label: "News", to: "/news"}
+           ]
+
+    assert StarterContent.add_nav_link(site.id, link) == :added
+    assert template(site) =~ ~s|:if={assigns[:current_user]} navigate="/account/agent-access"|
+    assert StarterContent.add_nav_link(site.id, link) == :held
+    assert count(template(site), "/account/agent-access") == 1
+  end
 end

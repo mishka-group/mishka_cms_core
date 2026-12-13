@@ -1418,6 +1418,22 @@ defmodule MishkaCmsCore.Install.StarterContentTest do
       assert Enum.any?(api, &match?({"navigate", {:expr, _}}, &1))
     end
 
+    test "nav_links/1 draws a signed-in-only link for a signed-in visitor alone" do
+      html =
+        StarterContent.nav_links([
+          %{label: "Agent access", to: "/account/agent-access", signed_in_only: true},
+          %{label: "News", to: "/news"}
+        ])
+
+      visitor = LiveViewCompiler.render_template(html, %{current_user: nil})
+      member = LiveViewCompiler.render_template(html, %{current_user: %{id: "someone"}})
+
+      refute visitor =~ "/account/agent-access"
+      assert visitor =~ "/news"
+      assert member =~ "/account/agent-access"
+      assert member =~ "/news"
+    end
+
     test "nav_links/1 escapes every label and keeps an address inside its attribute" do
       nav = [
         %{label: "A {@x} & <b>", to: "/p\"q"},

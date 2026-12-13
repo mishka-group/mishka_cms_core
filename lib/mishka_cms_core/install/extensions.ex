@@ -49,6 +49,9 @@ defmodule MishkaCmsCore.Install.Extensions do
 
       extra: [%{label: "Blog", summary: "…", fields: [], nav: [%{label: gettext_noop("Blog"), path: "/blog"}]}]
 
+  A link with `signed_in_only: true` is drawn only for a signed-in visitor (a page of one's own
+  account), and is otherwise added and held as every other link is.
+
   The first install of the extension on a site adds them to the site's header menu
   (`MishkaCmsCore.Install.StarterContent.add_nav_link/2`), whether the installer, the dev seeds or
   a dashboard's Set up button asked: once, never over a link the header already has, and never
@@ -119,7 +122,17 @@ defmodule MishkaCmsCore.Install.Extensions do
         }
 
   @typedoc "A link of an extension's `nav`; see the moduledoc."
-  @type nav_link :: %{label: String.t(), path: String.t()} | %{label: String.t(), to: String.t()}
+  @type nav_link ::
+          %{
+            required(:label) => String.t(),
+            required(:path) => String.t(),
+            optional(:signed_in_only) => true
+          }
+          | %{
+              required(:label) => String.t(),
+              required(:to) => String.t(),
+              optional(:signed_in_only) => true
+            }
 
   @doc "The event an extension subscribes to in order to be installable."
   @spec event() :: String.t()
@@ -229,10 +242,10 @@ defmodule MishkaCmsCore.Install.Extensions do
   defp nav_link(link) when is_map(link) do
     case {field(link, :label), field(link, :path), field(link, :to)} do
       {label, path, _to} when is_binary(label) and is_binary(path) ->
-        [%{label: label, path: path}]
+        [signed_in_only(%{label: label, path: path}, link)]
 
       {label, nil, to} when is_binary(label) and is_binary(to) ->
-        [%{label: label, to: to}]
+        [signed_in_only(%{label: label, to: to}, link)]
 
       _not_a_link ->
         []
@@ -240,6 +253,13 @@ defmodule MishkaCmsCore.Install.Extensions do
   end
 
   defp nav_link(_link), do: []
+
+  defp signed_in_only(nav_link, link) do
+    case field(link, :signed_in_only) do
+      true -> Map.put(nav_link, :signed_in_only, true)
+      _everyone -> nav_link
+    end
+  end
 
   @doc """
   The settings an extension's `settings:register` plugin should add so its own tab carries both of

@@ -414,12 +414,21 @@ defmodule MishkaCmsCore.Install.StarterContent do
   the page's language: `%{label:, to:}`, a live navigation to a path on the site, and
   `%{label:, href:}`, a plain link to any address, an outside one included, which opens in a new tab
   with `target: "_blank"`. A group may carry an `id:`, the part of its elements' ids after
-  `site-nav-`, in place of the label's.
+  `site-nav-`, in place of the label's. A link outside a group with `signed_in_only: true` is
+  drawn for a signed-in visitor alone (a page of one's own account, say).
   """
   @type nav_link ::
           {String.t(), String.t()}
-          | %{label: String.t(), path: String.t()}
-          | %{label: String.t(), to: String.t()}
+          | %{
+              required(:label) => String.t(),
+              required(:path) => String.t(),
+              optional(:signed_in_only) => boolean()
+            }
+          | %{
+              required(:label) => String.t(),
+              required(:to) => String.t(),
+              optional(:signed_in_only) => boolean()
+            }
           | %{
               required(:label) => String.t(),
               required(:href) => String.t(),
@@ -1623,7 +1632,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         )
 
       {entry, _index} ->
-        entry |> nav_target() |> nav_link()
+        entry |> nav_target() |> nav_link(signed_in_only?(entry))
     end)
   end
 
@@ -1745,10 +1754,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
   defp nav_target(%{label: label, href: url, target: "_blank"}), do: {label, {:blank, url}}
   defp nav_target(%{label: label, href: url}), do: {label, {:href, url}}
 
-  defp nav_link({label, target}) do
+  defp signed_in_only?(%{signed_in_only: true}), do: true
+  defp signed_in_only?(_entry), do: false
+
+  defp nav_link({label, target}, signed_in_only?) do
     ~s"""
 
-        <.link #{link_attrs(target)} class="inline-flex min-h-11 items-center text-dim dark:text-dim-dark">#{text(label)}</.link>\
+        <.link #{signed_in(signed_in_only?)}#{link_attrs(target)} class="inline-flex min-h-11 items-center text-dim dark:text-dim-dark">#{text(label)}</.link>\
     """
   end
 
@@ -1760,6 +1772,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
   defp link_attrs({:blank, url}),
     do: ~s|href="#{address(url)}" target="_blank" rel="noopener noreferrer"|
+
+  defp signed_in(true), do: ~s|:if={assigns[:current_user]} |
+  defp signed_in(false), do: ""
 
   # The dropdown's items carry their role: before the destination for a path behind the language,
   # as the starter has always written it, and after it for a ready address.
