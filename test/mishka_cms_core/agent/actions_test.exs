@@ -24,6 +24,12 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
     on_exit(fn -> Actions.forget(Plugin) end)
   end
 
+  defp write!(dir, name, source) do
+    path = Path.join(dir, name)
+    File.write!(path, source)
+    path
+  end
+
   defp named(maps), do: Map.new(maps, &{&1.name, &1})
 
   defp names(opts), do: opts |> Actions.declare!() |> Actions.derive() |> MapSet.new(& &1.name)
@@ -40,6 +46,7 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
                group: "content",
                open_to: :staff,
                rule: nil,
+               rule_when: nil,
                summary: "Publishes an article",
                app: :mishka_cms_core
              } = maps["shop:article:publish"]
@@ -158,6 +165,93 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
           ] do
         assert_raise ArgumentError, message, fn -> Actions.declare!([domains: [Shop]] ++ opts) end
       end
+    end
+
+    test "carries a rule that holds for some input as plain data, on both twins' map" do
+      maps =
+        [domains: [Shop], rules: [{Article, :update, {:ask, when: [title: ["Draft", "Final"]]}}]]
+        |> Actions.declare!()
+        |> Actions.derive()
+        |> named()
+
+      assert %{
+               action: :update,
+               master_action: :master_update,
+               rule: :ask,
+               rule_when: %{title: ["Draft", "Final"]}
+             } = maps["shop:article:update"]
+
+      assert %{rule: nil, rule_when: nil} = maps["shop:article:create"]
+    end
+
+    test "refuses a conditional rule on an input the action does not take, or with no values" do
+      for {rule, message} <- [
+            {{Article, :update, {:ask, when: [site_id: ["x"]]}},
+             ~r/not an input the action takes/},
+            {{Article, :publish, {:ask, when: [title: ["x"]]}},
+             ~r/not an input the action takes/},
+            {{Article, :update, {:ask, when: [title: []]}}, ~r/rule/},
+            {{Article, :update, {:ask, when: []}}, ~r/rule/},
+            {{Article, :update, {:sometimes, when: [title: ["x"]]}}, ~r/rule/},
+            {{Article, :update, {:ask, when: [title: ["x"]], also: true}}, ~r/rule/}
+          ] do
+        assert_raise ArgumentError, message, fn ->
+          Actions.declare!(domains: [Shop], rules: [rule])
+        end
+      end
+    end
+
+    @tag :tmp_dir
+    test "waits for a domain compiled in the same project, with no require", %{tmp_dir: dir} do
+      plugin =
+        write!(dir, "a_plugin.ex", """
+        defmodule MishkaCmsCore.Test.SameProject.AgentActions do
+          use MishkaCmsCore.Agent.Actions, domains: [MishkaCmsCore.Test.SameProject]
+        end
+        """)
+
+      domain =
+        write!(dir, "b_domain.ex", """
+        defmodule MishkaCmsCore.Test.SameProject do
+          use Ash.Domain, validate_config_inclusion?: false
+          MishkaCmsCore.Test.SameProject.Probe.ready()
+
+          resources do
+            resource MishkaCmsCore.Test.SameProject.Note
+          end
+        end
+        """)
+
+      resource =
+        write!(dir, "c_note.ex", """
+        Code.ensure_compiled(MishkaCmsCore.Test.SameProject)
+
+        defmodule MishkaCmsCore.Test.SameProject.Probe do
+          def ready, do: :ok
+        end
+
+        defmodule MishkaCmsCore.Test.SameProject.Note do
+          use Ash.Resource, domain: MishkaCmsCore.Test.SameProject
+
+          actions do
+            read :read, primary?: true, description: "Reads notes"
+          end
+
+          attributes do
+            uuid_primary_key :id
+          end
+        end
+        """)
+
+      assert {:ok, _modules, _diagnostics} =
+               Kernel.ParallelCompiler.compile([plugin, domain, resource],
+                 return_diagnostics: true
+               )
+
+      assert ["same_project:note:read"] =
+               MishkaCmsCore.Test.SameProject.AgentActions.declaration()
+               |> Actions.derive()
+               |> Enum.map(& &1.name)
     end
 
     test "refuses an unknown option, no domain, and a module that is not an Ash domain" do

@@ -33,6 +33,7 @@ defmodule MishkaCmsCore.Agent.Actions do
       #       group: "content",
       #       open_to: :staff,
       #       rule: nil,
+      #       rule_when: nil,
       #       summary: "Publishes an article",
       #       app: :my_extension
       #     },
@@ -48,15 +49,20 @@ defmodule MishkaCmsCore.Agent.Actions do
     * `domains` — required, the Ash domains whose resources are derived.
     * `skip` — `{resource, :all | [action], reason}`: the actions of `resource` no agent reaches,
       with a written reason. A pair of twins is one tool, so naming either twin skips both.
-    * `rules` — `{resource, action, :ask | :person | :never}`, carried on the map as `rule`.
+    * `rules` — `{resource, action, :ask | :person | :never}`, carried on the map as `rule`. A
+      rule may hold only for some input, `{resource, action, {:ask, when: [status: ["published"]]}}`:
+      ask first only when the call sets `status` to one of those values. Each name in `when` is an
+      argument of the action or an attribute it accepts, and each list holds at least one value.
     * `prefix` — the first part of every name; by default each domain's short name.
     * `group` — the group every map belongs to; by default the prefix.
     * `priority` — the plugin's place on the event, `50` by default.
 
   A declaration that is not whole fails the extension's build: an unknown option, a domain that is
   not an Ash domain, a skip with no reason, a skip or a rule that names a resource outside the
-  domains or an action the resource does not have, a rule on a skipped action, or a rule other
-  than the three.
+  domains or an action the resource does not have, a rule on a skipped action, a rule other than
+  the three, or a `when` naming an input the action does not take.
+
+  A domain may be compiled in the same project as its plugin: the plugin's build waits for it.
 
   ## The map
 
@@ -75,6 +81,10 @@ defmodule MishkaCmsCore.Agent.Actions do
       exists as `master_x` or whose resource has no tenant. The resource's own policies decide the
       rest, as they do in the admin.
     * `rule` — the declared rule, or `nil`.
+    * `rule_when` — `nil` when the rule holds for every call, otherwise the input it holds for, as
+      a map of each input's name to the values that bring the rule in:
+      `%{status: ["published", "scheduled"]}`. A call setting any one of them is ruled; the core
+      carries this as data, and a reader of the event applies it.
     * `summary` — the action's `description` (its master twin's when it has none). An action with
       neither gets a sentence from its type and resource, and `MishkaCmsCore.Test.AgentActionsCase`
       lists those so they get written.
@@ -102,7 +112,8 @@ defmodule MishkaCmsCore.Agent.Actions do
 
   @shapes %{
     skip: "each skip is {resource, :all | [action], reason} with a written reason",
-    rules: "each rule is {resource, action, :ask | :person | :never}"
+    rules:
+      "each rule is {resource, action, :ask | :person | :never}, or {resource, action, {rule, when: [input: [value, ...]]}}"
   }
 
   @verbs %{
@@ -124,6 +135,7 @@ defmodule MishkaCmsCore.Agent.Actions do
           group: String.t(),
           open_to: :staff | :master,
           rule: rule() | nil,
+          rule_when: %{optional(atom()) => [term(), ...]} | nil,
           summary: String.t(),
           app: atom() | nil
         }
@@ -224,31 +236,33 @@ defmodule MishkaCmsCore.Agent.Actions do
       actions!(resource, actions, "skips")
     end)
 
-    Enum.each(declaration.rules, fn {resource, action, _rule} ->
+    Enum.each(declaration.rules, fn {resource, action, rule} ->
       resource!(resource, resources, "has a rule on")
       actions!(resource, [action], "has a rule on")
       unskipped!(declaration, resource, action)
+      inputs!(resource, action, rule)
     end)
 
     declaration
   end
 
+  # A HARD WAIT, so a domain compiled in the same project as the plugin is waited for. The soft
+  # `Code.ensure_compiled/1` is the first wait the compiler gives up on when every file waits on
+  # another, and the domain then read as no module at all.
   defp resources!(domain) when is_atom(domain) do
     domain
-    |> Code.ensure_compiled()
-    |> domain!(domain)
+    |> Code.ensure_compiled!()
+    |> domain!()
   end
 
   defp resources!(domain), do: declared!("#{inspect(domain)} is not a module")
 
-  defp domain!({:module, domain}, domain) do
+  defp domain!(domain) do
     case Spark.Dsl.is?(domain, Ash.Domain) do
       true -> Ash.Domain.Info.resources(domain)
       false -> declared!("#{inspect(domain)} is not an Ash domain")
     end
   end
-
-  defp domain!(_error, domain), do: declared!("#{inspect(domain)} is not a module")
 
   defp resource!(resource, resources, doing) do
     case resource in resources do
@@ -279,6 +293,23 @@ defmodule MishkaCmsCore.Agent.Actions do
     end
   end
 
+  defp inputs!(resource, action, {_rule, when: conditions}) do
+    acting = Ash.Resource.Info.action(resource, action)
+    taken = Enum.map(acting.arguments, & &1.name) ++ List.wrap(Map.get(acting, :accept))
+
+    case Keyword.keys(conditions) -- taken do
+      [] ->
+        :ok
+
+      missing ->
+        declared!(
+          "its rule on #{inspect(resource)} #{inspect(action)} asks of #{inspect(missing)}, not an input the action takes"
+        )
+    end
+  end
+
+  defp inputs!(_resource, _action, _rule), do: :ok
+
   defp declared!(reason), do: raise(ArgumentError, "invalid agent actions declaration: #{reason}")
 
   @doc false
@@ -294,10 +325,19 @@ defmodule MishkaCmsCore.Agent.Actions do
        when is_atom(resource) and is_binary(reason) and (actions == :all or is_list(actions)),
        do: String.trim(reason) != "" and (actions == :all or names?(actions))
 
+  defp fits?(:rules, {resource, action, {rule, [when: [_ | _] = conditions]}})
+       when is_atom(resource) and is_atom(action),
+       do: rule in @rules and Enum.all?(conditions, &condition?/1)
+
   defp fits?(:rules, {resource, action, rule}) when is_atom(resource) and is_atom(action),
     do: rule in @rules
 
   defp fits?(_field, _item), do: false
+
+  defp condition?({input, [_ | _] = values}) when is_atom(input),
+    do: Enum.all?(values, &(is_binary(&1) or is_atom(&1) or is_number(&1)))
+
+  defp condition?(_condition), do: false
 
   defp names?([_ | _] = actions), do: Enum.all?(actions, &is_atom/1)
   defp names?(_actions), do: false
@@ -426,6 +466,7 @@ defmodule MishkaCmsCore.Agent.Actions do
   defp shape(declaration, domain, resource, stem, action, master, rules) do
     prefix = declaration.prefix || short(domain)
     acting = action || master
+    ruled = Map.get(rules, {resource, name(action)}) || Map.get(rules, {resource, name(master)})
 
     %{
       name: Enum.join([prefix, segment(resource, domain), stem], ":"),
@@ -435,11 +476,18 @@ defmodule MishkaCmsCore.Agent.Actions do
       type: acting.type,
       group: declaration.group || prefix,
       open_to: open_to(action, Ash.Resource.Info.multitenancy_strategy(resource)),
-      rule: Map.get(rules, {resource, name(action)}) || Map.get(rules, {resource, name(master)}),
+      rule: rule(ruled, :rule),
+      rule_when: rule(ruled, :rule_when),
       summary: summary(described(action) || described(master), acting.type, resource),
       app: Application.get_application(resource)
     }
   end
+
+  defp rule(nil, _part), do: nil
+  defp rule({rule, when: _conditions}, :rule), do: rule
+  defp rule({_rule, when: conditions}, :rule_when), do: Map.new(conditions)
+  defp rule(rule, :rule), do: rule
+  defp rule(_rule, :rule_when), do: nil
 
   defp name(nil), do: nil
   defp name(%{name: name}), do: name
