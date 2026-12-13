@@ -65,14 +65,14 @@ defmodule MishkaCmsCore.Runtime.PageLanguageTagTest do
 
     updated =
       page
-      |> Ash.Changeset.for_update(:update, %{language: "AR-eg"},
+      |> Ash.Changeset.for_update(:update, %{language: "AR-ae"},
         tenant: site.id,
         authorize?: false,
         context: %{page_code: :package}
       )
       |> Ash.update!()
 
-    assert updated.language == "ar-EG"
+    assert updated.language == "ar-AE"
   end
 
   test "a translation's address names the language in lower case" do

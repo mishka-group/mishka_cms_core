@@ -51,19 +51,19 @@ defmodule MishkaCmsCore.LocalizedTest do
              "4y ago"
   end
 
-  # Egyptian Arabic's CLDR data is downloaded into priv/localize the first time a test reads it. It
+  # Saudi Arabian Arabic's CLDR data is downloaded into priv/localize the first time a test reads it. It
   # writes Arabic-Indic digits, which CLDR's relative-time patterns already hold.
   test "a count in how long ago is written in the language's own digits" do
     now = ~U[2025-07-03 18:00:00Z]
     arabic_indic = ~r/[\x{0660}-\x{0669}]/u
 
     for seconds <- [-26, -3 * 3600, -3 * 86_400] do
-      ago = Localized.ago(DateTime.add(now, seconds), relative_to: now, locale: "ar-EG")
+      ago = Localized.ago(DateTime.add(now, seconds), relative_to: now, locale: "ar-SA")
       assert ago =~ arabic_indic, ago
       refute ago =~ ~r/[0-9]/, ago
     end
 
-    assert Localized.number(1284, locale: "ar-EG") == "\u0661\u066C\u0662\u0668\u0664"
+    assert Localized.number(1284, locale: "ar-SA") == "\u0661\u066C\u0662\u0668\u0664"
   end
 
   # The field this reads was named `cldr_locale_id` before Localize 1.12, and a wider requirement let
@@ -91,7 +91,7 @@ defmodule MishkaCmsCore.LocalizedTest do
   test "language names, and a sort by the language's alphabet" do
     assert Localized.language("ar") == "Arabic"
     assert Localized.language("pt-BR") == "Brazilian Portuguese"
-    assert Localized.language("ar-EG") == "Arabic (Egypt)"
+    assert Localized.language("ar-AE") == "Arabic (United Arab Emirates)"
     assert Localized.language("xx") == nil
 
     assert Localized.sort(["Swedish", "french", "Ängel", "English"]) ==

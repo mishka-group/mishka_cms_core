@@ -79,10 +79,10 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "a number is written in the locale's digits" do
-      site = create_site_in!(["en", "ar-EG"])
+      site = create_site_in!(["en", "ar-SA"])
       key = unique("%{count} items")
-      cache!(site.id, "ar-EG", key, ".input {$count :number}\n{{{$count} عنصر}}")
-      reading("ar-EG", site)
+      cache!(site.id, "ar-SA", key, ".input {$count :number}\n{{{$count} عنصر}}")
+      reading("ar-SA", site)
 
       assert unmarked(Translations.translate(key, count: 12)) == "١٢ عنصر"
     end
@@ -292,7 +292,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     end
 
     test "an English and an Arabic page read their forms, in their digits" do
-      site = create_site_in!(["en", "ar", "ar-EG"])
+      site = create_site_in!(["en", "ar", "ar-SA"])
       key = unique("%{count} posts")
       cache!(site.id, "en", key, @docs_en)
       cache!(site.id, "ar", key, @docs_ar)
@@ -314,7 +314,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
         assert unmarked(Translations.translate(key, count: count)) == text, "#{count}"
       end
 
-      reading("ar-EG", site)
+      reading("ar-SA", site)
       assert unmarked(Translations.translate(key, count: 3)) == "٣ مقالات"
     end
 

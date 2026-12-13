@@ -20,7 +20,7 @@ defmodule MishkaCmsCore.Runtime.LanguageCodesTest do
             {"zh-hant", "zh-Hant"},
             {" en ", "en"},
             {"sr-latn", "sr-Latn"},
-            {"ar_eg", "ar-EG"},
+            {"ar_ae", "ar-AE"},
             {"iw", "he"}
           ] do
         assert Languages.canonical(typed) == {:ok, stored}, "#{typed} is stored #{stored}"

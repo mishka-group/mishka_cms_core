@@ -50,7 +50,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
   An Arabic page then reads `لا توجد مقالات` for 0, `مقالتان` for 2, `3 مقالات` for 3 and
   `11 مقالة` for 11, and an English page `1 post` and `3 posts`. The number is written in the
-  page language's digits, so an `ar-EG` page (whose `ar-EG` chain reads this `ar` row) reads
+  page language's digits, so an `ar-SA` page (whose `ar-SA` chain reads this `ar` row) reads
   `٣ مقالات`. A key with no row is its own text and is not read as MF2, so an English plural
   needs its `en` row.
 
