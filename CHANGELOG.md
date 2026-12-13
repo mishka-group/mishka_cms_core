@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.8
 
+- A JSON:API error's `detail` and `title` are plain text: `MishkaCmsCore.JsonApiErrors.plain/2`, the `error_handler` of core's JSON:API domains (and of an extension's, which names it the same way), takes out the bidi isolates a validation's message carries for the page, such as a translation's refusal or "That layout is not one this site can use.", so an API client or an agent reads the words alone while the admin page keeps the isolates
 - `Localized.plain/3` formats a `.match` (plural) message no catalogue translates: it reads the message as `dgettext/3` does and then takes the isolates out (`Localized.unmark/1`), so the tests' untranslated marker goes in front of the formatted text instead of in front of the MF2 source, which then came back unformatted
 - `Localized.unmark/1` takes the bidi isolates (U+2066 to U+2069) out of a text a page message wrote, for an extension that hands such a text (an operation's label, a gervaz message) to a mail, a log or a stored field; `MishkaCmsCore.Test.Text.unmarked/1` calls it
 - `Localized.sort_by/3` sorts records by a name in the reader's alphabet (CLDR collation, one sort key per item); the admin's site picker uses it

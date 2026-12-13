@@ -128,14 +128,23 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
   @refused "This is the original English version. Its Persian translation is still live, so it " <>
              "can't be deleted yet. Archive or delete that translation first, then this one."
 
-  # The refusal as the API returns it: the detail of its one invalid-attribute error.
+  @isolates ["\u2066", "\u2067", "\u2068", "\u2069"]
+
+  # The refusal as the API returns it: the detail of its one invalid-attribute error, which is plain
+  # text — the bidi isolates a page puts round a value are never part of it.
   defp refusal(response) do
     %{"errors" => errors} = Jason.decode!(response.resp_body)
 
-    Enum.find_value(errors, fn
-      %{"code" => "invalid_attribute", "detail" => detail} -> unmarked(detail)
-      _other -> nil
-    end)
+    detail =
+      Enum.find_value(errors, fn
+        %{"code" => "invalid_attribute", "detail" => detail} -> detail
+        _other -> nil
+      end)
+
+    refute String.contains?(detail, @isolates),
+           "the API's detail carries bidi isolates: #{inspect(detail)}"
+
+    detail
   end
 
   defp translate_via_ash(page, language) do
@@ -628,6 +637,37 @@ defmodule MishkaCmsCoreWeb.Api.Json.PageTest do
       body = Jason.decode!(response.resp_body)
       assert body["data"]["attributes"]["name"] == "tenant-page"
       assert body["data"]["attributes"]["path"] == "/tenant-page"
+    end
+
+    test "tenant cannot create a page on another site's layout, and is told so in plain text", %{
+      site2: site2,
+      tenant_admin: tenant_admin
+    } do
+      layout = create_layout!(site_id: site2.id)
+      token = sign_in_tenant(tenant_admin)
+
+      response =
+        make_api_request(
+          @tenant_path,
+          %{
+            "type" => "page",
+            "attributes" => %{
+              "name" => "Borrowed Layout",
+              "title" => "Borrowed Layout",
+              "path" => "/borrowed-layout",
+              "template" => "<h1>Borrowed</h1>",
+              "layout_id" => layout.id
+            }
+          },
+          method: :post,
+          headers: [
+            {"authorization", "Bearer #{token}"},
+            {"content-type", "application/vnd.api+json"}
+          ]
+        )
+
+      assert response.status == 400
+      assert refusal(response) == "That layout is not one this site can use."
     end
 
     test "tenant create validates required fields", %{tenant_admin: tenant_admin} do

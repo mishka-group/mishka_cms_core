@@ -443,6 +443,9 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
       assert live?(fa)
       assert has_text?(view, @alert, @refused)
 
+      assert view |> element(@alert) |> render() =~ "\u2068English\u2069",
+             "the page lost the bidi isolates round the language it names; only the API drops them"
+
       refute has_element?(view, "#flash-error"),
              "the alert's reason was repeated as an error flash"
 

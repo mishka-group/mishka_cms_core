@@ -26,6 +26,8 @@ defmodule MishkaCmsCore.Runtime do
   end
 
   json_api do
+    error_handler {MishkaCmsCore.JsonApiErrors, :plain, []}
+
     routes do
       base_route "/v1/master/admin/runtime/site", MishkaCmsCore.Runtime.Site do
         index :master_read
