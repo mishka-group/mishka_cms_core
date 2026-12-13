@@ -61,7 +61,8 @@ defmodule MishkaCmsCore.Agent.Actions do
   ## The map
 
     * `name` — `"<prefix>:<resource>:<action>"`. The prefix is the domain's short name with no
-      `mishka_` (`runtime`, `accounts`, `blog`), the resource its module after the domain's
+      `mishka_` (`runtime`, `accounts`, `blog`), the segment before it for a domain named `Domain`
+      (`MishkaCmsCore.Activity.Domain` is `activity`), the resource its module after the domain's
       (`MishkaBlog.BlogPost` is `blog_post`, `MishkaCmsCore.Runtime.Page.Version` is
       `page_version`), and the action its name without `master_`. It is the stem
       `MishkaCmsCore.Agent.Operation` and `MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook`
@@ -466,9 +467,16 @@ defmodule MishkaCmsCore.Agent.Actions do
   defp short(domain) do
     domain
     |> Module.split()
-    |> List.last()
+    |> named()
     |> Macro.underscore()
     |> String.replace_prefix("mishka_", "")
+  end
+
+  defp named([_ | _] = segments) do
+    case Enum.reverse(segments) do
+      ["Domain", name | _rest] -> name
+      [name | _rest] -> name
+    end
   end
 
   defp segment(resource, domain) do
