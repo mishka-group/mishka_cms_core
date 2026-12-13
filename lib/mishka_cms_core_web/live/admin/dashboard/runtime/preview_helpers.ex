@@ -78,6 +78,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   alias MishkaCmsCore.Runtime.Authoring.Section
   alias MishkaCmsCoreWeb.Templates.VersionHistory
   alias MishkaCmsCore.Runtime.Compilers.Helpers, as: CompilerHelpers
+  alias MishkaCmsCore.Runtime.Resources.Actions.RuntimeArtifacts
   alias MishkaCmsCore.Runtime.Handlers.ModuleCompilerHandler
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive
   alias MishkaCmsCore.Runtime.RenderMetrics
@@ -1882,49 +1883,33 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   def force_compile(socket) do
     p = socket.assigns.preview
 
-    case compile_target(p.record, p.resource) do
+    case RuntimeArtifacts.target(p.record, p.resource) do
       nil ->
         put_flash(socket, :error, gettext("This record has nothing to compile."))
 
-      target ->
+      _target ->
+        actor = socket.assigns.current_user
+        source = String.to_existing_atom(Map.fetch!(@types, p.resource))
+        id = p.record.id
+
         socket
         |> put_preview(&%{&1 | compiling?: true})
         |> MishkaGervaz.Messages.start_async(:preview_compile, fn ->
-          {:compiled, run_compile(target)}
+          {:compiled, compile(actor, source, id)}
         end)
     end
   end
 
-  # Only a module-backed resource compiles, and only an active one: the compile worker reads the row
-  # back through the same query the runtime uses, and for a Component that query filters on `active`
-  # — so force-compiling a switched-off record would report `:not_found` rather than do anything.
-  defp compile_target(nil, _resource), do: nil
+  # The Compile now button runs the `MishkaCmsCore.Runtime.RuntimeArtifact` action an agent runs: a
+  # master's twin, a site admin's on their own site.
+  defp compile(%{site_id: nil} = actor, source, id),
+    do: MishkaCmsCore.Runtime.master_compile_runtime_record(source, id, actor: actor)
 
-  defp compile_target(record, resource) do
-    cfg = RuntimeStatus.config(resource)
-    lookup = Map.get(record, Map.get(cfg, :lookup_field))
-
-    if cfg.kind == :module and Map.get(record, :active, false) and is_binary(lookup) do
-      site = warm_site_name(record)
-
-      %{
-        module: CompilerHelpers.module_name(Map.get(record, cfg.key_field), site, cfg.type),
-        lookup: lookup,
-        site: site,
-        site_id: Map.get(record, :site_id),
-        label: String.downcase(cfg.label)
-      }
-    end
-  end
-
-  defp run_compile(target),
+  defp compile(actor, source, id),
     do:
-      ModuleCompilerHandler.compile_or_return_module(
-        target.module,
-        target.lookup,
-        target.site,
-        target.site_id,
-        :update
+      MishkaCmsCore.Runtime.compile_runtime_record(source, id,
+        actor: actor,
+        tenant: actor.site_id
       )
 
   @doc "Report a force compile and refresh the Pipeline tab from what actually happened."
@@ -1951,7 +1936,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   end
 
   defp compiled_message(%{record: record, resource: resource}) do
-    case compile_target(record, resource) do
+    case RuntimeArtifacts.target(record, resource) do
       nil -> gettext("Compiled — this record is now loaded in RAM.")
       _target -> loaded_message(resource)
     end
@@ -1977,13 +1962,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
     end)
   end
 
-  defp compile_error({:compilation_error, message}) when is_binary(message), do: message
-  defp compile_error(:not_found), do: gettext("the record could not be read back for compilation")
-  defp compile_error(:compilation_timeout), do: gettext("it took too long and was given up on")
-  defp compile_error(reason), do: inspect(reason)
+  defp compile_error(%Ash.Error.Invalid{errors: [%{message: message} | _]}), do: message
+  defp compile_error(%Ash.Error.Forbidden{}), do: gettext("you may not compile it")
+  defp compile_error(error), do: Exception.message(error)
 
   # The button is offered for exactly the records it can act on: module-backed and active.
-  defp force_compilable?(record, resource), do: compile_target(record, resource) != nil
+  defp force_compilable?(record, resource), do: RuntimeArtifacts.target(record, resource) != nil
 
   ## Duplicate (the modal's action beside "Visual Editor", components only)
 
