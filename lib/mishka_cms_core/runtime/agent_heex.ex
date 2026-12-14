@@ -48,15 +48,18 @@ defmodule MishkaCmsCore.Runtime.AgentHeex do
   The site runs no inline script, so its pages stay within a strict Content Security Policy. An
   agent's template may not bring, read from the same parse of its HEEx:
 
-    * a `<script>` tag;
+    * a `<script>` tag, an `<object>` or `<embed>` with `data` or `src`, a
+      `<meta http-equiv="refresh">` and a `<base href>`, which load a document or move every
+      address of the page;
+    * a `srcdoc` attribute, whose HTML an `<iframe>` runs as a page of its own;
     * an event handler attribute, `on` followed by letters only (`onclick`, `onload`), on a tag,
       a component or a slot, or in a literal map spread onto one (`{%{"onclick" => "..."}}`);
       a component's own `on_cancel` and every `phx-*` attribute stay allowed;
-    * a `javascript:`, `vbscript:` or `data:text/html` address in `href`, `src`, `action`,
-      `formaction`, `xlink:href`, `navigate` or `patch`, written as text or as a literal string
-      (joined with `<>` or not), read as a browser reads it: character references decoded,
-      spaces and control characters dropped, any letter case. A scheme a character reference
-      still hides is refused too.
+    * a `javascript:`, `vbscript:` or `data:text/html` address in `href`, `src` (an `<iframe>`'s
+      too), `action`, `formaction`, `xlink:href`, `navigate` or `patch`, written as text or as a
+      literal string (joined with `<>` or not), read as a browser reads it: character references
+      decoded, spaces and control characters dropped, any letter case. A scheme a character
+      reference still hides is refused too.
 
   Behaviour goes through `phx-click` and the other `phx-*` bindings with `JS` commands, or a JS
   hook a person wrote. Markup the document already held is not asked again.
@@ -239,7 +242,7 @@ defmodule MishkaCmsCore.Runtime.AgentHeex do
     {:error,
      plain(
        gettext_noop(
-         "{$markup} cannot be written here: it runs a script in the visitor's browser. Use phx-click and the other phx- bindings with JS commands instead."
+         "{$markup} cannot be written here: it can run a script or load another page in the visitor's browser. Use phx-click and the other phx- bindings with JS commands instead."
        ),
        markup: markup
      )}
@@ -298,19 +301,40 @@ defmodule MishkaCmsCore.Runtime.AgentHeex do
 
   defp node_scripts(%Node{kind: kind, tag: tag, attrs: attrs})
        when kind in [:tag, :component, :slot] do
-    script_tag(kind, tag) ++ Enum.flat_map(attrs, &attribute_scripts/1)
+    element_scripts(tag, attrs) ++ Enum.flat_map(attrs, &attribute_scripts/1)
   end
 
   defp node_scripts(_node), do: []
 
-  defp script_tag(_kind, tag) when is_binary(tag) do
-    case String.downcase(tag) do
-      "script" -> ["<" <> tag <> ">"]
+  # An element that runs a script, or loads a document that may, whatever its attributes say.
+  defp element_scripts(tag, attrs) when is_binary(tag) do
+    named = Map.new(attrs, fn {name, value} -> {attribute_name(name), literal(value)} end)
+
+    tag
+    |> String.downcase()
+    |> element_script(named)
+    |> Enum.map(&("<" <> tag <> &1 <> ">"))
+  end
+
+  defp element_scripts(_tag, _attrs), do: []
+
+  defp element_script("script", _named), do: [""]
+
+  defp element_script(tag, named) when tag in ["object", "embed"],
+    do: for(name <- ["data", "src"], Map.has_key?(named, name), do: " " <> name)
+
+  defp element_script("meta", %{"http-equiv" => equiv}) when is_binary(equiv) do
+    case equiv |> String.trim() |> String.downcase() do
+      "refresh" -> [~s( http-equiv="refresh")]
       _other -> []
     end
   end
 
-  defp script_tag(_kind, _tag), do: []
+  defp element_script("base", named) when is_map_key(named, "href"), do: [" href"]
+  defp element_script(_tag, _named), do: []
+
+  defp attribute_name(name) when is_binary(name), do: String.downcase(name)
+  defp attribute_name(name), do: name
 
   defp attribute_scripts({:root, {:expr, source}}) do
     case Code.string_to_quoted(source) do
@@ -340,6 +364,8 @@ defmodule MishkaCmsCore.Runtime.AgentHeex do
     do: key |> to_string() |> String.downcase() |> script?(constant(value))
 
   defp spread_script?(_other), do: false
+
+  defp script?("srcdoc", _value), do: true
 
   defp script?("on" <> event, _value) when event != "",
     do: event |> String.to_charlist() |> Enum.all?(&(&1 in ?a..?z))

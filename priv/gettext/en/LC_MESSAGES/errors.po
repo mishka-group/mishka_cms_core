@@ -891,7 +891,7 @@ msgstr ""
 msgid "A layout"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2739
+#: lib/mishka_cms_core/runtime/resources/page.ex:2740
 #, elixir-autogen, icu-format
 msgid "A page with this language already exists in this language group."
 msgstr ""
@@ -925,7 +925,7 @@ msgstr ""
 msgid "Component name must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:1874
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:1875
 #, elixir-autogen, icu-format
 msgid "Error page name must be unique within a site."
 msgstr ""
@@ -970,12 +970,12 @@ msgstr ""
 msgid "JS hook name must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:1985
+#: lib/mishka_cms_core/runtime/resources/layout.ex:1986
 #, elixir-autogen, icu-format
 msgid "Layout name must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:1992
+#: lib/mishka_cms_core/runtime/resources/layout.ex:1993
 #, elixir-autogen, icu-format
 msgid "Layout path must be unique within a site."
 msgstr ""
@@ -990,13 +990,13 @@ msgstr ""
 msgid "Media path must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2712
+#: lib/mishka_cms_core/runtime/resources/page.ex:2713
 #, elixir-autogen, icu-format
 msgid "Page name must be unique within a site."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/__validations/page_path_unique.ex:43
-#: lib/mishka_cms_core/runtime/resources/page.ex:2726
+#: lib/mishka_cms_core/runtime/resources/page.ex:2727
 #, elixir-autogen, icu-format
 msgid "Page path must be unique within a site."
 msgstr ""
@@ -1006,12 +1006,12 @@ msgstr ""
 msgid "Please select a file to upload"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:1896
-#: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:757
-#: lib/mishka_cms_core/runtime/resources/layout.ex:1999
-#: lib/mishka_cms_core/runtime/resources/layout_draft.ex:806
-#: lib/mishka_cms_core/runtime/resources/page.ex:2719
-#: lib/mishka_cms_core/runtime/resources/page_draft.ex:1115
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:1897
+#: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:758
+#: lib/mishka_cms_core/runtime/resources/layout.ex:2000
+#: lib/mishka_cms_core/runtime/resources/layout_draft.ex:807
+#: lib/mishka_cms_core/runtime/resources/page.ex:2720
+#: lib/mishka_cms_core/runtime/resources/page_draft.ex:1116
 #, elixir-autogen, icu-format
 msgid "Preview token collision."
 msgstr ""
@@ -1086,7 +1086,7 @@ msgstr ""
 msgid "This email exists and cannot be used as a master account"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:1885
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:1886
 #, elixir-autogen, icu-format
 msgid "This site already has an error page — open that one instead of making another."
 msgstr ""

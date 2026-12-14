@@ -247,13 +247,20 @@ defmodule MishkaCmsCore.Runtime.AgentHeexTest do
       ~S|<form action="javascript:alert(1)"></form>|,
       ~S|<button formaction="javascript:alert(1)">Go</button>|,
       ~S|<svg><a xlink:href="javascript:alert(1)">x</a></svg>|,
-      ~S|<.link navigate="javascript:alert(1)">x</.link>|
+      ~S|<.link navigate="javascript:alert(1)">x</.link>|,
+      ~S|<iframe src="javascript:alert(1)"></iframe>|,
+      ~S|<iframe srcdoc="<script>alert(1)</script>"></iframe>|,
+      ~S|<object data="/movie.swf"></object>|,
+      ~S|<embed src="/movie.swf" />|,
+      ~S|<EMBED SRC="/movie.swf" />|,
+      ~S|<meta http-equiv="Refresh" content="0;url=https://elsewhere.test" />|,
+      ~S|<base href="https://elsewhere.test/" />|
     ]
 
-    test "refuses a script tag, an event handler attribute and a script address" do
+    test "refuses a script tag, an event handler attribute, a script address and what loads a document" do
       for heex <- @scripts do
         assert {:error, sentence} = AgentHeex.check(heex), heex
-        assert sentence =~ "runs a script", "#{heex}: #{sentence}"
+        assert sentence =~ "can run a script", "#{heex}: #{sentence}"
       end
     end
 
@@ -266,7 +273,10 @@ defmodule MishkaCmsCore.Runtime.AgentHeexTest do
             ~S|<a href="mailto:hello@mishka.tools">Mail</a>|,
             ~S|<img src="data:image/png;base64,iVBORw0KGgo=" alt="" />|,
             ~S|<a href={@url}>Link</a>|,
-            ~S|<p data-online="yes">Hi</p>|
+            ~S|<p data-online="yes">Hi</p>|,
+            ~S|<iframe src="https://www.youtube.com/embed/abc" title="Video"></iframe>|,
+            ~S|<meta http-equiv="content-type" content="text/html; charset=utf-8" />|,
+            ~S|<object type="image/svg+xml"></object>|
           ] do
         assert AgentHeex.check(heex) == :ok, heex
       end
@@ -287,7 +297,7 @@ defmodule MishkaCmsCore.Runtime.AgentHeexTest do
         message =
           write |> changeset(~S|<p onclick="alert(1)">x</p>|, ctx) |> refusal(elem(write, 3))
 
-        assert message =~ "runs a script",
+        assert message =~ "can run a script",
                "#{inspect(write)} let onclick through: #{inspect(message)}"
       end
     end
