@@ -54,7 +54,7 @@ defmodule MishkaCmsCore.Runtime.SiteLanguagesAndWidgetsTest do
       assert [%{code: "en", direction: "ltr"}, %{code: "ar", direction: "rtl", name: name}] =
                answer.languages
 
-      assert is_binary(name)
+      assert name == Languages.name("ar")
       assert answer.url_mode in Languages.url_modes()
       assert answer.site_id == ctx.site.id
     end

@@ -19,8 +19,6 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
 
   @moduletag :integration
 
-  doctest Message, import: false
-
   @plural """
   .input {$count :number}
   .match $count
@@ -289,10 +287,12 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     *    {{{$count} مقالة}}
     """
 
-    test "is the text the moduledoc shows" do
+    test "is the text the moduledoc shows, and parses" do
       {:docs_v1, _, _, _, %{"en" => moduledoc}, _, _} = Code.fetch_docs(Translation)
 
       for message <- [@docs_en, @docs_ar] do
+        assert {:ok, %Localize.Message.Parsed{}} = Message.parse(message)
+
         indented =
           message |> String.split("\n", trim: true) |> Enum.map_join("\n", &("    " <> &1))
 

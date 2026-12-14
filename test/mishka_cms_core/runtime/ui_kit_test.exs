@@ -121,7 +121,7 @@ defmodule MishkaCmsCore.Runtime.UiKitTest do
                Runtime.upgrade_ui_kit("kitaction", actor: ctx.admin, tenant: ctx.site.id)
 
       assert report.site_id == ctx.site.id
-      assert is_binary(message)
+      assert message =~ "Updated 2 components"
 
       {:ok, plan} = Runtime.plan_ui_kit("kitaction", actor: ctx.admin, tenant: ctx.site.id)
       assert standing(plan, "kact-card") == :current

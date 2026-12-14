@@ -46,7 +46,7 @@ defmodule MishkaCmsCore.Test.KitUpgradeHostLive do
      socket
      |> assign(:sites, session["sites"] || [])
      |> assign(:may_upgrade?, Map.get(session, "may_upgrade?", true))
-     |> assign(actor: actor, current_user: actor)
+     |> assign(:current_user, actor)
      |> ExtensionInstallerPanel.setup(app: :mishka_kit_host, noun: "test extension")
      |> on_site(session["site_id"])
      |> KitUpgradePanel.setup(
@@ -107,7 +107,7 @@ defmodule MishkaCmsCore.Test.KitUpgradeHostLive do
         sites={@sites}
         allowed?={@may_upgrade?}
         title="Test components"
-        actor={@actor}
+        actor={@current_user}
       />
     </div>
     """

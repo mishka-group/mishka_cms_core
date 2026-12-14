@@ -307,7 +307,7 @@ defmodule MishkaCmsCore.Runtime.SiteSettingTest do
       assert {:ok, %{passed: false, message: message}} =
                Runtime.test_captcha(nil, actor: ctx.admin, tenant: ctx.site.id)
 
-      assert is_binary(message)
+      assert {:error, ^message} = MishkaCmsCore.Captcha.test(ctx.site.id, nil, %{remote_ip: nil})
 
       assert {:error, %Ash.Error.Forbidden{}} =
                Runtime.test_captcha(nil, actor: ctx.admin, tenant: ctx.other.id)
