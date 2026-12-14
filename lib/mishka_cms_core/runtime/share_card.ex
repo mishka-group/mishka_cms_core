@@ -1124,8 +1124,6 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   defp arabic_script?(string) when is_binary(string),
     do: Regex.match?(~r/^[^\p{L}]*[\p{Arabic}\p{Hebrew}]/u, string)
 
-  defp arabic_script?(_no_text), do: false
-
   # --- pictures ----------------------------------------------------------------------------------
 
   defp picture(path, rtl?) do
