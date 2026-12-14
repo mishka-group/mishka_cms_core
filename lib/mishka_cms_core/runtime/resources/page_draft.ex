@@ -50,7 +50,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     otp_app: :mishka_cms_core,
     domain: MishkaCmsCore.Runtime,
     data_layer: AshPostgres.DataLayer,
-    extensions: [MishkaGervaz.Resource],
+    extensions: [MishkaGervaz.Resource, GuardedStruct.AshResource],
     notifiers: [Ash.Notifier.PubSub, MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook],
     authorizers: [Ash.Policy.Authorizer]
 
@@ -474,8 +474,67 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     end
   end
 
+  guardedstruct do
+    auto_wire true
+    validate_derive MishkaCmsCore.InputBounds
+
+    field :label, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=120])"
+
+    field :name, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(string, not_empty, min_len=3, max_len=200)"
+
+    field :title, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(string, not_empty, min_len=1, max_len=200)"
+
+    field :path, :string,
+      derives: "sanitize(trim) validate(string, not_empty, min_len=1, max_len=255)"
+
+    field :section, :string, derives: "sanitize(trim) validate(optional=[string, max_len=200])"
+
+    field :template, :string,
+      derives:
+        "sanitize(trim, no_zero_width, no_control) validate(string, not_empty, min_len=3, max_len=1000000)"
+
+    field :description, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=500])"
+
+    field :format, :atom, derives: "validate(atom, enum=Atom[heex::eex::markdown])"
+    field :priority, :integer, derives: "validate(integer, min_len=0, max_len=100)"
+    field :active, :boolean, derives: "validate(boolean)"
+    field :precompile, :boolean, derives: "validate(boolean)"
+
+    dynamic_field :extra, derives: "validate(map, max_bytes=262144, max_depth=8)"
+    dynamic_field :content, derives: "validate(map, max_bytes=1048576, max_depth=16)"
+    dynamic_field :element_css, derives: "validate(map, max_bytes=1048576, max_depth=2)"
+
+    dynamic_field :seo_tags, derives: "validate(list, max_len=200, max_bytes=262144)"
+    dynamic_field :schema, derives: "validate(list, max_len=500, max_bytes=1048576)"
+    dynamic_field :events, derives: "validate(list, max_len=500, max_bytes=1048576)"
+    dynamic_field :infos, derives: "validate(list, max_len=500, max_bytes=1048576)"
+    dynamic_field :state, derives: "validate(list, max_len=500, max_bytes=1048576)"
+
+    dynamic_field :resource_links, derives: "validate(list, max_len=200, max_bytes=262144)"
+
+    dynamic_field :helpers, derives: "validate(list, max_len=200, max_bytes=1048576)"
+
+    field :permissions, {:array, :string},
+      derives: "sanitize(each=[trim, downcase], reject_empty, uniq) validate(list, max_len=200)"
+
+    field :language, :string, derives: "sanitize(trim) validate(string, not_empty, max_len=10)"
+    field :language_group_id, :uuid, derives: "validate(optional=[uuid])"
+  end
+
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+      description "The page drafts of the request's site."
+    end
 
     default_accept @admin_fields
 
@@ -572,6 +631,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     end
 
     update :update do
+      description "Changes one of the site's page drafts, unseen by visitors until it is published."
       # The kind of record each address shows, written into `extra`.
       argument :record, :string, allow_nil?: true
       change MishkaCmsCore.Runtime.Resources.Changes.SetRecordKind
@@ -607,6 +667,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     end
 
     update :master_update do
+      description "Changes any site's page draft, unseen by visitors until it is published (master only)."
       # The kind of record each address shows, written into `extra`.
       argument :record, :string, allow_nil?: true
       change MishkaCmsCore.Runtime.Resources.Changes.SetRecordKind
@@ -699,6 +760,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     end
 
     read :master_get do
+      description "One page draft of any site (master only)."
       multitenancy :bypass
       get? true
 
@@ -733,12 +795,13 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     read :by_token do
       get? true
       multitenancy :bypass
-      argument :preview_token, :string, allow_nil?: false
+      argument :preview_token, :string, allow_nil?: false, sensitive?: true
       filter expr(preview_token == ^arg(:preview_token))
       description "Resolve a draft by its preview token (for the shareable preview URL)."
     end
 
     read :by_source_page do
+      description "Every draft of one page, published ones included, newest first."
       multitenancy :bypass
       argument :source_page_id, :uuid, allow_nil?: false
       filter expr(source_page_id == ^arg(:source_page_id))
@@ -748,6 +811,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     # Paginated list of a page's PENDING (unpublished) drafts, newest first — backs the
     # multi-draft picker in the preview modal. Tenant-scoped variant + master bypass variant.
     read :drafts_for_page do
+      description "The page's drafts not yet published on the site, newest first, a page at a time."
       argument :source_page_id, :uuid, allow_nil?: false
       filter expr(source_page_id == ^arg(:source_page_id) and is_nil(applied_at))
       prepare build(sort: [inserted_at: :desc])
@@ -755,6 +819,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     end
 
     read :master_drafts_for_page do
+      description "Any site's page's drafts not yet published, newest first, a page at a time (master only)."
       multitenancy :bypass
       argument :source_page_id, :uuid, allow_nil?: false
       filter expr(source_page_id == ^arg(:source_page_id) and is_nil(applied_at))
@@ -765,12 +830,14 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     end
 
     destroy :destroy do
+      description "Removes one of the site's page drafts for good; the live page stays as it is."
       primary? true
       require_atomic? false
       validate {TenantContext, require_master: false}
     end
 
     destroy :master_destroy do
+      description "Removes any site's page draft for good; the live page stays as it is (master only)."
       require_atomic? false
       multitenancy :bypass
       validate {TenantContext, require_master: true}
@@ -831,6 +898,9 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
       on: [:create, :update]
 
     validate {MishkaCmsCore.Runtime.Resources.Validations.PagePathUnique, []},
+      on: [:create, :update]
+
+    validate {MishkaCmsCore.Runtime.Resources.Validations.SeoTags, []},
       on: [:create, :update]
   end
 
@@ -966,6 +1036,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
     attribute :preview_token, :string do
       allow_nil? false
       public? true
+      sensitive? true
       description "Unguessable token for the shareable preview URL"
     end
 

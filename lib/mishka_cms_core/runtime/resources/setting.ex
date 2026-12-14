@@ -35,6 +35,7 @@ defmodule MishkaCmsCore.Runtime.Setting do
     domain: MishkaCmsCore.Runtime,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
+    extensions: [GuardedStruct.AshResource],
     notifiers: [
       Ash.Notifier.PubSub,
       MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook,
@@ -50,6 +51,22 @@ defmodule MishkaCmsCore.Runtime.Setting do
     references do
       reference :site, on_delete: :delete
     end
+  end
+
+  guardedstruct do
+    auto_wire true
+    validate_derive MishkaCmsCore.InputBounds
+
+    field :key, :string, derives: "sanitize(trim) validate(string, not_empty, max_len=200)"
+
+    dynamic_field :value,
+      derives: "validate(map, only_keys=[value], max_bytes=262144, max_depth=16)"
+
+    field :category, :string, derives: "sanitize(trim) validate(string, not_empty, max_len=60)"
+
+    field :description, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=2000])"
   end
 
   actions do

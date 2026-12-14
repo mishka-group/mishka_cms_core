@@ -27,9 +27,9 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
 
   libvips reads both through libheif, and which codecs that build carries differs per system: the
   precompiled libvips `vix` ships decodes AV1 (AVIF) but not HEVC (HEIC), a distribution's libvips
-  may decode both, or neither. `decodes?/1` asks this process's libvips, by decoding a few hundred
-  bytes made for each codec (`sample/1`), so an upload is answered by what the machine it runs on
-  can do, never by a list. A HEIC photo it can decode is stored as a JPEG, which every browser
+  may decode both, or neither. `Image.decodes?/1` asks this process's libvips by decoding the pixels
+  of a tiny sample, so an upload is answered by what the machine it runs on can do, never by a
+  list. A HEIC photo it can decode is stored as a JPEG, which every browser
   shows; one it cannot is `{:error, {:no_decoder, :heic}}`, and so is an AVIF without AV1.
 
   ## An upload
@@ -71,13 +71,26 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
 
   @doc """
   Blocks every libvips loader but the ones `kind` names. Each call replaces the one before, for the
-  whole operating-system process it runs in.
+  whole operating-system process it runs in; a call for the list already set changes nothing, so a
+  function run inline in a test suite (`MishkaCmsCore.Isolated`) never leaves the server's list
+  half set while another one opens a file.
 
       :ok = allow_loaders!(:picture)
   """
   @spec allow_loaders!(loaders()) :: :ok
-  def allow_loaders!(:picture), do: :ok = Vix.Vips.allow_loaders(@picture_loaders)
-  def allow_loaders!(:logo), do: :ok = Vix.Vips.allow_loaders([:svg | @picture_loaders])
+  def allow_loaders!(kind) do
+    case :persistent_term.get({__MODULE__, :loaders}, nil) do
+      ^kind ->
+        :ok
+
+      _other ->
+        :ok = block_loaders!(kind)
+        :persistent_term.put({__MODULE__, :loaders}, kind)
+    end
+  end
+
+  defp block_loaders!(:picture), do: :ok = Vix.Vips.allow_loaders(@picture_loaders)
+  defp block_loaders!(:logo), do: :ok = Vix.Vips.allow_loaders([:svg | @picture_loaders])
 
   @typedoc """
   What `read/2` found in an upload: `dimensions` in the shape the row stores it (with `frames`
@@ -145,66 +158,12 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
 
   @browser_suffixes [".heic", ".heif"]
 
-  @samples %{
-    avif:
-      Base.decode64!(
-        """
-        AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAA
-        AAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAACQAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAA
-        AAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgQAMAAAAABRpc3BlAAAAAAAA
-        AAIAAAACAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAsbWRhdBIACggYADaICGg0IDIW
-        GUeHhiGAAGgAAJBAyRuo2leTCS/owA==
-        """,
-        ignore: :whitespace
-      ),
-    heic:
-      Base.decode64!(
-        """
-        AAAAJGZ0eXBoZWljAAAAAG1pZjFNaVBybWlhZk1pSEJoZWljAAABw21ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAHBp
-        Y3QAAAAAAAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAAADnBpdG0AAAAAAAEA
-        AAA4aWluZgAAAAAAAgAAABVpbmZlAgAAAAABAABodmMxAAAAABVpbmZlAgAAAQACAABFeGlmAAAAABppcmVmAAAA
-        AAAAAA5jZHNjAAIAAQABAAAA5mlwcnAAAADFaXBjbwAAABNjb2xybmNseAACAAIABoAAAAAMY2xsaQDLAEAAAAAU
-        aXNwZQAAAAAAAAAQAAAAEAAAAAlpcm90AAAAABBwaXhpAAAAAAMICAgAAABxaHZjQwEDcAAAALAAAAAAAB7wAPz9
-        +PgAAAsDoAABABdAAQwB//8DcAAAAwCwAAADAAADAB5wJKEAAQAjQgEBA3AAAAMAsAAAAwAAAwAeoBQgQcCTDOIe
-        5FlU3AgIGAKiAAEACUQBwGFyyEBTJAAAABlpcG1hAAAAAAAAAAEAAQaBAgMFhoQAAAAsaWxvYwAAAABEAAACAAEA
-        AAABAAACqQAAAEgAAgAAAAEAAAH3AAAAsgAAAAFtZGF0AAAAAAAAAQoAAAAGRXhpZgAATU0AKgAAAAgABQESAAMA
-        AAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAABIAAAA
-        AQAAAEgAAAABAAaQAAAHAAAABDAyMTCRAQAHAAAABAECAwCgAAAHAAAABDAxMDCgAQADAAAAAf//AACgAgAEAAAA
-        AQAAABCgAwAEAAAAAQAAABAAAAAAAAAARCgBr6LyRoF8xfAj//4SPsvfAP1f/cnyPqvwv8JM90yyZ/o+g2D/0k1p
-        FZa5yx6t2fDv0u6r9PyXon7xJr13rNvVgkfg
-        """,
-        ignore: :whitespace
-      )
-  }
-
-  @doc """
-  A whole picture of a few hundred bytes encoded with `codec`: a 2 x 2 AVIF, or a 16 x 16 HEIC as
-  an iPhone writes it. What `decodes?/1` decodes, and what a test can upload.
-  """
-  @spec sample(codec()) :: binary()
-  def sample(codec), do: Map.fetch!(@samples, codec)
-
-  @doc """
-  Whether the libvips of this operating-system process decodes the pixels of `codec`: it decodes
-  `sample/1` and says whether that worked. Opening a file is not enough, since libheif reads the
-  header of a picture whose codec it lacks. Runs where libvips may: in a peer, or in a test.
-  """
-  @spec decodes?(codec()) :: boolean()
-  def decodes?(codec) do
-    with {:ok, image} <- Vix.Vips.Image.new_from_buffer(sample(codec)),
-         {:ok, _pixels} <- Vix.Vips.Image.copy_memory(image) do
-      true
-    else
-      _no_decoder -> false
-    end
-  end
-
   @doc """
   Reads the uploaded picture at `path`. Runs inside `MishkaCmsCore.Isolated.run/4`.
 
   `{:ok, facts}`, or `{:error, refusal}`: `:unreadable` for a file libvips cannot open as a
   picture, `{:no_decoder, codec}` for an AVIF or HEIC whose codec this libvips does not decode
-  (`decodes?/1`), `{:too_many_pixels, %{width:, height:, frames:, max:}}` for one over
+  (`Image.decodes?/1`), `{:too_many_pixels, %{width:, height:, frames:, max:}}` for one over
   `:max_pixels`, `{:not_cleaned, kinds}` for one that carries `kinds` the setting removes but
   could not be rewritten without them.
 
@@ -245,8 +204,11 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
     codec = Map.get(@heif_suffixes, suffix)
 
     case {open(path), codec} do
-      {opened, nil} -> opened
-      {opened, codec} -> if decodes?(codec), do: opened, else: {:error, {:no_decoder, codec}}
+      {opened, nil} ->
+        opened
+
+      {opened, codec} ->
+        if Image.decodes?(codec), do: opened, else: {:error, {:no_decoder, codec}}
     end
   end
 
@@ -279,7 +241,7 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   # leave both empty; the picture itself is still taken.
   defp look(path) do
     with {:ok, streamed} <-
-           Vix.Vips.Operation.thumbnail(path, @look_size, "fail-on": :VIPS_FAIL_ON_TRUNCATED),
+           Image.thumbnail(path, @look_size, fail_on: :truncated),
          {:ok, thumb} <- Vix.Vips.Image.copy_memory(streamed),
          {:ok, [r, g, b | _alpha]} <- Image.dominant_color(thumb),
          {:ok, tiny} <- Image.thumbnail(thumb, @placeholder_size),
@@ -469,7 +431,7 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
 
   defp write_variant(source, target, spec) do
     with {:ok, image} <-
-           Vix.Vips.Operation.thumbnail(source, spec[:width], thumbnail_options(spec)),
+           Image.thumbnail(source, spec[:width], thumbnail_options(spec)),
          {:ok, bytes} <- Image.write(image, :memory, write_options(spec)),
          :ok <- File.write(target <> ".part", bytes),
          :ok <- File.rename(target <> ".part", target) do
@@ -485,12 +447,12 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   defp thumbnail_options(spec) do
     box =
       case spec[:fit] do
-        :cover -> [height: spec[:height] || spec[:width], crop: :VIPS_INTERESTING_CENTRE]
+        :cover -> [height: spec[:height] || spec[:width], crop: :center]
         _inside -> [height: spec[:height] || @unbounded]
       end
 
-    size = if spec[:enlarge], do: :VIPS_SIZE_BOTH, else: :VIPS_SIZE_DOWN
-    box ++ [size: size, "export-profile": "srgb", "fail-on": :VIPS_FAIL_ON_TRUNCATED]
+    resize = if spec[:enlarge], do: :both, else: :down
+    box ++ [resize: resize, export_icc_profile: :srgb, fail_on: :truncated]
   end
 
   defp write_options(spec) do

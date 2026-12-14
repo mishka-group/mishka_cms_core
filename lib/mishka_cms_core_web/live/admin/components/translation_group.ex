@@ -30,7 +30,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.LanguageAccent
+  alias MishkaCmsCore.Runtime
   alias MishkaCmsCore.Runtime.{Languages, Message, Translation, Translations}
+  alias MishkaCmsCore.Runtime.Resources.Actions.TranslationWords
   alias Phoenix.LiveView.JS
 
   @doc "Opens the key the row `id` belongs to, the first language still missing picked."
@@ -95,7 +97,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
     code = written(language)
 
     with {:ok, _still_there} <- Translations.group(actor, group.picked),
-         :ok <- Translations.add_language(actor, group.site_id, group.key, code),
+         {:ok, _added} <- add(actor, group.site_id, group.key, code),
          {:ok, reread} <- Translations.group(actor, group.picked) do
       row = Enum.find(reread.rows, &(&1.language == code))
 
@@ -111,6 +113,31 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
   end
 
   def add_language(socket, _language), do: socket
+
+  # THROUGH THE TRANSLATION'S OWN ACTION, the one an agent runs: a master's twin on the word's site
+  # (none for a global word), a site admin's on their own site, where a global word is refused.
+  defp add(%{site_id: nil} = actor, site_id, key, code),
+    do: site_id |> Runtime.master_add_translation_language(key, code, actor: actor) |> reason()
+
+  defp add(actor, site_id, key, code) when is_binary(site_id),
+    do:
+      key
+      |> Runtime.add_translation_language(code, actor: actor, tenant: site_id)
+      |> reason()
+
+  defp add(_actor, _site_id, _key, _code), do: {:error, :forbidden}
+
+  defp reason({:ok, _added} = added), do: added
+  defp reason({:error, %Ash.Error.Forbidden{}}), do: {:error, :forbidden}
+
+  defp reason({:error, %Ash.Error.Invalid{errors: errors}}) do
+    case Enum.any?(errors, &(Map.get(&1, :message) == TranslationWords.not_allowed())) do
+      true -> {:error, :not_allowed}
+      false -> {:error, :invalid}
+    end
+  end
+
+  defp reason({:error, _refused}), do: {:error, :invalid}
 
   defp written(language) do
     case Languages.canonical(language) do

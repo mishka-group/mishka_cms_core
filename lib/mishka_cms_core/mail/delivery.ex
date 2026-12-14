@@ -33,7 +33,7 @@ defmodule MishkaCmsCore.Mail.Delivery do
     otp_app: :mishka_cms_core,
     domain: MishkaCmsCore.Mail,
     data_layer: AshPostgres.DataLayer,
-    extensions: [MishkaGervaz.Resource],
+    extensions: [MishkaGervaz.Resource, GuardedStruct.AshResource],
     notifiers: [Ash.Notifier.PubSub],
     authorizers: [Ash.Policy.Authorizer]
 
@@ -205,8 +205,32 @@ defmodule MishkaCmsCore.Mail.Delivery do
     end
   end
 
+  guardedstruct do
+    auto_wire true
+
+    field :purpose, :string, derives: "sanitize(trim) validate(string, not_empty, max_len=60)"
+    field :recipient, :string, derives: "sanitize(trim) validate(string, not_empty, max_len=320)"
+
+    field :subject, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=500])"
+
+    field :provider, :string, derives: "sanitize(trim) validate(optional=[string, max_len=60])"
+    field :message_id, :string, derives: "sanitize(trim) validate(optional=[string, max_len=500])"
+    field :error, :string, derives: "validate(optional=[string, max_len=300])"
+    field :attempts, :integer, derives: "validate(integer, min_len=0, max_len=100)"
+
+    field :about_resource, :string,
+      derives: "sanitize(trim) validate(optional=[string, max_len=255])"
+  end
+
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+
+      description "The emails the site sent and what each provider answered, as the reader may see them."
+    end
 
     create :record do
       description "System-internal: an email handed to `MishkaCmsCore.Mail.deliver/2`."

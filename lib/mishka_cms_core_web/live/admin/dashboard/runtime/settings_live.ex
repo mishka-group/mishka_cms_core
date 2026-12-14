@@ -58,11 +58,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   """
   use MishkaCmsCore.ExtensionLiveView
 
-  alias MishkaCmsCore.Accounts.{AdminSite, AuthGate}
+  alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Captcha
   alias MishkaCmsCore.Captcha.Widget
-  alias MishkaCmsCore.Mail
+  alias MishkaCmsCore.Runtime
   alias MishkaCmsCore.Runtime.{Languages, ShareCard}
+  alias MishkaCmsCore.Runtime.Resources.Actions.SiteSettings
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Settings
 
@@ -177,7 +178,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   # A tenant's scope is its own site for good, so what no site sees is out of its reach; a master
   # (`site_id` nil) may switch to any scope; anybody else reaches nothing.
   defp in_reach?(definition, %{site_id: site_id}) when is_binary(site_id),
-    do: field_visibility(definition.scope, site_id) != :hidden
+    do: SiteSettings.reach(definition, site_id) != :hidden
 
   defp in_reach?(_definition, %{site_id: nil}), do: true
   defp in_reach?(_definition, _nobody), do: false
@@ -215,48 +216,34 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   end
 
   # A save that would shut the admin making it out — sign them out, or leave them unable to sign in
-  # again — is refused whole, judged on the tab as it will stand, before anything is written.
-  def handle_event("save", %{"settings" => params}, socket) do
-    scope = write_scope(socket)
-
-    if AuthGate.locks_out?(scope, socket.assigns.current_user, pending(params, socket, scope)) do
-      {:noreply,
-       socket
-       |> put_flash(
-         :error,
-         gettext(
-           "This would shut you out too. Add your permission or email to Still allowed first."
-         )
-       )
-       |> assign(form: to_form(params, as: :settings))}
-    else
-      save(params, socket, scope)
-    end
-  end
+  # again — is refused whole by the save action, judged on the tab as it will stand, before anything
+  # is written.
+  def handle_event("save", %{"settings" => params}, socket),
+    do: save(params, socket, write_scope(socket))
 
   def handle_event("clear_secret", %{"key" => key}, socket) do
-    with {definition, true} <- Enum.find(socket.assigns.fields, &(elem(&1, 0).key == key)),
-         {:ok, _cleared} <- write_setting(socket, definition, "", write_scope(socket)) do
-      {:noreply,
-       socket
-       |> put_flash(:success, gettext("The key was removed."))
-       |> select_tab(socket.assigns.active_tab)}
-    else
-      _refused -> {:noreply, put_flash(socket, :error, gettext("The key could not be removed."))}
+    case clear_secret(socket, write_scope(socket), key) do
+      {:ok, _cleared} ->
+        {:noreply,
+         socket
+         |> put_flash(:success, gettext("The key was removed."))
+         |> select_tab(socket.assigns.active_tab)}
+
+      {:error, _refused} ->
+        {:noreply, put_flash(socket, :error, gettext("The key could not be removed."))}
     end
   end
 
   def handle_event("send_test_email", %{"to" => to}, socket) do
-    case can_mail?(socket) &&
-           Mail.send_test(write_scope(socket), to, actor: socket.assigns.current_user) do
-      {:ok, _message_id} ->
+    case send_test_email(socket, write_scope(socket), to) do
+      {:ok, _sent} ->
         {:noreply, put_flash(socket, :success, gettext("Test email sent to {$to}.", to: to))}
 
-      {:error, why} ->
-        {:noreply, put_flash(socket, :error, gettext("Not sent: {$why}", why: why))}
-
-      false ->
+      {:error, %Ash.Error.Forbidden{}} ->
         {:noreply, socket}
+
+      {:error, error} ->
+        {:noreply, put_flash(socket, :error, gettext("Not sent: {$why}", why: why(error)))}
     end
   end
 
@@ -265,10 +252,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     token = get_in(params, ["captcha", "captcha_token"])
     socket = push_event(socket, "mishka:captcha:reset", %{})
 
-    case can_test_captcha?(socket) && Captcha.test(write_scope(socket), token, %{remote_ip: nil}) do
-      {:ok, text} -> {:noreply, put_flash(socket, :success, text)}
-      {:error, text} -> {:noreply, put_flash(socket, :error, text)}
-      false -> {:noreply, socket}
+    case test_captcha(socket, write_scope(socket), token) do
+      {:ok, %{passed: true, message: text}} -> {:noreply, put_flash(socket, :success, text)}
+      {:ok, %{passed: false, message: text}} -> {:noreply, put_flash(socket, :error, text)}
+      {:error, _refused} -> {:noreply, socket}
     end
   end
 
@@ -369,14 +356,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   defp captcha_test_id(_socket, _tab), do: nil
 
-  # The captcha test is the captcha settings' own: whoever may change those may use it.
-  defp can_test_captcha?(socket),
-    do:
-      Settings.writable?(
-        Settings.definition("security.captcha.provider"),
-        socket.assigns.current_user
-      )
-
   # What the page may say about a stored secret: its last four characters, never more — or that it
   # can no longer be read (`MishkaCmsCore.Settings.secret_hint/2`).
   defp secret_hints(socket, fields) do
@@ -399,10 +378,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       Atom.to_string(app) == producer and description != [] and List.to_string(description)
     end)
   end
-
-  # The test email and the history are the email settings' own: whoever may change those may use them.
-  defp can_mail?(socket),
-    do: Settings.writable?(Settings.definition("mailer.provider"), socket.assigns.current_user)
 
   # A tab is flagged while any setting it shows still holds a placeholder default the admin is
   # expected to replace (`attention_on_default` — see `MishkaCmsCore.Settings.define/3`), or a key
@@ -430,26 +405,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   defp secret_placeholder(nil), do: gettext("Not set")
 
-  # `:user` scope reads/writes the current user's own value (Preferences tab); everything else uses
-  # the active site/global scope.
-  # A stored secret never goes into the form: the field starts empty, and empty keeps it.
-  defp read_value(_socket, %{type: :secret}), do: ""
-
-  defp read_value(%{assigns: %{active_scope: site_id}}, %{resolve: :own} = definition)
-       when is_binary(site_id),
-       do: Settings.get_own(definition.key, definition.default, site_id)
-
-  defp read_value(socket, %{scope: :user} = definition),
-    do: Settings.get_user(definition.key, socket.assigns.current_user.id, definition.default)
-
-  # A site's own value for a setting whose global value is OR-ed with it: showing the global one
-  # there would offer a switch that, turned off and saved, changes nothing.
-  defp read_value(%{assigns: %{active_scope: site_id}}, %{resolve: :any} = definition)
-       when is_binary(site_id),
-       do: Settings.get_own(definition.key, definition.default, site_id)
-
+  # The value the scope in view holds, as the save action compares it (`SiteSettings.current/3`): the
+  # user's own for a `:user` setting, `""` for a stored secret, which never goes into the form.
   defp read_value(socket, definition),
-    do: Settings.get(definition.key, definition.default, socket.assigns.active_scope)
+    do: SiteSettings.current(definition, socket.assigns.active_scope, socket.assigns.current_user)
 
   # Whether the global value holds an OR-ed setting on for the site in view, whatever the site set.
   defp held_globally?(%{resolve: :any} = definition, site_id) when is_binary(site_id),
@@ -554,24 +513,18 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp group_name(msgid), do: msgid
 
   # What this viewer may see in `tab`: whether they may write the setting gates it entirely, then the
-  # active scope decides editable vs read-only vs gone (`field_visibility/2`).
+  # active scope decides editable vs read-only vs gone (`SiteSettings.reach/2`).
   defp visible_fields(socket, tab) do
     tab
     |> Settings.definitions()
     |> Enum.filter(&permitted?(&1, socket.assigns.current_user))
     |> Enum.flat_map(fn definition ->
-      case field_visibility(definition.scope, socket.assigns.active_scope) do
+      case SiteSettings.reach(definition, socket.assigns.active_scope) do
         :hidden -> []
-        visibility -> [{definition, visibility == :editable and definition.editable?}]
+        reach -> [{definition, reach == :editable}]
       end
     end)
   end
-
-  defp field_visibility(:master, nil), do: :editable
-  defp field_visibility(:master, _site_id), do: :hidden
-  defp field_visibility(:site, nil), do: :hidden
-  defp field_visibility(:global, site_id) when not is_nil(site_id), do: :readonly
-  defp field_visibility(_scope, _active), do: :editable
 
   # A per-field badge telling the admin the reach of each setting: only them, this site, or everyone.
   # THE SCOPE A SAVE HERE WRITES, which is what the badge says — read from the scope in view, not
@@ -595,108 +548,91 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp reach_class(:site), do: "border-[#f0e2c4] bg-[#fbf1df] text-[#a5691a]"
 
   # A FIELD NOT SHOWN IS NOT SAVED: the form sends nothing for it, and a missing switch would read as
-  # off. A provider's keys stay as they were while another provider is chosen.
+  # off. A provider's keys stay as they were while another provider is chosen. What is sent goes to
+  # the save action whole, which writes only what changed or nothing at all.
   defp save(params, socket, scope) do
     values = Map.merge(socket.assigns.form.params, params)
 
-    results =
-      Enum.flat_map(socket.assigns.fields, fn
-        {definition, true} ->
-          if Settings.visible?(definition, values),
-            do: submitted(params, definition, socket, scope),
-            else: []
+    submitted =
+      for {definition, true} <- socket.assigns.fields,
+          Settings.visible?(definition, values),
+          {:ok, raw} <- [raw(params, definition)],
+          into: %{},
+          do: {definition.key, raw}
 
-        {_definition, false} ->
-          []
-      end)
+    case put_settings(socket, scope, submitted) do
+      {:ok, _saved} ->
+        {:noreply,
+         socket
+         |> put_flash(:success, gettext("Settings saved."))
+         |> select_tab(socket.assigns.active_tab)}
 
-    if Enum.all?(results, &match?({:ok, _}, &1)) do
-      {:noreply,
-       socket
-       |> put_flash(:success, gettext("Settings saved."))
-       |> select_tab(socket.assigns.active_tab)}
-    else
-      {:noreply,
-       socket
-       |> put_flash(:error, gettext("Some settings could not be saved."))
-       |> assign(field_errors: refused(results), form: to_form(params, as: :settings))}
+      {:error, error} ->
+        {:noreply, socket |> refused(error) |> assign(form: to_form(params, as: :settings))}
     end
   end
 
-  # The settings whose submitted value `Settings.cast/2` refused, by key.
-  defp refused(results),
-    do: for({:error, key} <- results, is_binary(key), into: %{}, do: {key, true})
+  defp refused(socket, %Ash.Error.Invalid{errors: errors}) do
+    case Enum.any?(errors, &(Map.get(&1, :message) == SiteSettings.locks_out())) do
+      true ->
+        put_flash(
+          socket,
+          :error,
+          gettext(
+            "This would shut you out too. Add your permission or email to Still allowed first."
+          )
+        )
 
-  # What the tab would hold once saved, as `MishkaCmsCore.Accounts.AuthGate.pending()`.
-  defp pending(params, socket, scope) do
-    values = Map.merge(socket.assigns.form.params, params)
-
-    for {definition, true} <- socket.assigns.fields,
-        Settings.visible?(definition, values),
-        {:ok, raw} <- [raw(params, definition)],
-        {:ok, value} <- [Settings.cast(definition, raw)],
-        into: %{},
-        do: {{scope, definition.key}, value}
+      false ->
+        socket
+        |> put_flash(:error, gettext("Some settings could not be saved."))
+        |> assign(field_errors: for(%{path: [key | _]} <- errors, into: %{}, do: {key, true}))
+    end
   end
+
+  defp refused(socket, _error),
+    do: put_flash(socket, :error, gettext("Some settings could not be saved."))
 
   defp raw(params, %{type: :boolean, key: key}), do: {:ok, Map.get(params, key)}
   defp raw(params, %{key: key}), do: Map.fetch(params, key)
 
-  defp submitted(params, %{type: :boolean} = definition, socket, scope),
-    do: [store(socket, definition, Map.get(params, definition.key), scope)]
-
-  defp submitted(params, definition, socket, scope) do
-    case Map.fetch(params, definition.key) do
-      {:ok, raw} -> [store(socket, definition, raw, scope)]
-      :error -> []
-    end
-  end
-
-  # A number typed outside its definition's `min`/`max` is refused here, so the admin is told,
-  # where `Settings.cast/2` would bound it without a word.
-  defp store(socket, definition, raw, scope) do
-    with true <- in_bounds?(definition, raw),
-         {:ok, value} <- Settings.cast(definition, raw) do
-      write_unchanged(socket, definition, value, scope)
-    else
-      _refused -> {:error, definition.key}
-    end
-  end
-
-  defp in_bounds?(%{type: :integer} = definition, raw) do
-    case Settings.cast(Map.drop(definition, [:min, :max]), raw) do
-      {:ok, number} -> Settings.cast(definition, raw) == {:ok, number}
-      :error -> true
-    end
-  end
-
-  defp in_bounds?(_definition, _raw), do: true
-
   defp out_of_bounds(params, fields) do
     for {definition, true} <- fields,
         {:ok, raw} <- [Map.fetch(params, definition.key)],
-        not in_bounds?(definition, raw),
+        not SiteSettings.in_bounds?(definition, raw),
         into: %{},
         do: {definition.key, true}
   end
 
-  defp write_unchanged(socket, definition, value, scope) do
-    if read_value(socket, definition) == value,
-      do: {:ok, value},
-      else: write_setting(socket, definition, value, scope)
-  end
+  # The page's writes and tests are `MishkaCmsCore.Runtime.SiteSetting`'s actions, the ones an agent
+  # runs: a master's twin on the scope in view, a site admin's on their own site.
+  defp put_settings(%{assigns: %{master?: true, current_user: user}}, scope, values),
+    do: Runtime.master_put_site_settings(scope, values, actor: user)
 
-  defp write_setting(socket, %{scope: :user} = definition, value, _scope),
-    do: Settings.put_user(definition.key, value, socket.assigns.current_user.id)
+  defp put_settings(%{assigns: %{current_user: user}}, scope, values),
+    do: Runtime.put_site_settings(values, actor: user, tenant: scope)
 
-  defp write_setting(socket, definition, value, scope),
-    do:
-      Settings.put_as(socket.assigns.current_user, definition.key, value,
-        site_id: scope,
-        category: definition.category,
-        source: definition.source,
-        editable?: definition.editable?
-      )
+  defp clear_secret(%{assigns: %{master?: true, current_user: user}}, scope, key),
+    do: Runtime.master_clear_site_secret(scope, key, actor: user)
+
+  defp clear_secret(%{assigns: %{current_user: user}}, scope, key),
+    do: Runtime.clear_site_secret(key, actor: user, tenant: scope)
+
+  defp send_test_email(%{assigns: %{master?: true, current_user: user}}, scope, to),
+    do: Runtime.master_send_test_email(scope, to, actor: user)
+
+  defp send_test_email(%{assigns: %{current_user: user}}, scope, to),
+    do: Runtime.send_test_email(to, actor: user, tenant: scope)
+
+  defp test_captcha(%{assigns: %{master?: true, current_user: user}}, scope, token),
+    do: Runtime.master_test_captcha(scope, token, actor: user)
+
+  defp test_captcha(%{assigns: %{current_user: user}}, scope, token),
+    do: Runtime.test_captcha(token, actor: user, tenant: scope)
+
+  # What the provider, or the address check, said about a test email that was not sent.
+  defp why(%Ash.Error.Invalid{errors: [%{message: message} | _]}), do: message
+  defp why(error), do: Exception.message(error)
 
   defp write_scope(%{assigns: %{master?: true, active_scope: scope}}), do: scope
   defp write_scope(%{assigns: %{current_user: %{site_id: site_id}}}), do: site_id

@@ -1853,8 +1853,6 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompiler do
     end
   end
 
-  defp coerce_default_for_type(opts, _type), do: opts
-
   # sobelow_skip ["DOS.StringToAtom"]
   # The default, values and examples of a stored component's `:atom` attr; Phoenix's `attr/3` checks
   # them against the type, so they have to be atoms.

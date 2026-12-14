@@ -108,12 +108,16 @@ defmodule MishkaCmsCore.Application do
   #
   # Started here, ahead of the first plugin, because `:mishka_cms_core` is a dependency of every
   # extension and of the host: its application starts before theirs in every environment. Whatever
-  # the library did start is left to it.
-  @installer_children [
+  # the library did start is left to it. `MishkaInstaller.Event.Discovery`, the library's fourth
+  # child from 0.1.19, is listed when the installer this build compiled has it.
+  @installer_released [
     MishkaInstaller.Installer.CompileHandler,
     MishkaInstaller.Event.EventHandler,
     MishkaInstaller.MnesiaRepo
   ]
+
+  @installer_children @installer_released ++
+                        Enum.filter([MishkaInstaller.Event.Discovery], &Code.ensure_loaded?/1)
 
   # `sidebar:status` plugins: the core's own line at the bottom of the sidebar, the background jobs
   # given up on in the window (`MishkaCmsCore.Layouts.SidebarStatus`).
@@ -126,6 +130,14 @@ defmodule MishkaCmsCore.Application do
     MishkaCmsCore.Agent.Installer,
     MishkaCmsCore.Agent.Runtime
   ]
+
+  # `agent:actions` plugins — every action of the core's own domains an agent may call, each left
+  # out with its reason (see `MishkaCmsCore.Agent.Actions`). An extension declares its own the same way.
+  @agent_actions [MishkaCmsCore.Agent.CoreActions]
+
+  # `agent:prechecks` plugins — what the core's own actions certainly refuse an agent, said before
+  # a person is asked to approve the call (see `MishkaCmsCore.Agent.Prechecks`).
+  @agent_prechecks [MishkaCmsCore.Agent.CorePrechecks]
 
   # `installer:seed` plugins — the core's own parts, first and run once, which every extension's
   # parts build on (`MishkaCmsCore.Install.Seeds`).
@@ -146,7 +158,9 @@ defmodule MishkaCmsCore.Application do
         @head_code_plugins ++
         @mail_providers ++
         @captcha_providers ++
-        @account_notices ++ @agent_operations ++ @sidebar_status_plugins ++ @seed_plugins
+        @account_notices ++
+        @agent_operations ++
+        @agent_actions ++ @agent_prechecks ++ @sidebar_status_plugins ++ @seed_plugins
 
   @doc """
   The parts of `mishka_installer`'s own tree this application has to supervise, in the library's
@@ -155,6 +169,13 @@ defmodule MishkaCmsCore.Application do
   @spec installer_children() :: [module()]
   def installer_children,
     do: @installer_children -- MishkaInstaller.Application.supervised_children()
+
+  @doc """
+  Every child of `mishka_installer`'s own tree, in the library's order: what the library supervises
+  when its compiled-in branch says to, and what `installer_children/0` takes from when it does not.
+  """
+  @spec installer_tree() :: [module()]
+  def installer_tree, do: @installer_children
 
   @doc """
   Makes `Tz.TimeZoneDatabase` (the `tz` package, the IANA zones compiled in) Elixir's time zone
@@ -196,6 +217,7 @@ defmodule MishkaCmsCore.Application do
     :ok = MishkaCmsCore.Runtime.Handlers.BootHandler.new_boot_id()
     :ok = put_time_zone_database()
     :ok = MishkaCmsCore.Runtime.Media.allow_loaders!(:picture)
+    :ok = MishkaCmsCore.Isolated.warn_ignored_mode()
     :ok = put_gervaz_date_formatter()
 
     # Runtime module compilation picks its supervisor partition off this counter, so it exists
@@ -218,8 +240,8 @@ defmodule MishkaCmsCore.Application do
     # nothing outside the core reads or writes it: a host that never lists it still gets the
     # component preview's render times. `Authoring.CodeCheckMemo`, what the page and error page code
     # check already compiled, is the same. `Sidebar.Counts`, the sidebar status row's short-lived
-    # counts (`Layouts.SidebarStatus`) and the agent receipts' store likewise need nothing of the
-    # host's.
+    # counts (`Layouts.SidebarStatus`), the agent receipts' store and the Finch instance
+    # `Runtime.SafeFetch` connects through likewise need nothing of the host's.
     children =
       [{Phoenix.PubSub, name: MishkaCmsCore.PubSub}] ++
         installer_children() ++
@@ -229,7 +251,8 @@ defmodule MishkaCmsCore.Application do
           MishkaCmsCore.Runtime.Authoring.CodeCheckMemo,
           MishkaCmsCore.Sidebar.Counts,
           MishkaCmsCore.Layouts.SidebarStatus,
-          MishkaCmsCore.Agent.ReceiptStore
+          MishkaCmsCore.Agent.ReceiptStore,
+          MishkaCmsCore.Runtime.SafeFetch
         ] ++
         plugins()
 

@@ -6,8 +6,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive do
   @moduledoc """
   Shared expanded-row wiring for every runtime admin table (Component, Layout,
   ErrorPage, Page, Stylesheet, JsHook). The expanded row shows the record's real
-  runtime status (`MishkaCmsCore.Runtime.RuntimeStatus`) as a live timeline that
-  refreshes while open.
+  runtime status as a live timeline that refreshes while open. It is
+  `MishkaCmsCore.Runtime.RuntimeArtifact`'s `status` action, a master's `master_status`, the
+  one an agent runs: one read when a row opens or its record changes, never one per row.
 
   Each page keeps its own `handle_info/2` clauses (so they stay grouped) and delegates the body
   here; its one `handle_async/3` clause hands the status load to `PreviewHelpers.async_result/3`,
@@ -43,7 +44,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive do
 
   import Phoenix.LiveView, only: [attach_hook: 4, send_update: 2, connected?: 1]
 
+  alias MishkaCmsCore.Runtime
   alias MishkaCmsCore.Runtime.Compilers.Helpers
+  alias MishkaCmsCore.Runtime.Resources.Actions.RuntimeArtifacts
   alias MishkaCmsCore.Runtime.RuntimeStatus
   alias MishkaCmsCoreWeb.Live.Admin.Components.RuntimeStatusTimeline
 
@@ -68,18 +71,18 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive do
 
   @doc "Track the open row and load its status off the LiveView process."
   def expand(socket, id) do
-    config = socket.assigns.runtime_status_opts
+    source = RuntimeArtifacts.source(socket.assigns.runtime_status_opts.resource)
     actor = socket.assigns.current_user
 
     socket
     |> assign(:expanded_id, id)
     |> MishkaGervaz.Messages.start_async({:runtime_status_load, id}, fn ->
-      load_record(id, actor, config)
+      %{status: status(source, id, actor)}
     end)
   end
 
   @doc "Render the loaded record's status into the gervaz expanded row."
-  def loaded(socket, {:ok, %{record: nil}}) do
+  def loaded(socket, {:ok, %{status: nil}}) do
     send_update(MishkaGervaz.Table.Web.Live,
       id: socket.assigns.runtime_status_opts.table_id,
       expanded_html: render_gone_html()
@@ -88,13 +91,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive do
     assign(socket, :expanded_module, nil)
   end
 
-  def loaded(socket, {:ok, %{record: record}}) do
-    config = socket.assigns.runtime_status_opts
-    status = RuntimeStatus.compute(record, config.resource)
-
+  def loaded(socket, {:ok, %{status: status}}) do
     send_update(MishkaGervaz.Table.Web.Live,
-      id: config.table_id,
-      expanded_html: render_html(status, record)
+      id: socket.assigns.runtime_status_opts.table_id,
+      expanded_html: render_html(status)
     )
 
     socket
@@ -143,7 +143,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive do
          %Phoenix.Socket.Broadcast{payload: %{__runtime_compiled__: true, module: module}},
          socket
        ) do
-    if socket.assigns[:expanded_module] && socket.assigns.expanded_module == module,
+    if socket.assigns[:expanded_module] && socket.assigns.expanded_module == inspect(module),
       do: {:cont, refresh(socket)},
       else: {:cont, socket}
   end
@@ -195,36 +195,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive do
   defp job_record_id(%{args: %{"data" => %{"id" => id}}}), do: id
   defp job_record_id(_job), do: nil
 
-  defp load_record(id, %{site_id: nil} = actor, config) do
-    %{
-      record:
-        get_record(config.resource, id,
-          action: config.master_action,
-          actor: actor,
-          load: config.master_load
-        )
-    }
-  end
+  # The expanded row can outlive its record (e.g. a permanent delete while open), so a refusal
+  # answers nil instead of raising — `loaded/2` renders a "gone" note rather than crashing.
+  defp status(source, id, %{site_id: nil} = actor),
+    do: source |> Runtime.master_runtime_status(id, actor: actor) |> answered()
 
-  defp load_record(id, %{site_id: site_id} = actor, config) when is_binary(site_id) do
-    opts =
-      [actor: actor, tenant: site_id, load: config.tenant_load]
-      |> maybe_put_action(config.tenant_action)
+  defp status(source, id, %{site_id: site_id} = actor),
+    do: source |> Runtime.runtime_status(id, actor: actor, tenant: site_id) |> answered()
 
-    %{record: get_record(config.resource, id, opts)}
-  end
-
-  # The expanded row can outlive its record (e.g. a permanent delete while open), so a miss
-  # returns nil instead of raising — `loaded/2` renders a "gone" note rather than crashing.
-  defp get_record(resource, id, opts) do
-    case Ash.get(resource, id, opts) do
-      {:ok, record} -> record
-      {:error, _} -> nil
-    end
-  end
-
-  defp maybe_put_action(opts, nil), do: opts
-  defp maybe_put_action(opts, action), do: Keyword.put(opts, :action, action)
+  defp answered({:ok, status}), do: status
+  defp answered({:error, _error}), do: nil
 
   defp render_gone_html do
     assigns = %{}
@@ -236,8 +216,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive do
     |> IO.iodata_to_binary()
   end
 
-  defp render_html(status, record) do
-    assigns = %{status: status, record: record}
+  defp render_html(status) do
+    assigns = %{status: status, record: %{name: status.name}}
 
     ~H"""
     <RuntimeStatusTimeline.timeline status={@status} record={@record} />

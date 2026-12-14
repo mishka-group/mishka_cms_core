@@ -328,7 +328,11 @@ defmodule MishkaCmsCore.Notify.Notification do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+      description "The reader's own notifications."
+    end
 
     create :deliver do
       description "System-internal create (one row per recipient). Only reached via Notify.deliver/3."
@@ -387,18 +391,21 @@ defmodule MishkaCmsCore.Notify.Notification do
     end
 
     update :mark_read do
+      description "Marks one of the reader's notifications as read."
       accept []
       require_atomic? false
       change set_attribute(:read_at, &DateTime.utc_now/0)
     end
 
     update :mark_unread do
+      description "Marks one of the reader's notifications as unread again."
       accept []
       require_atomic? false
       change set_attribute(:read_at, nil)
     end
 
     update :mark_seen do
+      description "Marks one of the reader's notifications as seen in the bell, read or not."
       accept []
       require_atomic? false
       change set_attribute(:seen_at, &DateTime.utc_now/0)

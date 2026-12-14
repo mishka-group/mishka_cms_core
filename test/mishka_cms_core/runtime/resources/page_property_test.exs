@@ -950,21 +950,29 @@ defmodule MishkaCmsCore.Runtime.Resources.PagePropertyTest do
     ])
   end
 
+  # A head tag with the attributes its kind carries (`Validations.SeoTags`).
   defp seo_tags_generator do
-    list_of(
+    ["meta", "title", "link"]
+    |> member_of()
+    |> bind(fn tag ->
       fixed_map(%{
-        tag: member_of(["meta", "title", "link"]),
-        attrs:
-          one_of([
-            constant(%{name: "description", content: "test"}),
-            constant(%{property: "og:title", content: "test"}),
-            constant(%{rel: "canonical", href: "http://example.com"})
-          ]),
+        tag: constant(tag),
+        attrs: seo_attrs_generator(tag),
         content: one_of([nil, string([?a..?z, ?A..?Z, ?\s], min_length: 1, max_length: 100)])
-      }),
-      max_length: 5
-    )
+      })
+    end)
+    |> list_of(max_length: 5)
   end
+
+  defp seo_attrs_generator("meta"),
+    do:
+      one_of([
+        constant(%{name: "description", content: "test"}),
+        constant(%{property: "og:title", content: "test"})
+      ])
+
+  defp seo_attrs_generator("title"), do: constant(%{})
+  defp seo_attrs_generator("link"), do: constant(%{rel: "canonical", href: "http://example.com"})
 
   defp schema_generator do
     list_of(

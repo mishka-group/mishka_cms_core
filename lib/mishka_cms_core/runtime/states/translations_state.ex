@@ -19,7 +19,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsState do
   ## The language chain
 
   A word is looked up along the chain of the language the page is read in, limited to the site's
-  languages (`Localize.Translate.locale_chain/2`): a `fr-CA` page whose site wrote the word in `fr`
+  languages (`Localize.Locale.fallback_chain/2`): a `fr-CA` page whose site wrote the word in `fr`
   shows the `fr` word. The site's rows along the chain come first, then the global rows along the
   chain, then the key — so a word the site wrote in `fr` beats a global `fr-CA` word. A site that
   does not publish `fr` never shows a `fr` row.
@@ -27,7 +27,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsState do
   A chain is computed once per site and language and kept in a second table, which
   `languages_changed/0` empties when `MishkaCmsCore.Runtime.States.SettingsState` holds a new
   `site.languages`, `site.allowed_languages` or `site.required_languages`; a render makes no
-  `locale_chain/2` call and no query.
+  `fallback_chain/2` call and no query.
   """
   use GenServer
 
@@ -88,7 +88,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsState do
 
   @doc """
   The languages a word for a `language` page on `site_id` is looked up in, in order: `language`
-  itself when the site publishes it, then the ones `Localize.Translate.locale_chain/2` falls back
+  itself when the site publishes it, then the ones `Localize.Locale.fallback_chain/2` falls back
   to, each one of the site's (`MishkaCmsCore.Runtime.Languages.site/1`). With no site, the
   language and every one it falls back to.
 
@@ -130,7 +130,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsState do
   # NO SITE, NO LIST TO HOLD IT TO: a render for no site (a global preview) reads the language and
   # what CLDR falls back to from it.
   defp chain_of(nil, language) do
-    case Localize.Translate.locale_chain(language) do
+    case Localize.Locale.fallback_chain(language) do
       {:ok, ids} -> Enum.uniq([language | Enum.map(ids, &to_string/1)])
       {:error, _not_a_language} -> [language]
     end
@@ -148,7 +148,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsState do
   # Localize names a fallback by its CLDR locale (`pt` for `pt-BR`), so each is read back as the
   # site's own code for it.
   defp fallbacks(language, languages) do
-    case Localize.Translate.locale_chain(language, supported: languages) do
+    case Localize.Locale.fallback_chain(language, supported: languages) do
       {:ok, ids} -> for id <- ids, code <- languages, cldr_id(code) == id, uniq: true, do: code
       {:error, _not_a_language} -> []
     end

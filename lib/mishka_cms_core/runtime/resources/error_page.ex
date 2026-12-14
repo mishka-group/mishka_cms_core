@@ -934,7 +934,11 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      description "Reads the error pages of the site the call is for"
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+    end
 
     default_accept @admin_fields
 
@@ -1133,7 +1137,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
     read :by_token do
       get? true
       multitenancy :bypass
-      argument :preview_token, :string, allow_nil?: false
+      argument :preview_token, :string, allow_nil?: false, sensitive?: true
       filter expr(preview_token == ^arg(:preview_token))
 
       description "Resolve a live error page by its preview token (for the shareable preview URL)."
@@ -1757,6 +1761,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
     attribute :preview_token, :string do
       allow_nil? false
       public? true
+      sensitive? true
       description "Unguessable token for the shareable full-LiveView preview URL"
     end
 

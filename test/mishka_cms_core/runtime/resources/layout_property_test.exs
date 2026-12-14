@@ -1017,34 +1017,28 @@ defmodule MishkaCmsCore.Runtime.Resources.LayoutPropertyTest do
     )
   end
 
+  # A head tag with the attributes its kind carries (`Validations.SeoTags`).
   defp valid_seo_tags_generator do
-    list_of(
+    ["meta", "link", "title"]
+    |> member_of()
+    |> bind(fn tag ->
       fixed_map(%{
-        tag: member_of(["meta", "link", "script", "title"]),
-        attrs:
-          bind(member_of(["meta", "link", "script"]), fn tag ->
-            case tag do
-              "meta" ->
-                one_of([
-                  constant(%{name: "description"}),
-                  constant(%{property: "og:title"}),
-                  constant(%{charset: "UTF-8"})
-                ])
-
-              "link" ->
-                constant(%{rel: "canonical", href: "https://example.com"})
-
-              "script" ->
-                constant(%{type: "application/ld+json"})
-            end
-          end),
-        content:
-          one_of([
-            constant(nil),
-            string(:ascii, min_length: 1, max_length: 100)
-          ])
-      }),
-      max_length: 5
-    )
+        tag: constant(tag),
+        attrs: seo_attrs_generator(tag),
+        content: one_of([constant(nil), string(:ascii, min_length: 1, max_length: 100)])
+      })
+    end)
+    |> list_of(max_length: 5)
   end
+
+  defp seo_attrs_generator("meta"),
+    do:
+      one_of([
+        constant(%{name: "description"}),
+        constant(%{property: "og:title"}),
+        constant(%{charset: "UTF-8"})
+      ])
+
+  defp seo_attrs_generator("link"), do: constant(%{rel: "canonical", href: "https://example.com"})
+  defp seo_attrs_generator("title"), do: constant(%{})
 end

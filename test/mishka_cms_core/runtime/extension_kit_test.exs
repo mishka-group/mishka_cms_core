@@ -31,11 +31,9 @@ defmodule MishkaCmsCore.Runtime.ExtensionKitTest do
       assert ExtensionKit.bundle_path(:mishka_cms_core, "extras") == nil
     end
 
-    test "the UI kit's own bundle is found when asked for by name" do
-      # `chelekom.json` is downloaded into this application's priv/cms_ui_kits, not
-      # priv/cms_components, so this proves the lookup is scoped to the extension directory rather
-      # than searching priv at large.
-      refute ExtensionKit.available?(:mishka_cms_core, "chelekom")
+    test "a bundle is looked up under the application's priv/cms_ui_kits, where extensions ship theirs" do
+      expected = Path.join(:code.priv_dir(:mishka_cms_core), "cms_ui_kits/authoring/acme.json")
+      assert ExtensionKit.bundle_path(:mishka_cms_core, "authoring/acme") == expected
     end
   end
 

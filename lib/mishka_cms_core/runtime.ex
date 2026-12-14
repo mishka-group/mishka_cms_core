@@ -418,7 +418,63 @@ defmodule MishkaCmsCore.Runtime do
 
   resources do
     resource MishkaCmsCore.Runtime.Setting
-    resource MishkaCmsCore.Runtime.Translation
+
+    resource MishkaCmsCore.Runtime.RuntimeArtifact do
+      define :runtime_status, action: :status, args: [:source, :id]
+      define :master_runtime_status, action: :master_status, args: [:source, :id]
+      define :compile_runtime_record, action: :compile, args: [:source, :id]
+      define :master_compile_runtime_record, action: :master_compile, args: [:source, :id]
+    end
+
+    resource MishkaCmsCore.Runtime.UiKit do
+      define :ui_kits, action: :kits
+      define :plan_ui_kit, action: :plan, args: [:kit]
+      define :master_plan_ui_kit, action: :master_plan, args: [:site_id, :kit]
+      define :upgrade_ui_kit, action: :upgrade, args: [:kit]
+      define :master_upgrade_ui_kit, action: :master_upgrade, args: [:site_id, :kit]
+    end
+
+    resource MishkaCmsCore.Runtime.SiteSetting do
+      define :read_site_settings, action: :read
+      define :master_read_site_settings, action: :master_read
+      define :put_site_settings, action: :put, args: [:values]
+      define :master_put_site_settings, action: :master_put, args: [:site_id, :values]
+      define :clear_site_secret, action: :clear_secret, args: [:key]
+      define :master_clear_site_secret, action: :master_clear_secret, args: [:site_id, :key]
+      define :reset_site_settings, action: :reset, args: [:keys]
+      define :master_reset_site_settings, action: :master_reset, args: [:site_id, :keys]
+      define :send_test_email, action: :send_test_email, args: [:to]
+      define :master_send_test_email, action: :master_send_test_email, args: [:site_id, :to]
+      define :test_captcha, action: :test_captcha, args: [:token]
+      define :master_test_captcha, action: :master_test_captcha, args: [:site_id, :token]
+      define :site_languages, action: :languages
+      define :master_site_languages, action: :master_languages, args: [:site_id]
+      define :put_site_languages, action: :put_languages, args: [:languages]
+
+      define :master_put_site_languages,
+        action: :master_put_languages,
+        args: [:site_id, :languages]
+
+      define :widget_settings, action: :widget_settings
+      define :master_widget_settings, action: :master_widget_settings
+      define :put_widget_settings, action: :put_widget_settings, args: [:widget, :values]
+
+      define :master_put_widget_settings,
+        action: :master_put_widget_settings,
+        args: [:widget, :values]
+    end
+
+    resource MishkaCmsCore.Runtime.Translation do
+      define :sync_translations, action: :sync
+      define :master_sync_translations, action: :master_sync
+      define :purge_unused_translations, action: :purge_unused
+      define :master_purge_unused_translations, action: :master_purge_unused
+      define :add_translation_language, action: :add_language, args: [:key, :language]
+
+      define :master_add_translation_language,
+        action: :master_add_language,
+        args: [:site_id, :key, :language]
+    end
 
     resource MishkaCmsCore.Runtime.Site
 
@@ -517,6 +573,17 @@ defmodule MishkaCmsCore.Runtime do
     end
 
     resource MishkaCmsCore.Runtime.Media do
+      define :upload_media_content, action: :upload_content, args: [:content, :original_filename]
+
+      define :master_upload_media_content,
+        action: :master_upload_content,
+        args: [:site_id, :content, :original_filename]
+
+      define :upload_media_from_url, action: :upload_from_url, args: [:url]
+
+      define :master_upload_media_from_url,
+        action: :master_upload_from_url,
+        args: [:site_id, :url]
     end
 
     resource MishkaCmsCore.Runtime.MediaCategory do

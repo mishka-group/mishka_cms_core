@@ -1,0 +1,15 @@
+Traversal.FileModule: Directory Traversal in `File.mkdir_p`,lib/mishka_cms_core/runtime/media/inspect.ex:405,55B95A1
+Traversal.FileModule: Directory Traversal in `File.open`,lib/mishka_cms_core/runtime/safe_fetch.ex:271,6103077
+Traversal.FileModule: Directory Traversal in `File.read!`,lib/mishka_cms_core/test/pictures.ex:130,41885AA
+Traversal.FileModule: Directory Traversal in `File.rm_rf`,lib/mishka_cms_core/runtime/media/derivatives.ex:397,1710257
+Traversal.FileModule: Directory Traversal in `File.rm`,lib/mishka_cms_core/runtime/media/inspect.ex:233,2BFCAD0
+Traversal.FileModule: Directory Traversal in `File.rm`,lib/mishka_cms_core/runtime/media/inspect.ex:301,35556B
+Traversal.FileModule: Directory Traversal in `File.rm`,lib/mishka_cms_core/runtime/media/inspect.ex:441,15F4934
+Traversal.FileModule: Directory Traversal in `File.rm`,lib/mishka_cms_core/runtime/resources/media.ex:2799,7071B5D
+Traversal.FileModule: Directory Traversal in `File.rm`,lib/mishka_cms_core/runtime/resources/media.ex:2837,7FFF388
+Traversal.FileModule: Directory Traversal in `File.rm`,lib/mishka_cms_core/runtime/safe_fetch.ex:235,6F91819
+Traversal.FileModule: Directory Traversal in `File.rm`,lib/mishka_cms_core/runtime/safe_fetch.ex:507,1778B58
+Traversal.FileModule: Directory Traversal in `File.write`,lib/mishka_cms_core/runtime/media/inspect.ex:227,6B6E030
+Traversal.FileModule: Directory Traversal in `File.write`,lib/mishka_cms_core/runtime/media/inspect.ex:296,3595A2F
+Traversal.FileModule: Directory Traversal in `File.write`,lib/mishka_cms_core/runtime/media/inspect.ex:436,17F3E90
+Traversal.FileModule: Directory Traversal in `File.write`,lib/mishka_cms_core/runtime/resources/__actions/media_content.ex:85,1E25246

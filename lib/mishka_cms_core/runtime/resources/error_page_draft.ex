@@ -27,7 +27,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     otp_app: :mishka_cms_core,
     domain: MishkaCmsCore.Runtime,
     data_layer: AshPostgres.DataLayer,
-    extensions: [MishkaGervaz.Resource],
+    extensions: [MishkaGervaz.Resource, GuardedStruct.AshResource],
     notifiers: [Ash.Notifier.PubSub, MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook],
     authorizers: [Ash.Policy.Authorizer]
 
@@ -275,8 +275,44 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
   end
 
+  guardedstruct do
+    auto_wire true
+    validate_derive MishkaCmsCore.InputBounds
+
+    field :label, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=120])"
+
+    field :name, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(string, not_empty, min_len=3, max_len=200)"
+
+    field :path, :string,
+      derives:
+        ~S|sanitize(trim) validate(string, not_empty, min_len=1, max_len=255, regex=^(?!.*\.\.)/[a-zA-Z0-9/_*.:-]*$)|
+
+    field :root_layout_template, :string,
+      derives:
+        "sanitize(trim, no_zero_width, no_control) validate(optional=[string, max_len=1000000])"
+
+    field :format, :atom, derives: "validate(atom, enum=Atom[heex::eex::markdown])"
+    field :priority, :integer, derives: "validate(integer, min_len=0, max_len=100)"
+    field :active, :boolean, derives: "validate(boolean)"
+    field :precompile, :boolean, derives: "validate(boolean)"
+
+    dynamic_field :extra, derives: "validate(map, max_bytes=262144, max_depth=8)"
+    dynamic_field :element_css, derives: "validate(map, max_bytes=1048576, max_depth=2)"
+
+    dynamic_field :error_pages, derives: "validate(list, max_len=100, max_bytes=1048576)"
+    dynamic_field :helpers, derives: "validate(list, max_len=200, max_bytes=1048576)"
+  end
+
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+      description "The error page drafts of the request's site."
+    end
 
     default_accept @admin_fields
 
@@ -339,6 +375,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     update :update do
+      description "Changes one of the site's error page drafts, unseen by visitors until it is published."
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
       change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
@@ -359,6 +396,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     update :master_update do
+      description "Changes any site's error page draft, unseen by visitors until it is published (master only)."
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
       change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
@@ -436,6 +474,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     read :master_get do
+      description "One error page draft of any site (master only)."
       multitenancy :bypass
       get? true
 
@@ -470,12 +509,13 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     read :by_token do
       get? true
       multitenancy :bypass
-      argument :preview_token, :string, allow_nil?: false
+      argument :preview_token, :string, allow_nil?: false, sensitive?: true
       filter expr(preview_token == ^arg(:preview_token))
       description "Resolve a draft by its preview token (for the shareable preview URL)."
     end
 
     read :by_source_error_page do
+      description "Every draft of one error page, published ones included, newest first."
       multitenancy :bypass
       argument :source_error_page_id, :uuid, allow_nil?: false
       filter expr(source_error_page_id == ^arg(:source_error_page_id))
@@ -485,6 +525,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     # Paginated list of an error page's PENDING (unpublished) drafts, newest first — backs the
     # multi-draft picker in the preview modal. Tenant-scoped variant + master bypass variant.
     read :drafts_for_error_page do
+      description "The error page's drafts not yet published on the site, newest first, a page at a time."
       argument :source_error_page_id, :uuid, allow_nil?: false
       filter expr(source_error_page_id == ^arg(:source_error_page_id) and is_nil(applied_at))
       prepare build(sort: [inserted_at: :desc])
@@ -492,6 +533,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     read :master_drafts_for_error_page do
+      description "Any site's error page's drafts not yet published, newest first, a page at a time (master only)."
       multitenancy :bypass
       argument :source_error_page_id, :uuid, allow_nil?: false
       filter expr(source_error_page_id == ^arg(:source_error_page_id) and is_nil(applied_at))
@@ -502,12 +544,14 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     end
 
     destroy :destroy do
+      description "Removes one of the site's error page drafts for good; the live error page stays as it is."
       primary? true
       require_atomic? false
       validate {TenantContext, require_master: false}
     end
 
     destroy :master_destroy do
+      description "Removes any site's error page draft for good; the live error page stays as it is (master only)."
       require_atomic? false
       multitenancy :bypass
       validate {TenantContext, require_master: true}
@@ -651,6 +695,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPageDraft do
     attribute :preview_token, :string do
       allow_nil? false
       public? true
+      sensitive? true
       description "Unguessable token for the shareable preview URL"
     end
 

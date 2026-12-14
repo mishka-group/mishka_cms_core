@@ -695,9 +695,8 @@ defmodule MishkaCmsCore.Runtime.Resources.LayoutTest do
           content: "Complex Layout"
         },
         %{
-          tag: "script",
-          attrs: %{type: "application/ld+json"},
-          content: ~s({"@context": "https://schema.org"})
+          tag: "link",
+          attrs: %{rel: "canonical", href: "https://example.com/complex"}
         }
       ]
 

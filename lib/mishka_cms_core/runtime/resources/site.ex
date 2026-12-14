@@ -942,7 +942,8 @@ defmodule MishkaCmsCore.Runtime.Site do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays, on: :update}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays, on: :update},
+        always_atomic?: true
 
       change Changes.InternalName
 
@@ -971,9 +972,9 @@ defmodule MishkaCmsCore.Runtime.Site do
       accept []
       require_atomic? false
 
-      validate MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays
+      validate MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays, always_atomic?: true
 
-      change set_attribute(:active, false)
+      change atomic_update(:active, expr(false), cast_atomic?: false)
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
@@ -1026,7 +1027,8 @@ defmodule MishkaCmsCore.Runtime.Site do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      validate {MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays, on: :set_as_master}
+      validate {MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays, on: :set_as_master},
+        always_atomic?: true
 
       # THE OTHER MASTER LOSES ITS FLAG IN A BEFORE-ACTION, once this write is validated and
       # authorized and inside its transaction. Run while the changeset was being built, it took the
@@ -1061,7 +1063,7 @@ defmodule MishkaCmsCore.Runtime.Site do
       accept []
       require_atomic? false
 
-      validate MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays
+      validate MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays, always_atomic?: true
 
       change set_attribute(:master, false)
 
@@ -1076,14 +1078,14 @@ defmodule MishkaCmsCore.Runtime.Site do
       require_atomic? false
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
-      validate MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays
+      validate MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays, always_atomic?: true
     end
 
     destroy :permanent_destroy do
       require_atomic? false
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
-      validate MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays
+      validate MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays, always_atomic?: true
 
       change {Changes.ScheduleSiteTeardown, []}
 

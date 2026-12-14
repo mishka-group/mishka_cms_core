@@ -2,4 +2,10 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+#
+# .sobelow-skips holds the Traversal.FileModule findings (media Inspect, Derivatives, Media,
+# media_content, SafeFetch and the test Pictures), every one read: the paths are built from
+# Media.storage_paths/2 or Derivatives.dir/2 (both Path.safe_relative-checked inside the site's own
+# folder), from Plug.Upload.random_file!/1, or from a fixed application directory, never from a
+# request's own path.
 [exit: :low, format: "txt", ignore: ["Config.HTTPS", "Config.CSP"], ignore_files: [], include_mix_tasks: false, include_scripts: false, out: nil, private: true, router: "test/support/router.ex", skip: true, summary: false, threshold: :low, verbose: false]

@@ -34,32 +34,59 @@ defmodule MishkaCmsCore.Isolated do
     * `:nice` — `0..19`, the peer's scheduling priority below the caller's, given to it by the
       system's `nice` (`/usr/bin/nice` or `/bin/nice`); default `0`. Where neither is there, the
       peer runs at the caller's priority
+    * `:mode` — `:peer` or `:inline`; only a test build reads it (see "In a test suite"), and
+      every other build starts a peer
 
   ## Answers
 
   `{:ok, result}` with what `function` returned, else `{:error, reason}`: it raised, it exited, the
   peer died, or it took too long. The caller is never linked to the peer, so nothing it does can
   end the caller.
+
+  ## In a test suite
+
+  A suite that uploads many pictures starts a peer for each one. A test build may run the function
+  inline instead: in a monitored process of its own on the caller's node, with the same `:timeout`
+  and the same answers, `{:ok, result}`, `{:error, reason}` when it raises, throws or exits, and
+  `{:error, :timeout}`.
+
+      # config/test.exs
+      config :mishka_cms_core, MishkaCmsCore.Isolated, mode: :inline
+
+  `:mode` given to `run/4`, `:peer` or `:inline`, wins over the config. A test of what only a peer
+  does keeps one with `mode: :peer`: a function that ends the BEAM, the peer's `:env` and `:nice`,
+  or no application started. Inline, `:env` and `:nice` do not apply, and a function that ends the
+  BEAM ends the test run. A caller whose function changes something for the whole
+  operating-system process, as `MishkaCmsCore.Runtime.ShareCard` sets its own environment and
+  libvips loaders, always passes `mode: :peer`.
+
+  Inline exists only in a test build, decided when this module is compiled: `Mix.env/0` is `:test`,
+  or, as a dependency is compiled in `:prod` into its project's build, that build is `_build/test`
+  (`Mix.Project.build_path/0`). Any other build has no inline code at all: `:mode` is ignored,
+  every call starts a peer, and a configured `mode: :inline` logs one warning when the application
+  starts (`warn_ignored_mode/0`).
   """
+
+  require Logger
 
   @type option ::
           {:timeout, timeout()}
           | {:env, [{charlist(), charlist() | false}]}
           | {:nice, 0..19}
+          | {:mode, :peer | :inline}
 
   @nice_paths ["/usr/bin/nice", "/bin/nice"]
+  @test_build? Mix.env() == :test or Path.basename(Mix.Project.build_path()) == "test"
 
   @spec run(module(), atom(), list(), [option()]) :: {:ok, term()} | {:error, term()}
   def run(module, function, args, opts \\ [])
       when is_atom(module) and is_atom(function) and is_list(args) do
     timeout = Keyword.get(opts, :timeout, 30_000)
-    exec = exec(Keyword.get(opts, :nice, 0))
-    env = Keyword.get(opts, :env, [])
+    work = opts |> mode(config(), @test_build?) |> work(module, function, args, opts)
     caller = self()
     ref = make_ref()
 
-    {pid, monitor} =
-      spawn_monitor(fn -> send(caller, {ref, call(module, function, args, exec, env)}) end)
+    {pid, monitor} = spawn_monitor(fn -> send(caller, {ref, work.()}) end)
 
     receive do
       {^ref, result} ->
@@ -75,6 +102,47 @@ defmodule MishkaCmsCore.Isolated do
         {:error, :timeout}
     end
   end
+
+  if @test_build? do
+    defp work(:inline, module, function, args, _opts), do: fn -> apply(module, function, args) end
+  end
+
+  defp work(:peer, module, function, args, opts) do
+    exec = opts |> Keyword.get(:nice, 0) |> exec()
+    env = Keyword.get(opts, :env, [])
+    fn -> call(module, function, args, exec, env) end
+  end
+
+  @doc """
+  Logs one warning when the config asks for `mode: :inline` in a build that is not a test build,
+  where it is ignored. Called once when the application starts.
+  """
+  @spec warn_ignored_mode(keyword(), boolean()) :: :ok
+  def warn_ignored_mode(config \\ config(), test_build? \\ @test_build?),
+    do: config |> Keyword.get(:mode) |> warn_ignored(test_build?)
+
+  defp warn_ignored(:inline, false) do
+    Logger.warning(
+      "config :mishka_cms_core, MishkaCmsCore.Isolated, mode: :inline is ignored outside a test build: every call starts a peer"
+    )
+  end
+
+  defp warn_ignored(_mode, _test_build?), do: :ok
+
+  @doc false
+  @spec mode([option()], keyword(), boolean()) :: :peer | :inline
+  def mode(opts, config, true = _test_build?) do
+    opts
+    |> Keyword.get_lazy(:mode, fn -> Keyword.get(config, :mode) end)
+    |> inline_or_peer()
+  end
+
+  def mode(_opts, _config, false = _test_build?), do: :peer
+
+  defp inline_or_peer(:inline), do: :inline
+  defp inline_or_peer(_peer), do: :peer
+
+  defp config, do: Application.get_env(:mishka_cms_core, __MODULE__, [])
 
   # Linked to the process `run/4` spawned: when that one ends, for any reason, so does the peer.
   defp call(module, function, args, exec, env) do

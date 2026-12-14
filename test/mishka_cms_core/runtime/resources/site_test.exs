@@ -518,6 +518,21 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteTest do
       assert deactivated.active == false
     end
 
+    test "deactivate switches the site off even when the caller's copy is out of date" do
+      stale = create_site!(active: false)
+
+      stale
+      |> Ash.Changeset.for_update(:activate, %{}, authorize?: false)
+      |> Ash.update!()
+
+      assert %Site{active: false} =
+               stale
+               |> Ash.Changeset.for_update(:deactivate, %{}, authorize?: false)
+               |> Ash.update!()
+
+      refute Ash.get!(Site, stale.id, action: :get_any, authorize?: false).active
+    end
+
     test "cannot activate archived sites - must unarchive first" do
       site = create_site!()
 

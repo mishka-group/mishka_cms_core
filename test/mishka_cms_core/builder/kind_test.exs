@@ -90,6 +90,9 @@ defmodule MishkaCmsCore.Builder.KindTest do
     @impl true
     def edge_colours,
       do: [{"timeout", [line: "#0e7490", fill: "#ecfeff"]}, {"late", "#a16207"}]
+
+    @impl true
+    def heex_fields, do: [:template, "body"]
   end
 
   defmodule Window do
@@ -594,6 +597,33 @@ defmodule MishkaCmsCore.Builder.KindTest do
 
       assert Info.edge_tones(MishkaCmsCore.Builder.KindTest.PlainTones) |> Map.keys() |> length() ==
                4
+    end
+
+    test "names the data keys a document holds HEEx under, and none for a document that names none" do
+      refute_dsl_errors do
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.HeexHeld do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.heex_held"
+            label "HEEx held"
+            document(MishkaCmsCore.Builder.KindTest.Toned)
+          end
+        end
+
+        defmodule Elixir.MishkaCmsCore.Builder.KindTest.NoHeex do
+          use MishkaCmsCore.Builder.Kind
+
+          editor do
+            key "test.no_heex"
+            label "No HEEx"
+            document(MishkaCmsCore.Builder.KindTest.NoCode)
+          end
+        end
+      end
+
+      assert Info.heex_fields(MishkaCmsCore.Builder.KindTest.HeexHeld) == ["template", "body"]
+      assert Info.heex_fields(MishkaCmsCore.Builder.KindTest.NoHeex) == []
     end
 
     test "refuses a top bar place it does not know" do

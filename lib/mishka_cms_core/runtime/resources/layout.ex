@@ -892,7 +892,13 @@ defmodule MishkaCmsCore.Runtime.Layout do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+
+      description "Reads the layouts of the site the call is for"
+
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+    end
 
     default_accept @admin_fields
 
@@ -1055,7 +1061,7 @@ defmodule MishkaCmsCore.Runtime.Layout do
     read :by_token do
       get? true
       multitenancy :bypass
-      argument :preview_token, :string, allow_nil?: false
+      argument :preview_token, :string, allow_nil?: false, sensitive?: true
       filter expr(preview_token == ^arg(:preview_token))
       description "Resolve a live layout by its preview token (for the shareable preview URL)."
     end
@@ -1104,7 +1110,7 @@ defmodule MishkaCmsCore.Runtime.Layout do
 
       prepare MishkaCmsCore.Runtime.Resources.Preparations.SiteWithGlobals
 
-      description "Lists layouts for a specific tenant including global layouts, or filtered by site_id for master users"
+      description "Lists the site's layouts with the global ones every site shares. site_id names another site only for whoever reaches every site: for anyone else it reads nothing."
     end
 
     read :get_for_tenant_with_globals do
@@ -1118,7 +1124,7 @@ defmodule MishkaCmsCore.Runtime.Layout do
 
       prepare MishkaCmsCore.Runtime.Resources.Preparations.SiteWithGlobals
 
-      description "Gets a single layout for a specific tenant including global layouts, or filtered by site_id for master users"
+      description "Gets one layout of the site or a global one every site shares. site_id names another site only for whoever reaches every site: for anyone else it reads nothing."
     end
 
     read :archived do
@@ -1691,6 +1697,11 @@ defmodule MishkaCmsCore.Runtime.Layout do
     change {Changes.PurgePreviewAssets, []}, on: [:update, :destroy]
   end
 
+  validations do
+    validate {MishkaCmsCore.Runtime.Resources.Validations.SeoTags, []},
+      on: [:create, :update]
+  end
+
   # Multi-tenancy configuration using site_id attribute
   multitenancy do
     strategy :attribute
@@ -1857,6 +1868,7 @@ defmodule MishkaCmsCore.Runtime.Layout do
     attribute :preview_token, :string do
       allow_nil? false
       public? true
+      sensitive? true
       description "Unguessable token for the shareable full-LiveView preview URL"
     end
 

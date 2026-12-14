@@ -19,6 +19,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
 
   on_mount MishkaCmsCore.Accounts.AdminSite
 
+  alias MishkaCmsCore.Runtime
   alias MishkaCmsCore.Runtime.{Translation, Translations}
   alias MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup
   alias MishkaGervaz.Table.Web.UrlSync
@@ -119,10 +120,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
     do: {:noreply, close_modal(socket)}
 
   def handle_event("translations_sync", _params, socket) do
-    case {scope(socket), writable?(socket)} do
-      {scope, true} when scope != :none ->
-        :ok = Translations.sync(scope)
-
+    case sync(socket.assigns.current_user) do
+      {:ok, _scanned} ->
         {:noreply,
          put_flash(
            socket,
@@ -130,7 +129,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
            gettext("Templates scanned — every key they ask for has a row now")
          )}
 
-      _not_theirs ->
+      {:error, _refused} ->
         {:noreply, put_flash(socket, :error, gettext("You cannot scan the templates."))}
     end
   end
@@ -138,12 +137,21 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
   # REMOVE UNUSED SHOWS WHAT IT WOULD DELETE FIRST — the same table, scoped to those rows, each with
   # its own Translate and Delete — and deletes the lot only when asked again.
   def handle_event("translations_unused", _params, socket) do
-    ids = Translations.unused_ids(socket.assigns.current_user, scope(socket))
+    ids =
+      case purge_unused(socket.assigns.current_user, true) do
+        {:ok, %{unused_ids: ids}} -> ids
+        {:error, _refused} -> []
+      end
+
     {:noreply, socket |> assign(:unused_ids, ids) |> open_modal(@unused_modal_id)}
   end
 
   def handle_event("translations_purge_unused", _params, socket) do
-    removed = Translations.purge_unused(socket.assigns.current_user, scope(socket))
+    removed =
+      case purge_unused(socket.assigns.current_user, false) do
+        {:ok, %{removed: removed}} -> removed
+        {:error, _refused} -> 0
+      end
 
     {:noreply,
      socket
@@ -167,6 +175,24 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
       site_id -> Translations.may_write?(socket.assigns.current_user, site_id)
     end
   end
+
+  # THE BUTTONS RUN THE TRANSLATION'S OWN ACTIONS, the ones an agent runs: a master's reach every
+  # site and the global words, a site admin's their own site, and the action's policy decides.
+  defp sync(%{site_id: nil} = actor),
+    do: Runtime.master_sync_translations(%{all: true}, actor: actor)
+
+  defp sync(%{site_id: site_id} = actor) when is_binary(site_id),
+    do: Runtime.sync_translations(actor: actor, tenant: site_id)
+
+  defp sync(_nobody), do: {:error, :forbidden}
+
+  defp purge_unused(%{site_id: nil} = actor, dry_run),
+    do: Runtime.master_purge_unused_translations(%{all: true, dry_run: dry_run}, actor: actor)
+
+  defp purge_unused(%{site_id: site_id} = actor, dry_run) when is_binary(site_id),
+    do: Runtime.purge_unused_translations(%{dry_run: dry_run}, actor: actor, tenant: site_id)
+
+  defp purge_unused(_nobody, _dry_run), do: {:error, :forbidden}
 
   # A SITE ADMIN'S BUTTONS REACH THEIR OWN SITE; a master's (`site_id` nil) reach every site; no user
   # reaches nothing. The actor decides, not anything the page was sent — the same rule the resource's

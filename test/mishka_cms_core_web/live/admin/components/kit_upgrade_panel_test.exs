@@ -5,7 +5,9 @@
 defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
   @moduledoc """
   The standings themselves, driven through a host LiveView (`MishkaCmsCore.Test.KitUpgradeHostLive`) over a
-  bundle the test wrote, so what the admin is TOLD is asserted where they read it.
+  bundle the test wrote, so what the admin is TOLD is asserted where they read it. The kit is named,
+  never a path: the kits directory is pointed at the test's folder, and the panel runs
+  `MishkaCmsCore.Runtime.UiKit`'s actions as a master who writes components.
 
   The extensions' own suites cover the wiring on each dashboard. What can only be covered here is
   what the shared report does when the answer is not the happy one: a write Ash refuses, a site
@@ -35,9 +37,21 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
   setup do
     dir = Path.join(System.tmp_dir!(), "panel_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
-    on_exit(fn -> File.rm_rf(dir) end)
+    kits_dir = Application.get_env(:mishka_cms_core, :ui_kits_dir)
+    Application.put_env(:mishka_cms_core, :ui_kits_dir, dir)
 
-    %{dir: dir, site: site!("panel"), other: site!("other")}
+    on_exit(fn ->
+      Application.put_env(:mishka_cms_core, :ui_kits_dir, kits_dir)
+      File.rm_rf(dir)
+    end)
+
+    master =
+      create_user_with_permissions!([
+        "admin:dashboard:runtime:component",
+        "admin:dashboard:runtime:page"
+      ])
+
+    %{dir: dir, site: site!("panel"), other: site!("other"), master: master}
   end
 
   defp site!(prefix) do
@@ -64,11 +78,16 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     path
   end
 
-  defp host(conn, bundle, sites, pages \\ []) do
+  defp host(conn, master, bundle, sites, pages \\ []) do
     offered = Enum.map(sites, fn %{name: name, id: id} -> {name, id} end)
 
     live_isolated(conn, KitUpgradeHostLive,
-      session: %{"bundle" => bundle, "sites" => offered, "pages" => pages}
+      session: %{
+        "kit" => Path.basename(bundle, ".json"),
+        "sites" => offered,
+        "pages" => pages,
+        "actor_id" => master.id
+      }
     )
   end
 
@@ -94,6 +113,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
   # has to still be there afterwards, or the flash is all that was fixed.
   test "says so and stays up when the bundle cannot be written", %{
     conn: conn,
+    master: master,
     dir: dir,
     site: site
   } do
@@ -102,7 +122,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
     {:ok, _installed} = UiKitHandler.install_kit!(good, site_id: site.id)
 
-    {:ok, view, _html} = host(conn, bad, [site])
+    {:ok, view, _html} = host(conn, master, bad, [site])
 
     view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
@@ -115,15 +135,16 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     assert hd(rows(site)).template == "<span>good</span>"
   end
 
-  test "says so when the file it is pointed at is not a bundle", %{
+  test "says so when no bundle answers to the kit's name", %{
     conn: conn,
+    master: master,
     dir: dir,
     site: site
   } do
     notes = Path.join(dir, "notes.txt")
     File.write!(notes, "a note somebody left in the kits directory")
 
-    {:ok, view, _html} = host(conn, notes, [site])
+    {:ok, view, _html} = host(conn, master, notes, [site])
 
     view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
@@ -135,10 +156,14 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
   # `Ash.read!`, and a dashboard hands it whatever its own site check answered — which for a tenant
   # admin is the id on their user record, taken on trust. An id the database will not cast is the
   # cheapest way to be handed one, and it must be a sentence rather than a dead LiveView.
-  test "says so when the site it is asked about cannot be read", %{conn: conn, dir: dir} do
+  test "says so when the site it is asked about cannot be read", %{
+    conn: conn,
+    master: master,
+    dir: dir
+  } do
     bundle = write!(dir, "kit.json", "1.0.0", "<span>one</span>\n")
 
-    {:ok, view, _html} = host(conn, bundle, [%{name: "Gone", id: "not-a-site-id"}])
+    {:ok, view, _html} = host(conn, master, bundle, [%{name: "Gone", id: "not-a-site-id"}])
 
     view |> form("#kit-form") |> render_submit(%{"site_id" => "not-a-site-id"})
 
@@ -152,6 +177,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
   # reassuring sentence reads as a failure to look.
   test "does not call a site with none of the kit's components up to date", %{
     conn: conn,
+    master: master,
     dir: dir,
     site: site
   } do
@@ -165,7 +191,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
       tenant: site.id
     )
 
-    {:ok, view, _html} = host(conn, bundle, [site])
+    {:ok, view, _html} = host(conn, master, bundle, [site])
 
     view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
@@ -178,6 +204,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
   # moving without the report moving would point them at a site the admin had stopped looking at.
   test "follows the site picker without waiting to be submitted", %{
     conn: conn,
+    master: master,
     dir: dir,
     site: site,
     other: other
@@ -187,7 +214,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
     {:ok, _installed} = UiKitHandler.install_kit!(old, site_id: site.id)
 
-    {:ok, view, _html} = host(conn, new, [site, other])
+    {:ok, view, _html} = host(conn, master, new, [site, other])
 
     view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
@@ -209,6 +236,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
   # them, and the site picked from a search is the one the report is about.
   test "the site picker searches and pages the offered sites", %{
     conn: conn,
+    master: master,
     dir: dir,
     site: site,
     other: other
@@ -216,7 +244,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     bundle = write!(dir, "kit.json", "1.0.0", "<span>one</span>\n")
     filler = for n <- 1..11, do: %{name: "aaa filler #{n}", id: Ecto.UUID.generate()}
 
-    {:ok, view, _html} = host(conn, bundle, filler ++ [site, other])
+    {:ok, view, _html} = host(conn, master, bundle, filler ++ [site, other])
 
     view |> element("#kit-site-button") |> render_click()
     render_async(view)
@@ -281,9 +309,10 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     end
 
     test "are reported before anything is written", context do
-      %{conn: conn, site: site, bundle: bundle, page: page, pages: pages} = context
+      %{conn: conn, master: master, site: site, bundle: bundle, page: page, pages: pages} =
+        context
 
-      {:ok, view, _html} = host(conn, bundle, [site], pages)
+      {:ok, view, _html} = host(conn, master, bundle, [site], pages)
 
       refute has_element?(view, "#kit-pages")
 
@@ -298,9 +327,10 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
 
     test "are offered as drafts when the admin presses it, and the live page is untouched",
          context do
-      %{conn: conn, site: site, bundle: bundle, page: page, pages: pages} = context
+      %{conn: conn, master: master, site: site, bundle: bundle, page: page, pages: pages} =
+        context
 
-      {:ok, view, _html} = host(conn, bundle, [site], pages)
+      {:ok, view, _html} = host(conn, master, bundle, [site], pages)
 
       view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
       html = view |> element("#kit-pages-offer") |> render_click()
@@ -315,9 +345,10 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     end
 
     test "are not offered twice, and the second press writes no second draft", context do
-      %{conn: conn, site: site, bundle: bundle, page: page, pages: pages} = context
+      %{conn: conn, master: master, site: site, bundle: bundle, page: page, pages: pages} =
+        context
 
-      {:ok, view, _html} = host(conn, bundle, [site], pages)
+      {:ok, view, _html} = host(conn, master, bundle, [site], pages)
 
       view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
       view |> element("#kit-pages-offer") |> render_click()
@@ -335,11 +366,12 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     # changes, so the pages are drafted as on any other site — and the standings say out loud that
     # nobody can read them meanwhile, which is the one thing an admin cannot work out from here.
     test "say so on a site whose mode serves no pages, and are offered anyway", context do
-      %{conn: conn, site: site, bundle: bundle, page: page, pages: pages} = context
+      %{conn: conn, master: master, site: site, bundle: bundle, page: page, pages: pages} =
+        context
 
       Ash.update!(site, %{mode: :api_only}, action: :update, authorize?: false)
 
-      {:ok, view, _html} = host(conn, bundle, [site], pages)
+      {:ok, view, _html} = host(conn, master, bundle, [site], pages)
 
       view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
@@ -351,7 +383,8 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     end
 
     test "are refused to an admin who may not write this site", context do
-      %{conn: conn, site: site, bundle: bundle, page: page, pages: pages} = context
+      %{conn: conn, site: site, bundle: bundle, page: page, pages: pages} =
+        context
 
       {:ok, view, _html} =
         live_isolated(conn, KitUpgradeHostLive,
@@ -368,9 +401,10 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     end
 
     test "are refused before anything has been checked", context do
-      %{conn: conn, site: site, bundle: bundle, page: page, pages: pages} = context
+      %{conn: conn, master: master, site: site, bundle: bundle, page: page, pages: pages} =
+        context
 
-      {:ok, view, _html} = host(conn, bundle, [site], pages)
+      {:ok, view, _html} = host(conn, master, bundle, [site], pages)
 
       assert render_click(view, "page_drafts", %{}) =~ "Check for updates first."
       assert drafts(page) == []
@@ -384,14 +418,14 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     # got.
     test "are not offered while a component the shipped page draws is not on this site",
          context do
-      %{conn: conn, site: site, bundle: bundle, page: page} = context
+      %{conn: conn, master: master, site: site, bundle: bundle, page: page} = context
 
       pages = [
         {"/:lang/panel-manual",
          ~S(<div><.component component_name="pnl-featured" site="x" id="f" /></div>)}
       ]
 
-      {:ok, view, _html} = host(conn, bundle, [site], pages)
+      {:ok, view, _html} = host(conn, master, bundle, [site], pages)
 
       view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 
@@ -411,9 +445,9 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     # the pages read used to land in the rescue around the components read: the admin was told the
     # COMPONENTS could not be read and sent to the logs to look for something that is not there.
     test "say so in their own words when the read of them fails", context do
-      %{conn: conn, site: site, bundle: bundle} = context
+      %{conn: conn, master: master, site: site, bundle: bundle} = context
 
-      {:ok, view, _html} = host(conn, bundle, [site], "raise")
+      {:ok, view, _html} = host(conn, master, bundle, [site], "raise")
 
       view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
 

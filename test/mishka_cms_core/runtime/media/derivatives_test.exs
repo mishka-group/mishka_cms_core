@@ -185,11 +185,27 @@ defmodule MishkaCmsCore.Runtime.MediaDerivativesTest do
       assert_received {@made, _ref, %{bytes: 0}, %{made: [], outcome: :ok}}
     end
 
+    test "a source cut short is refused, and no variant file is left behind", %{dir: dir} do
+      jpeg = Pictures.jpeg(640, 480)
+      source = Path.join(dir, "cut.jpg")
+      File.write!(source, binary_part(jpeg, 0, div(byte_size(jpeg), 2)))
+      out = Path.join(dir, "cut_variants")
+
+      assert {:error, _truncated} =
+               MishkaCmsCore.Runtime.Media.Inspect.variants(source, out, Derivatives.variants())
+
+      assert File.ls!(out) == []
+    end
+
     test "a peer that dies leaves the node up; the job is retried, then discarded, and the address still answers",
          %{site: site, admin: admin} do
       Application.put_env(:mishka_cms_core, Derivatives,
         renderer: {MishkaCmsCore.Test.PeerProbe, :halt_variants}
       )
+
+      suite_mode = Application.fetch_env!(:mishka_cms_core, MishkaCmsCore.Isolated)
+      Application.put_env(:mishka_cms_core, MishkaCmsCore.Isolated, mode: :peer)
+      on_exit(fn -> Application.put_env(:mishka_cms_core, MishkaCmsCore.Isolated, suite_mode) end)
 
       assert {:ok, media} = upload(site, admin, "a.png", Pictures.png(64, 48))
       assert %{discard: 1} = drain()
@@ -461,7 +477,7 @@ defmodule MishkaCmsCore.Runtime.MediaDerivativesTest do
           {address, String.to_integer(String.trim_trailing(width, "w"))}
         end
 
-      assert length(entries) == 2
+      assert [_first, _second] = entries
 
       for {address, width} <- entries,
           do: assert(look(on_disk(dir, address)).width == width, address)

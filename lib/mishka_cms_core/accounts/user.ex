@@ -40,7 +40,8 @@ defmodule MishkaCmsCore.Accounts.User do
       MishkaCmsCore.Accounts.ProviderStrategy,
       AshJsonApi.Resource,
       MishkaGervaz.Resource,
-      AshRateLimiter
+      AshRateLimiter,
+      GuardedStruct.AshResource
     ]
 
   import Phoenix.Component, only: [sigil_H: 2]
@@ -698,8 +699,18 @@ defmodule MishkaCmsCore.Accounts.User do
       key: &MishkaCmsCore.Accounts.AuthRateLimit.by_user/2
   end
 
+  guardedstruct do
+    field :name, :string,
+      validator: {MishkaCmsCore.PlainText, :field},
+      derives: "sanitize(trim) validate(optional=[string, max_len=120])"
+  end
+
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      description "Reads the user accounts of the site the call is for"
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+    end
 
     read :read_current_user do
       description "Retrieves the current authenticated user's record"
@@ -1056,7 +1067,7 @@ defmodule MishkaCmsCore.Accounts.User do
       require_atomic? false
 
       change set_attribute(:confirmed_at, &DateTime.utc_now/0)
-      change set_attribute(:hashed_password, nil)
+      change atomic_update(:hashed_password, expr(nil))
       change atomic_update(:totp_secret, expr(nil))
       change atomic_update(:last_totp_at, expr(nil))
       change after_action(&MishkaCmsCore.Accounts.SecondFactor.cleared_recovery_codes/3)
@@ -1231,7 +1242,7 @@ defmodule MishkaCmsCore.Accounts.User do
     end
 
     read :picker_read do
-      description "The accounts a mishka_gervaz picker searches, a site's and the masters' alike; the picker's own `load` says whose it offers, as gervaz reads a picker's options without policies"
+      description "The accounts a mishka_gervaz picker searches; the picker's own `load` says whose it offers, as gervaz reads a picker's options without policies"
 
       pagination offset?: true,
                  required?: false,
@@ -1597,6 +1608,7 @@ defmodule MishkaCmsCore.Accounts.User do
 
     # Need a simple update action for master_update to use
     update :update do
+      description "Changes the email or the name of one user account of the site the call is for"
       accept @admin_fields
       require_atomic? false
 
@@ -1682,6 +1694,7 @@ defmodule MishkaCmsCore.Accounts.User do
 
     # Simple destroy for internal use by master_destroy generic action
     destroy :destroy do
+      description "Deletes one user account of the site the call is for"
       primary? true
       require_atomic? false
     end
@@ -2420,6 +2433,12 @@ defmodule MishkaCmsCore.Accounts.User do
     change MishkaCmsCore.Accounts.Changes.LogOutEverywhereOnPasswordChange,
       on: [:update],
       where: [action_is(@password_actions)]
+
+    # THE NAME IS BOUND ONLY WHEN IT CHANGES. `GuardedStruct.AshResource.Change` sets every attribute
+    # of the write again, which drops one that equals the record in hand: a clear written "whatever
+    # the record in hand says" (`clear_unconfirmed`, `turn_off_totp`) then wrote nothing, so the
+    # authenticator stayed on and no session was signed out.
+    change GuardedStruct.AshResource.Change, where: [changing(:name)]
   end
 
   # Multi-tenancy configuration using site_id attribute

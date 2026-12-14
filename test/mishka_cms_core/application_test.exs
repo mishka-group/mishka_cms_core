@@ -23,21 +23,19 @@ defmodule MishkaCmsCore.ApplicationTest do
 
   # What `MishkaInstaller.Application` supervises for itself when its branch says to — and the one
   # side of this that can change without us, since `MishkaCmsCore.Application` supervises the
-  # complement of it. A release that adds a fourth child would go unsupervised wherever the branch
-  # compiled empty, so the library's list is read back here rather than assumed.
-  @installer [
-    MishkaInstaller.Installer.CompileHandler,
-    MishkaInstaller.Event.EventHandler,
-    MishkaInstaller.MnesiaRepo
-  ]
+  # complement of it. A release that adds a child (0.1.19 added `Event.Discovery`) would go
+  # unsupervised wherever the branch compiled empty unless the core's own list names it, so the
+  # library's list is checked against `MishkaCmsCore.Application.installer_tree/0`.
 
   # A build that compiled the empty branch answers `[]`, which says nothing about what the release
   # names; there is no way to ask it from here, so that answer is admitted rather than guessed at,
   # and the loop below is what carries the invariant in that build.
   test "the installer tree is supervised exactly once, whichever branch the dependency compiled" do
-    assert MishkaInstaller.Application.supervised_children() in [[], @installer]
+    installer = MishkaCmsCore.Application.installer_tree()
 
-    for child <- @installer,
+    assert MishkaInstaller.Application.supervised_children() in [[], installer]
+
+    for child <- installer,
         do: assert(Process.whereis(child), "#{inspect(child)} is not running")
   end
 

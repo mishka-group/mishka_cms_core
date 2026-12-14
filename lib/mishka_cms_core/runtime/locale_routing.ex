@@ -28,7 +28,7 @@ defmodule MishkaCmsCore.Runtime.LocaleRouting do
   """
   import Plug.Conn, only: [get_req_header: 2, get_session: 2]
 
-  alias Localize.Routes.Request
+  alias Localize.Routes.{Prefix, Request}
   alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Runtime.{Languages, PageEditions}
   alias MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState
@@ -131,6 +131,54 @@ defmodule MishkaCmsCore.Runtime.LocaleRouting do
 
       _no_page ->
         nil
+    end
+  end
+
+  @doc """
+  Whether a redirect rule rewrote the request (`MishkaCmsCore.Runtime.Redirects.redirect/2` marks
+  it in `conn.assigns.mishka_cms_rewrite`), for `Localize.Plug.LocalePrefix`'s `:skip?`: the page
+  it serves is another address's, so the address is neither moved nor given another language.
+  """
+  @spec rewritten?(Request.t()) :: boolean()
+  def rewritten?(%Request{assigns: assigns}), do: Map.has_key?(assigns, :mishka_cms_rewrite)
+
+  @doc """
+  Where a live navigation to `segments` belongs: `{:serve, language}` to answer it where it is, or
+  `{:redirect, path, status}` to send it to the site's form of its address, from
+  `Localize.Routes.Prefix.target/3`: the question `MishkaCmsCore.Runtime.Plugs.LanguagePlug` asks
+  for an HTTP request, asked by `MishkaCmsWeb.RuntimeLive` after its redirect rules. `site` is the
+  `{name, id}` pair; `visitor` the language the socket reads in, or `nil`.
+
+      # site.languages ["en", "ar"], site.language_urls "prefix_others"
+      target(["ar", "pricing"], {"localhost", id}, nil) #=> {:serve, "ar"}
+      target(["en", "blog"], {"localhost", id}, nil)    #=> {:redirect, "/blog", 301}
+      target(["AR", "blog"], {"localhost", id}, nil)    #=> {:redirect, "/ar/blog", 301}
+
+      # site.language_urls "prefix_all"
+      target(["blog"], {"localhost", id}, "ar")         #=> {:redirect, "/ar/blog", 302}
+  """
+  @spec target([String.t()], {String.t(), String.t()}, String.t() | nil) ::
+          {:serve, String.t()} | {:redirect, String.t(), 301 | 302}
+  def target(segments, {name, id}, visitor) do
+    request = %Request{
+      path: "/" <> Enum.join(segments, "/"),
+      assigns: %{current_site: %{name: name, id: id}}
+    }
+
+    [primary | _others] = languages = locales(request)
+
+    request.path
+    |> Prefix.target(visitor,
+      mode: url_mode(request),
+      default: primary,
+      supported: languages,
+      exists?: &published?(request, &1, &2),
+      unprefixed_locale: &unprefixed_locale(request, &1)
+    )
+    |> case do
+      {:serve, tag} -> {:serve, Localize.LanguageTag.to_string(tag)}
+      {:redirect, _path, _status} = redirect -> redirect
+      {:error, _not_a_path} -> {:serve, primary}
     end
   end
 

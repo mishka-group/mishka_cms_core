@@ -240,12 +240,15 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewStateTest do
     # A COMPILE FAILURE IS THE POINT, NOT AN ACCIDENT. The reason the button exists is to find out
     # now rather than when a visitor does, so the reason has to reach the reader intact.
     test "a failed one reports the reason it failed" do
+      refused =
+        [field: :id, value: "c1", message: "undefined x"]
+        |> Ash.Error.Changes.InvalidArgument.exception()
+        |> Ash.Error.to_error_class()
+
       failed =
         %{compiling?: true}
         |> socket()
-        |> PreviewHelpers.compiled(
-          {:ok, {:compiled, {:error, {:compilation_error, "undefined x"}}}}
-        )
+        |> PreviewHelpers.compiled({:ok, {:compiled, {:error, refused}}})
 
       refute failed.assigns.preview.compiling?
       assert failed.assigns.flash["error"] =~ "undefined x"

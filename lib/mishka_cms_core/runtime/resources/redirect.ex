@@ -597,7 +597,11 @@ defmodule MishkaCmsCore.Runtime.Redirect do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      description "Reads the redirects of the site the call is for"
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+    end
 
     default_accept @admin_fields
 

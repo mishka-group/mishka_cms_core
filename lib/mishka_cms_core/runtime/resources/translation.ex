@@ -83,8 +83,9 @@ defmodule MishkaCmsCore.Runtime.Translation do
   import Phoenix.Component, only: [sigil_H: 2]
 
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
-  alias MishkaCmsCore.Runtime.Translations
+  alias MishkaCmsCore.Runtime.Resources.Actions.TranslationWords, as: Words
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantContext
+  alias MishkaCmsCore.Runtime.Translations
 
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
@@ -503,7 +504,11 @@ defmodule MishkaCmsCore.Runtime.Translation do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+      description "The translations of the request's site, a word's row per language."
+    end
 
     # The cache's own read, and nobody else's — see the `:register`/`:read_any` policy below.
     # KEYSET, because the whole table is walked through it — the cache load, and `purge_unused/2`
@@ -538,12 +543,14 @@ defmodule MishkaCmsCore.Runtime.Translation do
       get? true
       multitenancy :bypass
       validate {TenantContext, require_master: true}
+      description "One translation row of any site, or a global one (master only)."
     end
 
     read :tenant_get do
       get? true
       multitenancy :bypass
       validate {TenantContext, require_master: false}
+      description "One translation row of the site, or a global one it reads."
 
       prepare fn query, context ->
         Ash.Query.filter(query, site_id == ^context.tenant or is_nil(site_id))
@@ -564,6 +571,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     end
 
     create :create do
+      description "Writes a word's translation in one language the site publishes in. The value is an MF2 message that may read only the bindings its key passes."
       accept [:key, :language, :value]
       change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
 
@@ -577,6 +585,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     end
 
     create :master_create do
+      description "Writes a word's translation for any site, or a global one with no site_id (master only)."
       multitenancy :bypass
       accept [:key, :language, :value, :site_id]
       change MishkaCmsCore.Runtime.Resources.Changes.CanonicalLanguage
@@ -588,6 +597,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
 
     # The message is parsed against the row's key, read from the record, so the write is not atomic.
     update :update do
+      description "Changes the value of one of the site's translations."
       require_atomic? false
       accept [:value]
       validate {TenantContext, require_master: false}
@@ -595,6 +605,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     end
 
     update :master_update do
+      description "Changes the value of any site's translation, or a global one (master only)."
       require_atomic? false
       multitenancy :bypass
       accept [:value]
@@ -605,11 +616,60 @@ defmodule MishkaCmsCore.Runtime.Translation do
     destroy :destroy do
       primary? true
       validate {TenantContext, require_master: false}
+      description "Removes one language's row of one of the site's words."
     end
 
     destroy :master_destroy do
       multitenancy :bypass
       validate {TenantContext, require_master: true}
+      description "Removes one language's row of any site's word, or a global one (master only)."
+    end
+
+    action :sync, :map do
+      description "Scans the site's components, pages and layouts and gives every word they ask for with t/1 a row in each language the site publishes. Changes no written translation."
+      validate {TenantContext, require_master: false}
+      run {Words, step: :sync}
+    end
+
+    action :master_sync, :map do
+      description "Scans one site's templates (site_id), the global ones (no site_id), or every site's and the global ones (all: true), as sync does on a site (master only)."
+      argument :site_id, :uuid
+      argument :all, :boolean, allow_nil?: false, default: false
+      validate {TenantContext, require_master: true}
+      run {Words, step: :sync}
+    end
+
+    action :purge_unused, :map do
+      description "Removes the site's translation rows no template asks for any more, in every language, and answers how many went. With dry_run true it removes nothing and answers the ids it would remove."
+      argument :dry_run, :boolean, allow_nil?: false, default: false
+      validate {TenantContext, require_master: false}
+      run {Words, step: :purge_unused}
+    end
+
+    action :master_purge_unused, :map do
+      description "Removes the unused translation rows of one site (site_id), the global ones (no site_id), or every site's and the global ones (all: true), as purge_unused does (master only)."
+      argument :site_id, :uuid
+      argument :all, :boolean, allow_nil?: false, default: false
+      argument :dry_run, :boolean, allow_nil?: false, default: false
+      validate {TenantContext, require_master: true}
+      run {Words, step: :purge_unused}
+    end
+
+    action :add_language, :map do
+      description "Gives one of the site's words a row in another language, publishing the language on the site first when it does not yet (it must be one this CMS allows)."
+      argument :key, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 500]
+      argument :language, :string, allow_nil?: false, constraints: [min_length: 2, max_length: 20]
+      validate {TenantContext, require_master: false}
+      run {Words, step: :add_language}
+    end
+
+    action :master_add_language, :map do
+      description "Gives a word of any site (site_id), or a global word (no site_id), a row in another language, as add_language does (master only)."
+      argument :site_id, :uuid
+      argument :key, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 500]
+      argument :language, :string, allow_nil?: false, constraints: [min_length: 2, max_length: 20]
+      validate {TenantContext, require_master: true}
+      run {Words, step: :add_language}
     end
   end
 
@@ -651,7 +711,34 @@ defmodule MishkaCmsCore.Runtime.Translation do
       authorize_if expr(site_id == ^actor(:site_id))
     end
 
-    policy action([:master_read, :master_get, :master_create, :master_update, :master_destroy]) do
+    # THE WORD-WIDE WRITES ARE THE TRANSLATION SECTION'S, on the request's surface: a site's own words
+    # for a site user (`AccessPermissions` grants nothing under another site's tenant), any site's
+    # for a master.
+    policy action([
+             :sync,
+             :master_sync,
+             :purge_unused,
+             :master_purge_unused,
+             :add_language,
+             :master_add_language
+           ]) do
+      authorize_if {AccessPermissions,
+                    permissions: [
+                      "admin:dashboard:runtime:translation",
+                      "admin:api:runtime:translation"
+                    ]}
+    end
+
+    policy action([
+             :master_read,
+             :master_get,
+             :master_create,
+             :master_update,
+             :master_destroy,
+             :master_sync,
+             :master_purge_unused,
+             :master_add_language
+           ]) do
       authorize_if actor_attribute_equals(:site_id, nil)
     end
   end

@@ -1387,7 +1387,11 @@ defmodule MishkaCmsCore.Runtime.Page do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      description "Reads the pages of the site the call is for"
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+    end
 
     default_accept @admin_fields
 
@@ -1710,7 +1714,7 @@ defmodule MishkaCmsCore.Runtime.Page do
     read :by_token do
       get? true
       multitenancy :bypass
-      argument :preview_token, :string, allow_nil?: false
+      argument :preview_token, :string, allow_nil?: false, sensitive?: true
       filter expr(preview_token == ^arg(:preview_token))
       description "Resolve a live page by its preview token (for the shareable preview URL)."
     end
@@ -2244,6 +2248,9 @@ defmodule MishkaCmsCore.Runtime.Page do
     validate {MishkaCmsCore.Runtime.Resources.Validations.PagePathUnique, []},
       on: [:create, :update],
       before_action?: true
+
+    validate {MishkaCmsCore.Runtime.Resources.Validations.SeoTags, []},
+      on: [:create, :update]
   end
 
   # Multi-tenancy configuration - pages are always site-specific
@@ -2525,6 +2532,7 @@ defmodule MishkaCmsCore.Runtime.Page do
 
     attribute :preview_token, :string do
       public? true
+      sensitive? true
       description "Unguessable token for the shareable full-LiveView preview URL"
     end
 

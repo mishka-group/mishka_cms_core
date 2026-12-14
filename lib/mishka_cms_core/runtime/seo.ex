@@ -82,9 +82,15 @@ defmodule MishkaCmsCore.Runtime.Seo do
   `og:description` and `twitter:description`; under a stored `og:image`, its `twitter:image` — so
   each follows the page, unless the layout or the page stores that tag too.
 
-  `meta` and `link` tags render; a `title` tag is the title. An attribute name must be plain
-  (`^[a-z][a-z0-9_:.-]*$`), an `on…` handler is dropped, and so is a value that is not a string, a
-  number or a flag.
+  `meta` and `link` tags render; a `title` tag is the title. A head tag never runs a script, so each
+  keeps only the attributes a head tag carries (`name`, `property`, `content`, `http-equiv`,
+  `charset`, … on a `meta`; `rel`, `href`, `hreflang`, `type`, `sizes`, `media`, `as`, … on a
+  `link`; a `data-` one with a plain name on either), none of them an `on…` handler, and only a value that is a string, a number or a flag. A
+  `meta http-equiv="refresh"`, which sends the visitor to another page, is left out, and so is a tag
+  whose address is a script: a `link`'s `href`, or the `content` of a meta that names an address
+  (`og:url`, `og:image`, `twitter:image`, …), read as `MishkaCmsCore.Runtime.AgentHeex.script_url?/1`
+  reads one. `refused_tag/1` names the first stored tag that breaks one of these rules, which every
+  write of `seo_tags` refuses (`MishkaCmsCore.Runtime.Resources.Validations.SeoTags`).
 
   ## Variables
 
@@ -127,7 +133,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.Helpers
-  alias MishkaCmsCore.Runtime.{Languages, ShareCard, SiteIcon}
+  alias MishkaCmsCore.Runtime.{AgentHeex, Languages, ShareCard, SiteIcon}
   alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCore.Runtime.States.TranslationsState
   alias MishkaCmsCore.Settings
@@ -139,6 +145,18 @@ defmodule MishkaCmsCore.Runtime.Seo do
   # Each tag the head reads, and the attribute that holds its value. A `title` is the title, not a
   # tag of its own.
   @value_attrs %{"meta" => "content", "link" => "href", "title" => "content"}
+
+  # The attributes each head tag may carry: none runs a script or holds a document of its own.
+  @head_attrs %{
+    "meta" => ~w(name property content http-equiv charset itemprop media lang),
+    "link" =>
+      ~w(rel href hreflang type sizes media as crossorigin title color referrerpolicy integrity fetchpriority imagesrcset imagesizes),
+    "title" => ~w(content)
+  }
+
+  # The last part of a meta's name that says its `content` is an address: `og:url`, `og:image`,
+  # `og:image:secure_url`, `twitter:image`, `twitter:player`, …
+  @address_parts ~w(url secure_url image video audio player)
 
   # The tags whose value is an address: a `/…` path stored in one is written on the site's base, and
   # an address on the site itself has no slash at its end.
@@ -1553,8 +1571,9 @@ defmodule MishkaCmsCore.Runtime.Seo do
   editions, which have no alternate to offer.
 
   `Localize.HTML.Hreflang.alternates/2` writes each `hreflang` as its canonical tag (`pt-BR`,
-  `zh-Hant`), sorted by tag with `x-default` last, and leaves out, with a warning in the log, an
-  edition whose code names no language or whose address is not absolute.
+  `zh-Hant`), in the order the editions come in (the site's) with `x-default` last, and leaves out,
+  with a warning in the log, an edition whose code names no language or whose address is not
+  absolute.
 
   `editions` is `[%{language: language, path: path}]`, each `path` a public address —
   `MishkaCmsCore.Runtime.Languages.url/3`'s. The head's own are `:languages` of `head/2`; a plugin
@@ -1574,23 +1593,17 @@ defmodule MishkaCmsCore.Runtime.Seo do
           is_binary(url),
           do: {language, url}
 
-    pairs =
+    default =
       case List.keyfind(urls, Languages.primary(site_id), 0) do
-        {_primary, url} -> Map.put(Map.new(urls), "x-default", url)
-        nil -> Map.new(urls)
+        {_primary, url} -> [{"x-default", url}]
+        nil -> []
       end
 
-    # A MAP CANNOT FAIL WITH `invalid: :skip`: an entry that is not a language is logged and left out.
-    {:ok, alternates} = Localize.HTML.Hreflang.alternates(pairs, invalid: :skip)
+    # A LIST OF PAIRS CANNOT FAIL WITH `invalid: :skip`: an entry that is not a language is logged
+    # and left out, and the rest keep their order.
+    {:ok, alternates} = Localize.HTML.Hreflang.alternates(urls ++ default, invalid: :skip)
 
-    # Localize sorts by tag; the head keeps the editions' order (the site's), with x-default last.
-    position =
-      urls |> Enum.with_index() |> Map.new(fn {{_language, url}, index} -> {url, index} end)
-
-    for {hreflang, href} <-
-          Enum.sort_by(alternates, fn {hreflang, href} ->
-            {hreflang == "x-default", Map.get(position, href)}
-          end),
+    for {hreflang, href} <- alternates,
         do: %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => hreflang, "href" => href}}
   end
 
@@ -1821,9 +1834,11 @@ defmodule MishkaCmsCore.Runtime.Seo do
   # `attrs` is a meta's `content` attribute and wins over one inside them.
   defp tag(%{} = tag) do
     with name when is_binary(name) <- field(tag, :tag),
-         name when is_map_key(@value_attrs, name) <- String.downcase(name),
-         [_ | _] = attrs <- attrs(name, field(tag, :attrs), field(tag, :content)) do
-      [{name, attrs}]
+         name when is_map_key(@head_attrs, name) <- String.downcase(name),
+         %{} = attrs when map_size(attrs) > 0 <-
+           attrs(name, field(tag, :attrs), field(tag, :content)),
+         nil <- refused_value(name, attrs) do
+      [{name, Enum.sort(attrs)}]
     else
       _not_a_head_tag -> []
     end
@@ -1833,13 +1848,12 @@ defmodule MishkaCmsCore.Runtime.Seo do
 
   defp attrs(tag, %{} = attrs, content) do
     attrs
-    |> Enum.flat_map(fn {key, value} -> attr(String.downcase(to_string(key)), value) end)
+    |> Enum.flat_map(fn {key, value} -> attr(tag, String.downcase(to_string(key)), value) end)
     |> Map.new()
     |> put_content(tag, content)
-    |> Enum.sort()
   end
 
-  defp attrs(_tag, _no_attrs, _content), do: []
+  defp attrs(_tag, _no_attrs, _content), do: nil
 
   defp put_content(attrs, tag, content)
        when tag in ["meta", "title"] and is_binary(content) and content != "",
@@ -1847,16 +1861,104 @@ defmodule MishkaCmsCore.Runtime.Seo do
 
   defp put_content(attrs, _tag, _content), do: attrs
 
-  defp attr("on" <> _handler, _value), do: []
-
-  defp attr(key, value) do
-    if String.match?(key, ~r/\A[a-z][a-z0-9_:.-]*\z/), do: attr_value(key, value), else: []
+  defp attr(tag, key, value) when is_binary(value) or is_number(value) or is_boolean(value) do
+    if head_attr?(tag, key), do: [{key, value}], else: []
   end
 
-  defp attr_value(key, value) when is_binary(value) or is_number(value) or is_boolean(value),
-    do: [{key, value}]
+  defp attr(_tag, _key, _value), do: []
 
-  defp attr_value(_key, _value), do: []
+  @doc """
+  The first of the stored `tags` a page's head cannot carry, written as the markup it would be, or
+  `nil` when there is none. A head tag is a `meta`, a `link` or a `title` with only the attributes
+  such a tag carries (and, on a `meta` or a `link`, a `data-` one with a plain name), none of them
+  an `on…` handler; it is no `meta http-equiv="refresh"`, which
+  sends the visitor to another page, and no address in it is a script (`AgentHeex.script_url?/1`):
+  a `link`'s `href`, or the `content` of a meta that names an address, `og:url` or `og:image`.
+
+      refused_tag([%{tag: "meta", attrs: %{"property" => "og:title"}, content: "Studio"}])
+      #=> nil
+
+      refused_tag([%{tag: "script", attrs: %{"src" => "/a.js"}, content: nil}])
+      #=> "<script>"
+
+      refused_tag([%{tag: "link", attrs: %{"rel" => "icon", "href" => "javascript:alert(1)"}}])
+      #=> ~s(<link href="javascript:alert(1)">)
+  """
+  @spec refused_tag(term()) :: String.t() | nil
+  def refused_tag(tags), do: tags |> stored_tags() |> Enum.find_value(&refused/1)
+
+  defp refused(%{tag: name, attrs: attrs, content: content}) when is_binary(name) do
+    name = String.downcase(name)
+
+    case Map.has_key?(@head_attrs, name) do
+      true -> refused_attr(name, attrs) || refused_stored(name, attrs, content)
+      false -> "<" <> name <> ">"
+    end
+  end
+
+  defp refused(%{tag: name}), do: "<" <> inspect(name) <> ">"
+
+  defp refused_attr(name, attrs) do
+    Enum.find_value(attrs, fn {key, value} ->
+      if not head_attr?(name, String.downcase(key)), do: markup(name, key, value)
+    end)
+  end
+
+  # An attribute of the tag's list, or a `data-` one with a plain name, which only a script reads.
+  defp head_attr?(tag, "data-" <> name) when name != "", do: tag != "title" and plain_name?(name)
+  defp head_attr?(tag, key), do: key in Map.fetch!(@head_attrs, tag)
+
+  defp plain_name?(name),
+    do:
+      name |> String.to_charlist() |> Enum.all?(&(&1 in ?a..?z or &1 in ?0..?9 or &1 in ~c"-_."))
+
+  defp refused_stored(name, attrs, content) do
+    attrs = Map.new(attrs, fn {key, value} -> {String.downcase(key), value} end)
+    refused_value(name, put_content(attrs, name, content))
+  end
+
+  # What a head tag must not say, whatever its attributes: a refresh, or an address that is a script.
+  defp refused_value("meta", %{"http-equiv" => equiv} = attrs) when is_binary(equiv) do
+    case equiv |> String.trim() |> String.downcase() do
+      "refresh" -> markup("meta", "http-equiv", equiv)
+      _other -> refused_address("meta", attrs)
+    end
+  end
+
+  defp refused_value(name, attrs), do: refused_address(name, attrs)
+
+  defp refused_address("link", %{"href" => href}) when is_binary(href),
+    do: script_markup("link", "href", href)
+
+  defp refused_address("meta", %{"content" => content} = attrs) when is_binary(content) do
+    if address_meta?(attrs), do: script_markup("meta", "content", content)
+  end
+
+  defp refused_address(_name, _attrs), do: nil
+
+  defp script_markup(name, key, value) do
+    if AgentHeex.script_url?(value), do: markup(name, key, value)
+  end
+
+  defp address_meta?(attrs) do
+    attrs
+    |> Map.take(["name", "property", "itemprop"])
+    |> Map.values()
+    |> Enum.any?(&(is_binary(&1) and address_name?(&1)))
+  end
+
+  defp address_name?(name),
+    do:
+      name
+      |> String.downcase()
+      |> String.split(":")
+      |> List.last()
+      |> then(&(&1 in @address_parts))
+
+  defp markup(name, key, value) when is_binary(value),
+    do: "<" <> name <> " " <> key <> "=\"" <> value <> "\">"
+
+  defp markup(name, key, _value), do: "<" <> name <> " " <> key <> ">"
 
   defp field(map, key), do: Map.get(map, key, Map.get(map, Atom.to_string(key)))
 

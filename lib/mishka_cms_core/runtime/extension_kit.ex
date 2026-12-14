@@ -27,7 +27,7 @@ defmodule MishkaCmsCore.Runtime.ExtensionKit do
 
   ## Shipping a bundle
 
-  Put it at `priv/cms_components/<name>.json` in the extension, then install on setup:
+  Put it at `priv/cms_ui_kits/<name>.json` in the extension, then install on setup:
 
       MishkaCmsCore.Runtime.ExtensionKit.install!(:mishka_blog)
 
@@ -36,7 +36,7 @@ defmodule MishkaCmsCore.Runtime.ExtensionKit do
 
   require Logger
 
-  @dir "cms_components"
+  @dir "cms_ui_kits"
 
   @doc """
   The on-disk path of an extension's component bundle, or `nil` when it ships none.

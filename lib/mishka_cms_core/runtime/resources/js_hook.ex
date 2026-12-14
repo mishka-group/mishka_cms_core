@@ -682,7 +682,13 @@ defmodule MishkaCmsCore.Runtime.JsHook do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+
+      description "Reads the JS hooks of the site the call is for"
+
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+    end
 
     default_accept @admin_fields
 
@@ -839,7 +845,7 @@ defmodule MishkaCmsCore.Runtime.JsHook do
 
       prepare MishkaCmsCore.Runtime.Resources.Preparations.SiteWithGlobals
 
-      description "Lists JsHooks for a specific tenant including global JsHooks, or filtered by site_id for master users"
+      description "Lists the site's JS hooks with the global ones every site shares. site_id names another site only for whoever reaches every site: for anyone else it reads nothing."
     end
 
     read :get_for_tenant_with_globals do
@@ -853,7 +859,7 @@ defmodule MishkaCmsCore.Runtime.JsHook do
 
       prepare MishkaCmsCore.Runtime.Resources.Preparations.SiteWithGlobals
 
-      description "Gets a single JsHook for a specific tenant including global JsHooks, or filtered by site_id for master users"
+      description "Gets one JS hook of the site or a global one every site shares. site_id names another site only for whoever reaches every site: for anyone else it reads nothing."
     end
 
     read :get_with_versions do

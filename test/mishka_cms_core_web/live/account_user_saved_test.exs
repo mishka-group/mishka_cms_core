@@ -18,6 +18,7 @@ defmodule MishkaCmsCoreWeb.Test.AccountUserSavedTest do
   require Ash.Query
 
   alias MishkaCmsCore.Accounts.User
+  alias MishkaCmsCore.Settings
   alias MishkaCmsCore.Runtime.States.SiteState
 
   @users "/admin/dashboard/account/users"
@@ -42,7 +43,7 @@ defmodule MishkaCmsCoreWeb.Test.AccountUserSavedTest do
     :persistent_term.put(:mishka_installed, true)
     on_exit(fn -> :persistent_term.erase(:mishka_installed) end)
 
-    {:ok, conn: conn, site_a: site_a}
+    {:ok, conn: conn, site_a: site_a, master_site: master_site}
   end
 
   defp open_users(conn, host, user, session \\ %{}) do
@@ -147,8 +148,12 @@ defmodule MishkaCmsCoreWeb.Test.AccountUserSavedTest do
   describe "the page's language" do
     test "an admin who reads the dashboard in Arabic reads the page in Arabic", %{
       conn: conn,
-      site_a: site_a
+      site_a: site_a,
+      master_site: master_site
     } do
+      MishkaCmsCore.DataCase.forget_settings(~w(site.languages), [master_site.id])
+      {:ok, _} = Settings.put("site.languages", ["en", "ar"], site_id: master_site.id)
+
       view =
         open_users(conn, "localhost", create_user_with_permissions!(["*"]), %{
           "admin_language" => "ar"

@@ -17,7 +17,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
   import Plug.Conn
   import Plug.Test
 
-  alias MishkaCmsCore.Runtime.Languages
+  alias MishkaCmsCore.Runtime.{Languages, LocaleRouting}
   alias MishkaCmsCore.Runtime.Plugs.LanguagePlug
   alias MishkaCmsCore.Runtime.States.{SiteState, WebRunTimeMetaDataState}
   alias MishkaCmsCore.Settings
@@ -253,7 +253,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
     end
   end
 
-  describe "what Localize does not do" do
+  describe "the address the site writes" do
     test "a language written in another form is sent to the site's, once", %{site: site} do
       route!(site, "/:lang/about")
 
@@ -288,8 +288,35 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
       assert location(request(site, "/EN/blog?x=1")) == ["/en/blog?x=1"]
     end
 
-    # The one hop builds its address from the request's own segments, so it must never become an
-    # address of another host: no `//host`, no `/\\host`, nothing a browser reads as an authority.
+    # A `Location` that starts with `//` or `/\\` is another host to a browser. Localize's prefix
+    # plug wrote one before localize_web 1.8.0, and this plug answers the first language's 301
+    # through it.
+    test "the first language's 301 never leaves the site, and keeps the query", %{site: site} do
+      route!(site, "/:lang/blog")
+
+      for {path, to} <- [
+            {"/en//evil.com", "/evil.com"},
+            {"/en/\\evil.com", "/evil.com"},
+            {"/en/%5Cevil.com", "/%5Cevil.com"},
+            {"/en/%2F%2Fevil.com", "/%2F%2Fevil.com"},
+            {"/AR//evil.com", "/ar/evil.com"},
+            {"/en//evil.com?next=x", "/evil.com?next=x"}
+          ] do
+        conn = request(site, path)
+
+        assert conn.status == 301, path
+        assert location(conn) == [to], path
+      end
+
+      prefix_all!(site)
+
+      for path <- ["/en//evil.com", "/en/\\evil.com", "/AR//evil.com"],
+          to <- location(request(site, path)) do
+        refute String.starts_with?(to, ["//", "/\\"]), inspect({path, to})
+        assert %URI{host: nil, scheme: nil} = URI.parse(to), inspect({path, to})
+      end
+    end
+
     test "the one hop never leaves the site, whatever the path holds, and keeps the query as sent",
          %{site: site} do
       route!(site, "/:lang/blog")
@@ -338,7 +365,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
         :get
         |> conn("/blog?page=2")
         |> put_private(:phoenix_live_view, {@cms, [], %{}})
-        |> put_private(:mishka_cms_rewrite, "/en/blog/hello")
+        |> assign(:mishka_cms_rewrite, "/en/blog/hello")
         |> assign(:current_site, %{name: site.name, id: site.id})
         |> init_test_session(%{})
         |> LanguagePlug.call(LanguagePlug.init(live_view: @cms))
@@ -468,31 +495,41 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
     assert_raise ArgumentError, ~r/:live_view/, fn -> LanguagePlug.init([]) end
   end
 
-  describe "target/3, for a live navigation" do
+  describe "LocaleRouting.target/3, for a live navigation" do
     test "the same answers as an HTTP request", %{site: site, where: where} do
       route!(site, "/:lang/blog")
 
-      assert LanguagePlug.target(["ar", "blog"], where, nil) == {:serve, "ar"}
-      assert LanguagePlug.target(["en", "blog"], where, "ar") == {:redirect, "/blog", 301}
-      assert LanguagePlug.target(["blog"], where, "ar") == {:serve, "en"}
-      assert LanguagePlug.target(["AR", "blog"], where, nil) == {:redirect, "/ar/blog", 301}
-      assert LanguagePlug.target(["EN", "blog"], where, nil) == {:redirect, "/blog", 301}
-      assert LanguagePlug.target(["zz", "blog"], where, nil) == {:serve, "en"}
+      assert LocaleRouting.target(["ar", "blog"], where, nil) == {:serve, "ar"}
+      assert LocaleRouting.target(["en", "blog"], where, "ar") == {:redirect, "/blog", 301}
+      assert LocaleRouting.target(["blog"], where, "ar") == {:serve, "en"}
+      assert LocaleRouting.target(["AR", "blog"], where, nil) == {:redirect, "/ar/blog", 301}
+      assert LocaleRouting.target(["EN", "blog"], where, nil) == {:redirect, "/blog", 301}
+      assert LocaleRouting.target(["zz", "blog"], where, nil) == {:serve, "en"}
 
       prefix_all!(site)
 
-      assert LanguagePlug.target(["blog"], where, "ar") == {:redirect, "/ar/blog", 302}
-      assert LanguagePlug.target(["blog"], where, "de") == {:redirect, "/en/blog", 302}
-      assert LanguagePlug.target(["nothing"], where, nil) == {:serve, "en"}
+      assert LocaleRouting.target(["blog"], where, "ar") == {:redirect, "/ar/blog", 302}
+      assert LocaleRouting.target(["blog"], where, "de") == {:redirect, "/en/blog", 302}
+      assert LocaleRouting.target(["nothing"], where, nil) == {:serve, "en"}
+    end
+
+    test "a live navigation is never sent off the site", %{site: site, where: where} do
+      route!(site, "/:lang/blog")
+
+      for segments <- [["en", "", "evil.com"], ["en", "\\evil.com"], ["AR", "", "evil.com"]] do
+        assert {:redirect, to, 301} = LocaleRouting.target(segments, where, nil)
+        refute String.starts_with?(to, ["//", "/\\"]), inspect({segments, to})
+        assert %URI{host: nil, scheme: nil} = URI.parse(to), inspect({segments, to})
+      end
     end
 
     test "the site's order decides which language goes unprefixed", %{site: site} do
       {:ok, _} = Settings.put("site.languages", ["ar", "en"], site_id: site.id)
       where = {site.name, site.id}
 
-      assert LanguagePlug.target(["ar", "blog"], where, nil) == {:redirect, "/blog", 301}
-      assert LanguagePlug.target(["en", "blog"], where, nil) == {:serve, "en"}
-      assert LanguagePlug.target(["blog"], where, "en") == {:serve, "ar"}
+      assert LocaleRouting.target(["ar", "blog"], where, nil) == {:redirect, "/blog", 301}
+      assert LocaleRouting.target(["en", "blog"], where, nil) == {:serve, "en"}
+      assert LocaleRouting.target(["blog"], where, "en") == {:serve, "ar"}
     end
   end
 end
