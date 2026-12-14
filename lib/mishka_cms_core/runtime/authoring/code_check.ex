@@ -622,7 +622,8 @@ defmodule MishkaCmsCore.Runtime.Authoring.CodeCheck do
        when error in [SyntaxError, TokenMissingError, MismatchedDelimiterError],
        do: description
 
-  # A block with no end reaches the tag engine's parser with no clause for it.
+  # A template the tag engine's parser has no clause for. Since phoenix_live_view 1.2.17 a block
+  # with no end is its own parse error with a line, so this is only the fallback for any other.
   defp describe(%FunctionClauseError{}),
     do: gettext("It could not be read. Look for a tag or a block that is not closed.")
 

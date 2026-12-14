@@ -123,7 +123,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.Markup do
     end
   end
 
-  # NO `finalize/4`, which is the step that refuses an unclosed tag. Everything this module wants is
+  # NO `finalize/5`, which is the step that refuses an unclosed tag. Everything this module wants is
   # in the accumulator by then.
   defp tokens(template) do
     case EEx.tokenize(template) do

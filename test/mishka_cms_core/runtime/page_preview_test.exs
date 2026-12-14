@@ -253,7 +253,7 @@ defmodule MishkaCmsCore.Runtime.RuntimePreviewTest do
     test "is said of a tag that is never closed, of an open block and of an unknown struct" do
       for {template, reason} <- [
             {"<div>\n<p>a</div>", "Line 2: unmatched closing tag"},
-            {"<%= if true do %>a", "Look for a tag or a block that is not closed"},
+            {"<%= if true do %>a", "Line 1: end of template reached without closing EEx block"},
             {"<p>a</p>\n{%Missing{}}", "Line 2: Missing.__struct__/1 is undefined"}
           ] do
         page = %{name: "Bad", template: template, site: %{name: "Global"}}
