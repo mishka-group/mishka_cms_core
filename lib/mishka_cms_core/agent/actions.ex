@@ -53,6 +53,9 @@ defmodule MishkaCmsCore.Agent.Actions do
       rule may hold only for some input, `{resource, action, {:ask, when: [status: ["published"]]}}`:
       ask first only when the call sets `status` to one of those values. Each name in `when` is an
       argument of the action or an attribute it accepts, and each list holds at least one value.
+    * `reads` — `{resource, [action]}`: the generic actions of `resource` that only read and write
+      nothing, such as one answering a page's settings or a record's state. Their map's `type` is
+      `:read`, so a reader treats them as a read. Naming either twin marks the pair.
     * `prefix` — the first part of every name; by default each domain's short name.
     * `group` — the group every map belongs to; by default the prefix.
     * `priority` — the plugin's place on the event, `50` by default.
@@ -60,7 +63,8 @@ defmodule MishkaCmsCore.Agent.Actions do
   A declaration that is not whole fails the extension's build: an unknown option, a domain that is
   not an Ash domain, a skip with no reason, a skip or a rule that names a resource outside the
   domains or an action the resource does not have, a rule on a skipped action, a rule other than
-  the three, or a `when` naming an input the action does not take.
+  the three, a `when` naming an input the action does not take, or a read that is not a generic
+  action or is skipped.
 
   A domain may be compiled in the same project as its plugin: the plugin's build waits for it.
 
@@ -73,7 +77,8 @@ defmodule MishkaCmsCore.Agent.Actions do
       `page_version`), and the action its name without `master_`. It is the stem
       `MishkaCmsCore.Agent.Operation` and `MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook`
       use, so a hand-written operation and its derived map meet by name.
-    * `resource`, `type`, `app` — the Ash resource, the action's type, and the resource's OTP app.
+    * `resource`, `type`, `app` — the Ash resource, the action's type (`:read` for a generic action
+      declared in `reads`), and the resource's OTP app.
     * `action` — what a site user runs, `nil` when only a master may.
     * `master_action` — the `master_x` twin of `x` a master runs; `nil` when there is none, and a
       master then runs `action`.
@@ -109,12 +114,13 @@ defmodule MishkaCmsCore.Agent.Actions do
 
   @event "agent:actions"
   @rules [:ask, :person, :never]
-  @options [:domains, :prefix, :group, skip: [], rules: []]
+  @options [:domains, :prefix, :group, skip: [], rules: [], reads: []]
 
   @shapes %{
     skip: "each skip is {resource, :all | [action], reason} with a written reason",
     rules:
-      "each rule is {resource, action, :ask | :person | :never}, or {resource, action, {rule, when: [input: [value, ...]]}}"
+      "each rule is {resource, action, :ask | :person | :never}, or {resource, action, {rule, when: [input: [value, ...]]}}",
+    reads: "each read is {resource, [action]}"
   }
 
   @verbs %{
@@ -163,6 +169,12 @@ defmodule MishkaCmsCore.Agent.Actions do
     )
 
     field(:rules, list(),
+      default: [],
+      validator: {MishkaCmsCore.Agent.Actions, :checked},
+      derives: "validate(list)"
+    )
+
+    field(:reads, list(),
       default: [],
       validator: {MishkaCmsCore.Agent.Actions, :checked},
       derives: "validate(list)"
@@ -245,7 +257,28 @@ defmodule MishkaCmsCore.Agent.Actions do
       inputs!(resource, action, rule)
     end)
 
+    Enum.each(declaration.reads, fn {resource, actions} ->
+      resource!(resource, resources, "reads")
+      actions!(resource, actions, "reads")
+      Enum.each(actions, &generic!(declaration, resource, &1))
+    end)
+
     declaration
+  end
+
+  defp generic!(declaration, resource, action) do
+    case {Ash.Resource.Info.action(resource, action), reason(declaration, resource, action)} do
+      {%{type: :action}, nil} ->
+        :ok
+
+      {%{type: :action}, _reason} ->
+        declared!("it reads #{inspect(resource)} #{inspect(action)}, which it skips")
+
+      {%{type: type}, _reason} ->
+        declared!(
+          "it reads #{inspect(resource)} #{inspect(action)}, a #{type} action: only a generic one is declared a read"
+        )
+    end
   end
 
   # A HARD WAIT, so a domain compiled in the same project as the plugin is waited for. The soft
@@ -333,6 +366,8 @@ defmodule MishkaCmsCore.Agent.Actions do
 
   defp fits?(:rules, {resource, action, rule}) when is_atom(resource) and is_atom(action),
     do: rule in @rules
+
+  defp fits?(:reads, {resource, actions}) when is_atom(resource), do: names?(actions)
 
   defp fits?(_field, _item), do: false
 
@@ -475,7 +510,7 @@ defmodule MishkaCmsCore.Agent.Actions do
       resource: resource,
       action: name(action),
       master_action: name(master),
-      type: acting.type,
+      type: typed(declaration, resource, [action, master], acting.type),
       group: declaration.group || prefix,
       open_to: open_to(action, Ash.Resource.Info.multitenancy_strategy(resource)),
       rule: rule(ruled, :rule),
@@ -483,6 +518,17 @@ defmodule MishkaCmsCore.Agent.Actions do
       summary: summary(described(action) || described(master), acting.type, resource),
       app: Application.get_application(resource)
     }
+  end
+
+  defp typed(declaration, resource, twins, type) do
+    names = for %{name: name} <- twins, do: name
+
+    case Enum.any?(declaration.reads, fn {read, actions} ->
+           read == resource and Enum.any?(actions, &(&1 in names))
+         end) do
+      true -> :read
+      false -> type
+    end
   end
 
   defp rule(nil, _part), do: nil

@@ -31,6 +31,11 @@ defmodule MishkaCmsCore.Test.AgentActions.Article do
       description "Removes every article of a site"
       run fn _input, _context -> {:ok, true} end
     end
+
+    action :tally, :integer do
+      description "Counts the site's articles, or every site's for a master"
+      run fn _input, _context -> {:ok, 0} end
+    end
   end
 
   multitenancy do

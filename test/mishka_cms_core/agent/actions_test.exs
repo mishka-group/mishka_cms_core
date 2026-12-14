@@ -201,6 +201,29 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
       end
     end
 
+    test "serves a generic action declared in reads as a read, and any other as it is" do
+      read =
+        [domains: [Shop], reads: [{Article, [:tally]}]] |> Actions.declare!() |> Actions.derive()
+
+      plain = [domains: [Shop]] |> Actions.declare!() |> Actions.derive()
+
+      assert %{type: :read, action: :tally} = named(read)["shop:article:tally"]
+      assert %{type: :action} = named(plain)["shop:article:tally"]
+      assert %{type: :action} = named(read)["shop:article:purge"]
+    end
+
+    test "refuses a read that is not a generic action, is skipped, or names no action" do
+      for {opts, message} <- [
+            {[reads: [{Article, [:publish]}]], ~r/only a generic one/},
+            {[reads: [{Article, [:retire]}]], ~r/not its actions/},
+            {[reads: [{Article, :tally}]], ~r/each read is/},
+            {[reads: [{Article, [:tally]}], skip: [{Article, [:tally], "by a person"}]],
+             ~r/which it skips/}
+          ] do
+        assert_raise ArgumentError, message, fn -> Actions.declare!([domains: [Shop]] ++ opts) end
+      end
+    end
+
     @tag :tmp_dir
     test "waits for a domain compiled in the same project, with no require", %{tmp_dir: dir} do
       plugin =
@@ -293,7 +316,7 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
       own = Actions.actions(Plugin)
       assert count == length(own)
       assert Enum.all?(own, &(&1 in first))
-      refute_received {[:mishka_cms, :agent_actions, :derived], ^ref, _, _}
+      refute_received {[:mishka_cms, :agent_actions, :derived], ^ref, _, %{plugin: Plugin}}
     end
 
     test "stopping the plugin takes its maps away" do

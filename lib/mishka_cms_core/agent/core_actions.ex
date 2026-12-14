@@ -40,6 +40,14 @@ defmodule MishkaCmsCore.Agent.CoreActions do
   `MishkaCmsCore.Agent.Installer` on `"agent:operations"`, with their receipts, and nothing here
   declares or skips them, as they are not actions of these domains.
 
+  ## Reads
+
+  The generic actions that only read are declared `reads`, so a reader treats them as reads: a
+  site's settings (`read`, which says only whether a secret is stored, never its value or a hint
+  of it), its languages and a person's widget settings, a runtime record's `status`, the UI kits
+  and a kit's `plan`, a version's `preview_version`, and the account's own `me`. A settings test
+  (`test_captcha`, which spends its token at the provider) and a `compile` are not reads.
+
   ## Rules
 
     * `:never` — removing a site for good.
@@ -77,6 +85,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     Page,
     PageDraft,
     Redirect,
+    RuntimeArtifact,
     Setting,
     Site,
     SiteSetting,
@@ -207,5 +216,16 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {Permission, :destroy, :ask}
            ]
 
-  use MishkaCmsCore.Agent.Actions, domains: @domains, skip: @skip, rules: @rules
+  @reads [
+           {SiteSetting, [:read, :languages, :widget_settings]},
+           {RuntimeArtifact, [:status]},
+           {UiKit, [:kits, :plan]},
+           {User, [:me]}
+         ] ++
+           for(
+             resource <- @versioned -- [HeadCode, Redirect, Stylesheet],
+             do: {resource, [:preview_version]}
+           )
+
+  use MishkaCmsCore.Agent.Actions, domains: @domains, skip: @skip, rules: @rules, reads: @reads
 end
