@@ -656,7 +656,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
     end
 
     action :add_language, :map do
-      description "Gives one of the site's words a row in another language, publishing the language on the site first when it does not yet (it must be one the master allows)."
+      description "Gives one of the site's words a row in another language, publishing the language on the site first when it does not yet (it must be one this CMS allows)."
       argument :key, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 500]
       argument :language, :string, allow_nil?: false, constraints: [min_length: 2, max_length: 20]
       validate {TenantContext, require_master: false}

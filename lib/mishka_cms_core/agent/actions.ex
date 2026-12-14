@@ -93,7 +93,8 @@ defmodule MishkaCmsCore.Agent.Actions do
     * `summary` — the action's `description` (its master twin's when it has none). An action with
       neither gets a sentence from its type and resource. A site user's action that reads its
       master twin's sentence is told what a master does across every site, so it is given one of
-      its own; `MishkaCmsCore.Test.AgentActionsCase` lists both kinds so they get written.
+      its own; `MishkaCmsCore.Test.AgentActionsCase` lists both kinds so they get written. A site
+      user's summary says what it does for whoever may run it, so it never speaks of a master.
 
   ## Read with no process and no query
 
@@ -154,7 +155,8 @@ defmodule MishkaCmsCore.Agent.Actions do
           unknown: [{String.t(), atom()}],
           twice: [String.t()],
           undescribed: [String.t()],
-          borrowed: [String.t()]
+          borrowed: [String.t()],
+          for_masters: [String.t()]
         }
 
   guardedstruct do
@@ -597,13 +599,15 @@ defmodule MishkaCmsCore.Agent.Actions do
       `description`.
     * `borrowed` — a served map whose site user's action has no `description` of its own, so its
       summary is its master twin's, which says what a master does across every site.
+    * `for_masters` — a served map a site user may run (`open_to: :staff`) whose own summary speaks
+      of a master ("for master users", "of every site for a master"), which a site user is not.
 
   `MishkaCmsCore.Test.AgentActionsCase` asserts on it; a coverage page can print it.
 
       MishkaCmsCore.Agent.Actions.report(MyExtension.Plugins.AgentActions)
       #=> %{declared: ["my_extension:article:read", ...],
       #     skipped: [{MyExtension.ViewCount, :read, "counted by the page view, not by a person"}, ...],
-      #     uncovered: [], unknown: [], twice: [], undescribed: [], borrowed: []}
+      #     uncovered: [], unknown: [], twice: [], undescribed: [], borrowed: [], for_masters: []}
   """
   @spec report(module()) :: report()
   def report(plugin) do
@@ -639,9 +643,15 @@ defmodule MishkaCmsCore.Agent.Actions do
         ),
       twice: for({name, count} <- Enum.frequencies_by(served, & &1.name), count > 1, do: name),
       undescribed: for(map <- served, undescribed?(map), do: map.name),
-      borrowed: for(map <- served, borrowed?(map), do: map.name)
+      borrowed: for(map <- served, borrowed?(map), do: map.name),
+      for_masters: for(map <- served, for_masters?(map), do: map.name)
     }
   end
+
+  defp for_masters?(%{open_to: :staff} = map),
+    do: not borrowed?(map) and Regex.match?(~r/\bmasters?\b/iu, map.summary)
+
+  defp for_masters?(_map), do: false
 
   defp borrowed?(%{action: nil}), do: false
   defp borrowed?(%{master_action: nil}), do: false

@@ -384,6 +384,19 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
         AgentActionsCase.described!(Plugin, :required)
       end
     end
+
+    test "fails on a site user's action whose own summary speaks of a master" do
+      report = Actions.report(Plugin)
+
+      assert "shop:article:tally" in report.for_masters
+      refute "shop:article:read" in report.for_masters
+      refute "shop:article:purge" in report.for_masters
+      refute "shop:article:publish" in report.for_masters
+
+      assert_raise ExUnit.AssertionError, ~r/speaks of a master.*shop:article:tally/s, fn ->
+        AgentActionsCase.described!(Plugin, :required)
+      end
+    end
   end
 
   defp queries(fun) do

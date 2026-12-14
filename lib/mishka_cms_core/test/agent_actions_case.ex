@@ -17,10 +17,12 @@ defmodule MishkaCmsCore.Test.AgentActionsCase do
       action added to a resource is never out of an agent's reach without a word;
     * every served map names an action its resource has, and so does its master twin;
     * no name is served twice;
-    * every action has a summary of its own. The actions whose summary was written for them, with
-      no `description` on the action or its twin, and the site user's actions whose summary is only
-      their master twin's, are printed; with `summaries: :required` the test fails instead, for an
-      extension whose actions are all described.
+    * every action has a summary of its own, true for whoever may run it. The actions whose summary
+      was written for them, with no `description` on the action or its twin, the site user's actions
+      whose summary is only their master twin's, and the site user's actions whose own summary
+      speaks of a master ("or filtered by site_id for master users"), are printed; with
+      `summaries: :required` the test fails instead, for an extension whose actions are all
+      described.
 
   The plugin need not run: the tests read its declaration and its kept maps, ask no event and run
   no query, so they are `async: true` and take milliseconds.
@@ -93,8 +95,9 @@ defmodule MishkaCmsCore.Test.AgentActionsCase do
   end
 
   @doc """
-  Lists the served maps whose summary was written for them, and those whose site user's action
-  reads only its master twin's description, or fails on them when `summaries` is `:required`.
+  Lists the served maps whose summary was written for them, those whose site user's action reads
+  only its master twin's description, and those a site user runs whose summary speaks of a master,
+  or fails on them when `summaries` is `:required`.
   """
   @spec described!(module(), :listed | :required) :: :ok
   def described!(plugin, summaries) do
@@ -102,7 +105,10 @@ defmodule MishkaCmsCore.Test.AgentActionsCase do
 
     [
       {report.undescribed, "have no description, so agents read a written summary"},
-      {report.borrowed, "are a site user's with no description, so agents read the master twin's"}
+      {report.borrowed,
+       "are a site user's with no description, so agents read the master twin's"},
+      {report.for_masters,
+       "are a site user's whose summary speaks of a master, which a site user is not"}
     ]
     |> Enum.reject(&match?({[], _why}, &1))
     |> undescribed(plugin, summaries)

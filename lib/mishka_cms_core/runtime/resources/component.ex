@@ -1425,7 +1425,7 @@ defmodule MishkaCmsCore.Runtime.Component do
 
       prepare MishkaCmsCore.Runtime.Resources.Preparations.SiteWithGlobals
 
-      description "Lists components for a specific tenant including global components, or filtered by site_id for master users"
+      description "Lists the site's components with the global ones every site shares. site_id names another site only for whoever reaches every site: for anyone else it reads nothing."
     end
 
     read :get_for_tenant_with_globals do
@@ -1439,7 +1439,7 @@ defmodule MishkaCmsCore.Runtime.Component do
 
       prepare MishkaCmsCore.Runtime.Resources.Preparations.SiteWithGlobals
 
-      description "Gets a single component for a specific tenant including global components, or filtered by site_id for master users"
+      description "Gets one component of the site or a global one every site shares. site_id names another site only for whoever reaches every site: for anyone else it reads nothing."
     end
 
     update :unarchive do

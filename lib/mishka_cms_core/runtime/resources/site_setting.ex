@@ -173,7 +173,7 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
     end
 
     action :languages, :map do
-      description "The languages the site publishes in, in its order, its first being its default, each with its name and writing direction; how its addresses name a language (url_mode: prefix_others or prefix_all); and the languages the master allows (empty: any) and requires on every site."
+      description "The languages the site publishes in, in its order, its first being its default, each with its name and writing direction; how its addresses name a language (url_mode: prefix_others or prefix_all); and the languages this CMS allows (empty: any) and requires on every site."
       validate {TenantContext, require_master: false}
       run {SiteSettings, step: :languages}
     end
@@ -186,7 +186,7 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
     end
 
     action :put_languages, :map do
-      description "Sets the languages the site publishes in, its first being its default, and, with url_mode, how its addresses name a language. Checked as a save of those settings is: a code that is not a language, or one the master does not allow, refuses the save; a language the master requires stays. Answers the keys saved and the ones left as they were."
+      description "Sets the languages the site publishes in, its first being its default, and, with url_mode, how its addresses name a language. Checked as a save of those settings is: a code that is not a language, or one this CMS does not allow, refuses the save; a language every site requires stays. Answers the keys saved and the ones left as they were."
 
       argument :languages, {:array, :string},
         allow_nil?: false,
