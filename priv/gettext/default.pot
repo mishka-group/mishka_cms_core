@@ -3118,7 +3118,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2619
+#: lib/mishka_cms_core/accounts/user.ex:2629
 #, elixir-autogen, icu-format
 msgid "Logged out successfully"
 msgstr ""
@@ -7184,7 +7184,7 @@ msgstr ""
 msgid "The browser tab and the headline of a search result. Empty uses the record's title, else the page's."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:1801
+#: lib/mishka_cms_core/runtime/seo.ex:1796
 #, elixir-autogen, icu-format
 msgid "{$title} – Page {$number}"
 msgstr ""
@@ -9176,7 +9176,7 @@ msgstr ""
 msgid "That kit's name is not valid — use lowercase letters, numbers, - and _, start with a letter or a number, and stay within 64 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2614
+#: lib/mishka_cms_core/accounts/user.ex:2624
 #, elixir-autogen, icu-format
 msgid "You could not be logged out. Try again."
 msgstr ""
