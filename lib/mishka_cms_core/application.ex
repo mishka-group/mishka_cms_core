@@ -135,6 +135,10 @@ defmodule MishkaCmsCore.Application do
   # out with its reason (see `MishkaCmsCore.Agent.Actions`). An extension declares its own the same way.
   @agent_actions [MishkaCmsCore.Agent.CoreActions]
 
+  # `agent:prechecks` plugins — what the core's own actions certainly refuse an agent, said before
+  # a person is asked to approve the call (see `MishkaCmsCore.Agent.Prechecks`).
+  @agent_prechecks [MishkaCmsCore.Agent.CorePrechecks]
+
   # `installer:seed` plugins — the core's own parts, first and run once, which every extension's
   # parts build on (`MishkaCmsCore.Install.Seeds`).
   @seed_plugins [MishkaCmsCore.Install.CoreSeed]
@@ -155,7 +159,8 @@ defmodule MishkaCmsCore.Application do
         @mail_providers ++
         @captcha_providers ++
         @account_notices ++
-        @agent_operations ++ @agent_actions ++ @sidebar_status_plugins ++ @seed_plugins
+        @agent_operations ++
+        @agent_actions ++ @agent_prechecks ++ @sidebar_status_plugins ++ @seed_plugins
 
   @doc """
   The parts of `mishka_installer`'s own tree this application has to supervise, in the library's
