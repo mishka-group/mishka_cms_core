@@ -227,6 +227,72 @@ defmodule MishkaCmsCore.Runtime.AgentHeexTest do
     end
   end
 
+  describe "no script in the markup" do
+    @scripts [
+      ~S|<script>alert(1)</script>|,
+      ~S|<SCRIPT src="/x.js"></SCRIPT>|,
+      ~S|<button onclick="alert(1)">Go</button>|,
+      ~S|<img src="/a.png" OnError="alert(1)" />|,
+      ~S|<.button onmouseover="alert(1)">Go</.button>|,
+      ~S|<div {%{"onclick" => "alert(1)"}}></div>|,
+      ~S|<a href="javascript:alert(1)">x</a>|,
+      ~S|<a href=" JaVa	Script:alert(1)">x</a>|,
+      ~S|<a href="java&#115;cript:alert(1)">x</a>|,
+      ~S|<a href="javascript&colon;alert(1)">x</a>|,
+      ~S|<a href="&#106avascript:alert(1)">x</a>|,
+      ~S|<a href={"javascript:" <> "alert(1)"}>x</a>|,
+      ~S|<a href={"javascript:#{@x}"}>x</a>|,
+      ~S|<iframe src="vbscript:msgbox(1)"></iframe>|,
+      ~S|<a href="data:text/html;base64,PHNjcmlwdD4=">x</a>|,
+      ~S|<form action="javascript:alert(1)"></form>|,
+      ~S|<button formaction="javascript:alert(1)">Go</button>|,
+      ~S|<svg><a xlink:href="javascript:alert(1)">x</a></svg>|,
+      ~S|<.link navigate="javascript:alert(1)">x</.link>|
+    ]
+
+    test "refuses a script tag, an event handler attribute and a script address" do
+      for heex <- @scripts do
+        assert {:error, sentence} = AgentHeex.check(heex), heex
+        assert sentence =~ "runs a script", "#{heex}: #{sentence}"
+      end
+    end
+
+    test "passes phx- bindings, JS commands, a component's on_ attribute and plain addresses" do
+      for heex <- [
+            ~S|<button phx-click={JS.toggle(to: "#menu")} phx-hook="Copy" id="c">Go</button>|,
+            ~S|<.modal id="m" on_cancel={JS.hide(to: "#m")}>Hi</.modal>|,
+            ~S|<a href="https://mishka.tools/blog?a=1&amp;b=2">Blog</a>|,
+            ~S|<a href="/about#team:lead">Team</a>|,
+            ~S|<a href="mailto:hello@mishka.tools">Mail</a>|,
+            ~S|<img src="data:image/png;base64,iVBORw0KGgo=" alt="" />|,
+            ~S|<a href={@url}>Link</a>|,
+            ~S|<p data-online="yes">Hi</p>|
+          ] do
+        assert AgentHeex.check(heex) == :ok, heex
+      end
+    end
+
+    test "does not ask again of markup the template already held" do
+      held = ~S|<div><button onclick="go()">Go</button></div>|
+
+      assert AgentHeex.check(~S|<section><button onclick="go()">Go</button></section>|, held) ==
+               :ok
+
+      assert {:error, _sentence} =
+               AgentHeex.check(~S|<section><button onclick="stop()">Go</button></section>|, held)
+    end
+
+    test "is refused through every template-writing action", ctx do
+      for write <- writes() do
+        message =
+          write |> changeset(~S|<p onclick="alert(1)">x</p>|, ctx) |> refusal(elem(write, 3))
+
+        assert message =~ "runs a script",
+               "#{inspect(write)} let onclick through: #{inspect(message)}"
+      end
+    end
+  end
+
   test "check/2 reads a list of templates the record held, and agent?/1 the hub's context" do
     assert :ok = AgentHeex.check(@held, ["<div></div>", @held])
     assert {:error, _sentence} = AgentHeex.check(@held, ["<div></div>"])
