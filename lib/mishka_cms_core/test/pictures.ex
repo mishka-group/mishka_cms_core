@@ -122,9 +122,12 @@ defmodule MishkaCmsCore.Test.Pictures do
   def avif(width \\ 64, height \\ 48),
     do: width |> Image.new!(height, color: @color) |> Image.write!(:memory, suffix: ".avif")
 
-  @doc "A 16 x 16 HEIC, as an iPhone takes it (HEVC inside an ISO `ftyp heic` box)."
+  @doc """
+  A 16 x 16 HEIC, as an iPhone takes it (HEVC inside an ISO `ftyp heic` box): the sample
+  `Image.decodes?/1` decodes, so it reads wherever that answers `true`.
+  """
   @spec heic() :: binary()
-  def heic, do: MishkaCmsCore.Runtime.Media.Inspect.sample(:heic)
+  def heic, do: File.read!(Application.app_dir(:image, ["priv", "capability", "sample.heic"]))
 
   @doc """
   A PNG whose header declares a `width` x `height` canvas, in a few dozen bytes: what a crafted
