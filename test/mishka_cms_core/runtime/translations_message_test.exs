@@ -9,7 +9,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
   does not pass, is refused when it is saved.
 
   Not async: the translation cache and the call counts of `Localize.Message.parse/2` and
-  `Localize.Translate.locale_chain/2` are the node's.
+  `Localize.Locale.fallback_chain/2` are the node's.
   """
   use MishkaCmsCore.DataCase, async: false
 
@@ -201,7 +201,7 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
     _warm = Translations.translate(hd(keys), count: 1)
 
     parse = {Localize.Message, :parse, 2}
-    chain = {Localize.Translate, :locale_chain, 2}
+    chain = {Localize.Locale, :fallback_chain, 2}
     for mfa <- [parse, chain], do: :erlang.trace_pattern(mfa, true, [:call_count])
 
     on_exit(fn ->
