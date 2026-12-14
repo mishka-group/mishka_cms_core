@@ -198,7 +198,7 @@ defmodule MishkaCmsCore.Runtime.MediaPrivacyTest do
     test "under keep, says what the picture still carries", %{site: site, admin: admin} do
       mode!(site, "keep")
       assert {:ok, media} = upload(site, admin, "phone.jpg", Pictures.jpeg(64, 48, @phone))
-      assert Media.privacy_notice(media) =~ "still carries the place it was taken"
+      assert unmarked(Media.privacy_notice(media)) =~ "still carries the place it was taken"
     end
 
     test "under strip_all, says all metadata was removed", %{site: site, admin: admin} do
