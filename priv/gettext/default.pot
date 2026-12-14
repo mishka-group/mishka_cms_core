@@ -10733,69 +10733,74 @@ msgstr ""
 msgid "you may not compile it"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:181
+#: lib/mishka_cms_core/runtime/agent_heex.ex:200
 #, elixir-autogen, icu-format
 msgid "This HEEx could not be read."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:331
+#: lib/mishka_cms_core/runtime/agent_heex.ex:350
 #, elixir-autogen, icu-format
 msgid "a module chosen while the page renders"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:327
+#: lib/mishka_cms_core/runtime/agent_heex.ex:346
 #, elixir-autogen, icu-format
 msgid "calls a function chosen while the page renders"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:197
+#: lib/mishka_cms_core/runtime/agent_heex.ex:216
 #, elixir-autogen, icu-format
 msgid "calls a function of another module"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:291
-#: lib/mishka_cms_core/runtime/agent_heex.ex:323
+#: lib/mishka_cms_core/runtime/agent_heex.ex:310
+#: lib/mishka_cms_core/runtime/agent_heex.ex:342
 #, elixir-autogen, icu-format
 msgid "calls {$call}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:214
+#: lib/mishka_cms_core/runtime/agent_heex.ex:233
 #, elixir-autogen, icu-format
 msgid "cannot be read as Elixir"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:286
+#: lib/mishka_cms_core/runtime/agent_heex.ex:305
 #, elixir-autogen, icu-format
 msgid "defines a function"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:204
+#: lib/mishka_cms_core/runtime/agent_heex.ex:223
 #, elixir-autogen, icu-format
 msgid "is a clause only else may be"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:306
+#: lib/mishka_cms_core/runtime/agent_heex.ex:325
 #, elixir-autogen, icu-format
 msgid "is not an expression a template may hold"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:258
-#: lib/mishka_cms_core/runtime/agent_heex.ex:301
+#: lib/mishka_cms_core/runtime/agent_heex.ex:277
+#: lib/mishka_cms_core/runtime/agent_heex.ex:320
 #, elixir-autogen, icu-format
 msgid "names the module {$module}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:280
+#: lib/mishka_cms_core/runtime/agent_heex.ex:299
 #, elixir-autogen, icu-format
 msgid "names {$name}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:317
+#: lib/mishka_cms_core/runtime/agent_heex.ex:336
 #, elixir-autogen, icu-format
 msgid "reads {$name}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:223
+#: lib/mishka_cms_core/runtime/agent_heex.ex:242
 #, elixir-autogen, icu-format
 msgid "{$expression} cannot be written here: it {$reason}. This HEEx may read assigns such as @title, loop and branch with :for and :if, and call {$helpers}."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/agent_heex.ex:161
+#, elixir-autogen, icu-format
+msgid "An agent cannot write Elixir code: a person writes it in the admin. An agent may keep, move or copy the code this record already holds."
 msgstr ""

@@ -55,6 +55,13 @@ defmodule MishkaCmsCore.Runtime.AgentHeex do
 
   A person who may write code, saving with the switch on, follows the page rules as before: the
   resource's policies decide who may write, and the code signing rules decide what runs.
+
+  ## Elixir fields
+
+  An agent writes no Elixir at all: a helper, an event or info handler, a first value in `state`, a
+  component's `body`, `prelude` or clause is code the server compiles and runs, and only a person
+  writes it. `CodeChange` refuses every snippet the record did not already hold with
+  `code_refusal/0`; one it held may stay, move or be copied.
   """
   use Gettext, backend: MishkaCmsCore.Gettext
 
@@ -143,6 +150,18 @@ defmodule MishkaCmsCore.Runtime.AgentHeex do
       |> brought(was)
       |> Enum.find_value(:ok, &refusal/1)
     end
+  end
+
+  @doc """
+  Why an agent's write of Elixir was refused, as a sentence the agent reads as plain text.
+  """
+  @spec code_refusal() :: String.t()
+  def code_refusal do
+    plain(
+      gettext_noop(
+        "An agent cannot write Elixir code: a person writes it in the admin. An agent may keep, move or copy the code this record already holds."
+      )
+    )
   end
 
   @doc """

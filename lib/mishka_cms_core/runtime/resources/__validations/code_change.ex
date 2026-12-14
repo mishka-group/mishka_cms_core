@@ -36,14 +36,24 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.CodeChange do
   A write with no actor is the system's own — a seed, a fixture, a background job. Its templates are
   let through, and its Elixir is refused.
 
-  ## An agent's templates
+  ## An agent's writes
 
   A write whose context carries `shared.hub` is an agent's. When it is typed (no `page_code`
-  origin above), each template it brings — `template`, `root_layout_template` and an error page's
-  templates — is held to `MishkaCmsCore.Runtime.AgentHeex`: an expression beyond assigns, loop
-  variables, literals, operators, `if`/`case`/`for`, the runtime's template helpers and `JS` is
-  refused, whatever the actor may otherwise write. An expression the record already held is not
-  asked again, so an agent may move what a person wrote.
+  origin above), whatever the actor may otherwise write:
+
+    * **Elixir** — an agent writes none. Every snippet a compiler reads is checked: each `code` of
+      `events`, `infos` and `state`, each helper's `code` and `args` (a default argument runs), a
+      component's `body`, and its `extra`'s `prelude` and each clause's `match`, `guard` and
+      `body`. A snippet the record did not hold, in any of those fields, is refused with
+      `MishkaCmsCore.Runtime.AgentHeex.code_refusal/0`: a person writes Elixir. A snippet the
+      record already held may stay, move to another field or be copied, and removing code is
+      always allowed.
+    * **Templates** — each template it brings — `template`, `root_layout_template`, an error
+      page's templates and each template of a component's `extra` clauses — is held to
+      `MishkaCmsCore.Runtime.AgentHeex`: an expression beyond assigns, loop variables, literals,
+      operators, `if`/`case`/`for`, the runtime's template helpers and `JS` is refused. An
+      expression the record already held is not asked again, so an agent may move what a person
+      wrote.
   """
 
   use Ash.Resource.Validation
@@ -53,6 +63,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.CodeChange do
   alias MishkaCmsCore.Runtime.Authoring.PageStarter
 
   @template_fields [:template, :root_layout_template]
+  @elixir_fields [:events, :infos, :state, :helpers, :body, :extra]
 
   @impl true
   def init(opts), do: {:ok, opts}
@@ -61,7 +72,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.CodeChange do
   def validate(changeset, _opts, context) do
     origin = Map.get(changeset.context, :page_code)
 
-    with :ok <- agent_heex(changeset, origin, AgentHeex.agent?(changeset.context)) do
+    with :ok <- agent_writes(changeset, origin, AgentHeex.agent?(changeset.context)) do
       case origin do
         exempt when exempt in [:package, :publish, :fork] -> :ok
         origin -> check(changeset, origin, whose(context))
@@ -69,17 +80,80 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.CodeChange do
     end
   end
 
-  defp agent_heex(changeset, nil, true) do
+  defp agent_writes(changeset, nil, true) do
+    with :ok <- agent_elixir(changeset), do: agent_heex(changeset)
+  end
+
+  defp agent_writes(_changeset, _origin, _agent?), do: :ok
+
+  defp agent_elixir(changeset) do
+    held = changeset.resource |> elixir(&Map.get(changeset.data, &1)) |> Enum.map(&elem(&1, 1))
+
+    changeset.resource
+    |> elixir(&Ash.Changeset.get_attribute(changeset, &1))
+    |> Enum.reject(fn {_field, code} -> code in held end)
+    |> refuse_agent_elixir()
+  end
+
+  defp refuse_agent_elixir([]), do: :ok
+
+  defp refuse_agent_elixir([{field, _code} | _rest]),
+    do: {:error, field: field, message: AgentHeex.code_refusal()}
+
+  # Every Elixir snippet a record of `resource` holds, as `{field, source}`: what its compilers parse.
+  defp elixir(resource, read) do
+    @elixir_fields
+    |> Enum.filter(&declared?(resource, &1))
+    |> Enum.flat_map(&snippets(&1, read.(&1)))
+    |> Enum.filter(fn {_field, code} -> is_binary(code) and String.trim(code) != "" end)
+  end
+
+  defp snippets(field, entries) when field in [:events, :infos, :state],
+    do: for(entry <- entries(entries), do: {field, value(entry, :code)})
+
+  defp snippets(:helpers, helpers),
+    do: for(helper <- entries(helpers), key <- [:args, :code], do: {:helpers, value(helper, key)})
+
+  defp snippets(:body, body), do: [{:body, body}]
+
+  defp snippets(:extra, extra) do
+    clauses =
+      for clause <- extra |> value(:clauses) |> entries(),
+          key <- [:match, :guard, :body],
+          do: {:extra, value(clause, key)}
+
+    [{:extra, value(extra, :prelude)} | clauses]
+  end
+
+  defp agent_heex(changeset) do
     @template_fields
     |> Enum.filter(&declared?(changeset.resource, &1))
     |> Enum.map(
       &{&1, [Ash.Changeset.get_attribute(changeset, &1)], [Map.get(changeset.data, &1)]}
     )
     |> Kernel.++(status_heex(changeset))
+    |> Kernel.++(clause_heex(changeset))
     |> Enum.find_value(:ok, &agent_refusal/1)
   end
 
-  defp agent_heex(_changeset, _origin, _agent?), do: :ok
+  defp clause_heex(changeset) do
+    case declared?(changeset.resource, :extra) do
+      true ->
+        now = changeset |> Ash.Changeset.get_attribute(:extra) |> clause_templates()
+        was = changeset.data |> Map.get(:extra) |> clause_templates()
+        [{:extra, now, was}]
+
+      false ->
+        []
+    end
+  end
+
+  defp clause_templates(extra) do
+    for clause <- extra |> value(:clauses) |> entries(),
+        template = value(clause, :template),
+        written?(template),
+        do: template
+  end
 
   defp status_heex(changeset) do
     case declared?(changeset.resource, :error_pages) do

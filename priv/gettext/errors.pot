@@ -1627,59 +1627,59 @@ msgstr ""
 msgid "Use a host name such as mishka.tools or an address such as 127.0.0.1, without http:// or https://."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:331
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:400
 #, elixir-autogen, icu-format
 msgid "An address with a user name or password is not accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:338
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:343
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:407
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:412
 #, elixir-autogen, icu-format
 msgid "Only an https:// address is accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:310
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:379
 #, elixir-autogen, icu-format
 msgid "The address answered a kind of file that is not accepted here."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:199
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:266
 #, elixir-autogen, icu-format
 msgid "The address answered {$status} instead of the file."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:244
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:313
 #, elixir-autogen, icu-format
 msgid "The address could not be reached."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:335
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:404
 #, elixir-autogen, icu-format
 msgid "The address names no host."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:383
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:452
 #, elixir-autogen, icu-format
 msgid "The address points inside a private network."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:178
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:245
 #, elixir-autogen, icu-format
 msgid "The address sends the request on too many times."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:235
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:277
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:304
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:346
 #, elixir-autogen, icu-format
 msgid "The address took too long to answer."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:372
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:441
 #, elixir-autogen, icu-format
 msgid "The address's host could not be found."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:274
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:343
 #, elixir-autogen, icu-format
 msgid "The file is larger than {$most} bytes."
 msgstr ""
