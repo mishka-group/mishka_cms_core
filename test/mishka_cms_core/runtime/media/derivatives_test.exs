@@ -477,7 +477,7 @@ defmodule MishkaCmsCore.Runtime.MediaDerivativesTest do
           {address, String.to_integer(String.trim_trailing(width, "w"))}
         end
 
-      assert length(entries) == 2
+      assert [_first, _second] = entries
 
       for {address, width} <- entries,
           do: assert(look(on_disk(dir, address)).width == width, address)

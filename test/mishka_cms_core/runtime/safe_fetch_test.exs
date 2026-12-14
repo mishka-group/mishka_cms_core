@@ -318,7 +318,7 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
           pool
         end
 
-      assert pools |> Enum.uniq() |> length() == 5
+      assert pools |> MapSet.new() |> MapSet.size() == 5
     end
 
     test "a certificate that does not name the host is refused, and its pool is gone too",
