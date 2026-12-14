@@ -404,9 +404,21 @@ defmodule MishkaCmsCore.Runtime.AgentHeex do
   defp constant({:<<>>, _meta, [first | _rest]}) when is_binary(first), do: first
   defp constant(_dynamic), do: nil
 
-  # As a browser reads an address: character references decoded, every space and control character
-  # dropped, any case. A scheme still holding `&` is a reference the decoder left, so it counts too.
-  defp script_url?(value) do
+  @doc """
+  Whether `value`, written as an address, runs a script or draws a page of its own in the visitor's
+  browser: a `javascript:` or `vbscript:` one, or `data:text/html`. It is read as a browser reads an
+  address: character references decoded, every space and control character dropped, any case. A
+  scheme still holding `&` is a reference the decoder left, so it counts too. The head's stored tags
+  (`MishkaCmsCore.Runtime.Seo.refused_tag/1`) are held to the same rule.
+
+      MishkaCmsCore.Runtime.AgentHeex.script_url?("java\tscript:alert(1)")
+      #=> true
+
+      MishkaCmsCore.Runtime.AgentHeex.script_url?("/en/about#a:b")
+      #=> false
+  """
+  @spec script_url?(String.t()) :: boolean()
+  def script_url?(value) do
     url = value |> decoded() |> visible() |> String.downcase()
 
     case String.split(url, ":", parts: 2) do

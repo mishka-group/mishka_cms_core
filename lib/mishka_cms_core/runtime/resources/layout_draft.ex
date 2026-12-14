@@ -637,6 +637,9 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
   validations do
     validate {MishkaCmsCore.Runtime.Resources.Validations.ElementCssRules, []},
       on: [:create, :update]
+
+    validate {MishkaCmsCore.Runtime.Resources.Validations.SeoTags, []},
+      on: [:create, :update]
   end
 
   multitenancy do

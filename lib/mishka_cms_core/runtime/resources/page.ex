@@ -2244,6 +2244,9 @@ defmodule MishkaCmsCore.Runtime.Page do
     validate {MishkaCmsCore.Runtime.Resources.Validations.PagePathUnique, []},
       on: [:create, :update],
       before_action?: true
+
+    validate {MishkaCmsCore.Runtime.Resources.Validations.SeoTags, []},
+      on: [:create, :update]
   end
 
   # Multi-tenancy configuration - pages are always site-specific

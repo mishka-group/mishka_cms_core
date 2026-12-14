@@ -891,7 +891,7 @@ msgstr ""
 msgid "A layout"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2740
+#: lib/mishka_cms_core/runtime/resources/page.ex:2743
 #, elixir-autogen, icu-format
 msgid "A page with this language already exists in this language group."
 msgstr ""
@@ -970,12 +970,12 @@ msgstr ""
 msgid "JS hook name must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:1986
+#: lib/mishka_cms_core/runtime/resources/layout.ex:1991
 #, elixir-autogen, icu-format
 msgid "Layout name must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:1993
+#: lib/mishka_cms_core/runtime/resources/layout.ex:1998
 #, elixir-autogen, icu-format
 msgid "Layout path must be unique within a site."
 msgstr ""
@@ -990,13 +990,13 @@ msgstr ""
 msgid "Media path must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2713
+#: lib/mishka_cms_core/runtime/resources/page.ex:2716
 #, elixir-autogen, icu-format
 msgid "Page name must be unique within a site."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/__validations/page_path_unique.ex:43
-#: lib/mishka_cms_core/runtime/resources/page.ex:2727
+#: lib/mishka_cms_core/runtime/resources/page.ex:2730
 #, elixir-autogen, icu-format
 msgid "Page path must be unique within a site."
 msgstr ""
@@ -1008,10 +1008,10 @@ msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:1897
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:758
-#: lib/mishka_cms_core/runtime/resources/layout.ex:2000
-#: lib/mishka_cms_core/runtime/resources/layout_draft.ex:807
-#: lib/mishka_cms_core/runtime/resources/page.ex:2720
-#: lib/mishka_cms_core/runtime/resources/page_draft.ex:1116
+#: lib/mishka_cms_core/runtime/resources/layout.ex:2005
+#: lib/mishka_cms_core/runtime/resources/layout_draft.ex:810
+#: lib/mishka_cms_core/runtime/resources/page.ex:2723
+#: lib/mishka_cms_core/runtime/resources/page_draft.ex:1119
 #, elixir-autogen, icu-format
 msgid "Preview token collision."
 msgstr ""
@@ -1714,6 +1714,7 @@ msgstr ""
 msgid "holds more settings than one save takes"
 msgstr ""
 
+#: lib/mishka_cms_core/agent/core_prechecks.ex:73
 #: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:64
 #, elixir-autogen, icu-format
 msgid "is a secret an agent never sets: ask a person to set it in the admin"

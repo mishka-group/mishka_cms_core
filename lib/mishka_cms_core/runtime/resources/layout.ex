@@ -1691,6 +1691,11 @@ defmodule MishkaCmsCore.Runtime.Layout do
     change {Changes.PurgePreviewAssets, []}, on: [:update, :destroy]
   end
 
+  validations do
+    validate {MishkaCmsCore.Runtime.Resources.Validations.SeoTags, []},
+      on: [:create, :update]
+  end
+
   # Multi-tenancy configuration using site_id attribute
   multitenancy do
     strategy :attribute

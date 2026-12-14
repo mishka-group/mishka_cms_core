@@ -1079,7 +1079,7 @@ msgid "Are you sure you want to restore this version? Current data will be repla
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:103
-#: lib/mishka_cms_core/runtime/seo.ex:665
+#: lib/mishka_cms_core/runtime/seo.ex:683
 #, elixir-autogen, icu-format
 msgid "Article"
 msgstr ""
@@ -1918,8 +1918,8 @@ msgstr ""
 msgid "Dependencies"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:363
-#: lib/mishka_cms_core/runtime/seo.ex:647
+#: lib/mishka_cms_core/runtime/seo.ex:381
+#: lib/mishka_cms_core/runtime/seo.ex:665
 #: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:106
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:613
 #, elixir-autogen, icu-format
@@ -2629,7 +2629,7 @@ msgid "If the connection drops for a moment, what they typed is put back."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:279
-#: lib/mishka_cms_core/runtime/seo.ex:648
+#: lib/mishka_cms_core/runtime/seo.ex:666
 #, elixir-autogen, icu-format
 msgid "Image"
 msgstr ""
@@ -3384,8 +3384,8 @@ msgstr ""
 msgid "Moved its fields to {$form}. The empty form was removed."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:645
-#: lib/mishka_cms_core/runtime/seo.ex:646
+#: lib/mishka_cms_core/runtime/seo.ex:663
+#: lib/mishka_cms_core/runtime/seo.ex:664
 #: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:97
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:150
 #, elixir-autogen, icu-format
@@ -4183,8 +4183,8 @@ msgstr ""
 msgid "Publish this draft to the live page?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:533
-#: lib/mishka_cms_core/runtime/seo.ex:649
+#: lib/mishka_cms_core/runtime/seo.ex:551
+#: lib/mishka_cms_core/runtime/seo.ex:667
 #, elixir-autogen, icu-format
 msgid "Published"
 msgstr ""
@@ -5586,7 +5586,7 @@ msgid "Three columns"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/authoring/tree/styles.ex:366
-#: lib/mishka_cms_core/runtime/seo.ex:351
+#: lib/mishka_cms_core/runtime/seo.ex:369
 #, elixir-autogen, icu-format
 msgid "Title"
 msgstr ""
@@ -6763,513 +6763,513 @@ msgstr ""
 msgid "“inner_block” is a slot, not an attribute — declare it under Slots instead."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:562
+#: lib/mishka_cms_core/runtime/seo.ex:580
 #, elixir-autogen, icu-format
 msgid "A word an article is about, one tag each."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:549
+#: lib/mishka_cms_core/runtime/seo.ex:567
 #, elixir-autogen, icu-format
 msgid "Article author"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:557
+#: lib/mishka_cms_core/runtime/seo.ex:575
 #, elixir-autogen, icu-format
 msgid "Article section"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:561
+#: lib/mishka_cms_core/runtime/seo.ex:579
 #, elixir-autogen, icu-format
 msgid "Article tag"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:486
-#: lib/mishka_cms_core/runtime/seo.ex:650
+#: lib/mishka_cms_core/runtime/seo.ex:504
+#: lib/mishka_cms_core/runtime/seo.ex:668
 #, elixir-autogen, icu-format
 msgid "Author"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:498
+#: lib/mishka_cms_core/runtime/seo.ex:516
 #, elixir-autogen, icu-format
 msgid "Author's X account"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:358
+#: lib/mishka_cms_core/runtime/seo.ex:376
 #, elixir-autogen, icu-format
 msgid "Canonical address"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:409
+#: lib/mishka_cms_core/runtime/seo.ex:427
 #, elixir-autogen, icu-format
 msgid "Each other language the page is published in, one tag each."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:422
+#: lib/mishka_cms_core/runtime/seo.ex:440
 #, elixir-autogen, icu-format
 msgid "How X (Twitter) draws a link preview: with a small or a large picture."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:515
+#: lib/mishka_cms_core/runtime/seo.ex:533
 #, elixir-autogen, icu-format
 msgid "Image height"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:417
+#: lib/mishka_cms_core/runtime/seo.ex:435
 #, elixir-autogen, icu-format
 msgid "Image text"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:506
+#: lib/mishka_cms_core/runtime/seo.ex:524
 #, elixir-autogen, icu-format
 msgid "Image width"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:507
-#: lib/mishka_cms_core/runtime/seo.ex:516
+#: lib/mishka_cms_core/runtime/seo.ex:525
+#: lib/mishka_cms_core/runtime/seo.ex:534
 #, elixir-autogen, icu-format
 msgid "In pixels, so a preview can be drawn before the picture loads."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:479
+#: lib/mishka_cms_core/runtime/seo.ex:497
 #, elixir-autogen, icu-format
 msgid "Language version"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:401
+#: lib/mishka_cms_core/runtime/seo.ex:419
 #, elixir-autogen, icu-format
 msgid "Locale"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:541
+#: lib/mishka_cms_core/runtime/seo.ex:559
 #, elixir-autogen, icu-format
 msgid "Modified"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:393
+#: lib/mishka_cms_core/runtime/seo.ex:411
 #, elixir-autogen, icu-format
 msgid "Open Graph address"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:389
+#: lib/mishka_cms_core/runtime/seo.ex:407
 #, elixir-autogen, icu-format
 msgid "Open Graph description"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:412
+#: lib/mishka_cms_core/runtime/seo.ex:430
 #, elixir-autogen, icu-format
 msgid "Open Graph image"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:381
+#: lib/mishka_cms_core/runtime/seo.ex:399
 #, elixir-autogen, icu-format
 msgid "Open Graph title"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:376
+#: lib/mishka_cms_core/runtime/seo.ex:394
 #, elixir-autogen, icu-format
 msgid "Open Graph type"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:408
+#: lib/mishka_cms_core/runtime/seo.ex:426
 #, elixir-autogen, icu-format
 msgid "Other locales"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:591
+#: lib/mishka_cms_core/runtime/seo.ex:609
 #, elixir-autogen, icu-format
 msgid "Page address"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:586
+#: lib/mishka_cms_core/runtime/seo.ex:604
 #, elixir-autogen, icu-format
 msgid "Page description"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:601
+#: lib/mishka_cms_core/runtime/seo.ex:619
 #, elixir-autogen, icu-format
 msgid "Page image"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:596
+#: lib/mishka_cms_core/runtime/seo.ex:614
 #, elixir-autogen, icu-format
 msgid "Page language"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:581
+#: lib/mishka_cms_core/runtime/seo.ex:599
 #, elixir-autogen, icu-format
 msgid "Page title"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:367
+#: lib/mishka_cms_core/runtime/seo.ex:385
 #, elixir-autogen, icu-format
 msgid "Robots"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:620
+#: lib/mishka_cms_core/runtime/seo.ex:638
 #, elixir-autogen, icu-format
 msgid "Site address"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:397
-#: lib/mishka_cms_core/runtime/seo.ex:607
+#: lib/mishka_cms_core/runtime/seo.ex:415
+#: lib/mishka_cms_core/runtime/seo.ex:625
 #, elixir-autogen, icu-format
 msgid "Site name"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:490
+#: lib/mishka_cms_core/runtime/seo.ex:508
 #, elixir-autogen, icu-format
 msgid "Site's X account"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:394
+#: lib/mishka_cms_core/runtime/seo.ex:412
 #, elixir-autogen, icu-format
 msgid "The address a link preview opens. Absolute, https."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:550
+#: lib/mishka_cms_core/runtime/seo.ex:568
 #, elixir-autogen, icu-format
 msgid "The address of the author's profile."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:499
+#: lib/mishka_cms_core/runtime/seo.ex:517
 #, elixir-autogen, icu-format
 msgid "The author's @username on X (Twitter)."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:592
+#: lib/mishka_cms_core/runtime/seo.ex:610
 #, elixir-autogen, icu-format
 msgid "The canonical address of this page, with https."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:597
+#: lib/mishka_cms_core/runtime/seo.ex:615
 #, elixir-autogen, icu-format
 msgid "The language code of this address, such as en."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:360
+#: lib/mishka_cms_core/runtime/seo.ex:378
 #, elixir-autogen, icu-format
 msgid "The one address search engines should index this page under. Absolute, https."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:587
+#: lib/mishka_cms_core/runtime/seo.ex:605
 #, elixir-autogen, icu-format
 msgid "The page's description. Empty leaves out whatever uses it."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:402
+#: lib/mishka_cms_core/runtime/seo.ex:420
 #, elixir-autogen, icu-format
 msgid "The page's language, as en or pt_BR."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:414
+#: lib/mishka_cms_core/runtime/seo.ex:432
 #, elixir-autogen, icu-format
 msgid "The picture a link preview shows. An https address or a path on the site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:603
+#: lib/mishka_cms_core/runtime/seo.ex:621
 #, elixir-autogen, icu-format
 msgid "The picture a plugin set for this address. Empty leaves out whatever uses it."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:439
+#: lib/mishka_cms_core/runtime/seo.ex:457
 #, elixir-autogen, icu-format
 msgid "The picture an X (Twitter) preview shows."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:558
+#: lib/mishka_cms_core/runtime/seo.ex:576
 #, elixir-autogen, icu-format
 msgid "The section an article belongs to, such as Technology."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:398
+#: lib/mishka_cms_core/runtime/seo.ex:416
 #, elixir-autogen, icu-format
 msgid "The site a link preview names. The site title setting, unless set here."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:491
+#: lib/mishka_cms_core/runtime/seo.ex:509
 #, elixir-autogen, icu-format
 msgid "The site's @username on X (Twitter)."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:621
+#: lib/mishka_cms_core/runtime/seo.ex:639
 #, elixir-autogen, icu-format
 msgid "The site's https address, with no path."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:364
+#: lib/mishka_cms_core/runtime/seo.ex:382
 #, elixir-autogen, icu-format
 msgid "The summary a search result shows under the title."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:390
+#: lib/mishka_cms_core/runtime/seo.ex:408
 #, elixir-autogen, icu-format
 msgid "The text a link preview shows under its title."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:435
+#: lib/mishka_cms_core/runtime/seo.ex:453
 #, elixir-autogen, icu-format
 msgid "The text an X (Twitter) preview shows."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:382
+#: lib/mishka_cms_core/runtime/seo.ex:400
 #, elixir-autogen, icu-format
 msgid "The title a link preview shows."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:427
+#: lib/mishka_cms_core/runtime/seo.ex:445
 #, elixir-autogen, icu-format
 msgid "The title an X (Twitter) preview shows."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:582
+#: lib/mishka_cms_core/runtime/seo.ex:600
 #, elixir-autogen, icu-format
 msgid "The title this address shows."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:481
+#: lib/mishka_cms_core/runtime/seo.ex:499
 #, elixir-autogen, icu-format
 msgid "This page in another language, with its language code in hreflang, or x-default for the one to show when none matches."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:421
+#: lib/mishka_cms_core/runtime/seo.ex:439
 #, elixir-autogen, icu-format
 msgid "Twitter card"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:434
+#: lib/mishka_cms_core/runtime/seo.ex:452
 #, elixir-autogen, icu-format
 msgid "Twitter description"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:438
+#: lib/mishka_cms_core/runtime/seo.ex:456
 #, elixir-autogen, icu-format
 msgid "Twitter image"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:426
+#: lib/mishka_cms_core/runtime/seo.ex:444
 #, elixir-autogen, icu-format
 msgid "Twitter title"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:377
+#: lib/mishka_cms_core/runtime/seo.ex:395
 #, elixir-autogen, icu-format
 msgid "What the page is to a link preview: a website, an article, a profile…"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:418
+#: lib/mishka_cms_core/runtime/seo.ex:436
 #, elixir-autogen, icu-format
 msgid "What the preview picture shows, for people who cannot see it."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:542
+#: lib/mishka_cms_core/runtime/seo.ex:560
 #, elixir-autogen, icu-format
 msgid "When an article last changed, as an ISO 8601 date."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:534
+#: lib/mishka_cms_core/runtime/seo.ex:552
 #, elixir-autogen, icu-format
 msgid "When an article was first published, as an ISO 8601 date."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:369
+#: lib/mishka_cms_core/runtime/seo.ex:387
 #, elixir-autogen, icu-format
 msgid "Whether search engines may index this page and follow its links. A page that needs a permission is never indexed."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:487
+#: lib/mishka_cms_core/runtime/seo.ex:505
 #, elixir-autogen, icu-format
 msgid "Who wrote the page."
 msgstr ""
 
 #: lib/mishka_cms_core/activity/sources/mail.ex:102
-#: lib/mishka_cms_core/runtime/seo.ex:751
-#: lib/mishka_cms_core/runtime/seo.ex:760
-#: lib/mishka_cms_core/runtime/seo.ex:771
+#: lib/mishka_cms_core/runtime/seo.ex:769
+#: lib/mishka_cms_core/runtime/seo.ex:778
+#: lib/mishka_cms_core/runtime/seo.ex:789
 #, elixir-autogen, icu-format
 msgid "Address"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:670
+#: lib/mishka_cms_core/runtime/seo.ex:688
 #, elixir-autogen, icu-format
 msgid "Blog post"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:678
+#: lib/mishka_cms_core/runtime/seo.ex:696
 #, elixir-autogen, icu-format
 msgid "Brand"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:764
+#: lib/mishka_cms_core/runtime/seo.ex:782
 #, elixir-autogen, icu-format
 msgid "City"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:659
+#: lib/mishka_cms_core/runtime/seo.ex:677
 #, elixir-autogen, icu-format
 msgid "Currency"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:738
+#: lib/mishka_cms_core/runtime/seo.ex:756
 #, elixir-autogen, icu-format
 msgid "Event"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:644
+#: lib/mishka_cms_core/runtime/seo.ex:662
 #, elixir-autogen, icu-format
 msgid "Headline"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:773
+#: lib/mishka_cms_core/runtime/seo.ex:791
 #, elixir-autogen, icu-format
 msgid "Job title"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:757
+#: lib/mishka_cms_core/runtime/seo.ex:775
 #, elixir-autogen, icu-format
 msgid "Local business"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:752
+#: lib/mishka_cms_core/runtime/seo.ex:770
 #, elixir-autogen, icu-format
 msgid "Logo"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:749
+#: lib/mishka_cms_core/runtime/seo.ex:767
 #, elixir-autogen, icu-format
 msgid "Organization"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:769
+#: lib/mishka_cms_core/runtime/seo.ex:787
 #, elixir-autogen, icu-format
 msgid "Person"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:744
+#: lib/mishka_cms_core/runtime/seo.ex:762
 #, elixir-autogen, icu-format
 msgid "Place"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:658
+#: lib/mishka_cms_core/runtime/seo.ex:676
 #, elixir-autogen, icu-format
 msgid "Price"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:677
+#: lib/mishka_cms_core/runtime/seo.ex:695
 #, elixir-autogen, icu-format
 msgid "Product"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:674
+#: lib/mishka_cms_core/runtime/seo.ex:692
 #, elixir-autogen, icu-format
 msgid "Questions and answers"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:743
+#: lib/mishka_cms_core/runtime/seo.ex:761
 #, elixir-autogen, icu-format
 msgid "Starts"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:763
+#: lib/mishka_cms_core/runtime/seo.ex:781
 #, elixir-autogen, icu-format
 msgid "Street"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:762
+#: lib/mishka_cms_core/runtime/seo.ex:780
 #, elixir-autogen, icu-format
 msgid "Telephone"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:353
+#: lib/mishka_cms_core/runtime/seo.ex:371
 #, elixir-autogen, icu-format
 msgid "The browser tab and the headline of a search result. Empty uses the record's title, else the page's."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:1783
+#: lib/mishka_cms_core/runtime/seo.ex:1801
 #, elixir-autogen, icu-format
 msgid "{$title} – Page {$number}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:714
+#: lib/mishka_cms_core/runtime/seo.ex:732
 #, elixir-autogen, icu-format
 msgid "Application"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:707
+#: lib/mishka_cms_core/runtime/seo.ex:725
 #, elixir-autogen, icu-format
 msgid "Book"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:718
+#: lib/mishka_cms_core/runtime/seo.ex:736
 #, elixir-autogen, icu-format
 msgid "Category"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:699
+#: lib/mishka_cms_core/runtime/seo.ex:717
 #, elixir-autogen, icu-format
 msgid "Course"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:708
+#: lib/mishka_cms_core/runtime/seo.ex:726
 #, elixir-autogen, icu-format
 msgid "ISBN"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:733
+#: lib/mishka_cms_core/runtime/seo.ex:751
 #, elixir-autogen, icu-format
 msgid "Length (PT2M30S)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:654
+#: lib/mishka_cms_core/runtime/seo.ex:672
 #, elixir-autogen, icu-format
 msgid "Number of ratings"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:653
+#: lib/mishka_cms_core/runtime/seo.ex:671
 #, elixir-autogen, icu-format
 msgid "Rating (out of 5)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:685
+#: lib/mishka_cms_core/runtime/seo.ex:703
 #, elixir-autogen, icu-format
 msgid "Recipe"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:719
+#: lib/mishka_cms_core/runtime/seo.ex:737
 #, elixir-autogen, icu-format
 msgid "Runs on"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:692
+#: lib/mishka_cms_core/runtime/seo.ex:710
 #, elixir-autogen, icu-format
 msgid "Serves"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:700
+#: lib/mishka_cms_core/runtime/seo.ex:718
 #, elixir-autogen, icu-format
 msgid "Taught by"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:730
+#: lib/mishka_cms_core/runtime/seo.ex:748
 #, elixir-autogen, icu-format
 msgid "Thumbnail"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:691
+#: lib/mishka_cms_core/runtime/seo.ex:709
 #, elixir-autogen, icu-format
 msgid "Total time (PT45M)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:731
+#: lib/mishka_cms_core/runtime/seo.ex:749
 #, elixir-autogen, icu-format
 msgid "Uploaded"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:726
+#: lib/mishka_cms_core/runtime/seo.ex:744
 #, elixir-autogen, icu-format
 msgid "Video"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:732
+#: lib/mishka_cms_core/runtime/seo.ex:750
 #, elixir-autogen, icu-format
 msgid "Video address"
 msgstr ""
@@ -8914,7 +8914,7 @@ msgstr ""
 msgid "Uploads go to"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:451
+#: lib/mishka_cms_core/runtime/seo.ex:469
 #: lib/mishka_cms_core/settings.ex:805
 #, elixir-autogen, icu-format
 msgid "Favicon"
@@ -8930,7 +8930,7 @@ msgstr ""
 msgid "Site logo"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:608
+#: lib/mishka_cms_core/runtime/seo.ex:626
 #, elixir-autogen, icu-format
 msgid "The site title setting, in the page's language when Translations has it."
 msgstr ""
@@ -8940,27 +8940,27 @@ msgstr ""
 msgid "The small picture a browser tab and a search result show for the site's pages: a square PNG or SVG, from Media or an address."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:524
+#: lib/mishka_cms_core/runtime/seo.ex:542
 #, elixir-autogen, icu-format
 msgid "Image type"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:525
+#: lib/mishka_cms_core/runtime/seo.ex:543
 #, elixir-autogen, icu-format
 msgid "The picture's format, such as image/jpeg. A share card says it itself."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:453
+#: lib/mishka_cms_core/runtime/seo.ex:471
 #, elixir-autogen, icu-format
 msgid "The small picture a browser tab and a search result show for this page. The site's Favicon setting by default."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:446
+#: lib/mishka_cms_core/runtime/seo.ex:464
 #, elixir-autogen, icu-format
 msgid "Twitter image text"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:448
+#: lib/mishka_cms_core/runtime/seo.ex:466
 #, elixir-autogen, icu-format
 msgid "What the X (Twitter) preview picture shows, for people who cannot see it."
 msgstr ""
@@ -9210,7 +9210,7 @@ msgstr ""
 msgid "The name under the icon on a phone's home screen. Keep it to about 12 characters. Empty: the site's name is used."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:473
+#: lib/mishka_cms_core/runtime/seo.ex:491
 #: lib/mishka_cms_core/settings.ex:845
 #, elixir-autogen, icu-format
 msgid "Theme color"
@@ -9231,27 +9231,27 @@ msgstr ""
 msgid "The color shown behind the icon while the installed app opens, as #rrggbb. Empty: none."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:461
+#: lib/mishka_cms_core/runtime/seo.ex:479
 #, elixir-autogen, icu-format
 msgid "Home-screen icon"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:463
+#: lib/mishka_cms_core/runtime/seo.ex:481
 #, elixir-autogen, icu-format
 msgid "The icon a phone shows for this page on its home screen, 180×180. Drawn from the site's App icon setting, else its Favicon, by default."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:467
+#: lib/mishka_cms_core/runtime/seo.ex:485
 #, elixir-autogen, icu-format
 msgid "Web manifest"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:469
+#: lib/mishka_cms_core/runtime/seo.ex:487
 #, elixir-autogen, icu-format
 msgid "What a browser installs the site with: its name and icons. The site's own /site.webmanifest by default, when it has an icon."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:475
+#: lib/mishka_cms_core/runtime/seo.ex:493
 #, elixir-autogen, icu-format
 msgid "The color of the browser's toolbar on phones for this page, as #rrggbb. The site's Theme color setting by default, when it has one."
 msgstr ""
@@ -9798,7 +9798,7 @@ msgstr ""
 msgid "As it is"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:612
+#: lib/mishka_cms_core/runtime/seo.ex:630
 #, elixir-autogen, icu-format
 msgid "Site tagline"
 msgstr ""
@@ -9808,7 +9808,7 @@ msgstr ""
 msgid "Tagline"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/seo.ex:614
+#: lib/mishka_cms_core/runtime/seo.ex:632
 #, elixir-autogen, icu-format
 msgid "The site tagline setting, in the page's language when Translations has it. Empty leaves out whatever uses it."
 msgstr ""
@@ -10738,12 +10738,12 @@ msgstr ""
 msgid "This HEEx could not be read."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:526
+#: lib/mishka_cms_core/runtime/agent_heex.ex:538
 #, elixir-autogen, icu-format
 msgid "a module chosen while the page renders"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:522
+#: lib/mishka_cms_core/runtime/agent_heex.ex:534
 #, elixir-autogen, icu-format
 msgid "calls a function chosen while the page renders"
 msgstr ""
@@ -10753,8 +10753,8 @@ msgstr ""
 msgid "calls a function of another module"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:486
-#: lib/mishka_cms_core/runtime/agent_heex.ex:518
+#: lib/mishka_cms_core/runtime/agent_heex.ex:498
+#: lib/mishka_cms_core/runtime/agent_heex.ex:530
 #, elixir-autogen, icu-format
 msgid "calls {$call}"
 msgstr ""
@@ -10764,7 +10764,7 @@ msgstr ""
 msgid "cannot be read as Elixir"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:481
+#: lib/mishka_cms_core/runtime/agent_heex.ex:493
 #, elixir-autogen, icu-format
 msgid "defines a function"
 msgstr ""
@@ -10774,23 +10774,23 @@ msgstr ""
 msgid "is a clause only else may be"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:501
+#: lib/mishka_cms_core/runtime/agent_heex.ex:513
 #, elixir-autogen, icu-format
 msgid "is not an expression a template may hold"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:453
-#: lib/mishka_cms_core/runtime/agent_heex.ex:496
+#: lib/mishka_cms_core/runtime/agent_heex.ex:465
+#: lib/mishka_cms_core/runtime/agent_heex.ex:508
 #, elixir-autogen, icu-format
 msgid "names the module {$module}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:475
+#: lib/mishka_cms_core/runtime/agent_heex.ex:487
 #, elixir-autogen, icu-format
 msgid "names {$name}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/agent_heex.ex:512
+#: lib/mishka_cms_core/runtime/agent_heex.ex:524
 #, elixir-autogen, icu-format
 msgid "reads {$name}"
 msgstr ""
@@ -10808,4 +10808,9 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/agent_heex.ex:244
 #, elixir-autogen, icu-format
 msgid "{$markup} cannot be written here: it can run a script or load another page in the visitor's browser. Use phx-click and the other phx- bindings with JS commands instead."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__validations/seo_tags.ex:51
+#, elixir-autogen, icu-format
+msgid "{$markup} cannot be a head tag: it can run a script or send the visitor to another page. A head tag is a meta, link or title tag with plain attributes, such as name, property, content, rel and href."
 msgstr ""

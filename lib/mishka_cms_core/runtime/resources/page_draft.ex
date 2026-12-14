@@ -899,6 +899,9 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
 
     validate {MishkaCmsCore.Runtime.Resources.Validations.PagePathUnique, []},
       on: [:create, :update]
+
+    validate {MishkaCmsCore.Runtime.Resources.Validations.SeoTags, []},
+      on: [:create, :update]
   end
 
   multitenancy do
