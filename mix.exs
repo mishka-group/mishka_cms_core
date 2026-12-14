@@ -122,7 +122,7 @@ defmodule MishkaCmsCore.MixProject do
       {:localize_web, "~> 1.7"},
       {:localize_translate, "~> 0.6"},
       {:tz, "~> 0.28"},
-      mishka_dep(:mishka_gervaz, "~> 0.0.14"),
+      mishka_dep(:mishka_gervaz, "~> 0.0.15"),
       mishka_dep(:mishka_slug, "~> 0.0.4"),
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.16", only: [:dev, :test], runtime: false},
