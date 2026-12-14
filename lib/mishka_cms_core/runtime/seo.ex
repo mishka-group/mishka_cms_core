@@ -85,7 +85,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
   `meta` and `link` tags render; a `title` tag is the title. A head tag never runs a script, so each
   keeps only the attributes a head tag carries (`name`, `property`, `content`, `http-equiv`,
   `charset`, … on a `meta`; `rel`, `href`, `hreflang`, `type`, `sizes`, `media`, `as`, … on a
-  `link`), none of them an `on…` handler, and only a value that is a string, a number or a flag. A
+  `link`; a `data-` one with a plain name on either), none of them an `on…` handler, and only a value that is a string, a number or a flag. A
   `meta http-equiv="refresh"`, which sends the visitor to another page, is left out, and so is a tag
   whose address is a script: a `link`'s `href`, or the `content` of a meta that names an address
   (`og:url`, `og:image`, `twitter:image`, …), read as `MishkaCmsCore.Runtime.AgentHeex.script_url?/1`
@@ -1867,7 +1867,7 @@ defmodule MishkaCmsCore.Runtime.Seo do
   defp put_content(attrs, _tag, _content), do: attrs
 
   defp attr(tag, key, value) when is_binary(value) or is_number(value) or is_boolean(value) do
-    if key in Map.fetch!(@head_attrs, tag), do: [{key, value}], else: []
+    if head_attr?(tag, key), do: [{key, value}], else: []
   end
 
   defp attr(_tag, _key, _value), do: []
@@ -1875,7 +1875,8 @@ defmodule MishkaCmsCore.Runtime.Seo do
   @doc """
   The first of the stored `tags` a page's head cannot carry, written as the markup it would be, or
   `nil` when there is none. A head tag is a `meta`, a `link` or a `title` with only the attributes
-  such a tag carries, none of them an `on…` handler; it is no `meta http-equiv="refresh"`, which
+  such a tag carries (and, on a `meta` or a `link`, a `data-` one with a plain name), none of them
+  an `on…` handler; it is no `meta http-equiv="refresh"`, which
   sends the visitor to another page, and no address in it is a script (`AgentHeex.script_url?/1`):
   a `link`'s `href`, or the `content` of a meta that names an address, `og:url` or `og:image`.
 
@@ -1894,19 +1895,27 @@ defmodule MishkaCmsCore.Runtime.Seo do
   defp refused(%{tag: name, attrs: attrs, content: content}) when is_binary(name) do
     name = String.downcase(name)
 
-    case Map.fetch(@head_attrs, name) do
-      {:ok, allowed} -> refused_attr(name, attrs, allowed) || refused_stored(name, attrs, content)
-      :error -> "<" <> name <> ">"
+    case Map.has_key?(@head_attrs, name) do
+      true -> refused_attr(name, attrs) || refused_stored(name, attrs, content)
+      false -> "<" <> name <> ">"
     end
   end
 
   defp refused(%{tag: name}), do: "<" <> inspect(name) <> ">"
 
-  defp refused_attr(name, attrs, allowed) do
+  defp refused_attr(name, attrs) do
     Enum.find_value(attrs, fn {key, value} ->
-      if String.downcase(key) not in allowed, do: markup(name, key, value)
+      if not head_attr?(name, String.downcase(key)), do: markup(name, key, value)
     end)
   end
+
+  # An attribute of the tag's list, or a `data-` one with a plain name, which only a script reads.
+  defp head_attr?(tag, "data-" <> name) when name != "", do: tag != "title" and plain_name?(name)
+  defp head_attr?(tag, key), do: key in Map.fetch!(@head_attrs, tag)
+
+  defp plain_name?(name),
+    do:
+      name |> String.to_charlist() |> Enum.all?(&(&1 in ?a..?z or &1 in ?0..?9 or &1 in ~c"-_."))
 
   defp refused_stored(name, attrs, content) do
     attrs = Map.new(attrs, fn {key, value} -> {String.downcase(key), value} end)

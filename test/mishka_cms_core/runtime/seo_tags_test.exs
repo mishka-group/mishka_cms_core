@@ -28,6 +28,8 @@ defmodule MishkaCmsCore.Runtime.SeoTagsTest do
      ~s|<meta onclick="alert(1)">|},
     {%{tag: "meta", attrs: %{"name" => "author", "OnLoad" => "alert(1)"}, content: "Ada"},
      ~s|<meta OnLoad="alert(1)">|},
+    {%{tag: "meta", attrs: %{"name" => "author", "data-x onclick" => "alert(1)"}, content: "Ada"},
+     ~s|<meta data-x onclick="alert(1)">|},
     {%{tag: "meta", attrs: %{"name" => "author", "srcdoc" => "<p></p>"}, content: "Ada"},
      ~s|<meta srcdoc="<p></p>">|},
     {%{tag: "meta", attrs: %{"http-equiv" => "refresh"}, content: "0;url=https://evil.test"},
@@ -54,6 +56,7 @@ defmodule MishkaCmsCore.Runtime.SeoTagsTest do
     %{tag: "meta", attrs: %{"name" => "description"}, content: "JavaScript: the good parts"},
     %{tag: "meta", attrs: %{"http-equiv" => "X-UA-Compatible"}, content: "IE=edge"},
     %{tag: "link", attrs: %{"rel" => "preconnect", "href" => "https://fonts.test"}},
+    %{tag: "link", attrs: %{"rel" => "preload", "href" => "/f.woff2", "data-weight" => 400}},
     %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => "ar", "href" => "/ar/about"}},
     %{tag: "title", attrs: %{}, content: "{{page.title}} · Studio"}
   ]
@@ -85,6 +88,7 @@ defmodule MishkaCmsCore.Runtime.SeoTagsTest do
       assert attr(doc, ~s(meta[name="description"]), "content") == ["JavaScript: the good parts"]
       assert attr(doc, ~s(meta[http-equiv="X-UA-Compatible"]), "content") == ["IE=edge"]
       assert attr(doc, ~s(link[rel="preconnect"]), "href") == ["https://fonts.test"]
+      assert attr(doc, ~s(link[rel="preload"]), "data-weight") == ["400"]
       assert attr(doc, ~s(link[rel="alternate"][hreflang="ar"]), "href") == ["#{@base}/ar/about"]
     end
   end
@@ -146,7 +150,7 @@ defmodule MishkaCmsCore.Runtime.SeoTagsTest do
                |> Ash.update(authorize?: false)
 
       assert Exception.message(error) =~ "<script> cannot be a head tag"
-      assert Ash.reload!(page, tenant: site.id, authorize?: false).seo_tags |> length() == 9
+      assert Ash.reload!(page, tenant: site.id, authorize?: false).seo_tags |> length() == 10
     end
   end
 
