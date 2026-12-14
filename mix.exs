@@ -114,7 +114,7 @@ defmodule MishkaCmsCore.MixProject do
       {:sitemapper, "~> 0.10"},
       {:picosat_elixir, "~> 0.2"},
       mishka_dep(:mishka_installer, "~> 0.1.18"),
-      {:guarded_struct, "~> 0.1.11"},
+      {:guarded_struct, "~> 0.1.12"},
       {:html_sanitize_ex, "~> 1.5"},
       {:mochiweb, "~> 3.5"},
       {:image, "~> 1.0"},
