@@ -113,7 +113,7 @@ defmodule MishkaCmsCore.MixProject do
       {:ex_brotli, "~> 0.6"},
       {:sitemapper, "~> 0.10"},
       {:picosat_elixir, "~> 0.2"},
-      mishka_dep(:mishka_installer, "~> 0.1.18"),
+      mishka_dep(:mishka_installer, "~> 0.1.19"),
       {:guarded_struct, "~> 0.1.12"},
       {:html_sanitize_ex, "~> 1.5"},
       {:mochiweb, "~> 3.5"},
