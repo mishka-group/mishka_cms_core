@@ -86,8 +86,9 @@ defmodule MishkaCmsCore.Agent.Actions do
       `%{status: ["published", "scheduled"]}`. A call setting any one of them is ruled; the core
       carries this as data, and a reader of the event applies it.
     * `summary` — the action's `description` (its master twin's when it has none). An action with
-      neither gets a sentence from its type and resource, and `MishkaCmsCore.Test.AgentActionsCase`
-      lists those so they get written.
+      neither gets a sentence from its type and resource. A site user's action that reads its
+      master twin's sentence is told what a master does across every site, so it is given one of
+      its own; `MishkaCmsCore.Test.AgentActionsCase` lists both kinds so they get written.
 
   ## Read with no process and no query
 
@@ -146,7 +147,8 @@ defmodule MishkaCmsCore.Agent.Actions do
           uncovered: [{module(), atom()}],
           unknown: [{String.t(), atom()}],
           twice: [String.t()],
-          undescribed: [String.t()]
+          undescribed: [String.t()],
+          borrowed: [String.t()]
         }
 
   guardedstruct do
@@ -547,13 +549,15 @@ defmodule MishkaCmsCore.Agent.Actions do
     * `twice` — a name served by more than one map.
     * `undescribed` — a served map whose summary was written for it, because neither twin has a
       `description`.
+    * `borrowed` — a served map whose site user's action has no `description` of its own, so its
+      summary is its master twin's, which says what a master does across every site.
 
   `MishkaCmsCore.Test.AgentActionsCase` asserts on it; a coverage page can print it.
 
       MishkaCmsCore.Agent.Actions.report(MyExtension.Plugins.AgentActions)
       #=> %{declared: ["my_extension:article:read", ...],
       #     skipped: [{MyExtension.ViewCount, :read, "counted by the page view, not by a person"}, ...],
-      #     uncovered: [], unknown: [], twice: [], undescribed: []}
+      #     uncovered: [], unknown: [], twice: [], undescribed: [], borrowed: []}
   """
   @spec report(module()) :: report()
   def report(plugin) do
@@ -588,9 +592,18 @@ defmodule MishkaCmsCore.Agent.Actions do
           do: {map.name, twin}
         ),
       twice: for({name, count} <- Enum.frequencies_by(served, & &1.name), count > 1, do: name),
-      undescribed: for(map <- served, undescribed?(map), do: map.name)
+      undescribed: for(map <- served, undescribed?(map), do: map.name),
+      borrowed: for(map <- served, borrowed?(map), do: map.name)
     }
   end
+
+  defp borrowed?(%{action: nil}), do: false
+  defp borrowed?(%{master_action: nil}), do: false
+
+  defp borrowed?(map),
+    do:
+      map.resource |> Ash.Resource.Info.action(map.action) |> described() == nil and
+        not undescribed?(map)
 
   defp undescribed?(map) do
     [map.action, map.master_action]

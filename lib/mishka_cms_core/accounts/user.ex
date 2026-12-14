@@ -708,7 +708,11 @@ defmodule MishkaCmsCore.Accounts.User do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      description "Reads the user accounts of the site the call is for"
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+    end
 
     read :read_current_user do
       description "Retrieves the current authenticated user's record"
@@ -1606,6 +1610,7 @@ defmodule MishkaCmsCore.Accounts.User do
 
     # Need a simple update action for master_update to use
     update :update do
+      description "Changes the email or the name of one user account of the site the call is for"
       accept @admin_fields
       require_atomic? false
 
@@ -1691,6 +1696,7 @@ defmodule MishkaCmsCore.Accounts.User do
 
     # Simple destroy for internal use by master_destroy generic action
     destroy :destroy do
+      description "Deletes one user account of the site the call is for"
       primary? true
       require_atomic? false
     end

@@ -18,8 +18,9 @@ defmodule MishkaCmsCore.Test.AgentActionsCase do
     * every served map names an action its resource has, and so does its master twin;
     * no name is served twice;
     * every action has a summary of its own. The actions whose summary was written for them, with
-      no `description` on the action or its twin, are printed; with `summaries: :required` the test
-      fails instead, for an extension whose actions are all described.
+      no `description` on the action or its twin, and the site user's actions whose summary is only
+      their master twin's, are printed; with `summaries: :required` the test fails instead, for an
+      extension whose actions are all described.
 
   The plugin need not run: the tests read its declaration and its kept maps, ask no event and run
   no query, so they are `async: true` and take milliseconds.
@@ -92,28 +93,29 @@ defmodule MishkaCmsCore.Test.AgentActionsCase do
   end
 
   @doc """
-  Lists the served maps whose summary was written for them, or fails on them when `summaries` is
-  `:required`.
+  Lists the served maps whose summary was written for them, and those whose site user's action
+  reads only its master twin's description, or fails on them when `summaries` is `:required`.
   """
   @spec described!(module(), :listed | :required) :: :ok
   def described!(plugin, summaries) do
-    plugin
-    |> Actions.report()
-    |> Map.fetch!(:undescribed)
+    report = Actions.report(plugin)
+
+    [
+      {report.undescribed, "have no description, so agents read a written summary"},
+      {report.borrowed, "are a site user's with no description, so agents read the master twin's"}
+    ]
+    |> Enum.reject(&match?({[], _why}, &1))
     |> undescribed(plugin, summaries)
   end
 
   defp undescribed([], _plugin, _summaries), do: :ok
+  defp undescribed(groups, plugin, :required), do: groups |> told(plugin) |> flunk()
+  defp undescribed(groups, plugin, :listed), do: IO.puts(:stderr, told(groups, plugin))
 
-  defp undescribed(names, plugin, :required),
-    do: none!(names, "#{inspect(plugin)} has actions with no description")
-
-  defp undescribed(names, plugin, :listed) do
-    IO.puts(
-      :stderr,
-      "#{inspect(plugin)}: #{length(names)} actions have no description, so agents read a written summary:\n  " <>
-        Enum.join(names, "\n  ")
-    )
+  defp told(groups, plugin) do
+    Enum.map_join(groups, "\n", fn {names, why} ->
+      "#{inspect(plugin)}: #{length(names)} actions #{why}:\n  " <> Enum.join(names, "\n  ")
+    end)
   end
 
   defp none!(found, message) do

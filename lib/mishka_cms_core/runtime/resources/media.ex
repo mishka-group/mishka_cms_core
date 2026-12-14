@@ -955,7 +955,11 @@ defmodule MishkaCmsCore.Runtime.Media do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+      description "Reads the media files of the site the call is for"
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+    end
 
     default_accept @admin_fields
 

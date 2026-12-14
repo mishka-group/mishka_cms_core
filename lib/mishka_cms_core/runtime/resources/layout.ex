@@ -892,7 +892,13 @@ defmodule MishkaCmsCore.Runtime.Layout do
   end
 
   actions do
-    defaults [:read]
+    read :read do
+      primary? true
+
+      description "Reads the layouts of the site the call is for"
+
+      pagination offset?: true, keyset?: true, countable: true, required?: false
+    end
 
     default_accept @admin_fields
 

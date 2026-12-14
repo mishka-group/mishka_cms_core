@@ -18,7 +18,7 @@ defmodule MishkaCmsCore.Test.AgentActions.Article do
   actions do
     defaults [:read, create: [:title], update: [:title]]
 
-    read :master_read
+    read :master_read, description: "Reads every site's articles at once, for a master"
     read :engine_read, description: "Reads every article for the worker"
     create :master_create, accept: [:title, :site_id]
     update :master_update, accept: [:title]

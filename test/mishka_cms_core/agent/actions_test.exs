@@ -344,6 +344,23 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
         AgentActionsCase.described!(Plugin, :required)
       end
     end
+
+    test "fails on a site user's action that only reads its master twin's description" do
+      report = Actions.report(Plugin)
+
+      assert "shop:article:read" in report.borrowed
+      refute "shop:article:read" in report.undescribed
+      refute "shop:article:publish" in report.borrowed
+      refute "shop:shelf:read" in report.borrowed
+
+      assert ExUnit.CaptureIO.capture_io(:stderr, fn ->
+               AgentActionsCase.described!(Plugin, :listed)
+             end) =~ ~r/master twin's:\n(  .*\n)*  shop:article:read/
+
+      assert_raise ExUnit.AssertionError, ~r/master twin's.*shop:article:read/s, fn ->
+        AgentActionsCase.described!(Plugin, :required)
+      end
+    end
   end
 
   defp queries(fun) do
