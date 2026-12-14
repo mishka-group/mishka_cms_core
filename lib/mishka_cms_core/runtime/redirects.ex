@@ -35,8 +35,8 @@ defmodule MishkaCmsCore.Runtime.Redirects do
       page with that status.
 
   A request whose page is rewritten goes on through the pipeline with its target in
-  `conn.private[:mishka_cms_rewrite]`, so `MishkaCmsCore.Runtime.Plugs.LanguagePlug` leaves the
-  address it asked for where it is.
+  `conn.assigns.mishka_cms_rewrite`, so `MishkaCmsCore.Runtime.Plugs.LanguagePlug` leaves the
+  address it asked for where it is (`MishkaCmsCore.Runtime.LocaleRouting.rewritten?/1`).
 
   ## The event
 
@@ -754,7 +754,7 @@ defmodule MishkaCmsCore.Runtime.Redirects do
     * a redirect — its status and `location`, halted;
     * a rewritten media file — the file, sent as the endpoint sends `/uploads`, halted; a file that
       is not there is the site's 404;
-    * a rewritten page — the conn goes on, with the target in `conn.private[:mishka_cms_rewrite]`;
+    * a rewritten page — the conn goes on, with the target in `conn.assigns.mishka_cms_rewrite`;
     * a 410 or a 404 — the site's error page with that status, raised in a `Plug.Conn.WrapperError`
       that carries this conn, so `render_errors` draws the site's own page.
 
@@ -819,7 +819,7 @@ defmodule MishkaCmsCore.Runtime.Redirects do
   end
 
   defp served(conn, _site_id, {:rewrite, to, _status}),
-    do: put_private(conn, :mishka_cms_rewrite, to)
+    do: assign(conn, :mishka_cms_rewrite, to)
 
   defp served(conn, site_id, {_gone_or_not_found, _to, status}) do
     if SiteAvailability.state(site_id) == :open, do: refuse!(conn, status), else: conn

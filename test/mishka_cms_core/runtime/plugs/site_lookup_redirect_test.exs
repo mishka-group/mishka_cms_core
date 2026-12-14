@@ -280,7 +280,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupRedirectTest do
 
       refute conn.halted
       assert conn.request_path == "/"
-      assert conn.private[:mishka_cms_rewrite] == "/ar/blog/hello"
+      assert conn.assigns[:mishka_cms_rewrite] == "/ar/blog/hello"
       assert get_resp_header(conn, "location") == []
       assert get_session(conn, :current_site).id == site.id
     end
