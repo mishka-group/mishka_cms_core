@@ -539,7 +539,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     read :by_token do
       get? true
       multitenancy :bypass
-      argument :preview_token, :string, allow_nil?: false
+      argument :preview_token, :string, allow_nil?: false, sensitive?: true
       filter expr(preview_token == ^arg(:preview_token))
       description "Resolve a draft by its preview token (for the shareable preview URL)."
     end
@@ -745,6 +745,7 @@ defmodule MishkaCmsCore.Runtime.LayoutDraft do
     attribute :preview_token, :string do
       allow_nil? false
       public? true
+      sensitive? true
       description "Unguessable token for the shareable preview URL"
     end
 

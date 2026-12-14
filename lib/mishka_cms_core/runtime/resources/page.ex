@@ -1710,7 +1710,7 @@ defmodule MishkaCmsCore.Runtime.Page do
     read :by_token do
       get? true
       multitenancy :bypass
-      argument :preview_token, :string, allow_nil?: false
+      argument :preview_token, :string, allow_nil?: false, sensitive?: true
       filter expr(preview_token == ^arg(:preview_token))
       description "Resolve a live page by its preview token (for the shareable preview URL)."
     end
@@ -2525,6 +2525,7 @@ defmodule MishkaCmsCore.Runtime.Page do
 
     attribute :preview_token, :string do
       public? true
+      sensitive? true
       description "Unguessable token for the shareable full-LiveView preview URL"
     end
 
