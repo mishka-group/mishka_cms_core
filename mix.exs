@@ -85,7 +85,7 @@ defmodule MishkaCmsCore.MixProject do
       {:ash_postgres, "~> 2.16"},
       {:ash_json_api, "~> 1.8"},
       {:ash_phoenix, "~> 2.3 and >= 2.3.26"},
-      {:phoenix_live_view, "~> 1.2 and >= 1.2.16"},
+      {:phoenix_live_view, "~> 1.2 and >= 1.2.17"},
       {:ash_rate_limiter, "~> 2.0 and >= 2.0.1"},
       {:hammer, "~> 7.6"},
       {:remote_ip, "~> 1.3"},

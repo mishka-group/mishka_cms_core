@@ -1,3 +1,8 @@
+# Changelog for MishkaCmsCore 0.0.10
+
+- Security: the core takes phoenix_live_view 1.2.17 (`~> 1.2 and >= 1.2.17`), which fixes CVE-2026-147458 (a join accepted a static token in place of the session token), CVE-2026-144882 (a join accepted a client's `sticky` flag) and CVE-2026-134907 (many upload entries took quadratic time and unbounded memory). The editor's HTML tokenizer (`MishkaCmsCore.Runtime.Authoring.HtmlTokenizer`) speaks 1.2.17's tokenizer, whose `finalize` takes a fifth argument; 0.0.9 compiled against 1.2.17 warned and crashed when a template was parsed. A non-breaking space at the start or end of a template now stays, as in Phoenix's own formatter
+- mishka_slug 0.0.5, and every requirement in `mix.exs` names the newest release
+
 # Changelog for MishkaCmsCore 0.0.9
 
 - Pictures: `Media.Inspect` asks `Image.decodes?/1` whether this libvips decodes AVIF or HEIC, so its embedded samples and its own `decodes?/1` and `sample/1` are gone (`MishkaCmsCore.Test.Pictures.heic/0` reads Image's sample). The variant job and the placeholder make their thumbnails with `Image.thumbnail/3` and `fail_on: :truncated`, so a source cut short is refused and leaves no variant file, without calling `Vix.Vips.Operation.thumbnail/3`

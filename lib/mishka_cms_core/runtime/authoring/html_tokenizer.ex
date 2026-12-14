@@ -362,13 +362,19 @@ defmodule MishkaCmsCore.Runtime.Authoring.HtmlTokenizer do
 
   # An EEx tag left open is reported at its line and column, with the first line of EEx's message
   # ("expected closing '%>' for EEx expression") and without the source excerpt under it.
+  #
+  # Phoenix's tokenizer hands back a `{context, braces}` continuation: the context is `:text`,
+  # `:style`, `:script` or `{:comment, line, column}`, so a `<style>`, a `<script>` or a comment left
+  # open in one EEx text chunk carries on into the next. `Tokenizer.finalize/5` drops a leading or
+  # trailing text token that holds only HTML whitespace (`Tokenizer.trim_leading/1`, as
+  # `Phoenix.LiveView.HTMLFormatter` does), so a non-breaking space stays.
   defp tokenize(source) do
     case EEx.tokenize(source) do
       {:ok, eex_nodes} ->
         {tokens, cont} =
           Enum.reduce(eex_nodes, {[], {:text, :enabled}}, &do_tokenize(&1, &2, source))
 
-        Tokenizer.finalize(tokens, "nofile", cont, source)
+        Tokenizer.finalize(tokens, "nofile", cont, source, &Tokenizer.trim_leading/1)
 
       {:error, message, %{line: line, column: column}} ->
         {:error, line, column, first_line(message)}
