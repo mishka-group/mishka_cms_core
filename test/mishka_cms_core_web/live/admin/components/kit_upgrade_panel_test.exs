@@ -383,7 +383,7 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     end
 
     test "are refused to an admin who may not write this site", context do
-      %{conn: conn, master: master, site: site, bundle: bundle, page: page, pages: pages} =
+      %{conn: conn, site: site, bundle: bundle, page: page, pages: pages} =
         context
 
       {:ok, view, _html} =

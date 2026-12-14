@@ -226,6 +226,10 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
 
     @tag :tmp_dir
     test "waits for a domain compiled in the same project, with no require", %{tmp_dir: dir} do
+      consolidated = Code.get_compiler_option(:ignore_already_consolidated)
+      Code.put_compiler_option(:ignore_already_consolidated, true)
+      on_exit(fn -> Code.put_compiler_option(:ignore_already_consolidated, consolidated) end)
+
       plugin =
         write!(dir, "a_plugin.ex", """
         defmodule MishkaCmsCore.Test.SameProject.AgentActions do
@@ -272,7 +276,9 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
                )
 
       assert ["same_project:note:read"] =
-               MishkaCmsCore.Test.SameProject.AgentActions.declaration()
+               [MishkaCmsCore.Test.SameProject, AgentActions]
+               |> Module.concat()
+               |> apply(:declaration, [])
                |> Actions.derive()
                |> Enum.map(& &1.name)
     end
