@@ -478,9 +478,13 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     end
   end
 
+  # A click reads the bell, and the broadcast of the row it changed asks for one more read while that
+  # one runs: the first answer is then dropped and the second read starts only once it is in. The
+  # first `render_async/1` waits for the read running now, the second for the one it started.
   defp settle(view) do
     render(view)
     render(view)
+    render_async(view)
     render_async(view)
   end
 
