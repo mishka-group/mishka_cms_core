@@ -377,7 +377,8 @@ defmodule MishkaCmsCore.LanguageEditions do
   @doc """
   The originals of `refusal/3` that still have a live translation.
   """
-  @spec still_refused(%{originals: [original()]}) :: [original()]
+  @spec still_refused(%{required(:originals) => [original()], optional(atom()) => term()}) ::
+          [original()]
   def still_refused(%{originals: originals}), do: Enum.filter(originals, &(&1.translations != []))
 
   @doc """
