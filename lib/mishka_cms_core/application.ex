@@ -108,12 +108,16 @@ defmodule MishkaCmsCore.Application do
   #
   # Started here, ahead of the first plugin, because `:mishka_cms_core` is a dependency of every
   # extension and of the host: its application starts before theirs in every environment. Whatever
-  # the library did start is left to it.
-  @installer_children [
+  # the library did start is left to it. `MishkaInstaller.Event.Discovery`, the library's fourth
+  # child from 0.1.19, is listed when the installer this build compiled has it.
+  @installer_released [
     MishkaInstaller.Installer.CompileHandler,
     MishkaInstaller.Event.EventHandler,
     MishkaInstaller.MnesiaRepo
   ]
+
+  @installer_children @installer_released ++
+                        Enum.filter([MishkaInstaller.Event.Discovery], &Code.ensure_loaded?/1)
 
   # `sidebar:status` plugins: the core's own line at the bottom of the sidebar, the background jobs
   # given up on in the window (`MishkaCmsCore.Layouts.SidebarStatus`).
@@ -160,6 +164,13 @@ defmodule MishkaCmsCore.Application do
   @spec installer_children() :: [module()]
   def installer_children,
     do: @installer_children -- MishkaInstaller.Application.supervised_children()
+
+  @doc """
+  Every child of `mishka_installer`'s own tree, in the library's order: what the library supervises
+  when its compiled-in branch says to, and what `installer_children/0` takes from when it does not.
+  """
+  @spec installer_tree() :: [module()]
+  def installer_tree, do: @installer_children
 
   @doc """
   Makes `Tz.TimeZoneDatabase` (the `tz` package, the IANA zones compiled in) Elixir's time zone
