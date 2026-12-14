@@ -1571,8 +1571,9 @@ defmodule MishkaCmsCore.Runtime.Seo do
   editions, which have no alternate to offer.
 
   `Localize.HTML.Hreflang.alternates/2` writes each `hreflang` as its canonical tag (`pt-BR`,
-  `zh-Hant`), sorted by tag with `x-default` last, and leaves out, with a warning in the log, an
-  edition whose code names no language or whose address is not absolute.
+  `zh-Hant`), in the order the editions come in (the site's) with `x-default` last, and leaves out,
+  with a warning in the log, an edition whose code names no language or whose address is not
+  absolute.
 
   `editions` is `[%{language: language, path: path}]`, each `path` a public address —
   `MishkaCmsCore.Runtime.Languages.url/3`'s. The head's own are `:languages` of `head/2`; a plugin
@@ -1592,23 +1593,17 @@ defmodule MishkaCmsCore.Runtime.Seo do
           is_binary(url),
           do: {language, url}
 
-    pairs =
+    default =
       case List.keyfind(urls, Languages.primary(site_id), 0) do
-        {_primary, url} -> Map.put(Map.new(urls), "x-default", url)
-        nil -> Map.new(urls)
+        {_primary, url} -> [{"x-default", url}]
+        nil -> []
       end
 
-    # A MAP CANNOT FAIL WITH `invalid: :skip`: an entry that is not a language is logged and left out.
-    {:ok, alternates} = Localize.HTML.Hreflang.alternates(pairs, invalid: :skip)
+    # A LIST OF PAIRS CANNOT FAIL WITH `invalid: :skip`: an entry that is not a language is logged
+    # and left out, and the rest keep their order.
+    {:ok, alternates} = Localize.HTML.Hreflang.alternates(urls ++ default, invalid: :skip)
 
-    # Localize sorts by tag; the head keeps the editions' order (the site's), with x-default last.
-    position =
-      urls |> Enum.with_index() |> Map.new(fn {{_language, url}, index} -> {url, index} end)
-
-    for {hreflang, href} <-
-          Enum.sort_by(alternates, fn {hreflang, href} ->
-            {hreflang == "x-default", Map.get(position, href)}
-          end),
+    for {hreflang, href} <- alternates,
         do: %{tag: "link", attrs: %{"rel" => "alternate", "hreflang" => hreflang, "href" => href}}
   end
 
