@@ -71,7 +71,7 @@ defmodule MishkaCmsCore.Runtime.SpeakTest do
   # keys `LiveViewHelpers.carry_into_tasks/0` registers, Localize's own among them.
   test "a task started through gervaz writes in its caller's language" do
     :ok = Languages.speak("de")
-    assert %Localize.LanguageTag{matched_locale_id: :de} = Process.get(:localize_locale)
+    assert %Localize.LanguageTag{matched_locale_id: :de} = Localize.get_locale()
 
     task = Task.async(MishkaGervaz.Messages.in_caller_locale(fn -> Localized.number(1284.5) end))
 
