@@ -34,7 +34,7 @@ defmodule MishkaCmsCore.Agent.PrechecksTest do
   test "a save that sets a secret is refused by its key, a site's and a master's, with text or atom keys" do
     for action <- [:put, :master_put],
         input <- [
-          %{"values" => %{@secret_key => "re_123", "site.name" => "Mine"}},
+          %{"values" => %{@secret_key => "re_123", "mailer.provider" => "Mine"}},
           %{values: %{@secret_key => "re_123"}}
         ] do
       assert {:refused, sentence} =
@@ -49,7 +49,7 @@ defmodule MishkaCmsCore.Agent.PrechecksTest do
              Prechecks.check(%{
                resource: SiteSetting,
                action: :put,
-               input: %{"values" => %{"site.name" => "Mine"}}
+               input: %{"values" => %{"mailer.provider" => "Mine"}}
              })
 
     assert :ok = Prechecks.check(%{resource: SiteSetting, action: :put, input: %{}})
@@ -60,6 +60,35 @@ defmodule MishkaCmsCore.Agent.PrechecksTest do
                action: :put,
                input: %{"values" => "not a map"}
              })
+  end
+
+  test "putting a secret back to its default is refused by its key, a site's and a master's" do
+    for action <- [:reset, :master_reset],
+        input <- [%{"keys" => ["mailer.provider", @secret_key]}, %{keys: [@secret_key]}] do
+      assert {:refused, sentence} =
+               Prechecks.check(%{resource: SiteSetting, action: action, input: input})
+
+      assert sentence =~ @secret_key and sentence =~ "a person"
+    end
+  end
+
+  test "a save or a reset naming a key no setting declares is refused by that key" do
+    for {action, input} <- [
+          put: %{"values" => %{"mailer.provider" => "Mine", "no.such.key" => 1}},
+          master_put: %{values: %{"no.such.key" => 1}},
+          reset: %{"keys" => ["mailer.provider", "no.such.key"]},
+          master_reset: %{keys: ["no.such.key"]}
+        ] do
+      assert {:refused, sentence} =
+               Prechecks.check(%{resource: SiteSetting, action: action, input: input})
+
+      assert sentence =~ "no.such.key" and sentence =~ "is not a setting", "#{action}"
+    end
+  end
+
+  test "a reset of settings that are not secrets passes, and so does one with no keys" do
+    for input <- [%{"keys" => ["mailer.provider"]}, %{}, %{"keys" => "mailer.provider"}],
+        do: assert(:ok = Prechecks.check(%{resource: SiteSetting, action: :reset, input: input}))
   end
 
   test "clearing a secret is always a person's" do
