@@ -973,7 +973,7 @@ defmodule MishkaCmsCore.Runtime.Site do
 
       validate MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays
 
-      change set_attribute(:active, false)
+      change atomic_update(:active, expr(false), cast_atomic?: false)
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 

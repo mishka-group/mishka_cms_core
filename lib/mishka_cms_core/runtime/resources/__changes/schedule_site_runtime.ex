@@ -13,7 +13,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ScheduleSiteRuntime do
   queue), enqueues `SiteRuntimeWorker`:
 
     * **rename** (name changed) → purge the OLD-name artifacts, recompile under the new name
-    * **deactivate** (active → false) / **archive** → purge the parts (free RAM)
+    * **deactivate** (active → false, or the `:deactivate` action, whatever the record in hand
+      said) / **archive** → purge the parts (free RAM)
     * **activate** / **unarchive** → recompile the parts
     * **host** change → rebuild the parts, which are compiled for the site's host — the address a
       page answers on and writes into its head — and the sitemap, every address of which is on
@@ -107,6 +108,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ScheduleSiteRuntime do
   end
 
   defp classify(:unarchive, _old_name, _old_active, _record), do: :unarchive
+  defp classify(:deactivate, _old_name, _old_active, _record), do: :deactivate
 
   defp classify(_name, old_name, _old_active, %{name: new_name}) when old_name != new_name,
     do: :rename

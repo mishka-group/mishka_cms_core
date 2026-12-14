@@ -1067,7 +1067,7 @@ defmodule MishkaCmsCore.Accounts.User do
       require_atomic? false
 
       change set_attribute(:confirmed_at, &DateTime.utc_now/0)
-      change set_attribute(:hashed_password, nil)
+      change atomic_update(:hashed_password, expr(nil))
       change atomic_update(:totp_secret, expr(nil))
       change atomic_update(:last_totp_at, expr(nil))
       change after_action(&MishkaCmsCore.Accounts.SecondFactor.cleared_recovery_codes/3)

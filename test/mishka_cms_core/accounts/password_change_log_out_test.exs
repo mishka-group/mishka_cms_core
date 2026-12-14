@@ -135,6 +135,37 @@ defmodule MishkaCmsCore.Accounts.PasswordChangeLogOutTest do
     end
   end
 
+  describe "an account nobody confirmed, claimed by a provider" do
+    test "loses its password even when the caller's copy is out of date", %{user: user} do
+      stale =
+        user
+        |> Ash.Changeset.for_update(:clear_unconfirmed, %{},
+          tenant: user.site_id,
+          authorize?: false
+        )
+        |> Ash.update!()
+
+      assert {:ok, %User{}} =
+               stale
+               |> fresh()
+               |> Ash.Changeset.for_update(
+                 :set_password,
+                 %{password: @new_password, password_confirmation: @new_password},
+                 actor: stale,
+                 tenant: user.site_id
+               )
+               |> Ash.update()
+
+      session = signed_in!(user, @new_password)
+
+      claim!(stale)
+
+      refute fresh(user).hashed_password
+      assert revoked?(session)
+      assert {:error, _refused} = sign_in(user, @new_password)
+    end
+  end
+
   describe "a first password" do
     test "set by an account that had none signs its sessions out", %{user: user} do
       passwordless = claim!(user)
