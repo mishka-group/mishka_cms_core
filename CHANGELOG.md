@@ -1,4 +1,4 @@
-# Changelog for MishkaCmsCore 0.0.8
+# Changelog for MishkaCmsCore 0.0.9
 
 - Pictures: `Media.Inspect` asks `Image.decodes?/1` whether this libvips decodes AVIF or HEIC, so its embedded samples and its own `decodes?/1` and `sample/1` are gone (`MishkaCmsCore.Test.Pictures.heic/0` reads Image's sample). The variant job and the placeholder make their thumbnails with `Image.thumbnail/3` and `fail_on: :truncated`, so a source cut short is refused and leaves no variant file, without calling `Vix.Vips.Operation.thumbnail/3`
 - `Seo.alternate_links/3` hands `Localize.HTML.Hreflang.alternates/2` the editions as a list in the site's order with `x-default` last, which localize_web 1.8 keeps, so the links are no longer sorted back afterwards
@@ -29,7 +29,6 @@
   - `MishkaCmsCore.Runtime.RuntimeArtifact` answers a runtime record's status and compiles it now.
   - `MishkaCmsCore.Runtime.UiKit` lists the kits and compares a site's components with a named kit (never a path), and takes the kit's newer components.
   - `Media`'s `upload_content` uploads a file sent as base64 text through every upload check.
-
   The settings page, the translation page and the preview's Compile now call these actions.
 - An agent's call (`shared.hub` in its context) never writes Elixir of its own into a template: `MishkaCmsCore.Runtime.AgentHeex` runs from `Validations.CodeChange` on every create and update of a page, layout, component, error page and their drafts, master twins included, and refuses any expression beyond assigns, loop variables, literals, operators, `if`/`case`/`for`, the runtime's template helpers, a few pure `Kernel` functions and `JS`, naming the call it refused. An expression the record already held is not asked again. With `page_code: :off` every typed template stays refused, as before
 - `MishkaCmsCore.Runtime.SafeFetch` reaches only public https servers: `check/2` resolves a name once and refuses every private, loopback, link-local, metadata, reserved and translated address (IPv4 and IPv6), answering the checked address to connect to with the host kept for TLS; `download/2` connects there, checks each redirect the same way and stops at a size cap, a timeout and an unaccepted content type, writing to a temporary file. `Media`'s `upload_from_url` and `master_upload_from_url` download through it and then upload as the same actor, every upload check included; an agent's call asks first
@@ -77,6 +76,9 @@
 - A read-only or disabled code field (`ui do extra %{code: "js"} end`) draws its box with `data-readonly="true"`, the option `PbCodeEditor` hands CodeMirror as `readOnly`, so the code can be read, scrolled and copied but not typed over, while the textarea keeps its own `readonly` and the value still posts with the form; an editable field carries no `data-readonly`
 - An editor kind's document may answer the optional `edge_colours/0` (`MishkaCmsCore.Builder.Kind.Document`): edge tones of its plugins, each named by a string with one colour or `[line:, fill:, border:, ink:]`, read each time the canvas draws, so another extension's kind of edge brings its own colour; `MishkaCmsCore.Builder.Kind.Info.edge_tones/1` answers them beside the kind's own four, which they never replace
 - An editor kind's document may answer the optional `marks/2` (`MishkaCmsCore.Builder.Kind.Document`): small badges on its nodes and containers that only the whole document can tell, such as "Lines meet" on the step where two lines join, as `%{part_id => [words]}`; `MishkaCmsCore.Builder.Kind.Info.marks?/1` says whether a kind answers it
+
+# Changelog for MishkaCmsCore 0.0.8
+
 - An extension set up from its dashboard's Not set up badge opens the dashboard when the run worked, with the flash saying what was added (`ExtensionInstallerPanel.installed/3`); a run that renamed or left a page alone keeps the installer open on its report. The installer's sentences carry no dashes
 - Every IANA time zone is known with no config of the host's: the core depends on `tz` and, at boot, makes `Tz.TimeZoneDatabase` Elixir's time zone database when the host set none (`MishkaCmsCore.Application.put_time_zone_database/0`), so `DateTime.shift_zone/2` moves a date into any zone
 - A page whose form sits inline on a tab (a record's Settings tab) asks "Discard your changes?" before it changes tab: `Windows.attach/2` takes `inline:` (prefixes of those forms' ids, counted by `Windows.inline_dirty?/1` and still heard by the page), and `RecordPage.frame/1` and `tabs/1` take `guard`, under which the tabs push `change_tab` for `Windows` to answer; with nothing typed they stay plain links

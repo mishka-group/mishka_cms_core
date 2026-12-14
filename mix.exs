@@ -5,7 +5,7 @@
 defmodule MishkaCmsCore.MixProject do
   use Mix.Project
 
-  @version "0.0.8"
+  @version "0.0.9"
   @source_url "https://github.com/mishka-group/mishka_cms_core"
 
   def project do
@@ -91,7 +91,7 @@ defmodule MishkaCmsCore.MixProject do
       {:remote_ip, "~> 1.3"},
       {:ash, "~> 3.42"},
       {:igniter, "~> 0.8.6", only: [:dev, :test]},
-      {:oban, "~> 2.24 and >= 2.24.2"},
+      {:oban, "~> 2.24 and >= 2.24.3"},
       {:lazy_html, "~> 0.1.16", only: :test},
       {:heroicons,
        github: "tailwindlabs/heroicons",
