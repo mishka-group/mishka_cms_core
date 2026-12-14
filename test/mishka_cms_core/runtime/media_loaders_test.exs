@@ -39,7 +39,7 @@ defmodule MishkaCmsCore.Runtime.MediaLoadersTest do
 
   test "a peer with the logo list opens pictures and SVG, and no other loader", %{paths: paths} do
     assert {:ok, %{opened: opened, applications: applications}} =
-             Isolated.run(PeerProbe, :open, [:logo, paths])
+             Isolated.run(PeerProbe, :open, [:logo, paths], mode: :peer)
 
     assert opened == %{
              "logo.svg" => true,
@@ -53,7 +53,8 @@ defmodule MishkaCmsCore.Runtime.MediaLoadersTest do
   end
 
   test "a peer with the picture list refuses SVG, whatever the file is named", %{paths: paths} do
-    assert {:ok, %{opened: opened}} = Isolated.run(PeerProbe, :open, [:picture, paths])
+    assert {:ok, %{opened: opened}} =
+             Isolated.run(PeerProbe, :open, [:picture, paths], mode: :peer)
 
     assert opened == %{
              "logo.svg" => false,

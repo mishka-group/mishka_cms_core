@@ -74,6 +74,11 @@ config :mishka_cms_core, MishkaCmsCore.Accounts.AuthRateLimit, limit: 1_000_000
 config :mishka_cms_core, MishkaCmsCore.Captcha.Provider,
   req_options: [plug: {Req.Test, MishkaCmsCore.Captcha}]
 
+# A picture is read and drawn inline, in a process of the test BEAM, instead of a peer BEAM started
+# for each one; only a test build reads this (`MishkaCmsCore.Isolated`), and the peer's own tests
+# ask for one with `mode: :peer`.
+config :mishka_cms_core, MishkaCmsCore.Isolated, mode: :inline
+
 # Hashing is the single slowest thing in a suite that creates a user per test.
 config :bcrypt_elixir, log_rounds: 1
 

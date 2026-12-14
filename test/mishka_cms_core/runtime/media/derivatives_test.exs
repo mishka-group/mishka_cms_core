@@ -191,6 +191,10 @@ defmodule MishkaCmsCore.Runtime.MediaDerivativesTest do
         renderer: {MishkaCmsCore.Test.PeerProbe, :halt_variants}
       )
 
+      suite_mode = Application.fetch_env!(:mishka_cms_core, MishkaCmsCore.Isolated)
+      Application.put_env(:mishka_cms_core, MishkaCmsCore.Isolated, mode: :peer)
+      on_exit(fn -> Application.put_env(:mishka_cms_core, MishkaCmsCore.Isolated, suite_mode) end)
+
       assert {:ok, media} = upload(site, admin, "a.png", Pictures.png(64, 48))
       assert %{discard: 1} = drain()
 

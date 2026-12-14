@@ -201,6 +201,7 @@ defmodule MishkaCmsCore.Application do
     :ok = MishkaCmsCore.Runtime.Handlers.BootHandler.new_boot_id()
     :ok = put_time_zone_database()
     :ok = MishkaCmsCore.Runtime.Media.allow_loaders!(:picture)
+    :ok = MishkaCmsCore.Isolated.warn_ignored_mode()
     :ok = put_gervaz_date_formatter()
 
     # Runtime module compilation picks its supervisor partition off this counter, so it exists

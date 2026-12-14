@@ -71,13 +71,26 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
 
   @doc """
   Blocks every libvips loader but the ones `kind` names. Each call replaces the one before, for the
-  whole operating-system process it runs in.
+  whole operating-system process it runs in; a call for the list already set changes nothing, so a
+  function run inline in a test suite (`MishkaCmsCore.Isolated`) never leaves the server's list
+  half set while another one opens a file.
 
       :ok = allow_loaders!(:picture)
   """
   @spec allow_loaders!(loaders()) :: :ok
-  def allow_loaders!(:picture), do: :ok = Vix.Vips.allow_loaders(@picture_loaders)
-  def allow_loaders!(:logo), do: :ok = Vix.Vips.allow_loaders([:svg | @picture_loaders])
+  def allow_loaders!(kind) do
+    case :persistent_term.get({__MODULE__, :loaders}, nil) do
+      ^kind ->
+        :ok
+
+      _other ->
+        :ok = block_loaders!(kind)
+        :persistent_term.put({__MODULE__, :loaders}, kind)
+    end
+  end
+
+  defp block_loaders!(:picture), do: :ok = Vix.Vips.allow_loaders(@picture_loaders)
+  defp block_loaders!(:logo), do: :ok = Vix.Vips.allow_loaders([:svg | @picture_loaders])
 
   @typedoc """
   What `read/2` found in an upload: `dimensions` in the shape the row stores it (with `frames`

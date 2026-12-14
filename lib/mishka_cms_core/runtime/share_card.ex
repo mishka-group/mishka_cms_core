@@ -688,7 +688,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     card = prepare(card, site_id)
 
     with {:ok, {:ok, jpeg}} <-
-           Isolated.run(__MODULE__, :draw, [card], env: env(), nice: 10, timeout: 60_000),
+           Isolated.run(__MODULE__, :draw, [card], isolated()),
          :ok <- File.mkdir_p(Path.dirname(target)),
          :ok <- File.write(target <> ".part", jpeg),
          :ok <- File.rename(target <> ".part", target) do
@@ -754,15 +754,18 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   # The fonts in `priv/share_card`, found through fontconfig on every system — macOS included,
   # whose own text backend cannot load a font file. Each entry point allows only the picture
-  # loaders and SVG (`Media.Inspect.allow_loaders!/1`) before it reads a file.
-  defp env do
-    [
+  # loaders and SVG (`Media.Inspect.allow_loaders!/1`) before it reads a file. Both are set for the
+  # whole operating-system process, so a card is always drawn in a peer, a test suite's too.
+  defp isolated do
+    env = [
       {~c"FONTCONFIG_FILE",
        String.to_charlist(Application.app_dir(:mishka_cms_core, "priv/share_card/fonts.conf"))},
       {~c"PANGOCAIRO_BACKEND", ~c"fc"},
       {~c"VIPS_CONCURRENCY", ~c"1"},
       {~c"XDG_CACHE_HOME", String.to_charlist(System.tmp_dir!())}
     ]
+
+    [env: env, nice: 10, timeout: 60_000, mode: :peer]
   end
 
   @doc false
@@ -791,7 +794,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   """
   @spec layout(card()) :: {:ok, map()} | {:error, term()}
   def layout(card) do
-    Isolated.run(__MODULE__, :measure, [normalize(card)], env: env(), nice: 10, timeout: 60_000)
+    Isolated.run(__MODULE__, :measure, [normalize(card)], isolated())
   end
 
   @doc false
@@ -823,11 +826,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   @spec squares(Path.t(), [pos_integer()]) ::
           {:ok, %{pos_integer() => binary()}} | {:error, term()}
   def squares(path, sizes) when is_binary(path) and is_list(sizes) do
-    case Isolated.run(__MODULE__, :draw_squares, [path, sizes],
-           env: env(),
-           nice: 10,
-           timeout: 60_000
-         ) do
+    case Isolated.run(__MODULE__, :draw_squares, [path, sizes], isolated()) do
       {:ok, {:ok, pngs}} -> {:ok, pngs}
       {:ok, {:error, reason}} -> {:error, reason}
       {:error, reason} -> {:error, reason}

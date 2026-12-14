@@ -351,7 +351,7 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
         assert byte_size(Inspect.sample(kind)) < 1_024
       end
 
-      assert {:ok, answer} = Isolated.run(Inspect, :decodes?, [:heic])
+      assert {:ok, answer} = Isolated.run(Inspect, :decodes?, [:heic], mode: :peer)
       assert answer == Inspect.decodes?(:heic)
     end
 
@@ -362,7 +362,8 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
     end
   end
 
-  defp read_in_peer(path, suffix), do: Isolated.run(Inspect, :read, [path, [suffix: suffix]])
+  defp read_in_peer(path, suffix),
+    do: Isolated.run(Inspect, :read, [path, [suffix: suffix]], mode: :peer)
 
   describe "the placeholder and the dominant colour" do
     test "are stored for a picture, and are the new picture's after a replace", %{
@@ -422,7 +423,7 @@ defmodule MishkaCmsCore.Runtime.MediaInspectTest do
       path = staged("photo.jpg", Pictures.jpeg(20, 10))
 
       assert {:ok, {:ok, %{dimensions: %{width: 20, height: 10, unit: "px"}}}} =
-               Isolated.run(Inspect, :read, [path, []])
+               Isolated.run(Inspect, :read, [path, []], mode: :peer)
     end
   end
 end
