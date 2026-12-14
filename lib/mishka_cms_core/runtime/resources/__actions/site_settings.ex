@@ -111,7 +111,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   defp scoped(_scope, _site_id), do: :editable
 
   @doc """
-  The value `definition` holds where `site_id` is in view, as the settings page shows it: a site's
+  What `definition` is set to where `site_id` is in view, as the settings page shows it: a site's
   own value for a setting it resolves on its own, the actor's own preference for a `:user` one, and
   `""` for a secret, which is never read back.
   """

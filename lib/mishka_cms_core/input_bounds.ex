@@ -4,7 +4,7 @@
 
 defmodule MishkaCmsCore.InputBounds do
   @moduledoc """
-  The `validate(...)` ops GuardedStruct has no built-in for, which hold a free map or list that a
+  The `validate(...)` ops GuardedStruct has no built-in for: they keep a free map or list that a
   person or an agent sends to a size a page can show and a row can store.
 
   A resource names this module as its `guardedstruct` block's `validate_derive`, then writes the
