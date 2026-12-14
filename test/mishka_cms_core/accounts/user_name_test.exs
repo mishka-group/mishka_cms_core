@@ -61,6 +61,11 @@ defmodule MishkaCmsCore.Accounts.UserNameTest do
       assert stored(user.id).name == "Lena Fischer"
     end
 
+    test "keeps the name as plain text, trimmed", %{user: user, admin: admin} do
+      assert {:ok, _named} = tenant_update(user, admin, %{name: "  <b>Lena Fischer</b> "})
+      assert stored(user.id).name == "Lena Fischer"
+    end
+
     test "clears it with an empty name", %{user: user, admin: admin} do
       {:ok, named} = tenant_update(user, admin, %{name: "Lena Fischer"})
 

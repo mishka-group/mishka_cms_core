@@ -700,8 +700,6 @@ defmodule MishkaCmsCore.Accounts.User do
   end
 
   guardedstruct do
-    auto_wire true
-
     field :name, :string,
       validator: {MishkaCmsCore.PlainText, :field},
       derives: "sanitize(trim) validate(optional=[string, max_len=120])"
@@ -2435,6 +2433,12 @@ defmodule MishkaCmsCore.Accounts.User do
     change MishkaCmsCore.Accounts.Changes.LogOutEverywhereOnPasswordChange,
       on: [:update],
       where: [action_is(@password_actions)]
+
+    # THE NAME IS BOUND ONLY WHEN IT CHANGES. `GuardedStruct.AshResource.Change` sets every attribute
+    # of the write again, which drops one that equals the record in hand: a clear written "whatever
+    # the record in hand says" (`clear_unconfirmed`, `turn_off_totp`) then wrote nothing, so the
+    # authenticator stayed on and no session was signed out.
+    change GuardedStruct.AshResource.Change, where: [changing(:name)]
   end
 
   # Multi-tenancy configuration using site_id attribute
