@@ -368,6 +368,9 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
       Message.parse(".input {$count :number}\n.local $x = {$count :number}\n{{{$x} by {$name}}}")
 
     assert Message.variables(parsed) == ["count", "name"]
+
+    {:ok, repeated} = Message.parse("{$total} of {$limit}, {$total} again")
+    assert Message.variables(repeated) == ["limit", "total"]
   end
 
   defp write(row, action, value, tenant \\ nil) do

@@ -11,6 +11,7 @@
 - Share cards set their text with `Image.Text`: one Pango family list (`"Plus Jakarta Sans, Vazirmatn"`) with `font_weight:` and `text_fill_color:` instead of `<span>` markup, and `Image.Text.text_with_fit/2` fits the title (three lines, 60 to 44 pixels) and the description (27 to 21 pixels, in the room under the title) from the text's own line heights. The card looks as before: the description is still set smaller before the title steps down, a cut keeps whole sentences with no `…` after them, and only a description whose first sentence does not fit is cut at a word with `…`; Arabic paragraphs are still set from the right. `ShareCard.shorten/1` is gone, and a long description is no longer capped at 600 characters before it is measured, since Image lays out no more of it than it needs
 - ash 3.42.1, ash_phoenix 2.3.27, image 1.3.0, postgrex 0.23.1, localize 1.14.3, hammer 7.6.1, lazy_html 0.1.17 and other patch releases in `mix.lock`
 - `t/1` falls back along the language chain when the host limits Localize's supported locales: with `[:en, :fr]` supported, a site in `["fr", "pt-BR"]` read no fallback for `pt-AO`, as each step was compared with the locale `pt-BR` is matched to (`:en`) instead of the one it resolves to (`:pt`); it reads `pt-BR` again (`TranslationsState.chain/2`)
+- `MishkaCmsCore.Runtime.Message.variables/1` reads `Localize.Message.variables/1` instead of walking the parsed message's fields, which are Localize's own
 
 # Changelog for MishkaCmsCore 0.0.9
 
