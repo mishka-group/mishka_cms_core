@@ -247,7 +247,7 @@ defmodule MishkaCmsCore.Layouts do
       <nav
         id="admin-sidebar-nav"
         phx-hook="SidebarScroll"
-        class="-mx-0.5 flex flex-1 flex-col gap-0.5 overflow-y-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        class="-mx-0.5 flex flex-1 flex-col gap-0.5 overflow-y-auto px-0.5 scroll-thin"
       >
         <div id="admin-sidebar-tree" class="flex flex-col gap-0.5 max-[980px]:hidden">
           <%= for entry <- @main_entries do %>
@@ -1077,7 +1077,7 @@ defmodule MishkaCmsCore.Layouts do
               {gettext("You're all caught up.")}
             </p>
 
-            <div class="max-h-96 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div class="max-h-96 overflow-y-auto scroll-thin">
               <div
                 :for={n <- @notification_recent}
                 id={"bell-notif-#{n.id}"}

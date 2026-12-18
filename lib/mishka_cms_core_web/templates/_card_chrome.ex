@@ -261,7 +261,8 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   @doc """
   The scrolling body of an admin modal, capped so the head stays put on a short screen.
 
-  Its scrollbar is hidden, as every scrolling surface in this admin is.
+  Its bar is the admin's thin one (`scroll-thin`, `priv/admin_assets/admin.css`), shown while the
+  pointer is over the body.
   """
   attr :class, :string, default: nil
   slot :inner_block, required: true
@@ -269,7 +270,7 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   def modal_body(assigns) do
     ~H"""
     <div class={[
-      "max-h-[min(60vh,520px)] overflow-y-auto px-[22px] py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+      "max-h-[min(60vh,520px)] overflow-y-auto px-[22px] py-4 scroll-thin",
       @class
     ]}>
       {render_slot(@inner_block)}
