@@ -126,8 +126,6 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
 
   @removable_sources [:iptc, :exif, :xmp, :png_text]
 
-  @metadata_fields ["exif-data", "xmp-data", "iptc-data", "jpeg-thumbnail-data"]
-
   @lossy_suffixes [".jpg", ".jpeg", ".webp", ".avif"]
 
   @look_size 64
@@ -176,14 +174,14 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
     max = Keyword.get(opts, :max_pixels, @max_pixels)
 
     with {:ok, image} <- open_upload(path, Keyword.get(opts, :suffix)),
-         :ok <- within_limit(shown_size(image), frames(image), max),
+         :ok <- within_limit(Image.display_size(image), Image.pages(image), max),
          {:ok, image, opts} <- browser_format(path, image, opts) do
       facts(path, image, opts)
     end
   end
 
   defp facts(path, image, opts) do
-    frames = frames(image)
+    frames = Image.pages(image)
     mode = Keyword.get(opts, :privacy, "remove_sensitive")
 
     with {:ok, findings} <- scan(path),
@@ -242,7 +240,7 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   defp look(path) do
     with {:ok, streamed} <-
            Image.thumbnail(path, @look_size, fail_on: :truncated),
-         {:ok, thumb} <- Vix.Vips.Image.copy_memory(streamed),
+         {:ok, thumb} <- Image.copy_memory(streamed),
          {:ok, [r, g, b | _alpha]} <- Image.dominant_color(thumb),
          {:ok, tiny} <- Image.thumbnail(thumb, @placeholder_size),
          {:ok, webp} <-
@@ -276,7 +274,7 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
     do: {:ok, %{found: kinds(findings), removed: [], rewritten?: false}}
 
   defp clean(path, image, findings, "strip_all", file) do
-    case findings != [] or metadata?(image) do
+    case findings != [] or Image.has_metadata?(image) do
       true -> rewrite(path, findings, findings, :strip, file)
       false -> {:ok, %{found: [], removed: [], rewritten?: false}}
     end
@@ -307,20 +305,13 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
     do: Image.Privacy.remove(image, Enum.filter(removed, &(&1.source in @removable_sources)))
 
   defp without(image, _removed, :strip, 1) do
-    with {:ok, image} <- srgb(image),
+    with {:ok, image} <- Image.to_colorspace(image, :srgb),
          {:ok, {image, _flags}} <- Image.autorotate(image) do
       {:ok, image}
     end
   end
 
-  defp without(image, _removed, :strip, _animation), do: srgb(image)
-
-  defp srgb(image) do
-    case Vix.Vips.Image.header_value(image, "icc-profile-data") do
-      {:ok, _profile} -> Vix.Vips.Operation.icc_transform(image, "srgb", embedded: true)
-      {:error, _none} -> {:ok, image}
-    end
-  end
+  defp without(image, _removed, :strip, _animation), do: Image.to_colorspace(image, :srgb)
 
   defp write_options(suffix, how) do
     quality = if suffix in @lossy_suffixes, do: [quality: 92], else: []
@@ -330,50 +321,25 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
   defp pages(1), do: []
   defp pages(_animation), do: [pages: :all]
 
-  defp metadata?(image) do
-    case Vix.Vips.Image.header_field_names(image) do
-      {:ok, names} -> Enum.any?(names, &(&1 in @metadata_fields))
-      {:error, _unreadable} -> false
-    end
-  end
-
   defp kinds(findings), do: findings |> Enum.map(& &1.kind) |> Enum.uniq()
 
-  defp within_limit(%{width: width, height: height}, frames, max)
+  defp within_limit({width, height}, frames, max)
        when width * height * frames <= max,
        do: :ok
 
-  defp within_limit(%{width: width, height: height}, frames, max),
+  defp within_limit({width, height}, frames, max),
     do: {:error, {:too_many_pixels, %{width: width, height: height, frames: frames, max: max}}}
 
-  defp frames(image) do
-    case Vix.Vips.Image.header_value(image, "n-pages") do
-      {:ok, pages} when is_integer(pages) and pages > 1 -> pages
-      _one -> 1
-    end
+  # The size a browser shows the picture at, turned as its EXIF orientation says. An animation's
+  # dimensions say how many frames it has, so a page draws it from the original, which keeps the
+  # animation its variants do not (`MishkaCmsCore.Runtime.Media.Derivatives`).
+  defp dimensions(image, frames) do
+    {width, height} = Image.display_size(image)
+    with_frames(%{width: width, height: height, unit: "px"}, frames)
   end
 
-  # An animation's dimensions say how many frames it has, so a page draws it from the original,
-  # which keeps the animation its variants do not (`MishkaCmsCore.Runtime.Media.Derivatives`).
-  defp dimensions(image, 1), do: shown_size(image)
-  defp dimensions(image, frames), do: Map.put(shown_size(image), :frames, frames)
-
-  # EXIF orientations 5 to 8 turn the picture a quarter, so a browser shows it the other way round.
-  defp shown_size(image) do
-    {width, height} = {Image.width(image), Image.height(image)}
-
-    case orientation(image) do
-      turned when turned in 5..8 -> %{width: height, height: width, unit: "px"}
-      _upright -> %{width: width, height: height, unit: "px"}
-    end
-  end
-
-  defp orientation(image) do
-    case Vix.Vips.Image.header_value(image, "orientation") do
-      {:ok, value} -> value
-      {:error, _none} -> 1
-    end
-  end
+  defp with_frames(dimensions, 1), do: dimensions
+  defp with_frames(dimensions, frames), do: Map.put(dimensions, :frames, frames)
 
   @typedoc "One variant file `variants/4` wrote."
   @type variant_file :: %{
@@ -399,9 +365,13 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
     :ok = allow_loaders!(:picture)
 
     with {:ok, image} <- open(source),
-         frames = frames(image),
+         frames = Image.pages(image),
          :ok <-
-           size_allowed(shown_size(image), frames, Keyword.get(opts, :max_pixels, @max_pixels)),
+           size_allowed(
+             Image.display_size(image),
+             frames,
+             Keyword.get(opts, :max_pixels, @max_pixels)
+           ),
          :ok <- File.mkdir_p(dir) do
       specs
       |> Enum.filter(fn {_name, spec} -> frames == 1 or spec[:fit] == :cover end)
@@ -409,8 +379,8 @@ defmodule MishkaCmsCore.Runtime.Media.Inspect do
     end
   end
 
-  defp size_allowed(dimensions, frames, max) do
-    case within_limit(dimensions, frames, max) do
+  defp size_allowed(size, frames, max) do
+    case within_limit(size, frames, max) do
       :ok -> :ok
       {:error, {:too_many_pixels, _size}} -> {:error, :too_many_pixels}
     end

@@ -166,6 +166,32 @@ defmodule MishkaCmsCore.Runtime.MediaPrivacyTest do
     end
   end
 
+  describe "strip_all, for the text chunks of a PNG" do
+    test "stores a PNG without its author's name", %{dir: dir, site: site, admin: admin} do
+      mode!(site, "strip_all")
+      png = Pictures.png(64, 48, text: [{"Author", "Jane Doe"}])
+
+      assert {:ok, media} = upload(site, admin, "author.png", png)
+      path = stored(dir, media)
+
+      refute File.read!(path) =~ "Jane Doe"
+      assert kinds(path) == []
+      refute path |> Image.open!() |> Image.has_metadata?()
+      assert FileSignature.matches?(path, ".png")
+    end
+
+    test "under remove_sensitive, keeps the author's name, which is not sensitive", %{
+      dir: dir,
+      site: site,
+      admin: admin
+    } do
+      png = Pictures.png(64, 48, text: [{"Author", "Jane Doe"}])
+
+      assert {:ok, media} = upload(site, admin, "author.png", png)
+      assert File.read!(stored(dir, media)) == png
+    end
+  end
+
   describe "keep" do
     test "stores the original bytes", %{dir: dir, site: site, admin: admin} do
       mode!(site, "keep")
