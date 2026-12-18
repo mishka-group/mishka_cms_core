@@ -146,6 +146,15 @@ defmodule MishkaCmsCoreWeb.Templates.CardChromeTest do
     end
   end
 
+  describe "total_label/2" do
+    test "names one item in the singular and more in the plural" do
+      assert unmarked(CardChrome.total_label(%{total_count: 1}, nil)) == "1 item"
+      assert unmarked(CardChrome.total_label(%{total_count: 3}, nil)) == "3 items"
+      assert unmarked(CardChrome.total_label(%{total_count: 0}, nil)) == "0 items"
+      assert CardChrome.total_label(%{total_count: 0}, "No tags") == "No tags"
+    end
+  end
+
   describe "past_last_page?/2" do
     test "is true for a loaded page past the first that holds no row" do
       assert CardChrome.past_last_page?(%{loading: :loaded, page: 999, total_count: 136}, 20)

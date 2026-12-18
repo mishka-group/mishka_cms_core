@@ -445,14 +445,14 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   end
 
   @doc """
-  How many records the table holds in total — the `24 items` over the grid.
+  How many records the table holds in total — the `24 items` over the grid, `1 item` for one.
 
   Unlike `range_label/3` this counts the whole result set rather than the page, because the grid's own
   count sits beside the view switch where the page is not yet the subject.
   """
   @spec total_label(map(), String.t() | nil) :: String.t()
   def total_label(%{total_count: total}, _empty) when is_integer(total) and total > 0,
-    do: dgettext("mishka_gervaz", "{$count} items", count: total)
+    do: dngettext("mishka_gervaz", "{$count} item", "{$count} items", total, count: total)
 
   def total_label(_state, empty), do: empty || dgettext("mishka_gervaz", "0 items")
 
