@@ -566,16 +566,18 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   @doc """
   The first and the last row a `:load_more` list shows of its `total`, `{41, 60}` for a list opened at
   page 3 of 20-row pages, or `nil` when it shows none, as on a page past the last. The range starts at
-  the first row shown, `(first_page - 1) * page_size + 1`, and ends at the last row the view shows:
-  the state's `next_offset`, or the length of `loaded_records` on a table that keeps its rows
-  (`keep_loaded_records`), clamped by the total. A template that words its range its own way, as the activity
+  the first row shown, `(first_page - 1) * page_size + 1`, and ends at the last row the view shows,
+  counted as gervaz's own footer counts them (`MishkaGervaz.Table.Templates.Shared.table_counts/1`:
+  the rows in `shown_ids`, or the length of `loaded_records` on a table that keeps its rows), so a
+  row that came in over realtime is counted though it moved no `next_offset`. With no row counted
+  it ends at the state's `next_offset`. The end is clamped by the total. A template that words its range its own way, as the activity
   log does with a capped total, reads the numbers here.
   """
   @spec shown_range(map(), pos_integer(), non_neg_integer()) ::
           {pos_integer(), pos_integer()} | nil
   def shown_range(state, page_size, total) do
     first = (state.first_page - 1) * page_size + 1
-    last = min(shown_end(state), total)
+    last = min(shown_end(state, first), total)
 
     case first <= last and not past_last_page?(state, page_size) do
       true -> {first, last}
@@ -583,10 +585,12 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
     end
   end
 
-  defp shown_end(%{static: %{keep_loaded_records: true}, loaded_records: rows}),
-    do: length(rows)
-
-  defp shown_end(%{next_offset: offset}), do: offset
+  defp shown_end(state, first) do
+    case Gervaz.table_counts(state) do
+      %{shown: 0} -> Map.get(state, :next_offset, 0)
+      %{shown: shown} -> first - 1 + shown
+    end
+  end
 
   @doc """
   Whether the view is a page past the list's last one: `?posts_page=999`, or a stale link to a page
