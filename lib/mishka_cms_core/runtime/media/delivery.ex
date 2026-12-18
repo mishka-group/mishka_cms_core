@@ -63,8 +63,12 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
     end
   end
 
-  # The upload measured these bytes. An ordinary GET needs only one request to the store.
-  defp size(%{method: "GET"}, _provider, _key, file, "original"), do: {:ok, file.size}
+  # A normal GET opens the stream. Before a 304 we must check the object
+  # still exists, since the browser would otherwise reuse its cached bytes.
+  defp size(%{method: "GET"} = conn, provider, key, file, "original") do
+    if get_req_header(conn, "if-none-match") == [], do: {:ok, file.size}, else: provider.head(key)
+  end
+
   defp size(_conn, provider, key, _file, _name), do: provider.head(key)
 
   defp allowed?(%{path_info: ["uploads", _, "media" | _]}, "original"), do: true

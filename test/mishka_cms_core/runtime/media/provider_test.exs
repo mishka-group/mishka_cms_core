@@ -7,6 +7,7 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
 
   alias MishkaCmsCore.Runtime.{Media, Redirect, Redirects, ShareCard, SiteIcon}
   alias MishkaCmsCore.Runtime.States.{RedirectsState, SettingsState, SiteState}
+  alias MishkaCmsCore.Runtime.Workers.MediaPurgeWorker
   alias MishkaCmsCore.Settings
   alias MishkaCmsCore.Test.Files
   alias MishkaCmsCore.Test.Plugins.MediaStore
@@ -310,6 +311,32 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert %{failure: 0} = Oban.drain_queue(queue: :media)
       assert Enum.all?(MediaStore.keys(), &String.starts_with?(&1, ctx.site.id))
       assert %{status: 200} = request(:get, kept.relative_path)
+    end
+
+    test "a late cleanup job cannot delete an archived or restored version", ctx do
+      {:ok, media} = upload(ctx, "kept.png")
+      opts = [actor: ctx.admin, tenant: ctx.site.id]
+      {:ok, _} = Media.Derivatives.make(ctx.site.id, media.relative_path)
+      keys = Enum.sort(MediaStore.keys())
+
+      archived = Ash.destroy!(media, [return_destroyed?: true] ++ opts)
+      assert :ok = MediaPurgeWorker.enqueue(media)
+      assert %{failure: 0} = Oban.drain_queue(queue: :media)
+      assert Enum.sort(MediaStore.keys()) == keys
+
+      assert :ok = MediaPurgeWorker.enqueue(media)
+      archived |> Ash.Changeset.for_update(:unarchive, %{}, opts) |> Ash.update!()
+      assert %{failure: 0} = Oban.drain_queue(queue: :media)
+      assert %{status: 200} = request(:get, media.relative_path)
+      assert Enum.sort(MediaStore.keys()) == keys
+    end
+
+    test "a conditional request cannot validate a missing original", ctx do
+      {:ok, media} = upload(ctx, "missing.png")
+      path = media.relative_path
+      [tag] = Plug.Conn.get_resp_header(request(:get, path), "etag")
+      assert :ok = MediaStore.delete(Media.Storage.key(media))
+      assert %{status: 404} = request(:get, path, [{"if-none-match", tag}])
     end
 
     test "a variant renderer that outlives the file cannot leave orphaned variants", ctx do

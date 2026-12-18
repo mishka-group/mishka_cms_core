@@ -106,18 +106,24 @@ defmodule MishkaCmsCore.Runtime.Media.Storage do
     |> Ash.read_one(tenant: site_id, authorize?: false)
   end
 
-  # The previous version's purge may already have run while the renderer was
-  # working. An archived row still owns its objects.
+  # The previous version's purge may have run while the renderer was working.
   def check_version(file) do
-    owned? =
-      Enum.any?([:read, :archived], fn action ->
-        Media
-        |> Ash.Query.for_read(action, %{}, tenant: file.site_id, authorize?: false)
-        |> Ash.Query.filter(id == ^file.id and storage_key == ^file.storage_key)
-        |> Ash.exists?(tenant: file.site_id, authorize?: false)
-      end)
+    if owned?(file.site_id, file.storage_key, file.id),
+      do: :ok,
+      else: MediaPurgeWorker.enqueue(file)
+  end
 
-    if owned?, do: :ok, else: MediaPurgeWorker.enqueue(file)
+  # Read both archive states in one snapshot. A restore between two separate
+  # reads could hide an owned version from both. A failed PUT has no row id.
+  @doc false
+  def owned?(site_id, key, media_id) do
+    query =
+      Media
+      |> Ash.Query.for_read(:master_get, %{}, authorize?: false)
+      |> Ash.Query.filter(site_id == ^site_id and storage_key == ^key)
+
+    query = if media_id, do: Ash.Query.filter(query, id == ^media_id), else: query
+    Ash.exists?(query, authorize?: false)
   end
 
   @doc "A private copy for a renderer. Plug removes it when the calling process ends."
