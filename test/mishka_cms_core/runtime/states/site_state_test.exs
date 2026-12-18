@@ -365,6 +365,34 @@ defmodule MishkaCmsCore.Runtime.States.SiteStateTest do
     end
   end
 
+  describe "loaded?/0" do
+    test "is false and lists no site while the tables are gone, true once the restarted process has loaded" do
+      on_exit(fn -> Supervisor.restart_child(MishkaCmsCore.TestSupervisor, SiteState) end)
+
+      SiteState.save(%{
+        id: "loaded_1",
+        name: "Loaded",
+        host: "loaded.com",
+        priority: 1,
+        active: true
+      })
+
+      assert SiteState.loaded?()
+      assert [%{id: "loaded_1"}] = SiteState.get_active_sites()
+
+      :ok = Supervisor.terminate_child(MishkaCmsCore.TestSupervisor, SiteState)
+
+      refute SiteState.loaded?()
+      assert SiteState.get_active_sites() == []
+
+      {:ok, pid} = Supervisor.restart_child(MishkaCmsCore.TestSupervisor, SiteState)
+      _ = :sys.get_state(pid)
+
+      assert SiteState.loaded?()
+      assert SiteState.get_active_sites() == []
+    end
+  end
+
   describe "paginate/1" do
     setup do
       # Create test data with various priorities and active status
