@@ -13,12 +13,16 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
 
   Each refusal is a whole sentence that does not name its field, so the admin form shows it under
   the field's label as written (`MishkaGervaz.Errors.sentence?/1`).
+
+  The values arrive in ACE form (`MishkaCmsCore.Runtime.Resources.Changes.SiteAddresses`), and a
+  host is read by `MishkaCmsCore.Runtime.Idna.host/1`'s rules. A field that change already refused
+  is not checked again, so it carries one sentence.
   """
 
   use Ash.Resource.Validation
   use Gettext, backend: MishkaCmsCore.Gettext
 
-  alias MishkaCmsCore.Runtime.OriginValidator
+  alias MishkaCmsCore.Runtime.{Idna, OriginValidator}
 
   @impl true
   def init(opts) do
@@ -34,12 +38,12 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
   end
 
   defp validate_host(changeset) do
-    case Ash.Changeset.get_attribute(changeset, :host) do
+    case checked(changeset, :host) do
       nil ->
         :ok
 
       host ->
-        if valid_domain?(host) or ip?(host) do
+        if valid_host?(host) do
           :ok
         else
           msg =
@@ -54,7 +58,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
   end
 
   defp validate_frontend_domain(changeset) do
-    case Ash.Changeset.get_attribute(changeset, :frontend_domain) do
+    case checked(changeset, :frontend_domain) do
       nil ->
         :ok
 
@@ -77,7 +81,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
   end
 
   defp validate_allowed_origins(changeset) do
-    case Ash.Changeset.get_attribute(changeset, :allowed_origins) do
+    case checked(changeset, :allowed_origins) do
       nil ->
         :ok
 
@@ -102,18 +106,14 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
     end
   end
 
-  defp domain_regex do
-    ~r/\A[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*\z/
+  defp checked(changeset, field) do
+    case Enum.any?(changeset.errors, &match?(%{field: ^field}, &1)) do
+      true -> nil
+      false -> Ash.Changeset.get_attribute(changeset, field)
+    end
   end
 
-  defp valid_domain?(domain) when is_binary(domain) do
-    String.match?(domain, domain_regex())
-  end
-
-  defp valid_domain?(_), do: false
-
-  defp ip?(host),
-    do: match?({:ok, _address}, :inet.parse_strict_address(String.to_charlist(host)))
+  defp valid_host?(host), do: String.trim(host) == host and match?({:ok, _ace}, Idna.host(host))
 
   # The scheme is mandatory: an `Origin` header always carries one, and the Site guardedstruct
   # already rejects scheme-less entries on write, so accepting them here only disagreed with the
@@ -124,7 +124,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.DomainValidator do
          false <- String.contains?(origin, [" ", "\t", "\n", "\r"]),
          {:ok, %URI{scheme: scheme, host: host, userinfo: nil}} when scheme in ["http", "https"] <-
            URI.new(origin) do
-      valid_domain?(host)
+      valid_host?(host)
     else
       _not_an_origin -> false
     end

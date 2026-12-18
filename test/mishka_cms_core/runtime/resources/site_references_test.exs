@@ -498,6 +498,29 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
     end
   end
 
+  describe "a record that names itself" do
+    test "is on its own site, as a new master edition is the head of its own group", context do
+      {:ok, opts} =
+        SameSiteReference.init(field: :language_group_id, resource: Page, label: "language group")
+
+      id = Ash.UUIDv7.generate()
+
+      named = fn group ->
+        Page
+        |> Ash.Changeset.new()
+        |> Ash.Changeset.force_change_attributes(%{
+          id: id,
+          site_id: context.site.id,
+          language_group_id: group
+        })
+        |> SameSiteReference.validate(opts, %{})
+      end
+
+      assert :ok = named.(id)
+      assert {:error, [field: :language_group_id, message: _]} = named.(Ash.UUIDv7.generate())
+    end
+  end
+
   describe "a page a plugin changes before it is created" do
     @before_create "cms_core:page:before_create"
 

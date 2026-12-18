@@ -93,6 +93,24 @@ defmodule MishkaCmsCore.Runtime.States.SiteState do
   |> Stream.run()
   ```
 
+  ## Waiting for the first load
+
+  `SiteState` creates its tables in its own `init` and fills them from the database right after,
+  so until then the sites are not known: a host starts it after its dependency applications, and a
+  process of an extension can run first. `loaded?/0` says whether the first load has run, and
+  `get_active_sites/0` answers `[]` before it. A process that must read the sites at boot waits for
+  `loaded?/0` instead of a guessed delay, e.g. a pass that sends itself again while it is false:
+
+  ```elixir
+  def handle_info(:pass, state) do
+    if SiteState.loaded?(),
+      do: count(SiteState.get_active_sites()),
+      else: Process.send_after(self(), :pass, 1_000)
+
+    {:noreply, state}
+  end
+  ```
+
   ## Request Routing Integration
 
   ```elixir
@@ -163,6 +181,10 @@ defmodule MishkaCmsCore.Runtime.States.SiteState do
   # public page's head and adds to its policy. Parsed once, when the entry is written. Ordered, so a
   # site's entries are one range, in the order they were made (the ids are UUIDv7).
   @head_codes_index :mishka_sites_head_codes_index
+
+  # Created once the first load has run, by the process that owns the tables, so it is gone with
+  # them when that process stops and is made again after the next load. Holds no rows.
+  @loaded_marker :mishka_sites_loaded
 
   @tables [
     @main_table,
@@ -426,10 +448,23 @@ defmodule MishkaCmsCore.Runtime.States.SiteState do
   end
 
   @doc """
-  Gets all active sites sorted by priority DESC.
+  Whether the tables exist and their first load from the database has run (in a test run, where
+  nothing is loaded, once the process has started). One ETS lookup, no call to the process, so a
+  process that starts before `SiteState` can ask it at any time. See "Waiting for the first load".
+  """
+  @spec loaded?() :: boolean()
+  def loaded?, do: :ets.whereis(@loaded_marker) != :undefined
+
+  @doc """
+  Gets all active sites sorted by priority DESC, or `[]` while `loaded?/0` is false.
   Note: For large datasets, consider using paginate/1 or stream/1 instead.
   """
-  def get_active_sites do
+  @spec get_active_sites() :: [map()]
+  def get_active_sites, do: active_sites(loaded?())
+
+  defp active_sites(false), do: []
+
+  defp active_sites(true) do
     :ets.tab2list(@main_table)
     |> Enum.filter(fn
       {_id, _name, _host, _priority, true, _master, _mode, _frontend, _origins} -> true
@@ -986,6 +1021,7 @@ defmodule MishkaCmsCore.Runtime.States.SiteState do
   @impl true
   def handle_continue(:load, state) do
     if !Application.get_env(:mishka_cms_core, :env_test?, false), do: BootHandler.load_sites()
+    :ets.new(@loaded_marker, [:set, :protected, :named_table])
     {:noreply, state}
   end
 

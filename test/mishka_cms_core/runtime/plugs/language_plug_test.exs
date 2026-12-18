@@ -14,6 +14,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
   """
   use MishkaCmsCore.DataCase, async: false
 
+  import ExUnit.CaptureLog
   import Plug.Conn
   import Plug.Test
 
@@ -130,6 +131,33 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlugTest do
       assert Gettext.get_locale(MishkaCmsCore.Gettext) == "ar"
       assert get_resp_header(conn, "content-language") == ["ar"]
       assert vary(conn) == []
+    end
+
+    test "a language no catalogue has is set as its tag, with no warning", %{site: site} do
+      {:ok, _} = Settings.put("site.languages", ["en", "ar", "fr"], site_id: site.id)
+      route!(site, "/:lang/pricing")
+
+      log =
+        capture_log(fn ->
+          conn = request(site, "/fr/pricing")
+
+          assert conn.assigns.site_language == "fr"
+          assert Languages.spoken() == "fr"
+          assert Gettext.get_locale(MishkaCmsCore.Gettext) == "fr"
+          assert Gettext.get_locale(MishkaCmsCore.Test.SiteGettext) == "fr"
+        end)
+
+      refute log =~ "Gettext locale"
+    end
+
+    test "a language a catalogue has is set as that catalogue's locale", %{site: site} do
+      {:ok, _} = Settings.put("site.languages", ["en", "pt-BR"], site_id: site.id)
+      route!(site, "/:lang/pricing")
+
+      conn = request(site, "/pt-br/pricing")
+
+      assert conn.assigns.site_language == "pt-BR"
+      assert Gettext.get_locale(MishkaCmsCore.Test.SiteGettext) == "pt_BR"
     end
 
     test "a segment that only looks like a language is not one", %{site: site} do

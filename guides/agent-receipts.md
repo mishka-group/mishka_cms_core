@@ -237,6 +237,9 @@ messages. Evidence keeps atom keys and scalar values only (statuses, booleans, n
 UUIDs, short identifiers), and anything else is dropped rather than shortened. An error keeps its
 kind, its exception module, the top stack frame and, for an Ash error, the error classes and the
 field names. A record's text is compared, never stored: `:claimed` stores `:matches` or `:differs`.
+A string that has the shape of a secret (a `Bearer` value, a JWT, an `sk_`, `rk_`, `ghp_` or
+`github_pat_` key...) is dropped under any name; an extension adds the leads of its own keys on the
+`"agent:secret_shapes"` event (`MishkaCmsCore.Agent.SecretShapes`).
 See `MishkaCmsCore.Agent.Redactor`.
 
 ## Storage, bounds and cost

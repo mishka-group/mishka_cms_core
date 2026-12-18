@@ -113,7 +113,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
     """
   end
 
-  @doc "The head of a page: the trail, the title and its pills, the line under it, its buttons."
+  @doc """
+  The head of a page: the trail, the title and its pills, the line under it, its buttons.
+
+  The buttons stand at the end of the title's row. Below 640px they take a row of their own under
+  the title, and each one grows to fill its line, so a button that wraps onto a second line spans
+  it instead of standing alone at its end; the "More actions" menu keeps its size and stays last,
+  so its list opens inside the screen.
+  """
   attr(:title, :string, required: true)
   attr(:trail, :list, default: [])
   attr(:title_class, :any, default: nil)
@@ -160,7 +167,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
       </div>
       <div
         :if={@actions != []}
-        class="flex max-w-full flex-none flex-wrap items-center justify-end gap-2.5"
+        data-testid="page-actions"
+        class="flex max-w-full flex-none flex-wrap items-center justify-end gap-2.5 max-[640px]:w-full max-[640px]:[&>*]:flex-auto max-[640px]:[&>*]:justify-center max-[640px]:[&>:has(>[data-testid=record-more])]:flex-none"
       >
         {render_slot(@actions)}
       </div>

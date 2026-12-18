@@ -247,7 +247,7 @@ defmodule MishkaCmsCore.Layouts do
       <nav
         id="admin-sidebar-nav"
         phx-hook="SidebarScroll"
-        class="-mx-0.5 flex flex-1 flex-col gap-0.5 overflow-y-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        class="-mx-0.5 flex flex-1 flex-col gap-0.5 overflow-y-auto px-0.5 scroll-thin"
       >
         <div id="admin-sidebar-tree" class="flex flex-col gap-0.5 max-[980px]:hidden">
           <%= for entry <- @main_entries do %>
@@ -1035,6 +1035,8 @@ defmodule MishkaCmsCore.Layouts do
           <div
             id="topbar-notifs"
             phx-click-away={JS.hide(to: "#topbar-notifs")}
+            phx-window-keydown={JS.hide(to: "#topbar-notifs")}
+            phx-key="Escape"
             class="absolute end-0 top-[52px] z-[60] hidden w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[16px] border border-[#ecebe6] bg-white shadow-[0_18px_44px_rgba(30,28,24,0.16)]"
           >
             <div
@@ -1075,7 +1077,7 @@ defmodule MishkaCmsCore.Layouts do
               {gettext("You're all caught up.")}
             </p>
 
-            <div class="max-h-96 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div class="max-h-96 overflow-y-auto scroll-thin">
               <div
                 :for={n <- @notification_recent}
                 id={"bell-notif-#{n.id}"}
@@ -1180,6 +1182,8 @@ defmodule MishkaCmsCore.Layouts do
           <div
             id="topbar-user"
             phx-click-away={JS.hide(to: "#topbar-user")}
+            phx-window-keydown={JS.hide(to: "#topbar-user")}
+            phx-key="Escape"
             class="absolute end-0 top-[52px] z-[60] hidden w-[250px] overflow-hidden rounded-[16px] border border-[#ecebe6] bg-white shadow-[0_18px_44px_rgba(30,28,24,0.16)]"
           >
             <div class="flex items-center gap-[11px] border-b border-[#f0efea] px-4 py-[15px]">

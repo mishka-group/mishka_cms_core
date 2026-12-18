@@ -798,7 +798,7 @@ defmodule MishkaCmsCore.Accounts.User do
       description "Attempt to sign in using a email and password."
       get? true
 
-      argument :email, :ci_string do
+      argument :email, MishkaCmsCore.Accounts.Types.Email do
         description "The email to use for retrieving the user."
         allow_nil? false
       end
@@ -958,7 +958,7 @@ defmodule MishkaCmsCore.Accounts.User do
     create :register_with_password do
       description "Register a new user with a email and password."
 
-      argument :email, :ci_string do
+      argument :email, MishkaCmsCore.Accounts.Types.Email do
         allow_nil? false
       end
 
@@ -1120,7 +1120,7 @@ defmodule MishkaCmsCore.Accounts.User do
     action :request_password_reset_token do
       description "Send password reset instructions to a user if they exist."
 
-      argument :email, :ci_string do
+      argument :email, MishkaCmsCore.Accounts.Types.Email do
         allow_nil? false
       end
 
@@ -1161,7 +1161,7 @@ defmodule MishkaCmsCore.Accounts.User do
       description "Looks up a user by their email"
       get? true
 
-      argument :email, :ci_string do
+      argument :email, MishkaCmsCore.Accounts.Types.Email do
         allow_nil? false
       end
 
@@ -1434,7 +1434,7 @@ defmodule MishkaCmsCore.Accounts.User do
       constraints instance_of: __MODULE__
 
       argument :id, :uuid, allow_nil?: false
-      argument :email, :ci_string, allow_nil?: true
+      argument :email, MishkaCmsCore.Accounts.Types.Email, allow_nil?: true
       argument :name, :string, allow_nil?: true, constraints: [max_length: 120]
       argument :site_id, :uuid, allow_nil?: true
       argument :permission_ids, {:array, :uuid}, allow_nil?: true
@@ -2010,7 +2010,7 @@ defmodule MishkaCmsCore.Accounts.User do
     action :request_magic_link do
       description "Sends a magic link for passwordless authentication to the user's email"
 
-      argument :email, :ci_string do
+      argument :email, MishkaCmsCore.Accounts.Types.Email do
         allow_nil? false
       end
 
@@ -2451,7 +2451,7 @@ defmodule MishkaCmsCore.Accounts.User do
   attributes do
     uuid_primary_key :id
 
-    attribute :email, :ci_string do
+    attribute :email, MishkaCmsCore.Accounts.Types.Email do
       allow_nil? false
       public? true
     end

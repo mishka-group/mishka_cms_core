@@ -964,7 +964,12 @@ defmodule MishkaCmsCore.Dashboard.Widget do
     end
   end
 
-  defp cast(setting, value), do: Settings.cast(setting, value)
+  defp cast(setting, value) do
+    case Settings.cast(setting, value) do
+      {:ok, coerced} -> {:ok, coerced}
+      _refused -> :error
+    end
+  end
 
   defp options(%{options: options}) when is_list(options),
     do: Enum.filter(options, &match?({_label, _value}, &1))

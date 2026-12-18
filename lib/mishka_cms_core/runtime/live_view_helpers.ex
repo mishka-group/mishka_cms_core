@@ -121,23 +121,25 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
   defdelegate csp_nonce(), to: MishkaCmsCore.Runtime.CspNonce, as: :current
 
   @doc """
-  Registers what the imports above read from the process rendering a template — the site
-  `MishkaCmsCore.Runtime.Translations.put_site/1` names, the nonce
-  `MishkaCmsCore.Runtime.CspNonce.put/1` records and the Localize locale
-  `MishkaCmsCore.Runtime.Languages.speak/1` sets (Localize's process key, `:localize_locale`) — with
-  `MishkaGervaz.Messages.carry_process_keys/1`, so a task started through
-  `MishkaGervaz.Messages.start_async/4`, `assign_async/4` or `in_caller_locale/1` renders as its
-  starter does. Gervaz carries the locale itself. See "In a task" above.
+  Registers what the imports above read from the process rendering a template, so a task started
+  through `MishkaGervaz.Messages.start_async/4`, `assign_async/4` or `in_caller_locale/1` renders as
+  its starter does. Gervaz carries the Gettext locales itself. See "In a task" above.
+
+    * The site `MishkaCmsCore.Runtime.Translations.put_site/1` names and the nonce
+      `MishkaCmsCore.Runtime.CspNonce.put/1` records, with
+      `MishkaGervaz.Messages.carry_process_keys/1`.
+    * The Localize locale `MishkaCmsCore.Runtime.Languages.speak/1` sets, through Localize's own
+      API with `MishkaGervaz.Messages.carry_wrapper/2`: `Localize.get_locale/0` is read in the
+      caller and the task runs inside `Localize.with_locale/2`.
 
   Called once, when MishkaCmsCore.Application starts.
   """
   @spec carry_into_tasks() :: :ok
   def carry_into_tasks do
-    MishkaGervaz.Messages.carry_process_keys([
-      Translations.site_key(),
-      CspNonce.process_key(),
-      :localize_locale
-    ])
+    :ok =
+      MishkaGervaz.Messages.carry_process_keys([Translations.site_key(), CspNonce.process_key()])
+
+    MishkaGervaz.Messages.carry_wrapper(&Localize.get_locale/0, &Localize.with_locale/2)
   end
 
   @doc """

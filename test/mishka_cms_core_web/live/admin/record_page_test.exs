@@ -110,6 +110,30 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPageTest do
     end
   end
 
+  test "on a phone the head's buttons fill their lines, the More actions menu keeping its size" do
+    assigns = %{}
+
+    doc =
+      rendered_to_string(~H"""
+      <RecordPage.frame title="Read only" testid="mcp">
+        <:actions><button>Copy the address</button><button>New key</button></:actions>
+        <:menu><button>Archive</button></:menu>
+      </RecordPage.frame>
+      """)
+      |> LazyHTML.from_fragment()
+
+    row = classes(doc, "[data-testid=page-actions]")
+
+    assert MapSet.member?(row, "justify-end")
+    assert MapSet.member?(row, "max-[640px]:w-full")
+    assert MapSet.member?(row, "max-[640px]:[&>*]:flex-auto")
+    assert MapSet.member?(row, "max-[640px]:[&>:has(>[data-testid=record-more])]:flex-none")
+
+    assert doc
+           |> LazyHTML.query("[data-testid=page-actions] > * > [data-testid=record-more]")
+           |> Enum.count() == 1
+  end
+
   test "the More actions menu keeps its words by default, and an icon-only one names itself" do
     assigns = %{}
 

@@ -485,6 +485,22 @@ defmodule MishkaCmsCore.Install.StarterContentWritesTest do
       assert page(site, "/:lang/auth").template == sign_in.template
     end
 
+    test "finds a site by the Unicode spelling of its host, in any case" do
+      unicode = "bücher-rewrite-#{System.unique_integer([:positive])}.test"
+      site = create_site!(host: unicode)
+      StarterContent.ensure_auth!(site)
+
+      for written <- [unicode, String.upcase(unicode), site.host] do
+        Mix.Tasks.Mishka.AuthPages.Rewrite.run(["--site", written])
+        assert_received {:mix_shell, :info, [said]}
+        assert said =~ "/:lang/auth", written
+      end
+
+      assert_raise Mix.Error, ~r/xn--zz\.test.*Punycode/, fn ->
+        Mix.Tasks.Mishka.AuthPages.Rewrite.run(["--site", "xn--zz.test"])
+      end
+    end
+
     test "names no site it cannot find" do
       assert_raise Mix.Error, ~r/No site has the host/, fn ->
         Mix.Tasks.Mishka.AuthPages.Rewrite.run(["--site", "nowhere.test"])

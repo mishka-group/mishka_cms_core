@@ -20,6 +20,10 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
   ## What is refused
 
     * an address that is not `https`, names no host, or carries a user name or password;
+    * a host that is not a valid international domain name. A Unicode host
+      (`https://bücher.de/x.png`) is read in its ACE form first (`MishkaCmsCore.Runtime.Idna.url/1`),
+      which is the name resolved, sent for TLS and in `Host`; an address with no byte over 127 is
+      read as written;
     * a host whose name resolves to no address, or to any address that is not public: loopback,
       private ranges, carrier-grade NAT, link-local (the cloud metadata address `169.254.169.254`
       among them), multicast, reserved, documentation and benchmark ranges, and for IPv6 the
@@ -76,6 +80,8 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
       `:status`, `:content_type`, `:too_large`, `:timeout`, `:unreachable`.
   """
   use Gettext, backend: MishkaCmsCore.Gettext
+
+  alias MishkaCmsCore.Runtime.Idna
 
   import Bitwise
 
@@ -388,6 +394,23 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
   end
 
   defp parsed(url) when is_binary(url) do
+    case Idna.url(url) do
+      {:ok, ascii} ->
+        ascii_parsed(ascii)
+
+      {:error, _not_a_name} ->
+        refused(
+          nil,
+          :host,
+          dgettext("errors", "The address's host is not a valid domain name.")
+        )
+    end
+  end
+
+  defp parsed(_url),
+    do: refused(nil, :scheme, dgettext("errors", "Only an https:// address is accepted."))
+
+  defp ascii_parsed(url) do
     case URI.new(url) do
       {:ok, %URI{scheme: "https", userinfo: nil, host: host} = uri}
       when is_binary(host) and host != "" ->
@@ -407,9 +430,6 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
         refused(nil, :scheme, dgettext("errors", "Only an https:// address is accepted."))
     end
   end
-
-  defp parsed(_url),
-    do: refused(nil, :scheme, dgettext("errors", "Only an https:// address is accepted."))
 
   defp resolved(host, options) do
     case :inet.parse_strict_address(String.to_charlist(host)) do

@@ -62,7 +62,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   alias MishkaCmsCore.Captcha
   alias MishkaCmsCore.Captcha.Widget
   alias MishkaCmsCore.Runtime
-  alias MishkaCmsCore.Runtime.{Languages, ShareCard}
+  alias MishkaCmsCore.Runtime.{Idna, Languages, ShareCard}
   alias MishkaCmsCore.Runtime.Resources.Actions.SiteSettings
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Settings
@@ -586,12 +586,31 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       false ->
         socket
         |> put_flash(:error, gettext("Some settings could not be saved."))
-        |> assign(field_errors: for(%{path: [key | _]} <- errors, into: %{}, do: {key, true}))
+        |> assign(
+          field_errors: for(%{path: [key | _]} = error <- errors, into: %{}, do: said(key, error))
+        )
     end
   end
 
   defp refused(socket, _error),
     do: put_flash(socket, :error, gettext("Some settings could not be saved."))
+
+  # A refusal its setting's `:validate` said in a sentence keeps it for under the field; any other
+  # shows the page's general words.
+  defp said(key, %{message: message}) when is_binary(message) do
+    case MishkaGervaz.Errors.sentence?(message) do
+      true -> {key, message}
+      false -> {key, true}
+    end
+  end
+
+  defp said(key, _error), do: {key, true}
+
+  defp field_error(message) when is_binary(message),
+    do: Gettext.dgettext(MishkaCmsCore.Gettext, "errors", message)
+
+  defp field_error(_refused),
+    do: gettext("This value is not accepted. See the description below.")
 
   defp raw(params, %{type: :boolean, key: key}), do: {:ok, Map.get(params, key)}
   defp raw(params, %{key: key}), do: Map.fetch(params, key)
@@ -643,7 +662,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp scope_sites(search, offset, limit) do
     %{sort: :name}
     |> SiteState.stream()
-    |> Enum.map(&%{id: &1.id, label: site_label(&1), sub: &1.host})
+    |> Enum.map(&%{id: &1.id, label: site_label(&1), sub: Idna.display(&1.host)})
     |> SearchPicker.from_list(search, offset, limit)
   end
 
@@ -829,7 +848,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       data-role="field-error"
       class="mt-2 text-[12px] font-semibold text-[#a5352c]"
     >
-      {gettext("This value is not accepted. See the description below.")}
+      {field_error(@field_errors[@definition.key])}
     </p>
 
     <p

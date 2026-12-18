@@ -49,10 +49,22 @@ defmodule MishkaCmsCore.Test.Pictures do
     |> Image.write!(:memory, suffix: ".jpg", quality: 90)
   end
 
-  @doc "A `width` x `height` PNG of one `color:` (`[r, g, b]`), see-through when `alpha: true`."
+  @doc """
+  A `width` x `height` PNG of one `color:` (`[r, g, b]`), see-through when `alpha: true`, with a
+  `tEXt` chunk for each `text: [{keyword, value}]`, such as `{"Author", "Jane Doe"}`.
+  """
   @spec png(pos_integer(), pos_integer(), keyword()) :: binary()
   def png(width \\ 64, height \\ 48, opts \\ []) do
-    width |> Image.new!(height, color: color(opts)) |> Image.write!(:memory, suffix: ".png")
+    width
+    |> Image.new!(height, color: color(opts))
+    |> Image.write!(:memory, suffix: ".png")
+    |> with_text(Keyword.get(opts, :text, []))
+  end
+
+  defp with_text(png, texts) do
+    <<head::binary-size(33), rest::binary>> = png
+    chunks = Enum.map(texts, fn {keyword, value} -> chunk("tEXt", keyword <> <<0>> <> value) end)
+    IO.iodata_to_binary([head, chunks, rest])
   end
 
   @doc """

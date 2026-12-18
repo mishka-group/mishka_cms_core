@@ -143,6 +143,20 @@ defmodule MishkaCmsCore.SettingsWriteTest do
   end
 
   describe "cast/2" do
+    test "hands on the sentence a validator refuses with, and refuses a bare false as before" do
+      sentence = "Use a code of three letters."
+      definition = &Settings.define("k", :string, default: "", validate: &1)
+
+      assert Settings.cast(definition.(&(String.length(&1) == 3)), "abc") == {:ok, "abc"}
+      assert Settings.cast(definition.(&(String.length(&1) == 3)), "abcd") == :error
+      assert Settings.cast(definition.(fn _value -> :error end), "abcd") == :error
+
+      assert Settings.cast(definition.(fn _value -> {:error, sentence} end), "abcd") ==
+               {:error, sentence}
+
+      assert Settings.cast(definition.(&{:ok, String.upcase(&1)}), "abc") == {:ok, "ABC"}
+    end
+
     test "clamps an integer to the definition's declared bounds" do
       definition = Settings.define("k", :integer, default: 4, min: 1, max: 12)
 

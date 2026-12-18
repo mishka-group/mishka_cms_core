@@ -10,7 +10,8 @@ defmodule Mix.Tasks.Mishka.AuthPages.Rewrite do
 
       mix mishka.auth_pages.rewrite --site example.com
 
-  `--site` is the site's host (or its frontend domain). The `auth` layout, the sign-in pages the
+  `--site` is the site's host (or its frontend domain), in any case and in Unicode or ACE form:
+  `bücher.de` finds the site stored as `xn--bcher-kva.de` (`MishkaCmsCore.Runtime.Idna`). The `auth` layout, the sign-in pages the
   core stamped as its own and the `site-header` component are written from the current starter
   templates; a sign-in page an admin wrote at one of those addresses, every other row of the site
   and its translations are left alone. An edit made in the admin to the rows it does write over is
@@ -28,7 +29,7 @@ defmodule Mix.Tasks.Mishka.AuthPages.Rewrite do
   require Ash.Query
 
   alias MishkaCmsCore.Install.StarterContent
-  alias MishkaCmsCore.Runtime.Site
+  alias MishkaCmsCore.Runtime.{Idna, Site}
 
   @impl Mix.Task
   def run(args) do
@@ -40,11 +41,18 @@ defmodule Mix.Tasks.Mishka.AuthPages.Rewrite do
 
     Mix.Task.run("app.start")
 
-    report = host |> site!() |> StarterContent.ensure_auth!(rewrite: true)
+    report = host |> stored_form() |> site!() |> StarterContent.ensure_auth!(rewrite: true)
 
     Mix.shell().info(
       "Rewrote #{Enum.join(report.rewritten, ", ")}; wrote #{length(report.pages)} missing page(s)."
     )
+  end
+
+  defp stored_form(host) do
+    case Idna.site_address(host) do
+      {:ok, ace} -> ace
+      {:error, reason} -> Mix.raise("No site can have the host #{host}: #{Idna.message(reason)}")
+    end
   end
 
   defp site!(host) do

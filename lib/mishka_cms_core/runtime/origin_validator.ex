@@ -22,6 +22,8 @@ defmodule MishkaCmsCore.Runtime.OriginValidator do
   """
   @type origin :: {String.t(), String.t(), 1..65_535}
 
+  alias MishkaCmsCore.Runtime.Idna
+
   @schemes ["http", "https"]
   @loopback_hosts ["localhost", "127.0.0.1", "::1"]
 
@@ -114,7 +116,12 @@ defmodule MishkaCmsCore.Runtime.OriginValidator do
       writes none. What follows the host and port is ignored, so `https://partner.com/` is
       `https://partner.com`.
 
-  A value that is none of these allows nothing.
+  A value that is none of these allows nothing. A site's addresses are stored in ACE form
+  (`MishkaCmsCore.Runtime.Resources.Changes.SiteAddresses`), the form a browser writes in `Origin`;
+  one that still holds a Unicode name, written some other way than through the Site's actions, is
+  read in its ACE form too (`MishkaCmsCore.Runtime.Idna.site_address/1`), and allows nothing when
+  it is not a valid international name. This runs when the site's origins are worked out, never on
+  a request.
   """
   @spec site_origins(map()) :: [origin()]
   def site_origins(site) when is_map(site) do
@@ -229,8 +236,14 @@ defmodule MishkaCmsCore.Runtime.OriginValidator do
 
   # A site's `host` or `frontend_domain`: a domain, `domain:port`, or a whole origin.
   defp domain_origins(value) when is_binary(value) do
-    value = String.trim(value)
+    value |> String.trim() |> ace() |> domain_address_origins()
+  end
 
+  defp domain_origins(_value), do: []
+
+  defp domain_address_origins(nil), do: []
+
+  defp domain_address_origins(value) do
     case URI.parse(value) do
       %URI{scheme: scheme, host: host} when scheme in @schemes and is_binary(host) ->
         written_origin(value)
@@ -239,8 +252,6 @@ defmodule MishkaCmsCore.Runtime.OriginValidator do
         bare_origins(URI.parse("//" <> value))
     end
   end
-
-  defp domain_origins(_value), do: []
 
   defp bare_origins(%URI{host: host} = uri) when is_binary(host) do
     schemes =
@@ -259,15 +270,30 @@ defmodule MishkaCmsCore.Runtime.OriginValidator do
   defp bare_origins(_uri), do: []
 
   defp written_origin(value) when is_binary(value) do
-    uri = value |> String.trim() |> URI.parse()
+    case value |> String.trim() |> ace() do
+      nil -> []
+      written -> written |> URI.parse() |> path_dropped()
+    end
+  end
 
+  defp written_origin(_value), do: []
+
+  defp path_dropped(%URI{} = uri) do
     case origin(%URI{uri | path: nil, query: nil, fragment: nil}) do
       {:ok, origin} -> [origin]
       :error -> []
     end
   end
 
-  defp written_origin(_value), do: []
+  defp ace(value) do
+    case Idna.ascii?(value) do
+      true -> value
+      false -> value |> Idna.site_address() |> ace_or_nil()
+    end
+  end
+
+  defp ace_or_nil({:ok, ace}), do: ace
+  defp ace_or_nil({:error, _not_a_name}), do: nil
 
   defp host_characters?(<<>>), do: true
 

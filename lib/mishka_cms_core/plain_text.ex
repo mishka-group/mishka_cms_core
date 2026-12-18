@@ -55,15 +55,46 @@ defmodule MishkaCmsCore.PlainText do
 
   @doc """
   The text an HTML fragment shows — a rich-text field's, for a description or a summary. Its tags
-  are taken out by `HtmlSanitizeEx.strip_tags/1` and its entities read: `<p>Tom &amp; Jerry</p>` is
-  `Tom & Jerry`. Anything but a string is returned as it is.
+  are taken out as `HtmlSanitizeEx.strip_tags/1` takes them (`MishkaCmsCore.PlainText.Blocks`) and
+  its entities read: `<p>Tom &amp; Jerry</p>` is `Tom & Jerry`. A block, such as a paragraph, a
+  heading or a list item, and a line break end in a space, so `<p>One.</p><p>Two.</p>` is
+  `One. Two.` and not `One.Two.`; an inline tag adds none (`bold<b>er</b>` is `bolder`). The answer
+  is trimmed, and a caller that wants one line collapses the spaces left between nested blocks.
+  Anything but a string is returned as it is.
   """
   @spec from_html(term()) :: term()
-  def from_html(html) when is_binary(html),
-    do:
-      html
-      |> HtmlSanitizeEx.strip_tags()
-      |> String.replace(Map.keys(@escaped), &Map.fetch!(@escaped, &1))
+  def from_html(html) when is_binary(html) do
+    html
+    |> HtmlSanitizeEx.Scrubber.scrub(__MODULE__.Blocks)
+    |> String.replace(Map.keys(@escaped), &Map.fetch!(@escaped, &1))
+    |> String.trim()
+  end
 
   def from_html(value), do: value
+
+  defmodule Blocks do
+    @moduledoc """
+    The `HtmlSanitizeEx` scrubber `MishkaCmsCore.PlainText.from_html/1` reads a fragment with:
+    `HtmlSanitizeEx.Scrubber.StripTags`, with a space after each block element and line break.
+    """
+    @behaviour HtmlSanitizeEx.Scrubber
+
+    alias HtmlSanitizeEx.Scrubber.StripTags
+
+    @blocks ~w(address article aside blockquote br dd div dl dt figcaption figure footer h1 h2 h3
+               h4 h5 h6 header hr li main nav ol p pre section table td th tr ul)
+
+    @impl true
+    def before_scrub(html), do: StripTags.before_scrub(html)
+
+    @impl true
+    def scrub({tag, _attributes, children}) when tag in @blocks, do: [children, " "]
+    def scrub(node), do: StripTags.scrub(node)
+
+    @impl true
+    def scrub_attributes(tag, attributes), do: StripTags.scrub_attributes(tag, attributes)
+
+    @impl true
+    def scrub_attribute(tag, attribute), do: StripTags.scrub_attribute(tag, attribute)
+  end
 end

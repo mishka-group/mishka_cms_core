@@ -172,7 +172,7 @@ defmodule MishkaCmsCoreWeb.Templates.VersionHistory do
     ~H"""
     <div
       id={@id}
-      class="max-h-[min(60vh,520px)] overflow-y-auto px-[22px] py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      class="max-h-[min(60vh,520px)] overflow-y-auto px-[22px] py-4 scroll-thin"
     >
       <div :if={@loading} class="flex items-center justify-center gap-2.5 py-10">
         <span class="size-4 animate-spin rounded-full border-2 border-[#e0ddd6] border-t-[#5b57d6]" />
@@ -297,7 +297,7 @@ defmodule MishkaCmsCoreWeb.Templates.VersionHistory do
                 <div
                   dir="auto"
                   class={[
-                    "max-h-40 overflow-y-auto whitespace-pre-wrap break-all rounded-lg bg-[#faf9f6] p-2 font-mono text-[11.5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                    "max-h-40 overflow-y-auto whitespace-pre-wrap break-all rounded-lg bg-[#faf9f6] p-2 font-mono text-[11.5px] scroll-thin",
                     (is_nil(value) && "italic text-[#a8a5a0]") || "text-[#3a382f]"
                   ]}
                 >

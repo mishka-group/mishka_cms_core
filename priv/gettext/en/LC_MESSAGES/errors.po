@@ -222,7 +222,7 @@ msgstr ""
 msgid "stylesheet"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:958
+#: lib/mishka_cms_core/runtime/resources/site.ex:963
 #, elixir-autogen, icu-format
 msgid "Cannot activate archived site. Please unarchive it first."
 msgstr ""
@@ -315,7 +315,7 @@ msgstr ""
 msgid "Cannot edit archived page. Please unarchive it first."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:938
+#: lib/mishka_cms_core/runtime/resources/site.ex:943
 #, elixir-autogen, icu-format
 msgid "Cannot edit archived site. Please unarchive it first."
 msgstr ""
@@ -463,7 +463,7 @@ msgstr ""
 msgid "Cannot restore version of global layout. Global layouts can only be modified by master users."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:1025
+#: lib/mishka_cms_core/runtime/resources/site.ex:1030
 #, elixir-autogen, icu-format
 msgid "Cannot set archived site as master."
 msgstr ""
@@ -499,7 +499,7 @@ msgstr ""
 msgid "Error page is not archived."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:98
+#: lib/mishka_cms_core/runtime/resources/site.ex:99
 #, elixir-autogen, icu-format
 msgid "Host must be between 3 and 200 characters."
 msgstr ""
@@ -534,7 +534,7 @@ msgstr ""
 msgid "Media is not archived."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:106
+#: lib/mishka_cms_core/runtime/resources/site.ex:107
 #, elixir-autogen, icu-format
 msgid "Mode must be one of: api_only, phoenix_only, hybrid."
 msgstr ""
@@ -545,7 +545,7 @@ msgstr ""
 msgid "Name and content cannot be empty."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:110
+#: lib/mishka_cms_core/runtime/resources/site.ex:111
 #, elixir-autogen, icu-format
 msgid "Name and host cannot be empty."
 msgstr ""
@@ -589,7 +589,7 @@ msgstr ""
 msgid "Name must be between 3 and 200 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:94
+#: lib/mishka_cms_core/runtime/resources/site.ex:95
 #, elixir-autogen, icu-format
 msgid "Name must be between 3 and 70 characters."
 msgstr ""
@@ -626,7 +626,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:69
 #: lib/mishka_cms_core/runtime/resources/layout.ex:122
 #: lib/mishka_cms_core/runtime/resources/page.ex:149
-#: lib/mishka_cms_core/runtime/resources/site.ex:102
+#: lib/mishka_cms_core/runtime/resources/site.ex:103
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:90
 #, elixir-autogen, icu-format
 msgid "Priority must be between 0 and 100."
@@ -736,17 +736,17 @@ msgstr ""
 msgid "Version does not belong to this page."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:57
+#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:66
 #, elixir-autogen, icu-format
 msgid "cannot be empty"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:67
+#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:76
 #, elixir-autogen, icu-format
 msgid "cannot contain multiple @ symbols"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:60
+#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:69
 #, elixir-autogen, icu-format
 msgid "cannot contain spaces"
 msgstr ""
@@ -781,22 +781,22 @@ msgstr ""
 msgid "is not a language this site publishes in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:80
+#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:89
 #, elixir-autogen, icu-format
 msgid "is not a valid email format"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:71
+#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:96
 #, elixir-autogen, icu-format
 msgid "is too long (maximum 254 characters)"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:77
+#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:102
 #, elixir-autogen, icu-format
 msgid "local part is too long (maximum 64 characters before @)"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:63
+#: lib/mishka_cms_core/accounts/__validations/valid_email.ex:72
 #, elixir-autogen, icu-format
 msgid "must contain @ symbol"
 msgstr ""
@@ -950,7 +950,7 @@ msgstr ""
 msgid "File source not supported"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:1257
+#: lib/mishka_cms_core/runtime/resources/site.ex:1262
 #, elixir-autogen, icu-format
 msgid "Host must be unique."
 msgstr ""
@@ -1016,7 +1016,7 @@ msgstr ""
 msgid "Preview token collision."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:1252
+#: lib/mishka_cms_core/runtime/resources/site.ex:1257
 #, elixir-autogen, icu-format
 msgid "Site name must be unique."
 msgstr ""
@@ -1607,7 +1607,7 @@ msgstr ""
 msgid "Path must start with '/'."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:94
+#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:98
 #, elixir-autogen, icu-format
 msgid "These origins are not valid: %{origins}. Each one starts with http:// or https://."
 msgstr ""
@@ -1617,69 +1617,69 @@ msgstr ""
 msgid "This path is kept for the site's error pages."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:69
+#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:73
 #, elixir-autogen, icu-format
 msgid "Use a domain such as app.example.com, app.example.com:3000 or https://app.example.com."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:46
+#: lib/mishka_cms_core/runtime/resources/__validations/domain_validator.ex:50
 #, elixir-autogen, icu-format
 msgid "Use a host name such as mishka.tools or an address such as 127.0.0.1, without http:// or https://."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:400
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:423
 #, elixir-autogen, icu-format
 msgid "An address with a user name or password is not accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:407
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:412
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:411
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:430
 #, elixir-autogen, icu-format
 msgid "Only an https:// address is accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:379
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:385
 #, elixir-autogen, icu-format
 msgid "The address answered a kind of file that is not accepted here."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:266
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:272
 #, elixir-autogen, icu-format
 msgid "The address answered {$status} instead of the file."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:313
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:319
 #, elixir-autogen, icu-format
 msgid "The address could not be reached."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:404
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:427
 #, elixir-autogen, icu-format
 msgid "The address names no host."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:452
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:472
 #, elixir-autogen, icu-format
 msgid "The address points inside a private network."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:245
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:251
 #, elixir-autogen, icu-format
 msgid "The address sends the request on too many times."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:304
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:346
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:310
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:352
 #, elixir-autogen, icu-format
 msgid "The address took too long to answer."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:441
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:461
 #, elixir-autogen, icu-format
 msgid "The address's host could not be found."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/safe_fetch.ex:343
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:349
 #, elixir-autogen, icu-format
 msgid "The file is larger than {$most} bytes."
 msgstr ""
@@ -1699,7 +1699,7 @@ msgstr ""
 msgid "This value is too large."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:60
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:61
 #, elixir-autogen, icu-format
 msgid "cannot be changed here"
 msgstr ""
@@ -1709,18 +1709,18 @@ msgstr ""
 msgid "has nothing to compile: only an active page, layout, component or error page compiles"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:68
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:69
 #, elixir-autogen, icu-format
 msgid "holds more settings than one save takes"
 msgstr ""
 
 #: lib/mishka_cms_core/agent/core_prechecks.ex:83
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:64
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:65
 #, elixir-autogen, icu-format
 msgid "is a secret an agent never sets: ask a person to set it in the admin"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:63
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:64
 #, elixir-autogen, icu-format
 msgid "is a secret, cleared with clear_secret"
 msgstr ""
@@ -1730,7 +1730,7 @@ msgstr ""
 msgid "is not a UI kit there is"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:69
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:70
 #, elixir-autogen, icu-format
 msgid "is not a dashboard widget you can see"
 msgstr ""
@@ -1740,23 +1740,23 @@ msgstr ""
 msgid "is not a language code, try en, de or pt-BR"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:62
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:63
 #, elixir-autogen, icu-format
 msgid "is not a secret"
 msgstr ""
 
 #: lib/mishka_cms_core/agent/core_prechecks.ex:75
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:58
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:59
 #, elixir-autogen, icu-format
 msgid "is not a setting"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:70
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:71
 #, elixir-autogen, icu-format
 msgid "is not a setting of this widget, or not a value it takes"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:61
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:62
 #, elixir-autogen, icu-format
 msgid "is not a value this setting takes"
 msgstr ""
@@ -1771,7 +1771,7 @@ msgstr ""
 msgid "is not one of the languages a site may publish"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:59
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:60
 #, elixir-autogen, icu-format
 msgid "is not yours to change"
 msgstr ""
@@ -1786,7 +1786,109 @@ msgstr ""
 msgid "says no version, so nothing can be compared with it"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:75
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:76
 #, elixir-autogen, icu-format
 msgid "would shut you out too: add your permission or email to Still allowed first"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:174
+#, elixir-autogen, icu-format
+msgid "A part of the name cannot start or end with a hyphen, or have hyphens as its third and fourth characters."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:190
+#, elixir-autogen, icu-format
+msgid "A part of the name is longer than 63 characters."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:229
+#, elixir-autogen, icu-format
+msgid "An email address needs an @."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:214
+#, elixir-autogen, icu-format
+msgid "Leave out http:// or https://: write the host alone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:211
+#, elixir-autogen, icu-format
+msgid "Leave out the port: write the host alone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:227
+#, elixir-autogen, icu-format
+msgid "The address is longer than 254 characters."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/safe_fetch.ex:405
+#, elixir-autogen, icu-format
+msgid "The address's host is not a valid domain name."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:187
+#, elixir-autogen, icu-format
+msgid "The name has an empty part, such as two dots in a row."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:181
+#, elixir-autogen, icu-format
+msgid "The name holds a character a domain name cannot have: use letters, digits, dots and hyphens."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:204
+#, elixir-autogen, icu-format
+msgid "The name holds a joining or combining mark where none may stand."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:193
+#, elixir-autogen, icu-format
+msgid "The name is longer than 253 characters."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:197
+#, elixir-autogen, icu-format
+msgid "The name mixes right-to-left and left-to-right letters in a way that reads in the wrong order."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:167
+#: lib/mishka_cms_core/runtime/idna.ex:170
+#, elixir-autogen, icu-format
+msgid "The part after xn-- is not valid Punycode."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:224
+#, elixir-autogen, icu-format
+msgid "The part before @ is longer than 64 characters."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:218
+#, elixir-autogen, icu-format
+msgid "The part before @ must be written in ASCII letters, digits and symbols."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:209
+#, elixir-autogen, icu-format
+msgid "The port must be a number from 1 to 65535."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:206
+#, elixir-autogen, icu-format
+msgid "This is not a valid IP address."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/idna.ex:231
+#, elixir-autogen, icu-format
+msgid "This is not a valid domain name."
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:486
+#, elixir-autogen, icu-format
+msgid "%{address} is not accepted."
+msgstr ""
+
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:474
+#: lib/mishka_cms_core/mail.ex:557
+#, elixir-autogen, icu-format
+msgid "Write an address such as name@example.com."
 msgstr ""

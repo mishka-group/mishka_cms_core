@@ -21,6 +21,7 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
 
   @names %{
     "files.example" => [@public],
+    "xn--bcher-kva.example" => [@public],
     "other.example" => [@public],
     "v6.example" => [@public_v6],
     "inside.example" => [{10, 0, 0, 7}],
@@ -138,6 +139,47 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
       assert options[:transport_opts] == [inet6: true]
       assert SafeFetch.public?(@public)
       refute SafeFetch.public?("93.184.216.34")
+    end
+  end
+
+  describe "an international host" do
+    test "is resolved and named for TLS in its ACE form, and its checks are unchanged" do
+      assert {:ok, target} = SafeFetch.check("https://bücher.example/x.png", resolver: &resolve/1)
+
+      assert %{
+               url: "https://93.184.216.34/x.png",
+               host: "xn--bcher-kva.example",
+               address: @public
+             } =
+               target
+
+      assert target.connect_options[:hostname] == "xn--bcher-kva.example"
+
+      for url <- ["https://127。0。0。1/x", "https://[::1]/"] do
+        assert {:error, "The address points inside a private network."} =
+                 SafeFetch.check(url, resolver: &resolve/1),
+               url
+      end
+    end
+
+    test "that is not a valid name is refused as a host, not as a scheme" do
+      assert {:error, sentence} =
+               SafeFetch.check("https://a_b.bücher.example/", resolver: &resolve/1)
+
+      refute sentence == "Only an https:// address is accepted."
+      assert_receive {:refused, %{reason: :host}}
+    end
+
+    test "is followed through a redirect", %{stub: stub} do
+      serve(stub, fn conn ->
+        case conn.request_path do
+          "/moved" -> redirect(conn, "https://bücher.example/a.png")
+          "/a.png" -> file(conn, "image/png", "png bytes")
+        end
+      end)
+
+      assert {:ok, path} = SafeFetch.download("https://files.example/moved", options(stub))
+      assert File.read!(path) == "png bytes"
     end
   end
 

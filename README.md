@@ -23,7 +23,7 @@ The package has no endpoint, router or repo of its own. The host application sup
 
 ## ✨ Features
 
-- Multi-tenant sites. A site has its own domain, languages, settings and content, and a request is matched to its site by host. A site can serve Phoenix LiveView pages, the JSON:API, or both. See [multi-tenant sites](https://mishka.tools/cms#tenant).
+- Multi-tenant sites. A site has its own domain, languages, settings and content, and a request is matched to its site by host. A domain may be an international name such as `bücher.de`: hosts and the domains of email addresses are stored and compared in their ASCII (`xn--`) form and shown in Unicode where that is safe (`MishkaCmsCore.Runtime.Idna`). A site can serve Phoenix LiveView pages, the JSON:API, or both. See [multi-tenant sites](https://mishka.tools/cms#tenant).
 - A runtime compiler. Pages, layouts, components and error pages become modules at runtime from HEEx, EEx or Markdown. Each site gets one stylesheet built with Tailwind CSS v4 and one script bundle that includes its JavaScript hooks.
 - A document layer, `MishkaCmsCore.Runtime.Authoring`, for every template an author writes: the HEEx tree and its edit operations, the checks a template must pass before it compiles, page forms, and the fields and elements an editor offers. The admin's code editor writes through it, and so does the visual page builder of [mishka_cms_builder](https://github.com/mishka-group/mishka_cms_builder), with its canvas, inspector, design tokens, presets, snippets, undo history, review comments and a view of who else is editing the same page.
 - Autosaved drafts that publish on demand, version history with restore, and archiving instead of deletion.
