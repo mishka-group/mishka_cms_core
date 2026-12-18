@@ -122,6 +122,7 @@ defmodule MishkaCmsCore.MixProject do
       {:vix, "~> 0.46.0"},
       {:localize, "~> 1.14 and >= 1.14.3"},
       {:localize_web, "~> 1.8"},
+      {:unicode_idna, "~> 0.3"},
       {:tz, "~> 0.28.4"},
       mishka_dep(:mishka_gervaz, "~> 0.0.15"),
       mishka_dep(:mishka_slug, "~> 0.0.5"),
