@@ -44,6 +44,7 @@ defmodule MishkaCmsCore.Accounts.SocialSignIn do
   alias AshAuthentication.{Info, Strategy.OAuth2, UserIdentity}
   alias MishkaCmsCore.Accounts.{AuthGate, LiveSockets, SignInProvider, User}
   alias MishkaCmsCore.Accounts.SocialSignIn.Refused
+  alias MishkaCmsCore.Accounts.Types.Email
   alias MishkaCmsCore.Accounts.UserIdentity, as: Identity
 
   @impl true
@@ -263,7 +264,7 @@ defmodule MishkaCmsCore.Accounts.SocialSignIn do
   defp uid(user_info), do: OAuth2.uid_from_user_info(user_info)
 
   defp address(email) when is_binary(email) do
-    case email |> String.trim() |> String.downcase() do
+    case email |> String.trim() |> Email.normalize() |> String.downcase() do
       "" -> nil
       email -> email
     end

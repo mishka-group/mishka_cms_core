@@ -63,7 +63,9 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
 
   alias MishkaCmsCore.Accounts.AuthGate.Closed
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
+  alias MishkaCmsCore.Accounts.Types.Email
   alias MishkaCmsCore.Accounts.{LiveSockets, Token, User}
+  alias MishkaCmsCore.Runtime.Idna
   alias MishkaCmsCore.Settings
   alias MishkaInstaller.Event.Hook
 
@@ -349,7 +351,7 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
       ),
       Settings.define("auth.allowed_emails", :list,
         default: [],
-        validate: &addresses?/1,
+        validate: &addresses/1,
         category: "security",
         group: gettext_noop("Still allowed"),
         scope: :both,
@@ -444,10 +446,28 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
   defp email_of(_who), do: nil
 
   defp address(nil), do: nil
-  defp address(email), do: email |> to_string() |> String.trim() |> String.downcase()
+
+  defp address(email),
+    do: email |> to_string() |> String.trim() |> Email.normalize() |> String.downcase()
 
   defp permission_names?(names),
     do: Enum.all?(names, &Regex.match?(~r/^(\*|[a-z0-9_]+(:[a-z0-9_]+)*(:\*)?)$/, &1))
 
-  defp addresses?(emails), do: Enum.all?(emails, &Regex.match?(~r/^[^\s@,]+@[^\s@,]+$/, &1))
+  defp addresses(emails) do
+    emails
+    |> Enum.reduce_while([], &listed/2)
+    |> then(fn
+      :error -> false
+      listed -> {:ok, Enum.reverse(listed)}
+    end)
+  end
+
+  defp listed(email, listed) do
+    with true <- Regex.match?(~r/^[^\s@,]+@[^\s@,]+$/u, email),
+         {:ok, ace} <- Idna.email(email) do
+      {:cont, [ace | listed]}
+    else
+      _refused -> {:halt, :error}
+    end
+  end
 end

@@ -12,9 +12,16 @@ defmodule MishkaCmsCore.Accounts.Validations.ValidEmail do
   enforcing length limits, character restrictions, and structural requirements.
 
   The validation checks include: empty string detection, space character prohibition,
-  @ symbol presence and uniqueness, maximum length constraints (254 total, 64 for
-  local part), and full RFC 5322 regex pattern matching. The regex supports quoted
-  strings, IP addresses in brackets, and internationalized domain names.
+  @ symbol presence and uniqueness, the domain as an international domain name, maximum
+  length constraints counted in octets of the ACE form that is sent (254 total, 64 for the
+  local part), and full RFC 5322 regex pattern matching of that form. The regex supports
+  quoted strings and IP addresses in brackets.
+
+  An internationalized domain is accepted and read in its ACE form
+  (`MishkaCmsCore.Runtime.Idna.email/1`): `user@bücher.de` passes as `user@xn--bcher-kva.de`, the
+  form `MishkaCmsCore.Accounts.Types.Email` stores. A domain that is not a valid international name
+  (`xn--zz.com`, `ab--cd.com`) is refused, and so is a local part that is not ASCII
+  (`müller@bücher.de`), which only a mail server speaking SMTPUTF8 could receive.
 
   The validation is case-insensitive and trims whitespace before processing. It can
   be configured to validate any field through the `:field` option, defaulting to the
@@ -23,6 +30,8 @@ defmodule MishkaCmsCore.Accounts.Validations.ValidEmail do
 
   use Gettext, backend: MishkaCmsCore.Gettext
   use Ash.Resource.Validation
+
+  alias MishkaCmsCore.Runtime.Idna
 
   @impl true
   @doc """
@@ -66,23 +75,34 @@ defmodule MishkaCmsCore.Accounts.Validations.ValidEmail do
         {:error,
          field: field, message: dgettext_noop("errors", "cannot contain multiple @ symbols")}
 
-      String.length(email_string) > 254 ->
-        {:error,
-         field: field, message: dgettext_noop("errors", "is too long (maximum 254 characters)")}
-
-      email_string |> String.split("@") |> List.first() |> String.length() > 64 ->
-        {:error,
-         field: field,
-         message:
-           dgettext_noop("errors", "local part is too long (maximum 64 characters before @)")}
-
-      !valid_format?(email_string) ->
-        {:error, field: field, message: dgettext_noop("errors", "is not a valid email format")}
-
       true ->
-        :ok
+        email_string |> Idna.email() |> sent_form(field)
     end
   end
+
+  defp sent_form({:ok, ace}, field) do
+    case valid_format?(ace) do
+      true ->
+        :ok
+
+      false ->
+        {:error, field: field, message: dgettext_noop("errors", "is not a valid email format")}
+    end
+  end
+
+  defp sent_form({:error, :address_too_long}, field),
+    do:
+      {:error,
+       field: field, message: dgettext_noop("errors", "is too long (maximum 254 characters)")}
+
+  defp sent_form({:error, :local_part_too_long}, field),
+    do:
+      {:error,
+       field: field,
+       message: dgettext_noop("errors", "local part is too long (maximum 64 characters before @)")}
+
+  defp sent_form({:error, reason}, field),
+    do: {:error, field: field, message: Idna.message(reason)}
 
   # Validates email format using RFC 5322 compliant regex.
   # Supports quoted strings, IP addresses, and international domains.

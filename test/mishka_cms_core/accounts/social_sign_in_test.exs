@@ -151,6 +151,18 @@ defmodule MishkaCmsCore.Accounts.SocialSignInTest do
                ~w(provider/github provider/google)
     end
 
+    test "a provider's Unicode address is stored in ACE form and is the same account in either spelling",
+         %{site: site} do
+      n = System.unique_integer([:positive])
+      {:ok, google} = provider_sign_in(:google, info("idn#{n}@Bücher.de", "g-idn-#{n}"), site.id)
+
+      {:ok, github} =
+        provider_sign_in(:github, info("idn#{n}@xn--bcher-kva.de", "h-idn-#{n}"), site.id)
+
+      assert to_string(google.email) == "idn#{n}@xn--bcher-kva.de"
+      assert github.id == google.id
+    end
+
     test "an email the provider did not verify does nothing", %{site: site} do
       unverified = Map.put(info("maybe@example.com", "g-4"), "email_verified", false)
 

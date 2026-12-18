@@ -177,6 +177,25 @@ defmodule MishkaCmsCore.Accounts.AuthGateTest do
       assert {:ok, %User{}} = sign_in(nil, master.email)
     end
 
+    test "an allowed address written in Unicode is stored in ACE form and lets its account in", %{
+      site: site
+    } do
+      n = System.unique_integer([:positive])
+      user = create_user!(site_id: site.id, email: "listed#{n}@bücher.de")
+      close!(:sign_in, site.id)
+
+      definition = Settings.definition("auth.allowed_emails")
+
+      ace = "listed#{n}@xn--bcher-kva.de"
+      assert {:ok, [^ace] = listed} = Settings.cast(definition, ["listed#{n}@Bücher.de"])
+
+      {:ok, _} = Settings.put("auth.allowed_emails", listed, site_id: site.id)
+
+      assert {:ok, %User{id: id}} = sign_in(site.id, ace)
+      assert id == user.id
+      assert Settings.cast(definition, ["a@xn--zz.com"]) == :error
+    end
+
     test "a plugin on auth:gate:check decides last", %{site: site} do
       email = email!()
       create_user!(site_id: site.id, email: email)
