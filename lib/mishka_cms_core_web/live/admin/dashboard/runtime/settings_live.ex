@@ -62,7 +62,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   alias MishkaCmsCore.Captcha
   alias MishkaCmsCore.Captcha.Widget
   alias MishkaCmsCore.Runtime
-  alias MishkaCmsCore.Runtime.{Languages, ShareCard}
+  alias MishkaCmsCore.Runtime.{Idna, Languages, ShareCard}
   alias MishkaCmsCore.Runtime.Resources.Actions.SiteSettings
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Settings
@@ -643,7 +643,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp scope_sites(search, offset, limit) do
     %{sort: :name}
     |> SiteState.stream()
-    |> Enum.map(&%{id: &1.id, label: site_label(&1), sub: &1.host})
+    |> Enum.map(&%{id: &1.id, label: site_label(&1), sub: Idna.display(&1.host)})
     |> SearchPicker.from_list(search, offset, limit)
   end
 

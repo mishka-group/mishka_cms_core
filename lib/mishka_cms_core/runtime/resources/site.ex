@@ -39,6 +39,7 @@ defmodule MishkaCmsCore.Runtime.Site do
 
   import Phoenix.Component, only: [sigil_H: 2]
 
+  alias MishkaCmsCore.Runtime.Idna
   alias MishkaCmsCore.Runtime.Resources.Changes
   import MishkaGervaz.UIAdapters.Tailwind, only: [copy_button: 1]
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
@@ -361,8 +362,8 @@ defmodule MishkaCmsCore.Runtime.Site do
             url =
               cond do
                 domain in [nil, ""] -> nil
-                MishkaCmsCore.Runtime.OriginValidator.web_url?(domain) -> domain
-                true -> "https://" <> domain
+                MishkaCmsCore.Runtime.OriginValidator.web_url?(domain) -> Idna.display(domain)
+                true -> "https://" <> Idna.display(domain)
               end
 
             assigns = %{api_only?: record.mode == :api_only, url: url}
@@ -417,6 +418,7 @@ defmodule MishkaCmsCore.Runtime.Site do
 
         column :allowed_origins do
           label fn -> dgettext("mishka_gervaz", "Origins") end
+          format fn origins -> origins |> List.wrap() |> Enum.map(&Idna.display/1) end
 
           ui do
             type :tags

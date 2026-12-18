@@ -21,7 +21,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel do
   use Gettext, backend: MishkaCmsCore.Gettext
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
   alias MishkaCmsCore.Activity.Helpers
-  alias MishkaCmsCore.Runtime.Site
+  alias MishkaCmsCore.Runtime.{Idna, Site}
 
   attr :health, :map, required: true
   attr :viewer_oban, :boolean, default: false
@@ -38,10 +38,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel do
             {if @health.master?,
               do:
                 gettext("{$host} · {$mode} · master",
-                  host: @health.host,
+                  host: Idna.display(@health.host),
                   mode: mode_label(@health.mode)
                 ),
-              else: gettext("{$host} · {$mode}", host: @health.host, mode: mode_label(@health.mode))}
+              else:
+                gettext("{$host} · {$mode}",
+                  host: Idna.display(@health.host),
+                  mode: mode_label(@health.mode)
+                )}
           </div>
         </div>
         <span class={[
