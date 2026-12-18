@@ -4,7 +4,7 @@
 - mishka_slug 0.0.5, and every requirement in `mix.exs` names the newest release
 - Escape closes the topbar's bell panel (`#topbar-notifs`) and account menu (`#topbar-user`), as a click away does and as the status panel beside them already did
 - A record page's head buttons (`MishkaCmsCoreWeb.Live.Admin.RecordPage.head/1`) fill their lines below 640px: each one grows to share its row, so a button that wraps onto a second line spans it instead of standing alone at the right end; the More actions menu keeps its size and stays last, so its list opens on screen
-- ash 3.42.1, ash_phoenix 2.3.27, image 1.3.0, postgrex 0.23.1, localize 1.14.3, hammer 7.6.1, lazy_html 0.1.17 and other patch releases in `mix.lock`; phoenix_live_view stays 1.2.17 until the editor tokenizer speaks 1.2.18 (#223)
+- ash 3.42.1, ash_phoenix 2.3.27, image 1.3.0, postgrex 0.23.1, localize 1.14.3, hammer 7.6.1, lazy_html 0.1.17 and other patch releases in `mix.lock`; phoenix_live_view is held at 1.2.17, the release the editor tokenizer was moved to (#223), so 1.2.18 waits for its own check
 
 # Changelog for MishkaCmsCore 0.0.9
 
