@@ -531,27 +531,33 @@ defmodule MishkaCmsCore.Mail do
 
   @doc """
   `value` as an address the mailer can send to or from: `{:ok, address}` with its domain in ACE form
-  (`MishkaCmsCore.Runtime.Idna.email/1`), or `:error` for one with no dot in its domain, a domain
-  that is not a valid international name, or a part before the `@` that is not ASCII. The check
-  `mailer.from` and `mailer.reply_to` are saved through, and the test email's.
+  (`MishkaCmsCore.Runtime.Idna.email/1`), or `{:error, sentence}` saying why for one with no dot in
+  its domain, a domain that is not a valid international name, or a part before the `@` that is not
+  ASCII. The sentence is untranslated (the `errors` domain, `MishkaCmsCore.Runtime.Idna.message/1`),
+  and names no field. The check `mailer.from` and `mailer.reply_to` are saved through, so the
+  settings page shows the sentence under the field, and the test email's.
 
       address("info@Bücher.de")   #=> {:ok, "info@xn--bcher-kva.de"}
-      address("info@xn--zz.com")  #=> :error
+      address("info@xn--zz.com")  #=> {:error, "The part after xn-- is not valid Punycode."}
+      address("info@example")     #=> {:error, "Write an address such as name@example.com."}
   """
-  @spec address(term()) :: {:ok, String.t()} | :error
+  @spec address(term()) :: {:ok, String.t()} | {:error, String.t()}
   def address(value) when is_binary(value) do
-    with {:ok, ace} <- Idna.email(value),
-         true <- Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, ace) do
-      {:ok, ace}
-    else
-      _not_an_address -> :error
+    case Idna.email(value) do
+      {:ok, ace} -> mailbox(ace, Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, ace))
+      {:error, reason} -> {:error, Idna.message(reason)}
     end
   end
 
-  def address(_value), do: :error
+  def address(_value), do: {:error, Idna.message(:invalid_input)}
+
+  defp mailbox(ace, true), do: {:ok, ace}
+
+  defp mailbox(_ace, false),
+    do: {:error, dgettext_noop("errors", "Write an address such as name@example.com.")}
 
   defp invalid_address({:ok, _address} = ok), do: ok
-  defp invalid_address(:error), do: {:error, :invalid_address}
+  defp invalid_address({:error, _sentence}), do: {:error, :invalid_address}
 
   defp test_email(site_id, to) do
     name = site_name(site_id)

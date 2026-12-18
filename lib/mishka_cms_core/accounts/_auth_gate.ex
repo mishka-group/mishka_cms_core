@@ -457,7 +457,7 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
     emails
     |> Enum.reduce_while([], &listed/2)
     |> then(fn
-      :error -> false
+      {:error, _sentence} = refused -> refused
       listed -> {:ok, Enum.reverse(listed)}
     end)
   end
@@ -467,7 +467,25 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
          {:ok, ace} <- Idna.email(email) do
       {:cont, [ace | listed]}
     else
-      _refused -> {:halt, :error}
+      false ->
+        {:halt,
+         refused_address(
+           email,
+           dgettext_noop("errors", "Write an address such as name@example.com.")
+         )}
+
+      {:error, reason} ->
+        {:halt, refused_address(email, Idna.message(reason))}
     end
+  end
+
+  # Two sentences joined, so the answer ends with the reason's own full stop and reads as a
+  # sentence under the field (an interpolated reason would end in Localize's bidi isolate).
+  defp refused_address(email, sentence) do
+    refused =
+      dgettext("errors", "%{address} is not accepted.", address: email) <>
+        " " <> Gettext.dgettext(MishkaCmsCore.Gettext, "errors", sentence)
+
+    {:error, refused}
   end
 end

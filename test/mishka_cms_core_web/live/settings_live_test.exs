@@ -1537,6 +1537,55 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
   # Closing the way in behind yourself — signed out at once, or unable to sign in again — is refused
   # whole, judged on the tab as it will stand, so the same save that adds you to Still allowed passes.
+  describe "a refused value says why under its field" do
+    test "a master's bad from and reply-to show the address's own sentence", %{conn: conn} do
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=email")
+
+      view
+      |> form("#settings-form",
+        settings: %{"mailer.from" => "noreply@xn--zz.localhost", "mailer.reply_to" => "info"}
+      )
+      |> render_submit()
+
+      assert has_element?(view, "#flash-error")
+      assert has_text?(view, "#error-mailer-from", "The part after xn-- is not valid Punycode.")
+      assert has_text?(view, "#error-mailer-reply_to", "An email address needs an @.")
+      refute has_text?(view, "#error-mailer-from", "This value is not accepted")
+      assert Settings.get("mailer.from") == ""
+    end
+
+    test "a site admin's bad allowed account names the address and says why", %{
+      conn: conn,
+      site: site
+    } do
+      editor = create_admin("editor@example.com", site.id, "admin:dashboard:*")
+      {:ok, view, _html} = live(log_in(conn, editor, false), @path <> "?tab=security")
+
+      view
+      |> form("#settings-form",
+        settings: %{"auth.allowed_emails" => "editor@example.com, a@xn--zz.com"}
+      )
+      |> render_submit()
+
+      assert has_text?(view, "#error-auth-allowed_emails", "a@xn--zz.com")
+      assert has_text?(view, "#error-auth-allowed_emails", "not valid Punycode.")
+      assert Settings.get_own("auth.allowed_emails", [], site.id) == []
+    end
+
+    test "a value refused with no sentence keeps the general words", %{conn: conn, site: site} do
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=general")
+      pick_scope(view, site.id)
+
+      view
+      |> form("#settings-form", settings: %{"site.theme_color" => "red"})
+      |> render_submit()
+
+      assert has_text?(view, "#error-site-theme_color", "This value is not accepted.")
+    end
+  end
+
   describe "an admin closing sign-in" do
     setup %{conn: conn, site: site} do
       editor = create_admin("editor@example.com", site.id, "admin:dashboard:*")

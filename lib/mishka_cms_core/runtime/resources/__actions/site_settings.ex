@@ -27,7 +27,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   ## Refusals
 
   A refused save is an `Ash.Error.Invalid` holding one `Ash.Error.Changes.InvalidArgument` per
-  key, on the `:values` field with the key as its path; a save that would shut the actor out is one
+  key, on the `:values` field with the key as its path; a value its setting's `:validate` refused
+  with a sentence (`MishkaCmsCore.Settings.cast/2`) carries that sentence as its message; a save that would shut the actor out is one
   with no path, carrying `locks_out/0`. A test email the provider refused is one on `:to` with the
   provider's words.
 
@@ -391,6 +392,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
          {:ok, value} <- Settings.cast(definition, raw) do
       {:ok, value}
     else
+      {:error, sentence} -> {:error, sentence}
       _refused -> {:error, @refused}
     end
   end
@@ -404,7 +406,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   def in_bounds?(%{type: :integer} = definition, raw) do
     case Settings.cast(Map.drop(definition, [:min, :max]), raw) do
       {:ok, number} -> Settings.cast(definition, raw) == {:ok, number}
-      :error -> true
+      _refused -> true
     end
   end
 

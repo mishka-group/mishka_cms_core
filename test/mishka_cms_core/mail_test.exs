@@ -21,6 +21,7 @@ defmodule MishkaCmsCore.MailTest do
   alias MishkaCmsCore.Mail
   alias MishkaCmsCore.Mail.{Delivery, Provider}
   alias MishkaCmsCore.Mail.Workers.DeliverWorker
+  alias MishkaCmsCore.Runtime.Idna
   alias MishkaCmsCore.Runtime.Setting
   alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
   alias MishkaCmsCore.Settings
@@ -309,9 +310,16 @@ defmodule MishkaCmsCore.MailTest do
         assert Settings.cast(definition, "info@BÜCHER.de") == {:ok, "info@xn--bcher-kva.de"}
         assert Settings.cast(definition, "") == {:ok, ""}
 
-        for bad <- ["info@xn--zz.com", "müller@bücher.de", "info", "info@example"] do
-          assert Settings.cast(definition, bad) == :error, "#{key} #{bad}"
+        for {bad, reason} <- [
+              {"info@xn--zz.com", :punycode_invalid},
+              {"müller@bücher.de", :local_part},
+              {"info", :no_at}
+            ] do
+          assert Settings.cast(definition, bad) == {:error, Idna.message(reason)}, "#{key} #{bad}"
         end
+
+        assert {:error, sentence} = Settings.cast(definition, "info@example")
+        assert MishkaGervaz.Errors.sentence?(sentence)
       end
     end
   end

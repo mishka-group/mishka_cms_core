@@ -193,7 +193,12 @@ defmodule MishkaCmsCore.Accounts.AuthGateTest do
 
       assert {:ok, %User{id: id}} = sign_in(site.id, ace)
       assert id == user.id
-      assert Settings.cast(definition, ["a@xn--zz.com"]) == :error
+
+      assert {:error, sentence} = Settings.cast(definition, ["ok@example.com", "a@xn--zz.com"])
+      assert sentence =~ "a@xn--zz.com"
+      assert sentence =~ "The part after xn-- is not valid Punycode."
+      assert {:error, sentence} = Settings.cast(definition, ["not an address"])
+      assert sentence =~ "not an address"
     end
 
     test "a plugin on auth:gate:check decides last", %{site: site} do
