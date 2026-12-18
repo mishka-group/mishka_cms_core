@@ -469,8 +469,9 @@ defmodule MishkaCmsCore.Runtime.Languages do
       Languages.speak("xx")    #=> :error
 
   A task started through `MishkaGervaz.Messages.in_caller_locale/1` (and gervaz's `start_async/4`
-  and `assign_async/4`) reads in its caller's language: Gettext's locales are carried by gervaz and
-  Localize's by `MishkaCmsCore.Runtime.LiveViewHelpers.carry_into_tasks/0`.
+  and `assign_async/4`) reads in its caller's language: gervaz carries Gettext's locales, and runs
+  the task inside `Localize.with_locale/2` with the caller's `Localize.get_locale/0`
+  (`MishkaCmsCore.Runtime.LiveViewHelpers.carry_into_tasks/0`).
   """
   @spec speak(String.t() | atom() | Localize.LanguageTag.t()) :: :ok | :error
   def speak(%Localize.LanguageTag{} = tag) do

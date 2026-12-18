@@ -14,6 +14,7 @@
 - `MishkaCmsCore.Runtime.Message.variables/1` reads `Localize.Message.variables/1` instead of walking the parsed message's fields, which are Localize's own
 - `Localized.plain/3` formats its message with the `__localize_bidi__: :none` binding instead of taking the isolates out afterwards, so a binding's value that carries isolates of its own keeps them
 - localize 1.14.3 (`~> 1.14 and >= 1.14.3`), which caches a language no Gettext catalogue has as well as one it has: `LanguagePlug` sets the core's and the site's Gettext locales through `Localize.Plug.PutLocale` (`gettext: {LocaleRouting, :gettext}`, `gettext_locale: :always`, so a language with no catalogue is set as its tag with no warning) instead of calling `Languages.speak/1` on each request, and `Languages.gettext_locale/2` keeps no `:persistent_term` cache of its own; `Languages.gettext_backends/0` names the backends
+- A task started through gervaz (`start_async/4`, `assign_async/4`, `in_caller_locale/1`) runs inside `Localize.with_locale/2` with its caller's `Localize.get_locale/0`, registered with `MishkaGervaz.Messages.carry_wrapper/2`; the core no longer copies Localize's process dictionary key into the task (`LiveViewHelpers.carry_into_tasks/0`)
 
 # Changelog for MishkaCmsCore 0.0.9
 
