@@ -54,6 +54,58 @@ defmodule MishkaCmsCore.Agent.RedactorTest do
     end
   end
 
+  describe "scalar?/1 and a value that has the shape of a secret" do
+    @secret_values [
+      "Bearer abc123",
+      "bearer abc123",
+      "Basic dXNlcjpwYXNz",
+      "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig",
+      "eyJhbGciOiJIUzI1NiJ9.e30",
+      "sk_" <> "live_" <> String.duplicate("x9", 12),
+      "sk_" <> "test_" <> String.duplicate("x9", 12),
+      "rk_" <> "live_" <> String.duplicate("x9", 12),
+      "pk_" <> "live_" <> String.duplicate("x9", 12),
+      "sk-" <> "ant-" <> String.duplicate("x9", 12),
+      "ghp_" <> String.duplicate("x9", 12),
+      "gho_" <> String.duplicate("x9", 12),
+      "ghs_" <> String.duplicate("x9", 12),
+      "github_" <> "pat_" <> String.duplicate("x9", 12),
+      "xoxb-" <> String.duplicate("x9", 12),
+      "xoxp-" <> String.duplicate("x9", 12),
+      "xoxa-" <> String.duplicate("x9", 12)
+    ]
+
+    test "each known secret shape is refused, so evidence under any name drops it" do
+      for value <- @secret_values do
+        refute Redactor.scalar?(value), "#{value} was kept"
+        assert Redactor.evidence(%{title: value, note: :kept}) == %{note: :kept}
+        assert Redactor.id(value) == nil
+      end
+    end
+
+    test "an ordinary identifier, a UUID, a slug and a topic are kept" do
+      for value <- [
+            "published",
+            "0b9d2c6e-8f1a-4b7e-9a51-2f4c8e6d1a30",
+            "my-first-post",
+            "blog:blog_post:read",
+            "skip_reason",
+            "desk_lamp",
+            "ghost_writer",
+            "2026-12-18",
+            "v0.0.10",
+            "/admin/dashboard/blog"
+          ] do
+        assert Redactor.scalar?(value), "#{value} was refused"
+      end
+    end
+
+    test "an invalid UTF-8 string and a long one are still refused" do
+      refute Redactor.scalar?(<<255, 254>>)
+      refute Redactor.scalar?(String.duplicate("a", 65))
+    end
+  end
+
   describe "error/3" do
     test "keeps the class and the top frame, never the message" do
       {kind, reason, stacktrace} =

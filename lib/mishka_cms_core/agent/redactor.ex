@@ -14,6 +14,9 @@ defmodule MishkaCmsCore.Agent.Redactor do
       digits and `_ . : - /`, at most 64 bytes, such as a status, a topic or a version) and lists of
       at most 16 atoms (field names). Anything else is dropped, never truncated: a title, a body,
       an email, a map of params, a struct, a long or spaced string. At most 16 keys are kept.
+      A string that has the shape of a secret (a `Bearer` value, a JWT, a key such as `sk_…` or
+      `ghp_…`, or a lead a plugin adds on `"agent:secret_shapes"`, see
+      `MishkaCmsCore.Agent.SecretShapes`) is dropped too, under any name.
       A key that names a secret (`secret?/1`: a password, a token, a key, a cookie...) is dropped
       whatever its value, since a short secret looks like an identifier.
     * An error is `%{kind:, module:, at:, classes:, fields:}`: how it ended (`:error`, `:exit`,
@@ -22,6 +25,8 @@ defmodule MishkaCmsCore.Agent.Redactor do
       values that were refused, nor the stack trace, nor the term that was thrown.
     * An actor is its id and kind (`:master`, `:user`, `:system`), never its email or name.
   """
+
+  alias MishkaCmsCore.Agent.SecretShapes
 
   @max_keys 16
   @max_string 64
@@ -116,7 +121,8 @@ defmodule MishkaCmsCore.Agent.Redactor do
   def scalar?(value) when is_binary(value),
     do:
       byte_size(value) <= @max_string and String.valid?(value) and
-        (Regex.match?(@uuid, value) or Regex.match?(@identifier, value))
+        (Regex.match?(@uuid, value) or
+           (Regex.match?(@identifier, value) and not SecretShapes.secret_shaped?(value)))
 
   def scalar?(value) when is_list(value),
     do: length(value) <= @max_keys and Enum.all?(value, &is_atom/1)
