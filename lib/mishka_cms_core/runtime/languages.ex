@@ -549,23 +549,14 @@ defmodule MishkaCmsCore.Runtime.Languages do
 
       Languages.gettext_locale("pt-BR", MyAppWeb.Gettext) #=> "pt_BR"   (or "pt", or "pt-BR")
 
-  The answer for a language and a backend is kept in `:persistent_term` once found: Localize caches
-  a match but not a miss, which costs about 20 µs, and a site whose catalog has no file for one of
-  its languages would pay it on every request. A backend's catalogs are compiled into it, so the
-  answer does not change while the node runs.
+  Localize caches the answer, a miss as well as a match, so it costs the same whether or not the
+  backend has a catalog for the language.
   """
   @spec gettext_locale(String.t() | Localize.LanguageTag.t(), module()) :: String.t()
-  def gettext_locale(%Localize.LanguageTag{canonical_locale_id: code} = tag, backend) do
-    key = {__MODULE__, :gettext_locale, backend, code}
-
-    case :persistent_term.get(key, nil) do
-      nil ->
-        locale = catalog_locale(tag, backend)
-        :ok = :persistent_term.put(key, locale)
-        locale
-
-      locale ->
-        locale
+  def gettext_locale(%Localize.LanguageTag{} = tag, backend) do
+    case Localize.Locale.gettext_locale_id(tag, backend) do
+      {:ok, locale} -> locale
+      {:error, _no_catalog} -> Localize.LanguageTag.to_string(tag)
     end
   end
 
@@ -576,14 +567,12 @@ defmodule MishkaCmsCore.Runtime.Languages do
     end
   end
 
-  defp catalog_locale(tag, backend) do
-    case Localize.Locale.gettext_locale_id(tag, backend) do
-      {:ok, locale} -> locale
-      {:error, _no_catalog} -> Localize.LanguageTag.to_string(tag)
-    end
-  end
-
-  defp gettext_backends,
+  @doc """
+  The Gettext backends `speak/1` sets a locale on: the core's and the site's
+  (`MishkaCmsCore.Gettext.site_backend/0`), once each when they are the same.
+  """
+  @spec gettext_backends() :: [module()]
+  def gettext_backends,
     do: Enum.uniq([MishkaCmsCore.Gettext, MishkaCmsCore.Gettext.site_backend()])
 
   @doc """
