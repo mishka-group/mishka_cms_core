@@ -2,6 +2,9 @@
 
 - Security: the core takes phoenix_live_view 1.2.17 (`~> 1.2 and >= 1.2.17`), which fixes CVE-2026-147458 (a join accepted a static token in place of the session token), CVE-2026-144882 (a join accepted a client's `sticky` flag) and CVE-2026-134907 (many upload entries took quadratic time and unbounded memory). The editor's HTML tokenizer (`MishkaCmsCore.Runtime.Authoring.HtmlTokenizer`) speaks 1.2.17's tokenizer, whose `finalize` takes a fifth argument; 0.0.9 compiled against 1.2.17 warned and crashed when a template was parsed. A non-breaking space at the start or end of a template now stays, as in Phoenix's own formatter
 - mishka_slug 0.0.5, and every requirement in `mix.exs` names the newest release
+- Escape closes the topbar's bell panel (`#topbar-notifs`) and account menu (`#topbar-user`), as a click away does and as the status panel beside them already did
+- A record page's head buttons (`MishkaCmsCoreWeb.Live.Admin.RecordPage.head/1`) fill their lines below 640px: each one grows to share its row, so a button that wraps onto a second line spans it instead of standing alone at the right end; the More actions menu keeps its size and stays last, so its list opens on screen
+- ash 3.42.1, ash_phoenix 2.3.27, image 1.3.0, postgrex 0.23.1, localize 1.14.3, hammer 7.6.1, lazy_html 0.1.17 and other patch releases in `mix.lock`; phoenix_live_view stays 1.2.17 until the editor tokenizer speaks 1.2.18 (#223)
 
 # Changelog for MishkaCmsCore 0.0.9
 
