@@ -238,7 +238,7 @@ defmodule MishkaCmsCore.Dev.SeedMedia do
     end
   end
 
-  # The staged copy is what gets stored: `save_file_to_storage/3` removes the file it is handed once
+  # The staged copy is what gets stored: `store_upload/3` removes the file it is handed once
   # it has copied it, and the file handed over here is one the repository ships. The copy is the
   # first step of the `with` rather than a raise before it, so a source that cannot be read is
   # reported and skipped like every other failure instead of ending the run. Removing the stage
@@ -255,14 +255,15 @@ defmodule MishkaCmsCore.Dev.SeedMedia do
              original_filename: file.filename,
              site_id: site_id
            }),
-         {:ok, relative_path} <- Media.save_file_to_storage(upload, site_id, category_id) do
+         {:ok, stored} <- Media.store_upload(upload, site_id, category_id) do
       {:ok,
        [
          name: upload.name,
          type: upload.type,
          size: upload.size,
          format: upload.format,
-         relative_path: relative_path,
+         relative_path: stored.relative_path,
+         stored_object: stored,
          picture: upload.picture
        ]}
     else

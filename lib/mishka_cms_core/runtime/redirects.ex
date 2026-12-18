@@ -825,7 +825,7 @@ defmodule MishkaCmsCore.Runtime.Redirects do
     if SiteAvailability.state(site_id) == :open, do: refuse!(conn, status), else: conn
   end
 
-  # SERVED BY `Plug.Static` AS THE ENDPOINT SERVES `/uploads`, with its ETag, its content type and its
+  # Use the same order as the endpoint for `/uploads`, with its ETag, its content type and its
   # 304, from the target's own path. The rule was refused unless the target is one of its site's
   # media files.
   # `no-cache` and not the endpoint's day: a cache keeps the file under the address asked for, and
@@ -851,7 +851,14 @@ defmodule MishkaCmsCore.Runtime.Redirects do
   end
 
   defp file(conn, segments) do
-    case Plug.Static.call(%{conn | path_info: segments}, @static) do
+    case Media.Delivery.call(%{conn | path_info: segments}, []) do
+      %Plug.Conn{halted: true} = served -> served
+      local -> local_file(local)
+    end
+  end
+
+  defp local_file(conn) do
+    case Plug.Static.call(conn, @static) do
       %Plug.Conn{halted: true} = served -> served
       _missing -> refuse!(conn, 404)
     end

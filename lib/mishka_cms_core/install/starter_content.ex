@@ -774,7 +774,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
   end
 
   # THE RESOURCE'S OWN UPLOAD PATH, as the media manager takes a file: `validate_and_process_file/1`
-  # checks it, `save_file_to_storage/3` puts it in `uploads/<site>/media/`, and the row is made with
+  # checks it, `store_upload/3` writes it to the selected provider, and the row is made with
   # the path the server stored it at — `stored_path` is private, so no caller can name one.
   #
   # STORED FROM A COPY, because storing removes the file it is handed and this one ships with the
@@ -792,7 +792,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
              original_filename: @logo_file,
              site_id: site_id
            }),
-         {:ok, path} <- Media.save_file_to_storage(upload, site_id, nil) do
+         {:ok, stored} <- Media.store_upload(upload, site_id, nil) do
       Media
       |> Ash.Changeset.for_create(
         :create,
@@ -805,7 +805,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         },
         tenant: site_id,
         authorize?: false,
-        private_arguments: %{stored_path: path, picture: upload.picture}
+        private_arguments: Media.Storage.arguments(stored, upload.picture)
       )
       |> Ash.create()
       |> case do
@@ -813,7 +813,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
           media
 
         {:error, error} ->
-          Media.delete_file_from_storage(path, site_id)
+          Media.Storage.discard(stored)
           raise error
       end
     else

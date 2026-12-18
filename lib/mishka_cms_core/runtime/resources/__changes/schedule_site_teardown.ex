@@ -24,7 +24,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ScheduleSiteTeardown do
 
   alias MishkaCmsCore.Runtime.Handlers.SiteRuntime
   alias MishkaCmsCore.Runtime.States.SiteState
-  alias MishkaCmsCore.Runtime.Workers.SiteTeardownWorker
+  alias MishkaCmsCore.Runtime.Workers.{MediaPurgeWorker, SiteTeardownWorker}
 
   @impl true
   def change(changeset, _opts, _context) do
@@ -33,6 +33,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ScheduleSiteTeardown do
 
     changeset
     |> Ash.Changeset.set_context(%{defer_runtime: true})
+    |> Ash.Changeset.before_action(fn changeset ->
+      :ok = MediaPurgeWorker.enqueue_site(site.id)
+      changeset
+    end)
     |> Ash.Changeset.after_transaction(fn _changeset, result ->
       if match?({:ok, _}, result) or result == :ok, do: finalize(site, modules)
       result

@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.10
 
+- The media library keeps local storage as the default. A Mishka Installer plugin can store new files and image variants in a private S3 bucket. Hosts must [generate the migration and add the delivery plug](guides/media-storage.md) before enabling object storage.
 - Security: the core takes phoenix_live_view 1.2.17 (`~> 1.2 and >= 1.2.17`), which fixes CVE-2026-147458 (a join accepted a static token in place of the session token), CVE-2026-144882 (a join accepted a client's `sticky` flag) and CVE-2026-134907 (many upload entries took quadratic time and unbounded memory). The editor's HTML tokenizer (`MishkaCmsCore.Runtime.Authoring.HtmlTokenizer`) speaks 1.2.17's tokenizer, whose `finalize` takes a fifth argument; 0.0.9 compiled against 1.2.17 warned and crashed when a template was parsed. A non-breaking space at the start or end of a template now stays, as in Phoenix's own formatter
 - mishka_slug 0.0.5, and every requirement in `mix.exs` names the newest release
 

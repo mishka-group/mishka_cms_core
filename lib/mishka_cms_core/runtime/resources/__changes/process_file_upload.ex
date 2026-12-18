@@ -7,18 +7,18 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   Processes uploaded file from consumed uploads and sets derived media attributes.
 
   Supports both create and update actions:
-  - **Create**: requires at least one file, generates new UUID path via `save_file_to_storage`.
+  - **Create**: requires at least one file, generates new UUID path through the configured provider.
     Sets all file attributes: `name`, `type`, `size`, `format`, `relative_path`, and what the
     picture measured (`MishkaCmsCore.Runtime.Media.put_picture/2`).
   - **Update**: skips when no new file uploaded. When a new file is provided,
-    replaces at the same path using backup/restore. Only updates `size`, `format`,
+    replaces at the same path, using a fresh key for an object. Only updates `size`, `format`,
     what the new picture measured, and `relative_path` (path changes only when the file extension changes, or when the old path
     was not a file of the row's own site folder, which is never replaced).
     `name` and `type` are left to the user's form input.
 
   A file is stored before its row is written, so when the write is refused (a name already in the
   site's library, a folder of another site) the stored file is removed with it
-  (`MishkaCmsCore.Runtime.Media.delete_file_from_storage/2`) and no file is left without a row. On
+  (`MishkaCmsCore.Runtime.Media.Storage.discard/1`) and no file is left without a row. On
   create, where the name comes from the file, a name the library already holds is said as one
   sentence about the upload that names it, in place of the identity's error on `name` and
   `site_id`, fields the upload form does not draw.
@@ -30,6 +30,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   """
 
   use Ash.Resource.Change
+  alias MishkaCmsCore.Runtime.Media.Storage
   use Gettext, backend: MishkaCmsCore.Gettext
 
   @impl true
@@ -58,10 +59,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   defp process_create(changeset, file) do
     with {:ok, path, client_name} <- extract_file_info(file, changeset),
          {:ok, file_info} <- validate_file(path, client_name, changeset),
-         {:ok, saved_path} <- save_new_file(changeset, file_info) do
+         {:ok, stored} <- save_new_file(changeset, file_info) do
       changeset
-      |> apply_create_attributes(file_info, saved_path)
-      |> mark_stored(saved_path, file_info.name)
+      |> apply_create_attributes(file_info, stored.relative_path)
+      |> mark_stored(stored, file_info.name)
     else
       {:error, error} -> add_file_error(changeset, error)
     end
@@ -80,13 +81,27 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
   defp store_update(changeset, file_info, nil) do
     case save_new_file(changeset, file_info) do
-      {:ok, saved_path} ->
+      {:ok, stored} ->
         changeset
-        |> apply_create_attributes(file_info, saved_path)
-        |> mark_stored(saved_path, nil)
+        |> apply_create_attributes(file_info, stored.relative_path)
+        |> mark_stored(stored, nil)
 
       {:error, error} ->
         add_file_error(changeset, error)
+    end
+  end
+
+  defp store_update(%{data: %{storage_provider: id}} = changeset, file_info, _path)
+       when id != "local" do
+    case Storage.replace(changeset.data, file_info) do
+      {:ok, stored} ->
+        changeset
+        |> Storage.retire()
+        |> apply_update_attributes(file_info, stored.relative_path)
+        |> mark_stored(stored, nil)
+
+      {:error, reason} ->
+        add_file_error(changeset, reason)
     end
   end
 
@@ -115,10 +130,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
   defp store_beside(changeset, file_info) do
     case save_new_file(changeset, file_info) do
-      {:ok, saved_path} ->
+      {:ok, stored} ->
         changeset
-        |> apply_update_attributes(file_info, saved_path)
-        |> mark_stored(saved_path, nil)
+        |> apply_update_attributes(file_info, stored.relative_path)
+        |> mark_stored(stored, nil)
 
       {:error, error} ->
         add_file_error(changeset, error)
@@ -128,18 +143,18 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   # The file was stored for this write alone, so the write's changeset says where: a refused write
   # takes it away again. `name` is the name a create took from the file, `nil` where the person
   # typed it. A file replaced in place is not marked and stays.
-  defp mark_stored(changeset, saved_path, name) do
-    Ash.Changeset.set_context(changeset, %{
-      stored_upload: %{path: saved_path, site_id: site_id(changeset), name: name}
-    })
+  defp mark_stored(changeset, stored, name) do
+    changeset
+    |> Storage.stamp(stored)
+    |> Ash.Changeset.set_context(%{stored_upload: %{file: stored, name: name}})
   end
 
   # `after_transaction` hooks run with the changeset as it was before the `before_action` that
   # stored the file, so the stored path is read from the refused write's own changeset.
   defp forget_file_if_refused(_changeset, {:error, refused} = result) do
     case refused_changeset(refused) do
-      %Ash.Changeset{context: %{stored_upload: %{path: path, site_id: site_id} = stored}} ->
-        MishkaCmsCore.Runtime.Media.delete_file_from_storage(path, site_id)
+      %Ash.Changeset{context: %{stored_upload: stored}} ->
+        Storage.discard(stored.file)
         {:error, name_taken(refused, stored.name)}
 
       _not_stored ->
@@ -211,11 +226,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   defp save_new_file(changeset, file_info) do
     category_id = Ash.Changeset.get_attribute(changeset, :media_category_id)
 
-    MishkaCmsCore.Runtime.Media.save_file_to_storage(
-      file_info,
-      site_id(changeset),
-      category_id
-    )
+    Storage.save(file_info, site_id(changeset), category_id)
   end
 
   defp site_id(changeset),
@@ -247,8 +258,15 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     refuse(changeset, message)
   end
 
-  defp add_file_error(changeset, error) do
-    refuse(changeset, inspect(error))
+  # Discard only after rollback. Otherwise the rollback would also remove a retry job.
+  defp add_file_error(changeset, {:unconfirmed, stored}) do
+    changeset
+    |> Ash.Changeset.set_context(%{stored_upload: %{file: stored, name: nil}})
+    |> add_file_error(:store_failed)
+  end
+
+  defp add_file_error(changeset, _reason) do
+    refuse(changeset, dgettext_noop("errors", "Could not store the uploaded file."))
   end
 
   # NO VALUE LINE AT ALL, which is what the struct form gives and the keyword form cannot:
