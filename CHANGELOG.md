@@ -12,6 +12,7 @@
 - ash 3.42.1, ash_phoenix 2.3.27, image 1.3.0, postgrex 0.23.1, localize 1.14.3, hammer 7.6.1, lazy_html 0.1.17 and other patch releases in `mix.lock`
 - `t/1` falls back along the language chain when the host limits Localize's supported locales: with `[:en, :fr]` supported, a site in `["fr", "pt-BR"]` read no fallback for `pt-AO`, as each step was compared with the locale `pt-BR` is matched to (`:en`) instead of the one it resolves to (`:pt`); it reads `pt-BR` again (`TranslationsState.chain/2`)
 - `MishkaCmsCore.Runtime.Message.variables/1` reads `Localize.Message.variables/1` instead of walking the parsed message's fields, which are Localize's own
+- `Localized.plain/3` formats its message with the `__localize_bidi__: :none` binding instead of taking the isolates out afterwards, so a binding's value that carries isolates of its own keeps them
 
 # Changelog for MishkaCmsCore 0.0.9
 
