@@ -145,8 +145,8 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsState do
       else: fallbacks
   end
 
-  # Localize names a fallback by its CLDR locale (`pt` for `pt-BR`), so each is read back as the
-  # site's own code for it.
+  # Localize names a fallback by the CLDR locale its tag resolves to (`pt` for `pt-BR`), whatever
+  # the host's supported locales match it to, so each is read back as the site's own code for it.
   defp fallbacks(language, languages) do
     case Localize.Locale.fallback_chain(language, supported: languages) do
       {:ok, ids} -> for id <- ids, code <- languages, cldr_id(code) == id, uniq: true, do: code
@@ -156,7 +156,7 @@ defmodule MishkaCmsCore.Runtime.States.TranslationsState do
 
   defp cldr_id(code) do
     case Localize.validate_locale(code) do
-      {:ok, %Localize.LanguageTag{matched_locale_id: id}} -> id
+      {:ok, %Localize.LanguageTag{resolved_locale_id: id}} -> id
       {:error, _not_a_language} -> nil
     end
   end

@@ -188,6 +188,21 @@ defmodule MishkaCmsCore.Runtime.TranslationsMessageTest do
       site = create_site_in!(["en", "pt-BR"])
       assert TranslationsState.chain(site.id, "pt-BR") == ["pt-BR"]
     end
+
+    test "a host that supports fewer locales still falls back to the language the site publishes" do
+      supported = Localize.supported_locales()
+      :ok = Localize.put_supported_locales([:en, :fr])
+
+      on_exit(fn ->
+        :ok = Localize.put_supported_locales(supported)
+        TranslationsState.languages_changed()
+      end)
+
+      TranslationsState.languages_changed()
+      site = create_site_in!(["fr", "pt-BR"])
+
+      assert TranslationsState.chain(site.id, "pt-AO") == ["pt-BR"]
+    end
   end
 
   # The render path: the message is parsed when it is cached, the chain when it is first asked.
