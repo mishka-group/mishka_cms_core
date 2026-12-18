@@ -478,6 +478,26 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlugTest do
     end
   end
 
+  # A browser sends an international name in its ACE form, and the site was stored in that form
+  # from the Unicode spelling the admin typed, so the lookup is the stored text with no conversion.
+  describe "call/2 for a site saved with a Unicode host" do
+    setup do
+      MishkaCmsCore.DataCase.setup_sandbox(%{async: false})
+      {:ok, site: cached_site!("bücher-lookup.example", false)}
+    end
+
+    test "finds the site from the ACE host a browser sends, with or without a port", %{site: site} do
+      assert site.host == "xn--bcher-lookup-dlb.example"
+
+      for host <- ["xn--bcher-lookup-dlb.example:4000", "XN--BCHER-LOOKUP-DLB.example"] do
+        conn = request("/", host)
+
+        refute conn.halted, host
+        assert conn.assigns.current_site.id == site.id, host
+      end
+    end
+  end
+
   # AN EVENT ONE OF WHOSE PLUGINS IS NOT LOADED answers with the conn it was handed, so the request
   # is answered as it is with no plugin listening.
   describe "call/2 and confirm_tenant/2 while their events cannot run" do

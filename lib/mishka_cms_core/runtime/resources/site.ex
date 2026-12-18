@@ -916,6 +916,8 @@ defmodule MishkaCmsCore.Runtime.Site do
     create :create do
       primary? true
 
+      change Changes.SiteAddresses
+
       validate present([:name])
       validate present([:host])
       validate {MishkaCmsCore.Runtime.Resources.Validations.DomainValidator, []}
@@ -933,6 +935,8 @@ defmodule MishkaCmsCore.Runtime.Site do
     update :update do
       primary? true
       require_atomic? false
+
+      change Changes.SiteAddresses
 
       validate absent(:archived_at) do
         message dgettext_noop("errors", "Cannot edit archived site. Please unarchive it first.")
