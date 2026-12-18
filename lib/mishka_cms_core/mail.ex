@@ -71,6 +71,7 @@ defmodule MishkaCmsCore.Mail do
   alias MishkaCmsCore.Localized
   alias MishkaCmsCore.Mail.{Delivery, Provider}
   alias MishkaCmsCore.Mail.Workers.DeliverWorker
+  alias MishkaCmsCore.Runtime.Idna
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Settings
   alias MishkaInstaller.Event.Hook
@@ -130,7 +131,12 @@ defmodule MishkaCmsCore.Mail do
   defp one_line(text) when is_binary(text), do: String.replace(text, ~r/[\r\n]+/, " ")
   defp one_line(other), do: other
 
-  @doc "The address `site_id` sends from: its own, or `noreply@` its domain — the master site's for Global."
+  @doc """
+  The address `site_id` sends from: its own, or `noreply@` the host of its domain — the master
+  site's for Global. The host is taken alone, with no scheme or port, in ACE form, so a
+  `frontend_domain` of `https://app.example.com:8443` sends from `noreply@app.example.com`; an IP
+  address or a host with no dot gives a `.test` name (`noreply@localhost.test`).
+  """
   @spec from_address(String.t() | nil) :: String.t()
   def from_address(site_id) do
     case Settings.get_own("mailer.from", nil, site_id) do
@@ -166,9 +172,38 @@ defmodule MishkaCmsCore.Mail do
 
   defp host(site_id) do
     case SiteState.get!(site_id) do
-      %{frontend_domain: domain} when is_binary(domain) and domain != "" -> domain
-      %{host: host} when is_binary(host) -> host
-      _gone -> "localhost"
+      %{frontend_domain: domain} when is_binary(domain) and domain != "" -> mailbox_domain(domain)
+      %{host: host} when is_binary(host) -> mailbox_domain(host)
+      _gone -> mailbox_domain("localhost")
+    end
+  end
+
+  # The host alone of what a site's address writes (`app.example.com:3000`,
+  # `https://app.example.com:8443`), in ACE form. An IP address or a host with no dot has no mailbox
+  # a provider sends from, so it is a `.test` name, as the installer offers for one.
+  defp mailbox_domain(value) do
+    value
+    |> address_host()
+    |> Idna.host()
+    |> case do
+      {:ok, host} -> named(host, :inet.parse_strict_address(String.to_charlist(host)))
+      {:error, _not_a_name} -> "localhost.test"
+    end
+  end
+
+  defp address_host(value) do
+    case String.contains?(value, "://") do
+      true -> URI.parse(value).host || ""
+      false -> URI.parse("//" <> value).host || ""
+    end
+  end
+
+  defp named(_host, {:ok, _ip_address}), do: "localhost.test"
+
+  defp named(host, {:error, _not_an_ip}) do
+    case String.contains?(host, ".") do
+      true -> host
+      false -> host <> ".test"
     end
   end
 
@@ -183,10 +218,9 @@ defmodule MishkaCmsCore.Mail do
   @spec send_test(String.t() | nil, String.t(), keyword()) ::
           {:ok, String.t() | nil} | {:error, String.t()}
   def send_test(site_id, to, opts \\ []) when is_binary(to) do
-    with :ok <- address(to),
+    with {:ok, to} <- to |> address() |> invalid_address(),
          {:ok, provider} <- provider(site_id),
-         %Swoosh.Email{} = email <-
-           before_deliver(test_email(site_id, String.trim(to)), site_id, "test"),
+         %Swoosh.Email{} = email <- before_deliver(test_email(site_id, to), site_id, "test"),
          {:ok, delivery} <-
            record(email, site_id, "test", provider.id(), :queued, nil, actor(opts[:actor])) do
       case run(delivery, email, provider, nil) do
@@ -495,12 +529,29 @@ defmodule MishkaCmsCore.Mail do
     end)
   end
 
-  defp address(to) do
-    case Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, String.trim(to)) do
-      true -> :ok
-      false -> {:error, :invalid_address}
+  @doc """
+  `value` as an address the mailer can send to or from: `{:ok, address}` with its domain in ACE form
+  (`MishkaCmsCore.Runtime.Idna.email/1`), or `:error` for one with no dot in its domain, a domain
+  that is not a valid international name, or a part before the `@` that is not ASCII. The check
+  `mailer.from` and `mailer.reply_to` are saved through, and the test email's.
+
+      address("info@Bücher.de")   #=> {:ok, "info@xn--bcher-kva.de"}
+      address("info@xn--zz.com")  #=> :error
+  """
+  @spec address(term()) :: {:ok, String.t()} | :error
+  def address(value) when is_binary(value) do
+    with {:ok, ace} <- Idna.email(value),
+         true <- Regex.match?(~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/, ace) do
+      {:ok, ace}
+    else
+      _not_an_address -> :error
     end
   end
+
+  def address(_value), do: :error
+
+  defp invalid_address({:ok, _address} = ok), do: ok
+  defp invalid_address(:error), do: {:error, :invalid_address}
 
   defp test_email(site_id, to) do
     name = site_name(site_id)

@@ -1233,6 +1233,9 @@ defmodule MishkaCmsCore.Settings do
     table ++ MishkaCmsCore.Accounts.SignInProvider.settings() ++ gate
   end
 
+  defp mail_address(""), do: {:ok, ""}
+  defp mail_address(value), do: MishkaCmsCore.Mail.address(value)
+
   # THE EMAIL TAB. Which provider a scope sends through and that provider's own fields come from
   # `MishkaCmsCore.Mail.settings/0` — the registered provider plugins — and the sender is the
   # scope's own, like the provider: a site never sends as another one.
@@ -1243,6 +1246,7 @@ defmodule MishkaCmsCore.Settings do
       provider,
       define("mailer.from", :string,
         default: "",
+        validate: &mail_address/1,
         category: "email",
         group: gettext_noop("Sender"),
         scope: :both,
@@ -1266,6 +1270,7 @@ defmodule MishkaCmsCore.Settings do
       ),
       define("mailer.reply_to", :string,
         default: "",
+        validate: &mail_address/1,
         category: "email",
         group: gettext_noop("Sender"),
         scope: :both,
