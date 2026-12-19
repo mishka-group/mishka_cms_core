@@ -15,7 +15,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
 
     * sign-in tokens, recovery codes and the identities a sign-in provider writes, whole;
     * the account's own sign-in, password and two-step actions, which only the person signing in
-      runs;
+      runs, and the creates that take a new account's password (`create`, `tenant_create`): an
+      agent makes an account with `invite`, and its owner sets the password from the email;
     * the paper trail's history rows, written by the trail and read through a record's
       `list_versions`;
     * the system's reads across every site (`read_any`, `get_any`), a preview link's token reads
@@ -57,7 +58,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
       record for good.
     * `:ask` — every other destructive write: archiving a record, removing a draft, a translation
       or a notification, restoring an old version, publishing a draft, switching a site off, and
-      every change of who holds a permission.
+      every change of who holds a permission, and making an account (`invite`), which emails an
+      address and may grant permissions.
   """
 
   alias MishkaCmsCore.Accounts.{
@@ -140,6 +142,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
           {User, @sign_in, "run by the person signing in, never on their behalf"},
           {User, @password, "a password is typed by its own person"},
           {User, @two_step, "two-step secrets stay with their own person"},
+          {User, [:create, :tenant_create],
+           "takes the new account's password, which only its own person types; an agent makes the account with invite, which emails its owner the link that sets one"},
           {Setting, :all,
            "read and written through MishkaCmsCore.Runtime.SiteSetting, which casts each value by its definition and never answers a secret"},
           {Translation, [:register], "written when a template is saved, refused to every actor"},
@@ -210,6 +214,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {User, :assign_permissions, :ask},
              {User, :add_permission, :ask},
              {User, :remove_permission, :ask},
+             {User, :invite, :ask},
              {UserPermission, :create, :ask},
              {UserPermission, :assign, :ask},
              {UserPermission, :destroy, :ask},

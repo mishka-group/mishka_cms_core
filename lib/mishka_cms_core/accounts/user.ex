@@ -57,6 +57,8 @@ defmodule MishkaCmsCore.Accounts.User do
   @granting_actions [
     :tenant_create,
     :master_create,
+    :invite,
+    :master_invite,
     :tenant_update,
     :master_update,
     :master_form_update
@@ -1344,6 +1346,52 @@ defmodule MishkaCmsCore.Accounts.User do
       description "Creates a new user (master users only, can specify site_id)"
     end
 
+    create :invite do
+      description "Creates an account on the site with no password and emails its address the link that sets one; using the link confirms the address. email is required; name and permission_ids (the permissions it holds) are optional."
+      accept @admin_fields
+
+      argument :permission_ids, {:array, :uuid}, allow_nil?: true, default: []
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
+
+      validate {MishkaCmsCore.Accounts.Validations.GrantWithinActorScope, []},
+        before_action?: true
+
+      validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      change fn changeset, context ->
+        Ash.Changeset.change_attribute(changeset, :site_id, context.tenant)
+      end
+
+      change manage_relationship(:permission_ids, :permissions,
+               type: :append_and_remove,
+               on_no_match: :error
+             )
+
+      change MishkaCmsCore.Accounts.Changes.SendPasswordLink
+    end
+
+    create :master_invite do
+      description "Creates an account on one site (site_id), or a master account with no site_id, with no password, and emails its address the link that sets one, as invite does (master only)."
+      accept @admin_fields ++ [:site_id]
+
+      argument :permission_ids, {:array, :uuid}, allow_nil?: true, default: []
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
+
+      validate {MishkaCmsCore.Accounts.Validations.GrantWithinActorScope, []},
+        before_action?: true
+
+      validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      change manage_relationship(:permission_ids, :permissions,
+               type: :append_and_remove,
+               on_no_match: :error
+             )
+
+      change MishkaCmsCore.Accounts.Changes.SendPasswordLink
+    end
+
     update :tenant_update do
       accept @admin_fields
       require_atomic? false
@@ -2224,6 +2272,7 @@ defmodule MishkaCmsCore.Accounts.User do
              :master_read,
              :master_get,
              :master_create,
+             :master_invite,
              :master_update,
              :master_destroy,
              :master_form_update,
@@ -2414,6 +2463,8 @@ defmodule MishkaCmsCore.Accounts.User do
     publish :register_with_password, [[nil, :site_id], "created"]
     publish :tenant_create, [[nil, :site_id], "created"]
     publish :master_create, [[nil, :site_id], "created"]
+    publish :invite, [[nil, :site_id], "created"]
+    publish :master_invite, [[nil, :site_id], "created"]
     publish :tenant_update, [[nil, :site_id], "updated"]
     publish :update, [[nil, :site_id], "updated"]
     publish :master_form_update, [[nil, :site_id], "updated"]

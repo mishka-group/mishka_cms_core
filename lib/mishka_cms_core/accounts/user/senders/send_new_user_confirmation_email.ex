@@ -10,6 +10,9 @@ defmodule MishkaCmsCore.Accounts.User.Senders.SendNewUserConfirmationEmail do
   The first-run installer (`MishkaCmsCore.Install.Bootstrap`) confirms the master user in place and
   must not email them: it tags that changeset with `mishka_install: true`, which AshAuthentication
   threads through to `context[:changeset]`, so `send/3` returns `:ok` without sending for that case.
+  An account made with no password (`:invite`) is sent the link that sets its password instead,
+  which confirms the address when used: its changeset carries `password_link: true`
+  (`MishkaCmsCore.Accounts.Changes.SendPasswordLink`), and nothing is sent here either.
   """
 
   use AshAuthentication.Sender
@@ -21,6 +24,9 @@ defmodule MishkaCmsCore.Accounts.User.Senders.SendNewUserConfirmationEmail do
   def send(user, token, context) do
     case context[:changeset] do
       %Ash.Changeset{context: %{mishka_install: true}} ->
+        :ok
+
+      %Ash.Changeset{context: %{password_link: true}} ->
         :ok
 
       _ ->
