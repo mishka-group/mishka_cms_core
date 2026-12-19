@@ -75,7 +75,8 @@ defmodule MishkaCmsCore.MixProject do
   defp deps do
     [
       {:decimal, "~> 3.2 and >= 3.2.1"},
-      {:bcrypt_elixir, "~> 3.3 and >= 3.3.2"},
+      # TODO: drop override after ash_authentication allows bcrypt_elixir ~> 4.0
+      {:bcrypt_elixir, "~> 4.0", override: true},
       {:sourceror, "~> 1.13 and >= 1.13.1", only: [:dev, :test]},
       {:open_api_spex, "~> 3.22 and >= 3.22.4"},
       {:ash_paper_trail, "~> 0.8.1"},
@@ -91,7 +92,8 @@ defmodule MishkaCmsCore.MixProject do
       {:hammer, "~> 7.6 and >= 7.6.1"},
       {:remote_ip, "~> 1.3"},
       {:ash, "~> 3.42 and >= 3.42.1"},
-      {:igniter, "~> 0.8.6", only: [:dev, :test]},
+      # TODO: drop override after igniter_css/igniter_js release with igniter ~> 0.9
+      {:igniter, "~> 0.9", only: [:dev, :test], override: true},
       {:oban, "~> 2.24 and >= 2.24.3"},
       {:lazy_html, "~> 0.1.17", only: :test},
       {:heroicons,
