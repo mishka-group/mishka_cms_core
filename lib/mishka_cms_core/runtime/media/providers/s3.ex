@@ -22,7 +22,19 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   Either way the options are checked by this module's `guardedstruct` (`options/1`), so a typo
   in a bucket or region is reported when it is saved or when the site is checked with `ready?/1`,
   not as a failed upload. An endpoint a site saves must be a public `https` address
-  (`MishkaCmsCore.Runtime.SafeFetch.check/2`).
+  (`check_endpoint/1`).
+
+  ## A bucket of the caller's own
+
+  A part of the CMS with private files and per-site settings of its own passes them as
+  `store:` in the options of every `MishkaCmsCore.Runtime.Media.Provider` call: a keyword or map
+  of `:bucket`, `:region`, `:endpoint_url`, `:prefix`, `:access_key_id` and
+  `:secret_access_key`. They go through the same struct and the same endpoint check
+  (`options/2`), never mixed with the site's media bucket or the deployment's.
+
+  `presign/3` gives a GET address of an object that works for `:expires_in` seconds (default
+  `300`), with `:filename` as the download's name, `content-disposition: attachment`, so the
+  bucket sends the bytes and the CMS carries none of them.
 
   ## Developer options
 
@@ -34,6 +46,11 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
       taken, so a few slow clients reading large videos can fill it.
     * `:read_pool_timeout`: how long a read waits for a free connection before it answers
       `{:error, :unavailable}`, which a visitor sees as a 503 (default `5000` ms).
+    * `:allowed_endpoints`: endpoints taken although they are not public `https` addresses,
+      for a local or test S3 server only, such as `["http://127.0.0.1:9000"]` (default none).
+      An endpoint passes when its scheme, host and port are those of one listed. Never list an
+      address in production: a site admin could then point the CMS at a service of its own
+      network.
 
   A failure answers `{:error, :unavailable}` (or `:not_found` for a missing object): a service
   error can carry request details, so it never reaches a form or a job.
@@ -45,7 +62,7 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
 
   use GuardedStruct
 
-  alias AshStorage.Service.{Context, Source}
+  alias AshStorage.Service.{Context, Source, UrlOptions}
   alias AshStorage.Service.S3, as: Service
   alias MishkaCmsCore.Runtime.SafeFetch
 
@@ -135,11 +152,11 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
 
   @impl true
   # sobelow_skip ["Traversal.FileModule"]
-  def put(site_id, key, path, type) do
+  def put(site_id, key, path, type, opts) do
     with {:module, source} <- Code.ensure_loaded(Source),
          {:ok, bytes} <- File.read(path),
          input = source.new(bytes, content_type: type, path: path),
-         {:ok, _result} <- request(site_id, fn s3, ctx -> s3.upload(key, input, ctx) end) do
+         {:ok, _result} <- request(site_id, opts, fn s3, ctx -> s3.upload(key, input, ctx) end) do
       :ok
     else
       {:error, _reason} -> {:error, :unavailable}
@@ -147,8 +164,8 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   end
 
   @impl true
-  def head(site_id, key) do
-    case request(site_id, fn s3, ctx -> s3.head(key, ctx) end) do
+  def head(site_id, key, opts) do
+    case request(site_id, opts, fn s3, ctx -> s3.head(key, ctx) end) do
       {:ok, %{byte_size: size}} when is_integer(size) -> {:ok, size}
       {:error, _reason} = error -> error
       _no_size -> {:error, :unavailable}
@@ -156,20 +173,32 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   end
 
   @impl true
-  def stream(site_id, key, opts),
-    do: request(site_id, fn s3, ctx -> s3.stream(key, ctx, opts) end)
+  def stream(site_id, key, opts) do
+    range = Keyword.take(opts, [:range])
+    request(site_id, opts, fn s3, ctx -> s3.stream(key, ctx, range) end)
+  end
 
   @impl true
-  def delete(site_id, key), do: request(site_id, fn s3, ctx -> s3.delete(key, ctx) end)
+  def delete(site_id, key, opts),
+    do: request(site_id, opts, fn s3, ctx -> s3.delete(key, ctx) end)
+
+  @impl true
+  def presign(site_id, key, opts) do
+    signed = [presigned: true, expires_in: Keyword.get(opts, :expires_in, 300)]
+    url = [disposition: :attachment, filename: opts[:filename]]
+
+    request(site_id, opts, signed, fn s3, ctx -> s3.url(key, ctx, struct(UrlOptions, url)) end)
+  end
 
   @doc """
   The AshStorage service options of `site_id`'s bucket, checked: `{:ok, keyword}`, or
   `{:error, :not_ready}` for a site with no bucket or no keys, or options that do not pass the
-  struct's checks.
+  struct's checks. With `store:` in `opts` they are the caller's own bucket, whose endpoint
+  passes `check_endpoint/1` too.
   """
-  @spec options(String.t()) :: {:ok, keyword()} | {:error, :not_ready}
-  def options(site_id) do
-    with {:ok, fields, keys} <- source(site_id),
+  @spec options(String.t(), keyword()) :: {:ok, keyword()} | {:error, :not_ready}
+  def options(site_id, opts \\ []) do
+    with {:ok, fields, keys} <- source(site_id, opts[:store]),
          {:ok, struct} <- fields |> Map.merge(developer_options()) |> builder() do
       checked =
         struct
@@ -183,7 +212,42 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
     end
   end
 
-  defp source(site_id) do
+  @doc """
+  Whether `url` may be a bucket's endpoint: `{:ok, url}` for a public `https` address
+  (`MishkaCmsCore.Runtime.SafeFetch.check/2`) or one of the developer's `:allowed_endpoints`,
+  else `{:error, sentence}` that says why.
+  """
+  @spec check_endpoint(String.t()) :: {:ok, String.t()} | {:error, String.t()}
+  def check_endpoint(url) do
+    case allowed?(origin(url)) do
+      true -> {:ok, url}
+      false -> with {:ok, _target} <- SafeFetch.check(url), do: {:ok, url}
+    end
+  end
+
+  defp allowed?(nil), do: false
+
+  defp allowed?(origin) do
+    :mishka_cms_core
+    |> Application.get_env(__MODULE__, [])
+    |> Keyword.get(:allowed_endpoints, [])
+    |> Enum.any?(&(origin(&1) == origin))
+  end
+
+  defp origin(url) do
+    case URI.parse(url) do
+      %URI{scheme: scheme, host: host, port: port, userinfo: nil}
+      when scheme in ["http", "https"] and is_binary(host) and host != "" ->
+        {scheme, String.downcase(host), port}
+
+      _other ->
+        nil
+    end
+  end
+
+  defp source(_site_id, store) when is_list(store) or is_map(store), do: store(Map.new(store))
+
+  defp source(site_id, nil) do
     case Settings.get(@bucket, "", site_id) do
       bucket when is_binary(bucket) and bucket != "" -> own(site_id, bucket)
       _none -> deployment()
@@ -205,6 +269,19 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
       _no_keys -> :error
     end
   end
+
+  defp store(%{access_key_id: key_id, secret_access_key: secret} = store)
+       when is_binary(key_id) and key_id != "" and is_binary(secret) and secret != "" do
+    fields = Map.take(store, [:bucket, :region, :endpoint_url, :prefix])
+
+    with :ok <- store_endpoint(fields[:endpoint_url]),
+         do: {:ok, fields, access_key_id: key_id, secret_access_key: secret}
+  end
+
+  defp store(_no_keys), do: :error
+
+  defp store_endpoint(endpoint) when endpoint in [nil, ""], do: :ok
+  defp store_endpoint(endpoint), do: with({:ok, _url} <- check_endpoint(endpoint), do: :ok)
 
   defp deployment do
     config = Application.get_env(:mishka_cms_core, __MODULE__, [])
@@ -232,11 +309,11 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   defp present(value, default) when value in [nil, ""], do: default
   defp present(value, _default), do: value
 
-  defp request(site_id, fun) do
+  defp request(site_id, opts, extra \\ [], fun) do
     with {:module, s3} <- Code.ensure_loaded(Service),
          {:module, context} <- Code.ensure_loaded(Context),
-         {:ok, options} <- options(site_id) do
-      case fun.(s3, context.new(options)) do
+         {:ok, options} <- options(site_id, opts) do
+      case fun.(s3, context.new(options ++ extra)) do
         {:error, %{__struct__: AshStorage.Error.NotFound}} -> {:error, :not_found}
         {:error, _reason} -> {:error, :unavailable}
         result -> result
@@ -261,10 +338,5 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
 
   defp endpoint(""), do: {:ok, ""}
 
-  defp endpoint(url) do
-    case SafeFetch.check(url) do
-      {:ok, _target} -> {:ok, url}
-      {:error, sentence} -> {:error, sentence}
-    end
-  end
+  defp endpoint(url), do: check_endpoint(url)
 end

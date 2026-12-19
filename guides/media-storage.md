@@ -56,7 +56,36 @@ config :mishka_cms_core, MishkaCmsCore.Runtime.Media.Providers.S3,
   read_pool_timeout: 10_000
 ```
 
-A provider is a Mishka Installer plugin on `media:providers`. To add one, implement `MishkaCmsCore.Runtime.Media.Provider`, use `MishkaCmsCore.ProviderRegistry, event: "media:providers"`, and supervise the plugin in your extension. Give each store a stable, unique ID. Reserve `local` for the built-in filesystem provider.
+### A local or test S3 server
+
+A site's **Endpoint** must be a public `https` address, so a site admin cannot point the CMS at a service of its own network. For a local or test S3 server only, such as MinIO on your machine, list its address under `:allowed_endpoints`: an endpoint passes when its scheme, host and port are those of one listed. Leave it out in production.
+
+```elixir
+# config/dev.exs or config/test.exs, never config/runtime.exs of a production release
+config :mishka_cms_core, MishkaCmsCore.Runtime.Media.Providers.S3,
+  allowed_endpoints: ["http://127.0.0.1:9000"]
+```
+
+### A provider of your own
+
+A provider is a Mishka Installer plugin on `media:providers`. To add one, implement `MishkaCmsCore.Runtime.Media.Provider`, use `MishkaCmsCore.ProviderRegistry, event: "media:providers"`, and supervise the plugin in your extension. Give each store a stable, unique ID. Reserve `local` for the built-in filesystem provider. Every callback gets the site's ID and an options list; `presign/3`, a short-lived address a browser fetches, is optional.
+
+### Private files of an extension
+
+An extension that keeps private files of its own, with per-site settings of its own, uses the same providers through `MishkaCmsCore.Runtime.Media.Provider` and passes its store as `store:` in the options of every call: `[root: folder]` for `Providers.Local` (a folder outside everything the host serves), or the bucket's `:bucket`, `:region`, `:endpoint_url`, `:prefix`, `:access_key_id` and `:secret_access_key` for `Providers.S3`. Keys start with the site's ID.
+
+```elixir
+alias MishkaCmsCore.Runtime.Media.{Provider, Providers, Range}
+
+store = [root: "/var/lib/my_extension"]
+:ok = Provider.put(Providers.Local, site_id, "#{site_id}/report.pdf", path, "application/pdf", store: store)
+{:ok, path} = Providers.Local.path(site_id, "#{site_id}/report.pdf", store: store)
+
+bucket = [bucket: "reports", region: "us-east-1", access_key_id: id, secret_access_key: secret]
+{:ok, url} = Provider.presign(Providers.S3, site_id, key, store: bucket, expires_in: 300, filename: "report.pdf")
+```
+
+The local provider signs no address (`{:error, :unsupported}`): your own route checks who may read the file and sends it, with `Range.parse/2` for a `Range` header as media delivery reads it.
 
 ## What happens to a file
 
@@ -72,7 +101,7 @@ A provider is a Mishka Installer plugin on `media:providers`. To add one, implem
 
 ## Telemetry
 
-- `[:mishka_cms, :media, :storage, :start | :stop | :exception]` wraps every provider call, metadata `%{provider: id, operation: :put | :head | :stream | :delete, site_id: id}`, and `:outcome` (`:ok`, `:not_found`, `:unavailable`, …) on `:stop`. `:stream` is measured until the provider answers, not until the visitor's download ends.
+- `[:mishka_cms, :media, :storage, :start | :stop | :exception]` wraps every provider call, metadata `%{provider: id, operation: :put | :head | :stream | :delete | :presign, site_id: id}`, and `:outcome` (`:ok`, `:not_found`, `:unavailable`, …) on `:stop`. `:stream` is measured until the provider answers, not until the visitor's download ends.
 - `[:mishka_cms, :media, :purge, :start | :stop | :exception]` wraps each purge job, metadata `%{site_id:, provider:}` and `:outcome` (`:purged`, `:owned` when a row still uses the version, `:invalid_object`, or the provider's reason).
 
 ## Events and agent tools
@@ -86,3 +115,5 @@ Agents and workflows reach the library through the Runtime domain's actions (`ru
 In the Core checkout, run `mix test test/mishka_cms_core/runtime/media/provider_test.exs`. The tests register a private store with Mishka Installer and need no S3 account.
 
 For the optional service test, use a disposable private bucket. Add the two dependencies above to a local Core checkout for the test, run `mix deps.get`, then set `MISHKA_TEST_S3_BUCKET`, `MISHKA_TEST_S3_ENDPOINT`, `MISHKA_TEST_S3_REGION`, `MISHKA_TEST_S3_ACCESS_KEY_ID` and `MISHKA_TEST_S3_SECRET_ACCESS_KEY`. Run `mix test test/mishka_cms_core/runtime/media/s3_test.exs`. Each run uses its own random prefix. Check the bucket for leftover test objects if a run is interrupted.
+
+`test/mishka_cms_core/runtime/media/s3_sites_test.exs` also needs `MISHKA_TEST_S3_BUCKET_A` and `MISHKA_TEST_S3_BUCKET_B`, two more buckets with the same keys, and an endpoint the test lists in `:allowed_endpoints`, such as a local MinIO at `http://127.0.0.1:9000`. It gives two sites a bucket each and checks that one site's objects never answer on the other, and that a site moved from disk to S3 keeps serving its disk files.

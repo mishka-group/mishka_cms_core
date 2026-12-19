@@ -49,20 +49,28 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
     key = "#{site.id}/media/local-#{Ash.UUID.generate()}.png"
     file = file("local.png")
     local = Media.Providers.Local
-    on_exit(fn -> local.delete(site.id, key) end)
-    assert :ok = local.put(site.id, key, file.path, "image/png")
-    assert {:ok, size} = local.head(site.id, key)
+    on_exit(fn -> Media.Provider.delete(local, site.id, key) end)
+    assert :ok = Media.Provider.put(local, site.id, key, file.path, "image/png")
+    assert {:ok, size} = Media.Provider.head(local, site.id, key)
     assert size == byte_size(Files.png("local.png"))
-    assert {:ok, chunks} = local.stream(site.id, key, range: {1, 3})
+    assert {:ok, chunks} = Media.Provider.stream(local, site.id, key, range: {1, 3})
     assert Enum.join(chunks) == binary_part(Files.png("local.png"), 1, 3)
-    assert :ok = local.delete(site.id, key)
-    assert :ok = local.delete(site.id, key)
-    assert {:error, :not_found} = local.head(site.id, key)
+    assert {:error, :unsupported} = Media.Provider.presign(local, site.id, key, expires_in: 60)
+    assert :ok = Media.Provider.delete(local, site.id, key)
+    assert :ok = Media.Provider.delete(local, site.id, key)
+    assert {:error, :not_found} = Media.Provider.head(local, site.id, key)
 
     assert {:error, _} =
-             local.put(site.id, "#{site.id}/media/../../../outside", file.path, "image/png")
+             Media.Provider.put(
+               local,
+               site.id,
+               "#{site.id}/media/../../../outside",
+               file.path,
+               "image/png"
+             )
 
-    assert {:error, :not_own_file} = local.put(create_site!().id, key, file.path, "image/png")
+    assert {:error, :not_own_file} =
+             Media.Provider.put(local, create_site!().id, key, file.path, "image/png")
   end
 
   describe "a private store registered by Mishka Installer" do
@@ -351,7 +359,7 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       {:ok, media} = upload(ctx, "missing.png")
       path = media.relative_path
       [tag] = Plug.Conn.get_resp_header(request(:get, path), "etag")
-      assert :ok = MediaStore.delete(ctx.site.id, Media.Storage.key(media))
+      assert :ok = MediaStore.delete(ctx.site.id, Media.Storage.key(media), [])
       assert %{status: 404} = request(:get, path, [{"if-none-match", tag}])
     end
 
@@ -453,7 +461,7 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert %{status: 200} = request(:head, media.relative_path)
       assert_received {@storage, _ref, _measures, %{operation: :head, site_id: ^site_id}}
 
-      assert :ok = MediaStore.delete(site_id, Media.Storage.key(media))
+      assert :ok = MediaStore.delete(site_id, Media.Storage.key(media), [])
       assert %{status: 404} = request(:head, media.relative_path)
 
       assert_received {@storage, _ref, _measures,

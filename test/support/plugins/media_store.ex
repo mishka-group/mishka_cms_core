@@ -35,13 +35,13 @@ defmodule MishkaCmsCore.Test.Plugins.MediaStore do
   def ready?(_site_id), do: true
 
   @impl true
-  def put(_site_id, key, path, _type) do
+  def put(_site_id, key, path, _type, _opts) do
     :ets.insert(__MODULE__, {key, File.read!(path)})
     if fun = Process.delete({__MODULE__, :after_put}), do: fun.(), else: :ok
   end
 
   @impl true
-  def head(_site_id, key) do
+  def head(_site_id, key, _opts) do
     with {:ok, bytes} <- get(key), do: {:ok, byte_size(bytes)}
   end
 
@@ -56,7 +56,7 @@ defmodule MishkaCmsCore.Test.Plugins.MediaStore do
   end
 
   @impl true
-  def delete(_site_id, key) do
+  def delete(_site_id, key, _opts) do
     if Process.get({__MODULE__, :refuse_delete}) do
       {:error, :unavailable}
     else

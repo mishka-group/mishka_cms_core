@@ -19,8 +19,8 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
         def ready?(site_id), do: is_binary(Settings.secret("media.my_store.token", site_id))
 
         @impl true
-        def put(site_id, key, path, content_type), do: ...
-        # head/2, stream/3 and delete/2 the same way
+        def put(site_id, key, path, content_type, opts), do: ...
+        # head/3, stream/3 and delete/3 the same way, presign/3 if the store can sign a link
       end
 
   Supervise the module in the extension's application, like any other plugin. `use` adds the
@@ -39,17 +39,34 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
   account or one set of keys per site. The server supplies the key, relative to the store, and
   the path of an inspected file. A missing object answers `{:error, :not_found}` on read and `:ok`
   on delete. Other failures answer `{:error, reason}` without credentials or a response body.
-  Ranges include both ends. Providers keep objects private: public addresses and permissions
-  belong to the CMS.
+  Ranges include both ends (`MishkaCmsCore.Runtime.Media.Range` reads a request's `Range`
+  header into one). Providers keep objects private: public addresses and permissions belong to
+  the CMS.
 
-  Callers go through `put/5`, `head/3`, `stream/4` and `delete/3` of this module, never the
-  provider's own functions, so every call is measured.
+  Callers go through `put/6`, `head/4`, `stream/4`, `delete/4` and `presign/4` of this module,
+  never the provider's own functions, so every call is measured.
+
+  ## A store of the caller's own
+
+  Media calls pass no `:store` option: the object lives where the site's Media tab says. A part
+  of the CMS that keeps private files of its own, with its own per-site settings, passes them as
+  `store:` in `opts` of every call, and the provider uses them instead. What a `:store` holds is
+  the provider's (`MishkaCmsCore.Runtime.Media.Providers.Local`: `root:`;
+  `MishkaCmsCore.Runtime.Media.Providers.S3`: the options of its `options/1`). Either way the
+  key starts with the site's id, so one site's call never reaches another site's objects.
+
+  ## A link the browser fetches
+
+  `c:presign/3` is optional: a store that can sign a short-lived address, which a browser fetches
+  without credentials, answers `{:ok, url}`; `opts` carry `:expires_in` (seconds) and
+  `:filename` (sent as the download's name). A store without it answers `{:error, :unsupported}`
+  through `presign/4`, and the caller serves the bytes itself (`stream/4`).
 
   ## Telemetry
 
     * `[:mishka_cms, :media, :storage, :start | :stop | :exception]`, a span around every object
       call. Metadata: `:provider` (its id), `:operation` (`:put`, `:head`, `:stream` or
-      `:delete`) and `:site_id`; `:stop` adds `:outcome`, `:ok` or the error's reason when it is
+      `:delete`, `:presign`) and `:site_id`; `:stop` adds `:outcome`, `:ok` or the error's reason when it is
       an atom (`:not_found`, `:unavailable`), else `:error`. `:stream` measures opening the read,
       not the bytes sent after it.
   """
@@ -76,21 +93,24 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
   @callback ready?(site_id()) :: boolean()
 
   @doc "Stores the file at `path` under `key` for `site_id`, with its content type."
-  @callback put(site_id(), String.t(), Path.t(), String.t()) :: :ok | {:error, term()}
+  @callback put(site_id(), String.t(), Path.t(), String.t(), keyword()) :: :ok | {:error, term()}
 
   @doc "The size in bytes of the object `key` of `site_id`."
-  @callback head(site_id(), String.t()) :: {:ok, non_neg_integer()} | {:error, term()}
+  @callback head(site_id(), String.t(), keyword()) :: {:ok, non_neg_integer()} | {:error, term()}
 
   @doc "The bytes of the object `key` of `site_id`; `opts[:range]` is `{first, last}`."
   @callback stream(site_id(), String.t(), keyword()) :: {:ok, Enumerable.t()} | {:error, term()}
 
   @doc "Removes the object `key` of `site_id`. A missing object is `:ok`."
-  @callback delete(site_id(), String.t()) :: :ok | {:error, term()}
+  @callback delete(site_id(), String.t(), keyword()) :: :ok | {:error, term()}
+
+  @doc "A short-lived address of the object `key` of `site_id` that a browser fetches as it is."
+  @callback presign(site_id(), String.t(), keyword()) :: {:ok, String.t()} | {:error, term()}
 
   @doc "Whether the provider is offered on this installation. Every provider is, unless it says not."
   @callback offered?() :: boolean()
 
-  @optional_callbacks offered?: 0
+  @optional_callbacks offered?: 0, presign: 3
 
   @doc false
   defmacro __using__(opts) do
@@ -213,15 +233,17 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
     )
   end
 
-  @doc "Stores a file through `provider` (`c:put/4`), measured."
-  @spec put(module(), site_id(), String.t(), Path.t(), String.t()) :: :ok | {:error, term()}
-  def put(provider, site_id, key, path, type),
-    do: span(provider, :put, site_id, fn -> provider.put(site_id, key, path, type) end)
+  @doc "Stores a file through `provider` (`c:put/5`), measured."
+  @spec put(module(), site_id(), String.t(), Path.t(), String.t(), keyword()) ::
+          :ok | {:error, term()}
+  def put(provider, site_id, key, path, type, opts \\ []),
+    do: span(provider, :put, site_id, fn -> provider.put(site_id, key, path, type, opts) end)
 
-  @doc "An object's size through `provider` (`c:head/2`), measured."
-  @spec head(module(), site_id(), String.t()) :: {:ok, non_neg_integer()} | {:error, term()}
-  def head(provider, site_id, key),
-    do: span(provider, :head, site_id, fn -> provider.head(site_id, key) end)
+  @doc "An object's size through `provider` (`c:head/3`), measured."
+  @spec head(module(), site_id(), String.t(), keyword()) ::
+          {:ok, non_neg_integer()} | {:error, term()}
+  def head(provider, site_id, key, opts \\ []),
+    do: span(provider, :head, site_id, fn -> provider.head(site_id, key, opts) end)
 
   @doc "An object's bytes through `provider` (`c:stream/3`), measured up to the open read."
   @spec stream(module(), site_id(), String.t(), keyword()) ::
@@ -229,10 +251,23 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
   def stream(provider, site_id, key, opts),
     do: span(provider, :stream, site_id, fn -> provider.stream(site_id, key, opts) end)
 
-  @doc "Removes an object through `provider` (`c:delete/2`), measured."
-  @spec delete(module(), site_id(), String.t()) :: :ok | {:error, term()}
-  def delete(provider, site_id, key),
-    do: span(provider, :delete, site_id, fn -> provider.delete(site_id, key) end)
+  @doc "Removes an object through `provider` (`c:delete/3`), measured."
+  @spec delete(module(), site_id(), String.t(), keyword()) :: :ok | {:error, term()}
+  def delete(provider, site_id, key, opts \\ []),
+    do: span(provider, :delete, site_id, fn -> provider.delete(site_id, key, opts) end)
+
+  @doc """
+  A short-lived address of an object through `provider` (`c:presign/3`), measured, or
+  `{:error, :unsupported}` for a store that serves its objects only through the CMS.
+  """
+  @spec presign(module(), site_id(), String.t(), keyword()) ::
+          {:ok, String.t()} | {:error, term()}
+  def presign(provider, site_id, key, opts) do
+    case Code.ensure_loaded?(provider) and function_exported?(provider, :presign, 3) do
+      true -> span(provider, :presign, site_id, fn -> provider.presign(site_id, key, opts) end)
+      false -> {:error, :unsupported}
+    end
+  end
 
   defp span(provider, operation, site_id, fun) do
     meta = %{provider: provider.id(), operation: operation, site_id: site_id}
