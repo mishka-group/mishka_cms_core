@@ -2662,6 +2662,23 @@ defmodule MishkaCmsCore.Runtime.Media do
     end
   end
 
+  @doc """
+  The event fired after an update stores a new file for a media row:
+  `"cms_core:media:after_replace"`. A rename fires only the action's own `after_update`.
+
+  A name function, not a name built at run time, so `MishkaInstaller.Event.Discovery` finds the
+  event and a plugin or a trigger list can offer it.
+  """
+  @spec replace_event() :: String.t()
+  def replace_event, do: "cms_core:media:after_replace"
+
+  @doc """
+  The event fired after a job deleted the stored objects of a media version:
+  `"cms_core:media:after_purge"`. A name function for the same reason as `replace_event/0`.
+  """
+  @spec purge_event() :: String.t()
+  def purge_event, do: "cms_core:media:after_purge"
+
   # EVERY MEDIA FILE LIVES IN ITS SITE'S OWN FOLDER, `uploads/<site_id>/media/`, and moves to
   # `uploads_archived/<site_id>/media/` while its row is archived. `relative_path` is the file's URL,
   # `/uploads/<site_id>/media/<category>/<file>`, which the endpoint serves while the site is up.

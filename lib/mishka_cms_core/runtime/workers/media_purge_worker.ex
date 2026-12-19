@@ -15,8 +15,8 @@ defmodule MishkaCmsCore.Runtime.Workers.MediaPurgeWorker do
 
   ## After a purge
 
-  A job that removed a version fires `"cms_core:media:after_purge"` (the name
-  `MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook.event_name/2` gives `:purge`), with
+  A job that removed a version fires `"cms_core:media:after_purge"`
+  (`MishkaCmsCore.Runtime.Media.purge_event/0`), with
   `%{id:, site_id:, storage_provider:, storage_key:}`, `id` `nil` for an object stored before its
   row was written, and `meta: %{site_id:}`. A job that found the version still owned fires nothing.
 
@@ -34,7 +34,6 @@ defmodule MishkaCmsCore.Runtime.Workers.MediaPurgeWorker do
 
   alias MishkaCmsCore.Runtime.Media
   alias MishkaCmsCore.Runtime.Media.{Derivatives, Provider, Storage}
-  alias MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook
 
   @event [:mishka_cms, :media, :purge]
 
@@ -102,7 +101,7 @@ defmodule MishkaCmsCore.Runtime.Workers.MediaPurgeWorker do
   end
 
   defp purged(file) do
-    MishkaInstaller.Event.Hook.call(PluginHook.event_name(Media, :purge), file,
+    MishkaInstaller.Event.Hook.call(Media.purge_event(), file,
       meta: %{site_id: file.site_id},
       return: false
     )

@@ -14,7 +14,7 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
   alias MishkaCmsCore.Runtime.{Media, Redirect, Redirects, ShareCard, SiteIcon}
   alias MishkaCmsCore.Runtime.Media.Providers.S3
   alias MishkaCmsCore.Runtime.States.{RedirectsState, SettingsState, SiteState}
-  alias MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook
+  alias MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload
   alias MishkaCmsCore.Runtime.Workers.MediaPurgeWorker
   alias MishkaCmsCore.Settings
   alias MishkaCmsCore.Test.Files
@@ -625,7 +625,32 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       restored |> Ash.Changeset.for_destroy(:permanent_destroy, %{}, opts) |> Ash.destroy!()
       assert %{failure: 0} = Oban.drain_queue(queue: :media)
       assert_received {:media_event, :purge, ^id, %{site_id: ^site_id}}
-      assert PluginHook.event_name(Media, :purge) == "cms_core:media:after_purge"
+    end
+
+    @tag skip:
+           not Code.ensure_loaded?(MishkaInstaller.Event.Discovery) and
+             "needs a mishka_installer with Discovery"
+    test "Discovery finds the replace and purge events where they are fired" do
+      discovery = Module.concat(MishkaInstaller.Event, Discovery)
+
+      beams =
+        for module <- [Media, ProcessFileUpload, MediaPurgeWorker] do
+          {^module, binary, _file} = :code.get_object_code(module)
+          {:mishka_cms_core, binary}
+        end
+
+      found = discovery.scan(beams: beams)
+
+      for {event, module} <- [
+            {Media.replace_event(), ProcessFileUpload},
+            {Media.purge_event(), MediaPurgeWorker}
+          ] do
+        assert %{modules: modules} = Enum.find(found, &(&1.event == event)), "#{event} not found"
+        assert module in modules
+      end
+
+      assert Media.replace_event() == "cms_core:media:after_replace"
+      assert Media.purge_event() == "cms_core:media:after_purge"
     end
   end
 

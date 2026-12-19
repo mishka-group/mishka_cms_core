@@ -28,7 +28,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   dies before the commit are removed too. A refused write is discarded only after the rollback, so
   the rollback cannot take a retry job with it.
 
-  An update that stored a new file fires `"cms_core:media:after_replace"` after it commits, with
+  An update that stored a new file fires `"cms_core:media:after_replace"`
+  (`MishkaCmsCore.Runtime.Media.replace_event/0`) after it commits, with
   the row and `meta: %{actor:, site_id:, origin:}` as `MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook`
   hands its own events, beside the action's `after_update` (or `after_master_update`), which a
   rename fires too.
@@ -199,7 +200,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
        ) do
     meta = %{actor: changeset.context[:private][:actor], site_id: record.site_id}
 
-    MishkaInstaller.Event.Hook.call(PluginHook.event_name(Media, :replace), record,
+    MishkaInstaller.Event.Hook.call(Media.replace_event(), record,
       meta: Map.put(meta, :origin, PluginHook.origin(changeset)),
       return: false
     )
