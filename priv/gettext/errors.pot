@@ -1684,7 +1684,7 @@ msgstr ""
 msgid "This value is too large."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:61
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:72
 #, elixir-autogen, icu-format
 msgid "cannot be changed here"
 msgstr ""
@@ -1694,18 +1694,18 @@ msgstr ""
 msgid "has nothing to compile: only an active page, layout, component or error page compiles"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:69
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:82
 #, elixir-autogen, icu-format
 msgid "holds more settings than one save takes"
 msgstr ""
 
 #: lib/mishka_cms_core/agent/core_prechecks.ex:83
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:65
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:78
 #, elixir-autogen, icu-format
 msgid "is a secret an agent never sets: ask a person to set it in the admin"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:64
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:77
 #, elixir-autogen, icu-format
 msgid "is a secret, cleared with clear_secret"
 msgstr ""
@@ -1715,7 +1715,7 @@ msgstr ""
 msgid "is not a UI kit there is"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:70
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:83
 #, elixir-autogen, icu-format
 msgid "is not a dashboard widget you can see"
 msgstr ""
@@ -1725,23 +1725,23 @@ msgstr ""
 msgid "is not a language code, try en, de or pt-BR"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:63
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:76
 #, elixir-autogen, icu-format
 msgid "is not a secret"
 msgstr ""
 
 #: lib/mishka_cms_core/agent/core_prechecks.ex:75
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:59
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:70
 #, elixir-autogen, icu-format
 msgid "is not a setting"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:71
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:84
 #, elixir-autogen, icu-format
 msgid "is not a setting of this widget, or not a value it takes"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:62
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:75
 #, elixir-autogen, icu-format
 msgid "is not a value this setting takes"
 msgstr ""
@@ -1756,7 +1756,7 @@ msgstr ""
 msgid "is not one of the languages a site may publish"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:60
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:71
 #, elixir-autogen, icu-format
 msgid "is not yours to change"
 msgstr ""
@@ -1771,7 +1771,7 @@ msgstr ""
 msgid "says no version, so nothing can be compared with it"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:76
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:89
 #, elixir-autogen, icu-format
 msgid "would shut you out too: add your permission or email to Still allowed first"
 msgstr ""
@@ -1897,4 +1897,14 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/media.ex:2610
 #, elixir-autogen, icu-format
 msgid "This file is empty."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:361
+#, elixir-autogen, icu-format
+msgid "Use a public https:// address."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:73
+#, elixir-autogen, icu-format
+msgid "is kept by Reset: change it on its own"
 msgstr ""
