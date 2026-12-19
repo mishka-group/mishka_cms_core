@@ -13,8 +13,9 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
 
   ## Caching
 
-  An object of an open site is sent `public, max-age=300`, so an archive or a replacement shows
-  everywhere within five minutes. Any other site's is `private, no-cache`; the host's uploads gate
+  An object of an open site is sent the site's `MishkaCmsCore.Runtime.Media.CacheControl.header/1`
+  (`public, max-age=300` by default), so an archive or a replacement shows everywhere within that
+  time. Any other site's is `private, no-cache`; the host's uploads gate
   then sends a closed site's files `private, no-store`. Every answer carries an ETag made from the
   version's key, which says nothing about the key. `If-None-Match` is read as a list, weak tags and
   `*` included, and answers `304` once the object is known to exist.
@@ -30,7 +31,7 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
 
   import Plug.Conn
 
-  alias MishkaCmsCore.Runtime.Media.{Derivatives, Provider, Range, Storage}
+  alias MishkaCmsCore.Runtime.Media.{CacheControl, Derivatives, Provider, Range, Storage}
   alias MishkaCmsCore.Runtime.{ShareCard, SiteAvailability}
 
   @impl true
@@ -109,7 +110,7 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
   defp respond(conn, provider, site_id, key, size, tag) do
     conn =
       conn
-      |> put_resp_header("cache-control", cache_control(SiteAvailability.state(site_id)))
+      |> put_resp_header("cache-control", cache_control(site_id, SiteAvailability.state(site_id)))
       |> put_resp_header("etag", tag)
       |> put_resp_header("accept-ranges", "bytes")
 
@@ -127,8 +128,8 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
     end
   end
 
-  defp cache_control(:open), do: "public, max-age=300"
-  defp cache_control(_closed), do: "private, no-cache"
+  defp cache_control(site_id, :open), do: CacheControl.header(site_id)
+  defp cache_control(_site_id, _closed), do: "private, no-cache"
 
   defp fresh?(headers, tag) do
     headers

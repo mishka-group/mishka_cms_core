@@ -180,8 +180,8 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
   end
 
   @doc """
-  The settings the Media tab shows for storage: which provider a site uses, then every offered
-  provider's own, each drawn only while its provider is the one chosen
+  The settings the Media tab shows for storage: which provider a site uses, how long browsers
+  may keep a file (`MishkaCmsCore.Runtime.Media.CacheControl`), then every offered provider's own, each drawn only while its provider is the one chosen
   (`MishkaCmsCore.Settings.shown_when/3`). Part of `MishkaCmsCore.Settings`' core definitions.
   """
   @spec settings() :: [Settings.definition()]
@@ -200,7 +200,8 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
             "Files uploaded from now on go here. Files already in the library stay where they were stored, and are still read from there."
           ),
         options: Enum.map(providers, &{&1.label(), &1.id()})
-      )
+      ),
+      MishkaCmsCore.Runtime.Media.CacheControl.definition()
     ] ++
       Enum.flat_map(providers, fn provider ->
         Enum.map(provider.settings(), &Settings.shown_when(&1, @provider_key, provider.id()))

@@ -2,6 +2,20 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest.SiteOnly do
+  @moduledoc "A tab whose every setting is set for each site, registered by one test."
+  def definitions do
+    [
+      MishkaCmsCore.Settings.define("probe.site_only", :string,
+        default: "",
+        category: "probe",
+        scope: :site,
+        label: "Probe"
+      )
+    ]
+  end
+end
+
 defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   @moduledoc """
   Real LiveView tests for the settings admin page. A master admin sees the registry's tabs + a scope
@@ -1234,8 +1248,9 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=media")
       refute has_element?(view, "#set-media-provider")
-      assert has_element?(view, "#settings-per-site")
-      refute has_element?(view, "#settings-save")
+      assert has_element?(view, "#set-media-cache_seconds")
+      refute has_element?(view, "#settings-per-site")
+      assert has_element?(view, "#settings-save")
 
       pick_scope(view, site.id)
       refute has_element?(view, "#settings-per-site")
@@ -1247,6 +1262,54 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       assert Settings.get_own("media.provider", nil, site.id) == "memory"
       assert {:ok, MishkaCmsCore.Test.Plugins.MediaStore} = Media.Provider.for_site(site.id)
+    end
+
+    test "a tab whose settings are all per site says to pick a site in the Global view", %{
+      conn: conn,
+      site: site
+    } do
+      providers = Application.get_env(:mishka_cms_core, :settings_providers, [])
+
+      Application.put_env(
+        :mishka_cms_core,
+        :settings_providers,
+        providers ++ [__MODULE__.SiteOnly]
+      )
+
+      Settings.load_definitions()
+
+      on_exit(fn ->
+        Application.put_env(:mishka_cms_core, :settings_providers, providers)
+        Settings.load_definitions()
+      end)
+
+      conn = log_in(conn, create_admin("probe@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=probe")
+      assert has_element?(view, "#settings-per-site")
+      refute has_element?(view, "#settings-save")
+
+      pick_scope(view, site.id)
+      refute has_element?(view, "#settings-per-site")
+      assert has_element?(view, "#settings-save")
+    end
+
+    test "a master sets how long browsers keep files for every site, a site admin for theirs", %{
+      conn: conn,
+      site: site
+    } do
+      key = Media.CacheControl.setting_key()
+      master = log_in(conn, create_admin("keeper@example.com", nil))
+      {:ok, view, _html} = live(master, @path <> "?tab=media")
+      view |> form("#settings-form", settings: %{key => "3600"}) |> render_submit()
+      assert Settings.get_own(key, nil, nil) == 3600
+      assert Media.CacheControl.header(site.id) == "public, max-age=3600"
+
+      admin = log_in(conn, create_admin("own.keeper@example.com", site.id), false)
+      {:ok, view, _html} = live(admin, @path <> "?tab=media")
+      view |> form("#settings-form", settings: %{key => "60"}) |> render_submit()
+      assert Settings.get_own(key, nil, site.id) == 60
+      assert Settings.get_own(key, nil, nil) == 3600
+      assert Media.CacheControl.header(site.id) == "public, max-age=60"
     end
 
     test "the first save after a refused value is typed is refused, and says so", %{

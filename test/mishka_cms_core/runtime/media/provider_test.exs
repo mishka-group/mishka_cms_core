@@ -509,13 +509,18 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert reads(ctx.site.id) == 3
     end
 
-    test "an open site's object may be cached five minutes, a closed site's only privately",
+    test "an open site's object is cached the site's time, a closed site's only privately",
          %{site: site} = ctx do
       snapshot = SettingsState.snapshot()
       on_exit(fn -> SettingsState.restore(snapshot) end)
       {:ok, media} = upload(ctx, "cached.png")
 
       assert ["public, max-age=300"] ==
+               :get |> request(media.relative_path) |> Plug.Conn.get_resp_header("cache-control")
+
+      {:ok, _} = Settings.put(Media.CacheControl.setting_key(), 60, site_id: site.id)
+
+      assert ["public, max-age=60"] ==
                :get |> request(media.relative_path) |> Plug.Conn.get_resp_header("cache-control")
 
       {:ok, _} = Settings.put("cms.offline", true, site_id: site.id)
