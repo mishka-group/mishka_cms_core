@@ -303,6 +303,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       active_tab: nil,
       active_panel: nil,
       fields: [],
+      per_site_only?: false,
       form: to_form(%{}, as: :settings),
       field_errors: %{},
       secret_hints: %{},
@@ -325,6 +326,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       active_tab: tab,
       active_panel: Enum.find(socket.assigns.panels, &(&1.id == tab)),
       fields: fields,
+      per_site_only?: fields == [] and per_site_tab?(socket, tab),
       field_groups: group_fields(fields),
       form: to_form(values, as: :settings),
       field_errors: %{},
@@ -335,6 +337,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       share_card_producers: share_card_producers(socket, tab)
     )
   end
+
+  # A tab whose settings the admin may change all live on a site shows none in the Global view: the
+  # page says to pick a site instead of offering an empty form to save.
+  defp per_site_tab?(%{assigns: %{active_scope: nil, current_user: user}}, tab) do
+    tab
+    |> Settings.definitions()
+    |> Enum.any?(&(&1.scope == :site and permitted?(&1, user)))
+  end
+
+  defp per_site_tab?(_socket, _tab), do: false
 
   # The producers whose cards the SEO tab may redraw one by one: whoever answers the targets event.
   defp share_card_producers(socket, "seo") do

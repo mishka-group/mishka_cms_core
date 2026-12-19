@@ -1218,8 +1218,12 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=media")
       refute has_element?(view, "#set-media-provider")
+      assert has_element?(view, "#settings-per-site")
+      refute has_element?(view, "#settings-save")
 
       pick_scope(view, site.id)
+      refute has_element?(view, "#settings-per-site")
+      assert has_element?(view, "#settings-save")
       assert has_element?(view, ~s(#set-media-provider option[value="local"]))
       assert has_element?(view, ~s(#set-media-provider option[value="memory"]))
 

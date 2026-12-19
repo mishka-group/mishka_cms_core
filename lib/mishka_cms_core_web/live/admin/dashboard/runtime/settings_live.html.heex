@@ -44,7 +44,7 @@ SPDX-License-Identifier: Apache-2.0
         </span>
 
         <button
-          :if={is_nil(@active_panel)}
+          :if={is_nil(@active_panel) and @fields != []}
           type="button"
           phx-click="reset"
           class="flex h-10 items-center gap-[7px] rounded-[11px] border border-[#ecebe6] bg-white px-[15px] text-[12.5px] font-semibold text-[#5c5a54] transition-colors hover:bg-[#f7f6f3]"
@@ -53,7 +53,7 @@ SPDX-License-Identifier: Apache-2.0
         </button>
 
         <button
-          :if={is_nil(@active_panel)}
+          :if={is_nil(@active_panel) and @fields != []}
           id="settings-save"
           type="submit"
           form="settings-form"
@@ -324,7 +324,18 @@ SPDX-License-Identifier: Apache-2.0
                 </.group_section>
               </div>
 
-              <p :if={@fields == []} class="text-[13px] font-medium text-[#9a978f]">
+              <p
+                :if={@per_site_only?}
+                id="settings-per-site"
+                class="text-[13px] font-medium text-[#9a978f]"
+              >
+                {gettext("These settings are set for each site. Pick a site to change them.")}
+              </p>
+
+              <p
+                :if={@fields == [] and not @per_site_only?}
+                class="text-[13px] font-medium text-[#9a978f]"
+              >
                 {gettext("No settings in this category yet.")}
               </p>
             </div>
