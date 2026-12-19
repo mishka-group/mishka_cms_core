@@ -23,13 +23,14 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
   its copy of an object that is gone. A normal `GET` of an original takes the size from the row
   and opens the stream at once.
 
-  Each provider call is measured (`MishkaCmsCore.Runtime.Media.Provider`, "Telemetry").
+  A `Range` header is read by `MishkaCmsCore.Runtime.Media.Range`. Each provider call is measured
+  (`MishkaCmsCore.Runtime.Media.Provider`, "Telemetry").
   """
   @behaviour Plug
 
   import Plug.Conn
 
-  alias MishkaCmsCore.Runtime.Media.{Derivatives, Provider, Storage}
+  alias MishkaCmsCore.Runtime.Media.{Derivatives, Provider, Range, Storage}
   alias MishkaCmsCore.Runtime.{ShareCard, SiteAvailability}
 
   @impl true
@@ -122,7 +123,7 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
         send_part(conn, object, size, :all)
 
       true ->
-        send_part(conn, object, size, range(get_req_header(conn, "range"), size))
+        send_part(conn, object, size, Range.parse(get_req_header(conn, "range"), size))
     end
   end
 
@@ -138,33 +139,6 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
   defp matches?("*", _tag), do: true
   defp matches?("W/" <> weak, tag), do: weak == tag
   defp matches?(candidate, tag), do: candidate == tag
-
-  defp range(["bytes=-0"], _size), do: :invalid
-  defp range(["bytes=" <> _], 0), do: :invalid
-
-  defp range(["bytes=" <> spec], size) when byte_size(spec) <= 41 do
-    case Integer.parse(spec) do
-      {n, ""} when n < 0 ->
-        {max(0, size + n), size - 1}
-
-      {first, "-" <> _} when first >= size ->
-        :invalid
-
-      {first, "-"} when first >= 0 ->
-        {first, size - 1}
-
-      {first, "-" <> rest} when first >= 0 ->
-        case Integer.parse(rest) do
-          {last, ""} when last >= first -> {first, min(last, size - 1)}
-          _invalid -> :all
-        end
-
-      _other ->
-        :all
-    end
-  end
-
-  defp range(_other, _size), do: :all
 
   defp send_part(conn, _object, size, :invalid) do
     conn |> put_resp_header("content-range", "bytes */#{size}") |> send_resp(416, "") |> halt()
