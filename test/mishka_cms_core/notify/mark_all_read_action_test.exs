@@ -53,6 +53,6 @@ defmodule MishkaCmsCore.Test.Notify.MarkAllReadActionTest do
     map =
       Enum.find(Actions.actions(CoreActions), &(&1.name == "notify:notification:mark_all_read"))
 
-    assert %{open_to: :staff, rule: nil, action: :mark_all_read} = map
+    assert %{open_to: :staff, rule: nil, action: :mark_all_read, type: :update} = map
   end
 end

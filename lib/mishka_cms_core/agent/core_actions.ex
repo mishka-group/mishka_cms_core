@@ -52,6 +52,12 @@ defmodule MishkaCmsCore.Agent.CoreActions do
   settings test (`test_captcha`, which spends its token at the provider) and a `compile` are not
   reads.
 
+  ## Plain changes
+
+  A generic action that makes a change its person makes again at any time is declared `changes`,
+  so a reader runs it alone as a change, not as a permanent one that asks first: marking all of
+  the caller's own notifications read (`Notification :mark_all_read`), as the bell does.
+
   ## Site users
 
   The activity log, a record's story, the grants of a site's accounts, the permissions there are
@@ -271,5 +277,6 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     skip: @skip,
     rules: @rules,
     reads: @reads,
+    changes: [{Notification, [:mark_all_read]}],
     staff: @staff
 end

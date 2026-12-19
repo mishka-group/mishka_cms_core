@@ -224,6 +224,27 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
       end
     end
 
+    test "serves a generic action declared in changes as a change, and refuses any other" do
+      change =
+        [domains: [Shop], changes: [{Article, [:master_purge]}]]
+        |> Actions.declare!()
+        |> Actions.derive()
+
+      assert %{type: :update, master_action: :master_purge} = named(change)["shop:article:purge"]
+      assert %{type: :action} = named(change)["shop:article:tally"]
+
+      for {opts, message} <- [
+            {[changes: [{Article, [:publish]}]], ~r/only a generic one is declared a change/},
+            {[changes: [{Article, :master_purge}]], ~r/each change is/},
+            {[
+               changes: [{Article, [:master_purge]}],
+               skip: [{Article, [:master_purge], "by a person"}]
+             ], ~r/which it skips/}
+          ] do
+        assert_raise ArgumentError, message, fn -> Actions.declare!([domains: [Shop]] ++ opts) end
+      end
+    end
+
     test "opens a resource's actions with no tenant to staff when declared in staff, and no other" do
       staff =
         [domains: [Shop], staff: [{Shelf, [:read]}]] |> Actions.declare!() |> Actions.derive()
