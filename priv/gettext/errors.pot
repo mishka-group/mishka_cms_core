@@ -910,7 +910,7 @@ msgstr ""
 msgid "An error page"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2620
+#: lib/mishka_cms_core/runtime/resources/media.ex:2632
 #, elixir-autogen, icu-format
 msgid "Cannot read file: %{reason}"
 msgstr ""
@@ -930,12 +930,12 @@ msgstr ""
 msgid "Error page name must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2834
+#: lib/mishka_cms_core/runtime/resources/media.ex:2863
 #, elixir-autogen, icu-format
 msgid "Failed to replace file: %{reason}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2609
+#: lib/mishka_cms_core/runtime/resources/media.ex:2621
 #, elixir-autogen, icu-format
 msgid "File source not supported"
 msgstr ""
@@ -950,7 +950,7 @@ msgstr ""
 msgid "Invalid"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:259
+#: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:266
 #, elixir-autogen, icu-format
 msgid "Invalid upload entry"
 msgstr ""
@@ -989,11 +989,6 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/page.ex:2734
 #, elixir-autogen, icu-format
 msgid "Page path must be unique within a site."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:58
-#, elixir-autogen, icu-format
-msgid "Please select a file to upload"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:1901
@@ -1487,7 +1482,7 @@ msgstr ""
 msgid "The passwords do not match."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:226
+#: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:233
 #, elixir-autogen, icu-format
 msgid "A file named %{name} is already in this library. Rename it and upload again."
 msgstr ""
@@ -1883,8 +1878,8 @@ msgstr ""
 msgid "Write an address such as name@example.com."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:313
-#: lib/mishka_cms_core/runtime/resources/media.ex:2786
+#: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:320
+#: lib/mishka_cms_core/runtime/resources/media.ex:2815
 #, elixir-autogen, icu-format
 msgid "Could not store the uploaded file."
 msgstr ""
@@ -1892,4 +1887,14 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/media/providers/s3.ex:257
 #, elixir-autogen, icu-format
 msgid "This value is not valid here."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:61
+#, elixir-autogen, icu-format
+msgid "Please select a file to upload. An empty file cannot be uploaded."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/media.ex:2610
+#, elixir-autogen, icu-format
+msgid "This file is empty."
 msgstr ""
