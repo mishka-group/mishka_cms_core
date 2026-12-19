@@ -77,6 +77,8 @@ defmodule MishkaCmsCore.Settings do
   alias MishkaCmsCore.Runtime.Setting
   alias MishkaCmsCore.Runtime.States.SettingsState
 
+  require Ash.Query
+
   @definitions_key {__MODULE__, :definitions}
 
   @definition_defaults %{
@@ -102,7 +104,8 @@ defmodule MishkaCmsCore.Settings do
     inverted: false,
     under: nil,
     trim: false,
-    match: :exact
+    match: :exact,
+    reset: true
   }
 
   @type input_type :: :string | :text | :boolean | :integer | :select | :list | :secret | :image
@@ -132,7 +135,8 @@ defmodule MishkaCmsCore.Settings do
           inverted: boolean(),
           under: String.t() | nil,
           trim: boolean(),
-          match: :exact | :prefix
+          match: :exact | :prefix,
+          reset: boolean()
         }
 
   @doc """
@@ -342,6 +346,49 @@ defmodule MishkaCmsCore.Settings do
   end
 
   def put_as(_actor, _key, _value, _opts), do: {:error, :no_actor}
+
+  @doc """
+  Removes `site_id`'s own value of `key` **as a user**, so the site reads the global value again
+  (or the default, for a setting with no global value), through the resource's own destroy actions
+  with the actor attached: a master's `:master_destroy` on any site, a site admin's `:destroy` on
+  their own. The policies decide as they do for `put_as/4`. A site that holds no value of its own
+  is `{:ok, nil}` and nothing is written.
+  """
+  @spec delete_as(map(), String.t(), String.t()) :: {:ok, nil} | {:error, term()}
+  def delete_as(%{site_id: actor_site} = actor, key, site_id) when is_binary(site_id) do
+    Setting
+    |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
+    |> Ash.Query.filter(key == ^key and site_id == ^site_id)
+    |> Ash.read_one(authorize?: false)
+    |> case do
+      {:ok, nil} -> {:ok, nil}
+      {:ok, row} -> destroy(row, actor, actor_site)
+      {:error, _} = error -> error
+    end
+  end
+
+  def delete_as(_actor, _key, _site_id), do: {:error, :no_actor}
+
+  defp destroy(row, actor, nil),
+    do: row |> Ash.Changeset.for_destroy(:master_destroy, %{}, actor: actor) |> removed(row)
+
+  defp destroy(row, actor, _site),
+    do:
+      row
+      |> Ash.Changeset.for_destroy(:destroy, %{}, actor: actor, tenant: row.site_id)
+      |> removed(row)
+
+  defp removed(changeset, row) do
+    case Ash.destroy(changeset, return_notifications?: true) do
+      {:ok, notifications} ->
+        SettingsState.refresh_key(row.site_id, row.key)
+        Ash.Notifier.notify(notifications)
+        {:ok, nil}
+
+      {:error, _} = error ->
+        error
+    end
+  end
 
   defp params(key, value, opts, site_id) do
     %{
@@ -615,6 +662,10 @@ defmodule MishkaCmsCore.Settings do
 
   `:trim` (default `false`) strips the whitespace around a `:string` or `:text` before it is checked
   and stored.
+
+  `:reset` (default `true`) set to `false` keeps the setting out of Reset to Defaults, on the settings
+  page and in the `reset` action: a value that other records depend on, such as the bucket a site's
+  stored files are read from, is only changed on its own.
 
   `:collapsed` (default `false`) makes the setting's `:group` an accordion on the settings page: a
   group with any shown setting that declares it is drawn as a closed `<details>` titled by the group,
@@ -1221,6 +1272,7 @@ defmodule MishkaCmsCore.Settings do
           )
       )
     ] ++
+      MishkaCmsCore.Runtime.Media.Provider.settings() ++
       email_definitions() ++
       sign_in_definitions() ++
       MishkaCmsCore.Captcha.settings() ++ MishkaCmsCore.Runtime.ShareCardQueue.settings()

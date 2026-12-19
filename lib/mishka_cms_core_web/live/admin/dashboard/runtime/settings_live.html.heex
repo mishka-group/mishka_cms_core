@@ -44,24 +44,33 @@ SPDX-License-Identifier: Apache-2.0
         </span>
 
         <button
-          :if={is_nil(@active_panel)}
+          :if={is_nil(@active_panel) and @fields != []}
           type="button"
+          id="settings-reset"
           phx-click="reset"
+          data-confirm={
+            is_binary(@active_scope) &&
+              gettext("Reset this site's settings on this tab? It then uses the Global values.")
+          }
           class="flex h-10 items-center gap-[7px] rounded-[11px] border border-[#ecebe6] bg-white px-[15px] text-[12.5px] font-semibold text-[#5c5a54] transition-colors hover:bg-[#f7f6f3]"
         >
           <.icon name="hero-arrow-path" class="size-[14px]" /> {gettext("Reset to Defaults")}
         </button>
 
         <button
-          :if={is_nil(@active_panel)}
+          :if={is_nil(@active_panel) and @fields != []}
           id="settings-save"
           type="submit"
           form="settings-form"
-          class="flex h-10 items-center gap-2 rounded-[11px] bg-[linear-gradient(140deg,#6d69e6,#4f4bcc)] px-[17px] text-[12.5px] font-bold text-white shadow-[0_5px_14px_rgba(79,75,204,0.3)] transition-opacity hover:opacity-95"
+          class="relative flex h-10 items-center gap-2 rounded-[11px] bg-[linear-gradient(140deg,#6d69e6,#4f4bcc)] px-[17px] text-[12.5px] font-bold text-white shadow-[0_5px_14px_rgba(79,75,204,0.3)] transition-opacity hover:opacity-95"
         >
+          <%!-- The unsaved-changes dot sits on the button's corner and takes no room in it, so the
+                button keeps its size and place when the dot appears, and the click that blurred the
+                last field still lands on it. --%>
           <span
             :if={@dirty?}
-            class="size-[7px] shrink-0 rounded-full bg-[#ffd24a] shadow-[0_0_0_3px_rgba(255,210,74,0.3)]"
+            id="settings-dirty"
+            class="pointer-events-none absolute -end-[3px] -top-[3px] size-[9px] rounded-full bg-[#ffd24a] shadow-[0_0_0_3px_rgba(255,210,74,0.3)]"
           ></span>
           <.icon name="hero-check" class="size-[15px]" /> {gettext("Save Changes")}
         </button>
@@ -324,7 +333,18 @@ SPDX-License-Identifier: Apache-2.0
                 </.group_section>
               </div>
 
-              <p :if={@fields == []} class="text-[13px] font-medium text-[#9a978f]">
+              <p
+                :if={@per_site_only?}
+                id="settings-per-site"
+                class="text-[13px] font-medium text-[#9a978f]"
+              >
+                {gettext("These settings are set for each site. Pick a site to change them.")}
+              </p>
+
+              <p
+                :if={@fields == [] and not @per_site_only?}
+                class="text-[13px] font-medium text-[#9a978f]"
+              >
                 {gettext("No settings in this category yet.")}
               </p>
             </div>

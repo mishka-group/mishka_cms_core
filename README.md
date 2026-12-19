@@ -28,7 +28,7 @@ The package has no endpoint, router or repo of its own. The host application sup
 - A document layer, `MishkaCmsCore.Runtime.Authoring`, for every template an author writes: the HEEx tree and its edit operations, the checks a template must pass before it compiles, page forms, and the fields and elements an editor offers. The admin's code editor writes through it, and so does the visual page builder of [mishka_cms_builder](https://github.com/mishka-group/mishka_cms_builder), with its canvas, inspector, design tokens, presets, snippets, undo history, review comments and a view of who else is editing the same page.
 - Autosaved drafts that publish on demand, version history with restore, and archiving instead of deletion.
 - Elixir written by an author in a page can be switched off for a whole deployment (`PAGE_CODE=off` in Mishka CMS). With a `CODE_SIGNING_KEY` set, Elixir that did not come through the CMS does not run.
-- A media library with categories, and redirect rules for addresses that moved (301, 302, 307 and 308).
+- A media library with categories and [local or private S3 storage](guides/media-storage.md). Redirect rules for addresses that moved (301, 302, 307 and 308).
 - Translation keys for templates (`t("key")`), registered when a template is saved and translated per language.
 - A settings registry where extensions and plugins declare their own settings. A setting has a global value and a per-site override, and secret settings are stored sealed.
 - Several languages per site. A page can have one edition per language with `hreflang` links, and the site chooses whether the primary language has a URL prefix. Dates, numbers, lists and language names come from Unicode CLDR through the `localize` library.

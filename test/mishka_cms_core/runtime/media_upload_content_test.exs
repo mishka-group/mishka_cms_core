@@ -127,6 +127,13 @@ defmodule MishkaCmsCore.Runtime.MediaUploadContentTest do
       end
     end
 
+    test "turns away an empty file, of any kind, as empty" do
+      for name <- ~w(notes.txt cover.png guide.pdf) do
+        assert {:error, error} = check(name, ""), "#{name} was taken"
+        assert Exception.message(error) =~ "This file is empty."
+      end
+    end
+
     test "has no SVG among the types it takes" do
       assert {:error, error} = check("logo.svg", Files.svg())
       assert Exception.message(error) =~ ~s(File type ".svg" is not allowed)
@@ -218,6 +225,16 @@ defmodule MishkaCmsCore.Runtime.MediaUploadContentTest do
 
       assert on_disk(dir) == []
       assert Ash.read!(Media, tenant: site.id, authorize?: false) == []
+    end
+
+    test "refuses an empty file as empty, and stores nothing", %{
+      dir: dir,
+      site: site,
+      admin: admin
+    } do
+      assert {:error, error} = form_upload(site, admin, "notes.txt", "")
+      assert Exception.message(error) =~ "This file is empty."
+      assert on_disk(dir) == []
     end
   end
 end

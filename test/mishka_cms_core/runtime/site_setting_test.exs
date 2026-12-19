@@ -242,14 +242,15 @@ defmodule MishkaCmsCore.Runtime.SiteSettingTest do
   end
 
   describe ":reset" do
-    test "puts a site's setting back to its default, and refuses a secret", ctx do
+    test "takes a site's own value away so it reads Global again, and refuses a secret", ctx do
+      {:ok, _} = Settings.put("site.title", "Globex")
       {:ok, _} = Settings.put("site.title", "Acme", site_id: ctx.site.id)
 
       assert {:ok, %{saved: ["site.title"]}} =
                Runtime.reset_site_settings(["site.title"], actor: ctx.admin, tenant: ctx.site.id)
 
-      assert Settings.get_own("site.title", nil, ctx.site.id) ==
-               Settings.definition("site.title").default
+      assert Settings.get_own("site.title", :none, ctx.site.id) == :none
+      assert Settings.get("site.title", nil, ctx.site.id) == "Globex"
 
       assert {:error, %Ash.Error.Invalid{}} =
                Runtime.reset_site_settings([@secret_key], actor: ctx.admin, tenant: ctx.site.id)

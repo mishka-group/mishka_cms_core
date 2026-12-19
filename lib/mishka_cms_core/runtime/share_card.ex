@@ -725,7 +725,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   end
 
   @doc """
-  The file on disk a picture's address names, when it is a file of the site `site_id`'s own: a
+  The local file or a temporary copy of a private object, owned by the calling process. Accepts a
   `/uploads/<site_id>/media/…` path of its media (`MishkaCmsCore.Runtime.Media.storage_paths/2`),
   or a `/…` path under the host's static folder outside `uploads`. `nil` for a file that is not
   there, a path of another site or climbing out, an `http(s)://` address — never fetched — and
@@ -735,11 +735,23 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   """
   @spec site_file(term(), String.t()) :: Path.t() | nil
   def site_file("/uploads/" <> _ = path, site_id) do
-    with {:ok, %{active: active}} <- Media.storage_paths(path, site_id),
-         true <- File.regular?(active) do
-      active
-    else
-      _not_a_file -> nil
+    case Media.Storage.find(site_id, path) do
+      :local ->
+        with {:ok, %{active: active}} <- Media.storage_paths(path, site_id),
+             true <- File.regular?(active) do
+          active
+        else
+          _not_a_file -> nil
+        end
+
+      {:ok, provider, file} ->
+        case Media.Storage.download(provider, file) do
+          {:ok, copy} -> copy
+          {:error, _reason} -> nil
+        end
+
+      {:error, _reason} ->
+        nil
     end
   end
 

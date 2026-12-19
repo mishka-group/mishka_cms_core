@@ -7,6 +7,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.MediaContent do
   The body of `MishkaCmsCore.Runtime.Media`'s actions that take a file an agent can send, not a
   form upload: `:upload_content` and `:master_upload_content` take it as base64 text, and
   `:upload_from_url` and `:master_upload_from_url` take an https address to download it from.
+  `:replace_content`, `:replace_from_url` and their master twins take the same, plus the `:id` of
+  the record whose file they replace.
 
   Either way the file is written to a temporary file owned by the calling process (removed when it
   ends) and handed to the `:upload` or `:master_upload` action named by the `:upload` option, as the
@@ -14,6 +16,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.MediaContent do
   the file's first bytes against its extension, a picture's pixels and metadata, and the media
   section's permission. The action's own policies and its site check run before anything is
   decoded or downloaded.
+
+  A replacement reads the record with the read named first in the `:replace` option, as the same
+  actor on the same site, and saves the file through the update named second, as the media
+  manager's form does: the file is copied to a staged upload (`MishkaCmsCore.Runtime.Media.staged_upload/2`)
+  and handed over as `media_files`. A record the actor cannot read is not found.
 
   ## Text
 
@@ -45,7 +52,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.MediaContent do
   def run(%{arguments: %{content: content} = arguments} = input, opts, context) do
     with {:ok, bytes} <- decoded(content),
          {:ok, path} <- written(bytes) do
-      uploaded(input, opts, context, Map.delete(arguments, :content), path)
+      handed(input, opts, context, Map.delete(arguments, :content), path)
     end
   end
 
@@ -57,7 +64,36 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.MediaContent do
         |> Map.delete(:url)
         |> Map.put(:original_filename, name)
 
-      uploaded(input, opts, context, params, path)
+      handed(input, opts, context, params, path)
+    end
+  end
+
+  defp handed(input, opts, context, arguments, path) do
+    case Keyword.fetch(opts, :replace) do
+      {:ok, {read, update}} -> replaced(input, {read, update}, context, arguments, path)
+      :error -> uploaded(input, opts, context, arguments, path)
+    end
+  end
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # The staged name is a fresh UUID and the base name of the file, in the system's temporary folder.
+  defp replaced(input, {read, update}, context, %{id: id, original_filename: name}, path) do
+    staged = Path.join(System.tmp_dir!(), "gervaz_#{Ash.UUID.generate()}_#{Path.basename(name)}")
+    opts = [actor: context.actor, tenant: context.tenant]
+
+    with {:ok, media} <- Ash.get(input.resource, id, [action: read] ++ opts),
+         :ok <- File.cp(path, staged) do
+      result =
+        media
+        |> Ash.Changeset.for_update(
+          update,
+          %{media_files: [%{path: staged, client_name: name}]},
+          opts
+        )
+        |> Ash.update()
+
+      File.rm(staged)
+      result
     end
   end
 
@@ -79,6 +115,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.MediaContent do
     end
   end
 
+  # sobelow_skip ["Traversal.FileModule"]
+  # The path is a fresh `Plug.Upload.random_file!/1`.
   defp written(bytes) do
     path = Plug.Upload.random_file!("mishka_media")
 

@@ -32,6 +32,12 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   `"runtime:site:after_icons"` with `%{site_id:, hash:, files: %{size => path}}`; a site's
   older icons are deleted then.
 
+  A favicon that is a private media object (`MishkaCmsCore.Runtime.Media.Storage`) is read from
+  its provider once, when the settings are read, and kept at
+  `/uploads/<site_id>/icons/favicon/<hash>.<ext>`, so `/favicon.ico` sends that file and makes no
+  provider read. It is dropped when the media file changes (`forget_file/2`). The picture of the
+  icons is read from the provider only when they are drawn.
+
   ## What a page reads
 
   Which files the favicon and the picture are, and the picture's hash, are kept in ETS
@@ -112,7 +118,7 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   address elsewhere or a file the site does not own.
   """
   @spec favicon(String.t() | nil) :: file() | nil
-  def favicon(site_id) when is_binary(site_id), do: entry(site_id).favicon
+  def favicon(site_id) when is_binary(site_id), do: site_id |> entry() |> kept_favicon(site_id)
   def favicon(_no_site), do: nil
 
   @doc """
@@ -120,8 +126,24 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   drawable file of its own. `nil` when neither is.
   """
   @spec source(String.t() | nil) :: source() | nil
-  def source(site_id) when is_binary(site_id), do: entry(site_id).source
+  def source(site_id) when is_binary(site_id), do: resolve(selected(site_id), site_id)
   def source(_no_site), do: nil
+
+  defp selected(site_id) when is_binary(site_id), do: entry(site_id).source
+  defp selected(_no_site), do: nil
+
+  defp resolve(%{address: address} = file, site_id) do
+    if path = ShareCard.site_file(address, site_id), do: Map.put(file, :path, path)
+  end
+
+  defp resolve(file, _site_id), do: file
+
+  defp kept_favicon(%{favicon: %{address: _address, path: path} = file}, site_id) do
+    if File.regular?(path), do: file, else: resolve(file, site_id)
+  end
+
+  defp kept_favicon(%{favicon: %{address: _address} = file}, site_id), do: resolve(file, site_id)
+  defp kept_favicon(%{favicon: file}, _site_id), do: file
 
   @doc """
   The address the site's icon of `size` is served at, with the hash of the picture it is drawn
@@ -130,7 +152,7 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   """
   @spec url(String.t() | nil, pos_integer()) :: String.t() | nil
   def url(site_id, size) when size in @sizes do
-    case source(site_id) do
+    case selected(site_id) do
       %{hash: hash} -> path(size) <> "?v=" <> hash
       nil -> nil
     end
@@ -139,7 +161,7 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   @doc "The site's `/site.webmanifest`, for a site with icons; `nil` for one with none."
   @spec manifest_url(String.t() | nil) :: String.t() | nil
   def manifest_url(site_id) do
-    case source(site_id) do
+    case selected(site_id) do
       %{hash: _hash} -> "/site.webmanifest"
       nil -> nil
     end
@@ -157,7 +179,7 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   """
   @spec manifest(%{required(:id) => String.t(), optional(atom()) => term()}) :: map() | nil
   def manifest(%{id: site_id} = site) when is_binary(site_id) do
-    case source(site_id) do
+    case selected(site_id) do
       %{hash: _hash} -> site |> own_manifest() |> through_plugins(site)
       nil -> nil
     end
@@ -263,7 +285,7 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   @spec file(String.t() | nil, pos_integer()) ::
           {:ok, %{path: Path.t(), hash: String.t()}} | :error
   def file(site_id, size) when is_binary(site_id) and size in @sizes do
-    case source(site_id) do
+    case selected(site_id) do
       %{failed?: true} -> :error
       %{hash: hash} = source -> drawn(site_id, source, disk_path(site_id, hash, size))
       nil -> :error
@@ -291,10 +313,12 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
     cond do
       File.regular?(path) -> {:ok, %{path: path, hash: hash}}
       failed?(site_id, hash) -> :error
-      draw(site_id, source) == :ok -> {:ok, %{path: path, hash: hash}}
+      draw(site_id, resolve(source, site_id)) == :ok -> {:ok, %{path: path, hash: hash}}
       true -> :error
     end
   end
+
+  defp draw(_site_id, nil), do: :error
 
   # sobelow_skip ["Traversal.FileModule"]
   # `dir/1`: the static dir, `uploads`, the site's UUID and `icons`; no part of it is input.
@@ -304,7 +328,7 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
     with {:ok, pngs} <- ShareCard.squares(picture, @sizes),
          :ok <- File.mkdir_p(folder),
          {:ok, files} <- write(site_id, hash, pngs) do
-      sweep(folder, hash)
+      sweep(folder, hash <> "-")
 
       Hook.call(@drawn_event, %{site_id: site_id, hash: hash, files: files}, return: false)
       :ok
@@ -334,10 +358,10 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   # A site's icons drawn from an older picture: no page names them any more.
   # sobelow_skip ["Traversal.FileModule"]
   # Removes files inside the site's own icons folder, by the names `File.ls/1` listed in it.
-  defp sweep(folder, hash) do
+  defp sweep(folder, kept) do
     with {:ok, names} <- File.ls(folder) do
       for name <- names,
-          not String.starts_with?(name, hash <> "-"),
+          not String.starts_with?(name, kept),
           do: File.rm(Path.join(folder, name))
     end
 
@@ -376,10 +400,18 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   `relative_path`, `/uploads/<site_id>/media/…`; anything else is left as it is.
   """
   @spec forget_file(String.t(), String.t()) :: :ok
+  # sobelow_skip ["Traversal.FileModule"]
+  # The folder is `favicon_dir/1` of a site whose media path `Media.storage_paths/2` accepted.
   def forget_file(site_id, relative_path) when is_binary(site_id) and is_binary(relative_path) do
     with {:ok, %{active: active}} <- Media.storage_paths(relative_path, site_id),
          %{} = entry <- AssetsState.get_value(site_id, @entry),
-         true <- active in for(%{path: path} <- [entry.favicon, entry.source], do: path) do
+         true <-
+           Enum.any?([entry.favicon, entry.source], fn
+             %{path: ^active} -> true
+             %{address: ^relative_path} -> true
+             _other -> false
+           end) do
+      File.rm_rf(favicon_dir(site_id))
       forget(site_id)
     else
       _not_an_icon -> :ok
@@ -392,6 +424,8 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
 
   defp disk_path(site_id, hash, size), do: Path.join(dir(site_id), "#{hash}-#{size}.png")
 
+  defp favicon_dir(site_id), do: Path.join(dir(site_id), "favicon")
+
   # What is kept for the settings as they are now; read again when either holds another value.
   defp entry(site_id) do
     values = for key <- @settings, do: Settings.get(key, nil, site_id)
@@ -403,10 +437,10 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
   end
 
   defp remember(site_id, values) do
-    favicon = own_file(Seo.favicon(site_id), site_id)
+    favicon = site_id |> Seo.favicon() |> own_file(site_id) |> keep(site_id)
     app_icon = own_file(Seo.site_picture("site.app_icon", site_id), site_id)
     source = Enum.find_value([app_icon, favicon], &drawable/1)
-    entry = %{settings: values, favicon: favicon, source: source}
+    entry = %{settings: values, favicon: favicon, source: cached(source)}
 
     AssetsState.save(%{
       id: site_id,
@@ -419,10 +453,43 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
     entry
   end
 
+  defp cached(%{address: _address} = file), do: Map.delete(file, :path)
+  defp cached(file), do: file
+
+  # sobelow_skip ["Traversal.FileModule"]
+  # `favicon_dir/1` under the site's icons folder, named by the hash of the bytes read.
+  defp keep(%{address: _address, path: copy, type: type} = file, site_id) do
+    folder = favicon_dir(site_id)
+
+    with {:ok, bytes} <- File.read(copy),
+         name = hash(bytes) <> extension(type),
+         target = Path.join(folder, name),
+         :ok <- File.mkdir_p(folder),
+         :ok <- File.write(target <> ".part", bytes),
+         :ok <- File.rename(target <> ".part", target) do
+      sweep(folder, name)
+      %{file | path: target}
+    else
+      _not_kept -> Map.delete(file, :path)
+    end
+  end
+
+  defp keep(file, _site_id), do: file
+
+  defp extension(type) do
+    case MIME.extensions(type) do
+      [ext | _] -> "." <> ext
+      [] -> ".ico"
+    end
+  end
+
   defp own_file("/" <> _ = address, site_id) do
-    with path when is_binary(path) <- ShareCard.site_file(URI.parse(address).path, site_id),
+    relative = URI.parse(address).path
+
+    with path when is_binary(path) <- ShareCard.site_file(relative, site_id),
          type when is_binary(type) <- ShareCard.picture_type(path) do
-      %{path: path, type: type}
+      file = %{path: path, type: type}
+      if Media.Storage.object_path?(relative), do: Map.put(file, :address, relative), else: file
     end
   end
 
@@ -430,9 +497,9 @@ defmodule MishkaCmsCore.Runtime.SiteIcon do
 
   # sobelow_skip ["Traversal.FileModule"]
   # A path `own_file/2` took from `ShareCard.site_file/2`, confined to the site's own files.
-  defp drawable(%{path: path, type: type}) when type in @drawable do
+  defp drawable(%{path: path, type: type} = file) when type in @drawable do
     case File.read(path) do
-      {:ok, bytes} -> %{path: path, type: type, hash: hash(bytes), failed?: false}
+      {:ok, bytes} -> Map.merge(file, %{hash: hash(bytes), failed?: false})
       {:error, _reason} -> nil
     end
   end

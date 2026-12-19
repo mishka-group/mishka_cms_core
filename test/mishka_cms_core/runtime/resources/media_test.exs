@@ -107,7 +107,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
 
       message = Exception.message(refused)
 
-      assert message =~ "Please select a file to upload"
+      assert message =~ "Please select a file to upload. An empty file cannot be uploaded."
       refute message =~ "Value: nil"
     end
 

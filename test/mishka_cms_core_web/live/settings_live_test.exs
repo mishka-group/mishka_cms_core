@@ -2,6 +2,20 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest.SiteOnly do
+  @moduledoc "A tab whose every setting is set for each site, registered by one test."
+  def definitions do
+    [
+      MishkaCmsCore.Settings.define("probe.site_only", :string,
+        default: "",
+        category: "probe",
+        scope: :site,
+        label: "Probe"
+      )
+    ]
+  end
+end
+
 defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   @moduledoc """
   Real LiveView tests for the settings admin page. A master admin sees the registry's tabs + a scope
@@ -21,7 +35,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   }
 
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
-  alias MishkaCmsCore.Runtime.SiteIcon
+  alias MishkaCmsCore.Runtime.{Media, SiteIcon}
   alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
   alias MishkaCmsCore.Settings
 
@@ -295,6 +309,22 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
     assert has_element?(view, "#set-mailer-from")
     refute has_element?(view, "#set-cms-offline")
+  end
+
+  test "a tab with settings in Global keeps Save, and its unsaved dot takes no room", %{
+    conn: conn
+  } do
+    conn = log_in(conn, create_admin("boss@example.com", nil))
+    {:ok, view, _html} = live(conn, @path)
+    assert has_element?(view, "#settings-save")
+    refute has_element?(view, "#settings-per-site")
+    refute has_element?(view, "#settings-dirty")
+
+    view
+    |> element("#settings-form")
+    |> render_change(%{"settings" => %{"site.title" => "Typed"}})
+
+    assert has_element?(view, "#settings-save > #settings-dirty.absolute.pointer-events-none")
   end
 
   test "saving a setting writes it through to the store", %{conn: conn} do
@@ -1200,6 +1230,156 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       assert html =~ "could not be saved"
       assert Settings.get("share_cards.workers") == 2
+    end
+  end
+
+  describe "the Media tab's storage" do
+    setup do
+      MishkaCmsCore.Test.Plugins.MediaStore.start!()
+      Settings.load_definitions()
+      on_exit(&MishkaCmsCore.Test.Plugins.MediaStore.stop/0)
+      :ok
+    end
+
+    test "a master picks a site's store on that site's view, and only there", %{
+      conn: conn,
+      site: site
+    } do
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=media")
+      refute has_element?(view, "#set-media-provider")
+      assert has_element?(view, "#set-media-cache_seconds")
+      refute has_element?(view, "#settings-per-site")
+      assert has_element?(view, "#settings-save")
+
+      pick_scope(view, site.id)
+      refute has_element?(view, "#settings-per-site")
+      assert has_element?(view, "#settings-save")
+      assert has_element?(view, ~s(#set-media-provider option[value="local"]))
+      assert has_element?(view, ~s(#set-media-provider option[value="memory"]))
+
+      view |> form("#settings-form", settings: %{"media.provider" => "memory"}) |> render_submit()
+
+      assert Settings.get_own("media.provider", nil, site.id) == "memory"
+      assert {:ok, MishkaCmsCore.Test.Plugins.MediaStore} = Media.Provider.for_site(site.id)
+    end
+
+    test "a tab whose settings are all per site says to pick a site in the Global view", %{
+      conn: conn,
+      site: site
+    } do
+      providers = Application.get_env(:mishka_cms_core, :settings_providers, [])
+
+      Application.put_env(
+        :mishka_cms_core,
+        :settings_providers,
+        providers ++ [__MODULE__.SiteOnly]
+      )
+
+      Settings.load_definitions()
+
+      on_exit(fn ->
+        Application.put_env(:mishka_cms_core, :settings_providers, providers)
+        Settings.load_definitions()
+      end)
+
+      conn = log_in(conn, create_admin("probe@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=probe")
+      assert has_element?(view, "#settings-per-site")
+      refute has_element?(view, "#settings-save")
+
+      pick_scope(view, site.id)
+      refute has_element?(view, "#settings-per-site")
+      assert has_element?(view, "#settings-save")
+    end
+
+    test "a master sets how long browsers keep files for every site, a site admin for theirs", %{
+      conn: conn,
+      site: site
+    } do
+      key = Media.CacheControl.setting_key()
+      master = log_in(conn, create_admin("keeper@example.com", nil))
+      {:ok, view, _html} = live(master, @path <> "?tab=media")
+      view |> form("#settings-form", settings: %{key => "3600"}) |> render_submit()
+      assert Settings.get_own(key, nil, nil) == 3600
+      assert Media.CacheControl.header(site.id) == "public, max-age=3600"
+
+      admin = log_in(conn, create_admin("own.keeper@example.com", site.id), false)
+      {:ok, view, _html} = live(admin, @path <> "?tab=media")
+      view |> form("#settings-form", settings: %{key => "60"}) |> render_submit()
+      assert Settings.get_own(key, nil, site.id) == 60
+      assert Settings.get_own(key, nil, nil) == 3600
+      assert Media.CacheControl.header(site.id) == "public, max-age=60"
+    end
+
+    test "a site's blank cache time and its Reset use the Global value, and Reset keeps the store",
+         %{conn: conn, site: site} do
+      key = Media.CacheControl.setting_key()
+      {:ok, _} = Settings.put(key, 3600)
+      {:ok, _} = Settings.put("media.provider", "memory", site_id: site.id)
+
+      admin = log_in(conn, create_admin("inherit.keeper@example.com", site.id), false)
+      {:ok, view, _html} = live(admin, @path <> "?tab=media")
+      view |> form("#settings-form", settings: %{key => "60"}) |> render_submit()
+      assert Settings.get_own(key, nil, site.id) == 60
+
+      view |> form("#settings-form", settings: %{key => ""}) |> render_submit()
+      assert Settings.get_own(key, :none, site.id) == :none
+      assert Media.CacheControl.header(site.id) == "public, max-age=3600"
+
+      view |> form("#settings-form", settings: %{key => "60"}) |> render_submit()
+      assert has_element?(view, "#settings-reset[data-confirm]")
+      view |> element("#settings-reset") |> render_click()
+
+      assert Settings.get_own(key, :none, site.id) == :none
+      assert Settings.get_own("media.provider", nil, site.id) == "memory"
+      assert Settings.get_own(key, nil, nil) == 3600
+    end
+
+    test "Reset refuses the store a site's files are read from, and a site with nothing set writes nothing",
+         %{site: site} do
+      admin = create_user_with_permissions!(["admin:dashboard:setting"], site_id: site.id)
+
+      assert {:error, %Ash.Error.Invalid{errors: [refusal]}} =
+               MishkaCmsCore.Runtime.reset_site_settings(["media.provider"],
+                 actor: admin,
+                 tenant: site.id
+               )
+
+      assert refusal.message == "is kept by Reset: change it on its own"
+
+      assert {:ok, %{saved: [], unchanged: ["media.cache_seconds"]}} =
+               MishkaCmsCore.Runtime.reset_site_settings(["media.cache_seconds"],
+                 actor: admin,
+                 tenant: site.id
+               )
+    end
+
+    test "the first save after a refused value is typed is refused, and says so", %{
+      conn: conn,
+      site: site
+    } do
+      conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
+      {:ok, view, _html} = live(conn, @path <> "?tab=media")
+      typed = %{"media.provider" => "not-a-store"}
+
+      view |> element("#settings-form") |> render_change(%{"settings" => typed})
+      assert has_element?(view, "#settings-save > #settings-dirty")
+
+      html = view |> element("#settings-form") |> render_submit(%{"settings" => typed})
+
+      assert html =~ "could not be saved"
+      assert has_element?(view, "#error-media-provider")
+      assert Settings.get_own("media.provider", nil, site.id) == nil
+    end
+
+    test "a site admin picks their own site's store", %{conn: conn, site: site} do
+      conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
+      {:ok, view, _html} = live(conn, @path <> "?tab=media")
+      assert has_element?(view, ~s(#set-media-provider option[value="memory"]))
+
+      view |> form("#settings-form", settings: %{"media.provider" => "memory"}) |> render_submit()
+      assert Settings.get_own("media.provider", nil, site.id) == "memory"
     end
   end
 

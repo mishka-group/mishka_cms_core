@@ -72,7 +72,7 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
   @behaviour Plug
 
   alias MishkaCmsCore.Runtime.Media
-  alias MishkaCmsCore.Runtime.Media.Inspect
+  alias MishkaCmsCore.Runtime.Media.{Inspect, Provider, Storage}
   alias MishkaCmsCore.Runtime.Workers.MediaDerivativesWorker
 
   require Ash.Query
@@ -352,6 +352,70 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
   end
 
   defp made(site_id, relative_path) do
+    case Storage.find(site_id, relative_path) do
+      :local -> local(site_id, relative_path)
+      {:ok, provider, file} -> remote(provider, file)
+      {:error, :not_found} -> {{:cancel, :no_source}, 0}
+      {:error, reason} -> {{:error, reason}, 0}
+    end
+  end
+
+  # The temporary directory is named after a fresh Plug.Upload, independent of the URL.
+  # sobelow_skip ["Traversal.FileModule"]
+  defp remote(provider, file) do
+    with {:ok, _site, _inner} <- media_picture(file.relative_path),
+         [_ | _] = missing <- missing_objects(provider, file),
+         {:ok, source} <- Storage.download(provider, file) do
+      dir = source <> ".variants"
+
+      try do
+        case render(source, dir, missing) do
+          {{:ok, names}, _bytes} = made ->
+            result = publish(provider, file, dir, Keyword.take(missing, names))
+
+            with :ok <- Storage.check_version(file), :ok <- result do
+              made
+            else
+              {:error, reason} -> {{:error, reason}, 0}
+            end
+
+          failed ->
+            failed
+        end
+      after
+        Plug.Upload.delete(source)
+        File.rm_rf(dir)
+      end
+    else
+      [] -> {{:ok, []}, 0}
+      :error -> {{:cancel, :no_source}, 0}
+      {:error, reason} -> {{:error, reason}, 0}
+    end
+  end
+
+  # Only a missing key needs writing. A provider outage is a job error, never a cache miss.
+  defp missing_objects(provider, file) do
+    Enum.reduce_while(variants(), [], fn variant, missing ->
+      case Provider.head(provider, file.site_id, Storage.key(file, filename(variant))) do
+        {:ok, _size} -> {:cont, missing}
+        {:error, :not_found} -> {:cont, missing ++ [variant]}
+        {:error, _reason} = error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp publish(provider, media, dir, variants) do
+    Enum.reduce_while(variants, :ok, fn variant, :ok ->
+      key = Storage.key(media, filename(variant))
+
+      case Provider.put(provider, media.site_id, key, file(dir, variant), MIME.from_path(key)) do
+        :ok -> {:cont, :ok}
+        {:error, _reason} = error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp local(site_id, relative_path) do
     with {:ok, source, dir} <- source(site_id, relative_path),
          [_ | _] = missing <- missing(dir) do
       render(source, dir, missing)
@@ -426,7 +490,10 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
 
   @doc false
   @spec file(Path.t(), {atom(), keyword()}) :: Path.t()
-  def file(dir, {name, spec}), do: Path.join(dir, "#{name}.#{extension(spec)}")
+  def file(dir, variant), do: Path.join(dir, filename(variant))
+
+  @doc false
+  def filename({name, spec}), do: "#{name}.#{extension(spec)}"
 
   defp extension(spec), do: spec |> Keyword.get(:format, :webp) |> to_string()
 

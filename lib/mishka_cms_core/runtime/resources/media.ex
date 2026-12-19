@@ -46,7 +46,7 @@ defmodule MishkaCmsCore.Runtime.Media do
   import MishkaGervaz.UIAdapters.Tailwind, only: [copy_button: 1]
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
   alias MishkaCmsCore.Runtime.FileSignature
-  alias MishkaCmsCore.Runtime.Media.{Derivatives, Inspect}
+  alias MishkaCmsCore.Runtime.Media.{Derivatives, Inspect, Storage}
   alias MishkaCmsCore.Runtime.Resources.Changes
 
   @type_badge %{
@@ -172,7 +172,7 @@ defmodule MishkaCmsCore.Runtime.Media do
     change_tracking_mode :snapshot
     store_action_name? true
     store_action_inputs? true
-    ignore_attributes [:inserted_at, :updated_at, :archived_at]
+    ignore_attributes [:inserted_at, :updated_at, :archived_at, :storage_provider, :storage_key]
     ignore_actions [:unarchive, :master_unarchive, :permanent_destroy, :master_permanent_destroy]
     attributes_as_attributes [:site_id]
     create_version_on_destroy? true
@@ -206,7 +206,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       # under that name.
       source do
         preload do
-          always folder: :media_category
+          always [:archived_data_url, folder: :media_category]
         end
       end
 
@@ -224,7 +224,15 @@ defmodule MishkaCmsCore.Runtime.Media do
       columns do
         column :relative_path do
           static true
-          requires [:relative_path, :site_id, :archived_at, :type, :format]
+
+          requires [
+            :relative_path,
+            :site_id,
+            :archived_at,
+            :type,
+            :archived_data_url
+          ]
+
           sortable false
           label fn -> dgettext("mishka_gervaz", "Image") end
           visible fn state -> state.template.name() == :media_gallery end
@@ -242,11 +250,7 @@ defmodule MishkaCmsCore.Runtime.Media do
                 relative_path
 
               archived_at && is_image ->
-                MishkaCmsCore.Runtime.Media.get_archived_image_data_uri(
-                  relative_path,
-                  record[:site_id],
-                  record[:format]
-                )
+                record[:archived_data_url]
 
               true ->
                 nil
@@ -282,7 +286,18 @@ defmodule MishkaCmsCore.Runtime.Media do
 
         column :thumbnail do
           static true
-          requires [:id, :relative_path, :site_id, :format, :type, :archived_at, :updated_at]
+
+          requires [
+            :id,
+            :relative_path,
+            :site_id,
+            :format,
+            :type,
+            :archived_at,
+            :updated_at,
+            :archived_data_url
+          ]
+
           position :first
           sortable false
           label fn -> dgettext("mishka_gervaz", "Preview") end
@@ -305,11 +320,7 @@ defmodule MishkaCmsCore.Runtime.Media do
                   MishkaCmsCore.Runtime.Media.Derivatives.url(relative_path, :tiny, v: updated_at)
 
                 archived_at && is_image ->
-                  MishkaCmsCore.Runtime.Media.get_archived_image_data_uri(
-                    relative_path,
-                    record[:site_id],
-                    format
-                  )
+                  record[:archived_data_url]
 
                 true ->
                   relative_path
@@ -973,6 +984,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       accept @admin_fields -- [:site_id, :relative_path]
 
       argument :stored_path, :string, public?: false, allow_nil?: false
+      argument :stored_object, :map, public?: false, sensitive?: true
       argument :picture, :map, public?: false, default: %{}
 
       validate present([:name, :type, :size, :format])
@@ -986,6 +998,10 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       change &Ash.Changeset.force_change_attribute(&1, :site_id, &2.tenant)
       change set_attribute(:relative_path, arg(:stored_path))
+
+      change fn changeset, _ ->
+        Storage.stamp(changeset, Ash.Changeset.get_argument(changeset, :stored_object))
+      end
 
       change fn changeset, _context ->
         MishkaCmsCore.Runtime.Media.put_picture(
@@ -1003,6 +1019,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       accept @admin_fields -- [:relative_path]
 
       argument :stored_path, :string, public?: false, allow_nil?: false
+      argument :stored_object, :map, public?: false, sensitive?: true
       argument :picture, :map, public?: false, default: %{}
 
       validate present([:name, :type, :size, :format, :site_id])
@@ -1020,6 +1037,10 @@ defmodule MishkaCmsCore.Runtime.Media do
       end
 
       change set_attribute(:relative_path, arg(:stored_path))
+
+      change fn changeset, _ ->
+        Storage.stamp(changeset, Ash.Changeset.get_argument(changeset, :stored_object))
+      end
 
       change fn changeset, _context ->
         MishkaCmsCore.Runtime.Media.put_picture(
@@ -1051,7 +1072,7 @@ defmodule MishkaCmsCore.Runtime.Media do
         file = Map.put(input.arguments, :site_id, context.tenant)
 
         with {:ok, file_info} <- validate_and_process_file(file),
-             {:ok, saved_path} <- save_file_to_storage(file_info, context.tenant, category_id) do
+             {:ok, stored} <- store_upload(file_info, context.tenant, category_id) do
           attrs = %{
             name: file_info.name,
             type: file_info.type,
@@ -1066,10 +1087,10 @@ defmodule MishkaCmsCore.Runtime.Media do
           |> Ash.Changeset.for_create(:create, attrs,
             actor: context.actor,
             tenant: context.tenant,
-            private_arguments: %{stored_path: saved_path, picture: file_info.picture}
+            private_arguments: Storage.arguments(stored, file_info.picture)
           )
           |> Ash.create()
-          |> keep_file_if_created(saved_path, context.tenant)
+          |> keep_file_if_created(stored)
         end
       end
     end
@@ -1094,7 +1115,7 @@ defmodule MishkaCmsCore.Runtime.Media do
         file = Map.put(input.arguments, :site_id, site_id)
 
         with {:ok, file_info} <- validate_and_process_file(file),
-             {:ok, saved_path} <- save_file_to_storage(file_info, site_id, category_id) do
+             {:ok, stored} <- store_upload(file_info, site_id, category_id) do
           attrs = %{
             name: file_info.name,
             type: file_info.type,
@@ -1109,10 +1130,10 @@ defmodule MishkaCmsCore.Runtime.Media do
           MishkaCmsCore.Runtime.Media
           |> Ash.Changeset.for_create(:master_create, attrs,
             actor: context.actor,
-            private_arguments: %{stored_path: saved_path, picture: file_info.picture}
+            private_arguments: Storage.arguments(stored, file_info.picture)
           )
           |> Ash.create()
-          |> keep_file_if_created(saved_path, site_id)
+          |> keep_file_if_created(stored)
         end
       end
     end
@@ -1187,6 +1208,72 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
       run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent, upload: :master_upload}
+    end
+
+    action :replace_content, :struct do
+      description "Replaces the file of the media record id with a file sent as base64 text, at most 10 MB once decoded. The address and the name stay; the extension may change. original_filename decides the type; the file is checked as an upload is, and the previous version is removed once the change is saved."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :id, :uuid, allow_nil?: false
+
+      argument :content, :string,
+        allow_nil?: false,
+        sensitive?: true,
+        constraints: [min_length: 4, max_length: 13_981_016, trim?: false]
+
+      argument :original_filename, :string,
+        allow_nil?: false,
+        constraints: [min_length: 3, max_length: 255]
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent, replace: {:read, :update}}
+    end
+
+    action :master_replace_content, :struct do
+      description "Replaces the file of the media record id on any site with a file sent as base64 text, as replace_content does (master only)."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :id, :uuid, allow_nil?: false
+
+      argument :content, :string,
+        allow_nil?: false,
+        sensitive?: true,
+        constraints: [min_length: 4, max_length: 13_981_016, trim?: false]
+
+      argument :original_filename, :string,
+        allow_nil?: false,
+        constraints: [min_length: 3, max_length: 255]
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
+
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent,
+           replace: {:master_get, :master_update}}
+    end
+
+    action :replace_from_url, :struct do
+      description "Replaces the file of the media record id with a file downloaded from an https address, at most 10 MB, checked as upload_from_url checks it. The address and the name stay; the extension may change. original_filename decides the type (by default the last part of the address)."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :id, :uuid, allow_nil?: false
+      argument :url, :string, allow_nil?: false, constraints: [min_length: 9, max_length: 2048]
+      argument :original_filename, :string, constraints: [min_length: 3, max_length: 255]
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent, replace: {:read, :update}}
+    end
+
+    action :master_replace_from_url, :struct do
+      description "Replaces the file of the media record id on any site with a file downloaded from an https address, as replace_from_url does (master only)."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :id, :uuid, allow_nil?: false
+      argument :url, :string, allow_nil?: false, constraints: [min_length: 9, max_length: 2048]
+      argument :original_filename, :string, constraints: [min_length: 3, max_length: 255]
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
+
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent,
+           replace: {:master_get, :master_update}}
     end
 
     create :form_upload do
@@ -1390,7 +1477,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       change fn changeset, _context ->
         Ash.Changeset.after_action(changeset, fn _changeset, record ->
-          MishkaCmsCore.Runtime.Media.archive_file(record.relative_path, record.site_id)
+          Storage.archive(record)
           {:ok, record}
         end)
       end
@@ -1418,7 +1505,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       change fn changeset, _context ->
         Ash.Changeset.after_action(changeset, fn _changeset, record ->
-          MishkaCmsCore.Runtime.Media.archive_file(record.relative_path, record.site_id)
+          Storage.archive(record)
           {:ok, record}
         end)
       end
@@ -1435,7 +1522,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       change fn changeset, _context ->
         Ash.Changeset.after_action(changeset, fn _changeset, record ->
-          MishkaCmsCore.Runtime.Media.unarchive_file(record.relative_path, record.site_id)
+          Storage.restore(record)
           {:ok, record}
         end)
       end
@@ -1464,7 +1551,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       change fn changeset, _context ->
         Ash.Changeset.after_action(changeset, fn _changeset, record ->
-          MishkaCmsCore.Runtime.Media.unarchive_file(record.relative_path, record.site_id)
+          Storage.restore(record)
           {:ok, record}
         end)
       end
@@ -1505,13 +1592,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
-      change fn changeset, _context ->
-        Ash.Changeset.before_action(changeset, fn changeset ->
-          %{relative_path: relative_path, site_id: site_id} = changeset.data
-          MishkaCmsCore.Runtime.Media.delete_file_from_storage(relative_path, site_id)
-          changeset
-        end)
-      end
+      change &Storage.destroy/2
 
       description "Permanently removes media and version history from database (tenant users) - use with extreme caution"
     end
@@ -1523,13 +1604,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      change fn changeset, _context ->
-        Ash.Changeset.before_action(changeset, fn changeset ->
-          %{relative_path: relative_path, site_id: site_id} = changeset.data
-          MishkaCmsCore.Runtime.Media.delete_file_from_storage(relative_path, site_id)
-          changeset
-        end)
-      end
+      change &Storage.destroy/2
     end
 
     read :get_with_versions do
@@ -1969,6 +2044,18 @@ defmodule MishkaCmsCore.Runtime.Media do
       description "The picture's main colour as #rrggbb, for the background of its tile"
     end
 
+    attribute :storage_provider, :string do
+      always_select? true
+      allow_nil? false
+      default "local"
+      description "The provider that stored this file, independent of the default for new files"
+    end
+
+    attribute :storage_key, :uuid do
+      always_select? true
+      description "The private version of an object. Local files use their relative path."
+    end
+
     attribute :relative_path, :string do
       allow_nil? false
       public? true
@@ -2110,19 +2197,17 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       description "Returns the archived picture's small thumbnail as a data: URL, or nil"
 
-      calculation fn records, _context ->
-        Enum.map(records, fn
-          %{archived_at: nil} ->
-            nil
+      load [
+        :archived_at,
+        :type,
+        :relative_path,
+        :site_id,
+        :format,
+        :storage_provider,
+        :storage_key
+      ]
 
-          media ->
-            MishkaCmsCore.Runtime.Media.get_archived_image_data_uri(
-              media.relative_path,
-              media.site_id,
-              media.format
-            )
-        end)
-      end
+      calculation fn records, _context -> Storage.thumbnails(records) end
     end
   end
 
@@ -2516,6 +2601,18 @@ defmodule MishkaCmsCore.Runtime.Media do
      )}
   end
 
+  defp validate_file_size(0) do
+    {:error,
+     Ash.Error.Invalid.exception(
+       errors: [
+         Ash.Error.Changes.InvalidAttribute.exception(
+           field: :file,
+           message: dgettext_noop("errors", "This file is empty.")
+         )
+       ]
+     )}
+  end
+
   defp validate_file_size(_size), do: :ok
 
   defp get_file_path(file) do
@@ -2577,6 +2674,23 @@ defmodule MishkaCmsCore.Runtime.Media do
     end
   end
 
+  @doc """
+  The event fired after an update stores a new file for a media row:
+  `"cms_core:media:after_replace"`. A rename fires only the action's own `after_update`.
+
+  A name function, not a name built at run time, so `MishkaInstaller.Event.Discovery` finds the
+  event and a plugin or a trigger list can offer it.
+  """
+  @spec replace_event() :: String.t()
+  def replace_event, do: "cms_core:media:after_replace"
+
+  @doc """
+  The event fired after a job deleted the stored objects of a media version:
+  `"cms_core:media:after_purge"`. A name function for the same reason as `replace_event/0`.
+  """
+  @spec purge_event() :: String.t()
+  def purge_event, do: "cms_core:media:after_purge"
+
   # EVERY MEDIA FILE LIVES IN ITS SITE'S OWN FOLDER, `uploads/<site_id>/media/`, and moves to
   # `uploads_archived/<site_id>/media/` while its row is archived. `relative_path` is the file's URL,
   # `/uploads/<site_id>/media/<category>/<file>`, which the endpoint serves while the site is up.
@@ -2629,7 +2743,8 @@ defmodule MishkaCmsCore.Runtime.Media do
   # as `%{op:, relative_path:, site_id:}` — `op` one of `:save`, `:replace`, `:archive`,
   # `:unarchive`, `:delete`, `:read`, or `:source` for an upload's own file (`staged_upload/2`) —
   # for a plugin to log or alert on; the file it names is left where it is.
-  defp own_file(op, relative_path, site_id) do
+  @doc false
+  def own_file(op, relative_path, site_id) do
     case storage_paths(relative_path, site_id) do
       {:ok, paths} -> {:ok, paths}
       :error -> refuse_path(op, relative_path, site_id)
@@ -2674,38 +2789,30 @@ defmodule MishkaCmsCore.Runtime.Media do
   def staged_upload(path, site_id), do: refuse_path(:source, path, site_id)
 
   # An upload's file is stored before its row is written, so a refused row takes its file with it.
-  defp keep_file_if_created({:ok, _media} = created, _relative_path, _site_id), do: created
+  defp keep_file_if_created({:ok, _media} = created, _stored), do: created
 
-  defp keep_file_if_created({:error, _refused} = refused, relative_path, site_id) do
-    delete_file_from_storage(relative_path, site_id)
+  defp keep_file_if_created({:error, _refused} = refused, stored) do
+    Storage.discard(stored)
     refused
   end
 
-  # Paths reach here through `own_file/3`, which keeps them inside the site's own media folder.
-  # sobelow_skip ["Traversal.FileModule"]
-  def save_file_to_storage(%{source_path: source_path, extension: ext}, site_id, category_id) do
-    category_dir = category_id || "uncategorized"
-    path = "/uploads/#{site_id}/media/#{category_dir}/#{Ash.UUID.generate()}#{ext}"
+  @doc "Stores an upload and returns the server-owned file attributes for the new row."
+  def store_upload(info, site_id, category_id) do
+    case Storage.save(info, site_id, category_id) do
+      {:ok, _file} = saved ->
+        saved
 
-    with {:ok, %{relative: relative_path, active: dest_path}} <- own_file(:save, path, site_id),
-         :ok <- File.mkdir_p(Path.dirname(dest_path)),
-         :ok <- File.cp(source_path, dest_path) do
-      File.rm(source_path)
-      {:ok, relative_path}
-    else
-      :error ->
-        {:error,
-         file_error(
-           dgettext_noop("errors", "Failed to save file: not a folder of its site's own")
-         )}
+      {:error, {:unconfirmed, file}} ->
+        Storage.discard(file)
+        store_error()
 
-      {:error, reason} ->
-        {:error,
-         file_error(dgettext_noop("errors", "Failed to save file: %{reason}"),
-           reason: inspect(reason)
-         )}
+      {:error, _reason} ->
+        store_error()
     end
   end
+
+  defp store_error,
+    do: {:error, file_error(dgettext_noop("errors", "Could not store the uploaded file."))}
 
   @doc """
   Puts the upload `file_info` in place of the file `existing_relative_path` names, at the same path,
@@ -2727,7 +2834,8 @@ defmodule MishkaCmsCore.Runtime.Media do
     end
   end
 
-  defp replaced_path(relative_path, %{extension: new_ext}) do
+  @doc false
+  def replaced_path(relative_path, %{extension: new_ext}) do
     old_ext = Path.extname(relative_path)
 
     if String.downcase(old_ext) == String.downcase(new_ext),
@@ -2786,6 +2894,8 @@ defmodule MishkaCmsCore.Runtime.Media do
   Removes a media file for good, live or archived, with its variants — a file of the site
   `site_id`'s own folder only (see `storage_paths/2`). Any other path answers `{:error, :not_own_file}` and is left alone.
   """
+  # sobelow_skip ["Traversal.FileModule"]
+  # Every path is one `own_file/3` built inside the site's own folder.
   def delete_file_from_storage(relative_path, site_id) do
     case own_file(:delete, relative_path, site_id) do
       {:ok, %{relative: relative, active: active, archived: archived}} ->
@@ -2831,6 +2941,8 @@ defmodule MishkaCmsCore.Runtime.Media do
   Moves a restored row's file back to `uploads/` and queues its variants; the counterpart of
   `archive_file/2`.
   """
+  # sobelow_skip ["Traversal.FileModule"]
+  # Every path is one `own_file/3` built inside the site's own folder.
   def unarchive_file(relative_path, site_id) do
     case own_file(:unarchive, relative_path, site_id) do
       {:ok, %{relative: relative, active: active, archived: archived}} ->

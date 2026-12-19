@@ -86,6 +86,12 @@ defmodule MishkaCmsCore.Application do
     MishkaCmsCore.Mail.Providers.DevMailbox
   ]
 
+  # Built-in plugins on `media:providers`. An extension can register another store.
+  @media_providers [
+    MishkaCmsCore.Runtime.Media.Providers.Local,
+    MishkaCmsCore.Runtime.Media.Providers.S3
+  ]
+
   # `captcha:providers` plugins — the captchas a site can pick on the Security tab. An extension adds
   # one the same way (see `MishkaCmsCore.Captcha.Provider`).
   @captcha_providers [
@@ -157,6 +163,7 @@ defmodule MishkaCmsCore.Application do
         @site_icon_plugins ++
         @head_code_plugins ++
         @mail_providers ++
+        @media_providers ++
         @captcha_providers ++
         @account_notices ++
         @agent_operations ++

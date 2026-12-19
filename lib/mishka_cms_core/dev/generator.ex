@@ -337,6 +337,7 @@ defmodule MishkaCmsCore.Dev.Generator do
         sequence(:path, &"/uploads/media-#{&1}.jpg")
       end)
 
+    {stored, opts} = Keyword.pop(opts, :stored_object)
     {dimensions, opts} = Keyword.pop(opts, :dimensions)
 
     {picture, opts} =
@@ -357,7 +358,7 @@ defmodule MishkaCmsCore.Dev.Generator do
         media_category_id: nil
       ],
       overrides: opts,
-      private_arguments: %{stored_path: stored_path, picture: picture},
+      private_arguments: %{stored_path: stored_path, stored_object: stored, picture: picture},
       tenant: tenant
     )
   end

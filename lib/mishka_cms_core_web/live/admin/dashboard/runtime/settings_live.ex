@@ -95,7 +95,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       {gettext_noop("Email"), gettext_noop("Provider, sender, test email and history"),
        "hero-envelope"},
     "media" =>
-      {gettext_noop("Media"), gettext_noop("What uploaded pictures keep of their metadata"),
+      {gettext_noop("Media"),
+       gettext_noop("What uploaded pictures keep of their metadata, and where files are stored"),
        "hero-photo"},
     "seo" =>
       {gettext_noop("SEO"), gettext_noop("Search engines, robots.txt and the sitemap"),
@@ -150,12 +151,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp first_scope(false, user), do: user.site_id
 
   # `"setting:updated"` carries EVERY write — global rows and all sites' — so one subscription is the
-  # whole feed and `reaches?/2` decides what this viewer may act on. The resource's per-site topic
-  # (`"setting:{uuid}:updated"`) is a strict subset of this one, so subscribing to it as well would
-  # only deliver a tenant's own writes twice.
+  # whole feed and `reaches?/2` decides what this viewer may act on, and `"setting:destroyed"` every
+  # site value a reset took away. The resource's per-site topics are strict subsets of these, so
+  # subscribing to them as well would only deliver a tenant's own writes twice.
   defp subscribe_settings(socket) do
-    if connected?(socket),
-      do: Phoenix.PubSub.subscribe(MishkaCmsCore.PubSub, "setting:updated")
+    if connected?(socket) do
+      Phoenix.PubSub.subscribe(MishkaCmsCore.PubSub, "setting:updated")
+      Phoenix.PubSub.subscribe(MishkaCmsCore.PubSub, "setting:destroyed")
+    end
 
     socket
   end
@@ -259,13 +262,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     end
   end
 
+  # ON A SITE, RESET TAKES THE SITE'S OWN VALUES AWAY at once, so the tab reads the Global values
+  # again rather than keeping the defaults as the site's own; in Global it fills the defaults in for
+  # Save. Neither touches a secret or a setting declared `reset: false`.
   def handle_event("reset", _params, socket) do
-    values =
-      Map.new(socket.assigns.fields, fn {definition, _} ->
-        {definition.key, definition.default}
-      end)
-
-    {:noreply, assign(socket, dirty?: true, form: to_form(values, as: :settings))}
+    case write_scope(socket) do
+      site_id when is_binary(site_id) -> reset_site(socket, site_id)
+      _global -> {:noreply, fill_defaults(socket)}
+    end
   end
 
   @doc """
@@ -303,6 +307,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       active_tab: nil,
       active_panel: nil,
       fields: [],
+      per_site_only?: false,
       form: to_form(%{}, as: :settings),
       field_errors: %{},
       secret_hints: %{},
@@ -325,6 +330,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       active_tab: tab,
       active_panel: Enum.find(socket.assigns.panels, &(&1.id == tab)),
       fields: fields,
+      per_site_only?: fields == [] and per_site_tab?(socket, tab),
       field_groups: group_fields(fields),
       form: to_form(values, as: :settings),
       field_errors: %{},
@@ -335,6 +341,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       share_card_producers: share_card_producers(socket, tab)
     )
   end
+
+  # A tab whose settings the admin may change all live on a site shows none in the Global view: the
+  # page says to pick a site instead of offering an empty form to save.
+  defp per_site_tab?(%{assigns: %{active_scope: nil, current_user: user}}, tab) do
+    tab
+    |> Settings.definitions()
+    |> Enum.any?(&(&1.scope == :site and permitted?(&1, user)))
+  end
+
+  defp per_site_tab?(_socket, _tab), do: false
 
   # The producers whose cards the SEO tab may redraw one by one: whoever answers the targets event.
   defp share_card_producers(socket, "seo") do
@@ -625,6 +641,43 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   # The page's writes and tests are `MishkaCmsCore.Runtime.SiteSetting`'s actions, the ones an agent
   # runs: a master's twin on the scope in view, a site admin's on their own site.
+  defp reset_site(socket, site_id) do
+    keys =
+      for {definition, true} <- socket.assigns.fields, resets?(definition), do: definition.key
+
+    case reset_settings(socket, site_id, keys) do
+      {:ok, _reset} ->
+        {:noreply,
+         socket
+         |> put_flash(:success, gettext("This site's settings on this tab were reset."))
+         |> select_tab(socket.assigns.active_tab)}
+
+      {:error, error} ->
+        {:noreply, refused(socket, error)}
+    end
+  end
+
+  defp fill_defaults(socket) do
+    values =
+      Map.new(socket.assigns.fields, fn {definition, _editable} ->
+        case resets?(definition) do
+          true -> {definition.key, definition.default}
+          false -> {definition.key, socket.assigns.form.params[definition.key]}
+        end
+      end)
+
+    assign(socket, dirty?: true, form: to_form(values, as: :settings))
+  end
+
+  defp resets?(%{type: :secret}), do: false
+  defp resets?(definition), do: Map.get(definition, :reset, true)
+
+  defp reset_settings(%{assigns: %{master?: true, current_user: user}}, scope, keys),
+    do: Runtime.master_reset_site_settings(scope, keys, actor: user)
+
+  defp reset_settings(%{assigns: %{current_user: user}}, scope, keys),
+    do: Runtime.reset_site_settings(keys, actor: user, tenant: scope)
+
   defp put_settings(%{assigns: %{master?: true, current_user: user}}, scope, values),
     do: Runtime.master_put_site_settings(scope, values, actor: user)
 

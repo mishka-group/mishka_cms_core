@@ -584,6 +584,17 @@ defmodule MishkaCmsCore.Runtime do
       define :master_upload_media_from_url,
         action: :master_upload_from_url,
         args: [:site_id, :url]
+
+      define :replace_media_content,
+        action: :replace_content,
+        args: [:id, :content, :original_filename]
+
+      define :master_replace_media_content,
+        action: :master_replace_content,
+        args: [:id, :content, :original_filename]
+
+      define :replace_media_from_url, action: :replace_from_url, args: [:id, :url]
+      define :master_replace_media_from_url, action: :master_replace_from_url, args: [:id, :url]
     end
 
     resource MishkaCmsCore.Runtime.MediaCategory do
