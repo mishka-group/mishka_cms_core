@@ -23,6 +23,16 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   sentence about the upload that names it, in place of the identity's error on `name` and
   `site_id`, fields the upload form does not draw.
 
+  Before the transaction opens, the key of a remote object is reserved and its purge scheduled an
+  hour ahead (`MishkaCmsCore.Runtime.Media.Storage.reserve/2`), so bytes stored by a process that
+  dies before the commit are removed too. A refused write is discarded only after the rollback, so
+  the rollback cannot take a retry job with it.
+
+  An update that stored a new file fires `"cms_core:media:after_replace"` after it commits, with
+  the row and `meta: %{actor:, site_id:, origin:}` as `MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook`
+  hands its own events, beside the action's `after_update` (or `after_master_update`), which a
+  rename fires too.
+
   Either way the entry's `path` must be a file a form's upload was staged as — see
   `MishkaCmsCore.Runtime.Media.staged_upload/2` — or nothing is copied, replaced or deleted and the
   action is refused: `media_files` reaches the action from the request as well, and the file it
@@ -30,12 +40,15 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   """
 
   use Ash.Resource.Change
-  alias MishkaCmsCore.Runtime.Media.Storage
+  alias MishkaCmsCore.Runtime.Media
+  alias MishkaCmsCore.Runtime.Media.{Provider, Storage}
+  alias MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook
   use Gettext, backend: MishkaCmsCore.Gettext
 
   @impl true
   def change(changeset, _opts, _context) do
     changeset
+    |> Ash.Changeset.before_transaction(&reserve/1)
     |> Ash.Changeset.after_transaction(&forget_file_if_refused/2)
     |> Ash.Changeset.before_action(fn changeset ->
       media_files = Ash.Changeset.get_argument(changeset, :media_files) || []
@@ -55,6 +68,24 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
       end
     end)
   end
+
+  defp reserve(changeset) do
+    with [_ | _] <- Ash.Changeset.get_argument(changeset, :media_files) || [],
+         {:ok, provider} <- reserving(changeset),
+         {:ok, %{} = reserved} <- Storage.reserve(provider, site_id(changeset)) do
+      Ash.Changeset.set_context(changeset, %{reserved_object: reserved})
+    else
+      _nothing_to_reserve -> changeset
+    end
+  end
+
+  defp reserving(%{action: %{type: :update}, data: %{storage_provider: id}})
+       when id != "local",
+       do: Provider.fetch(id)
+
+  defp reserving(changeset), do: Provider.for_site(site_id(changeset))
+
+  defp reserved(changeset), do: changeset.context[:reserved_object]
 
   defp process_create(changeset, file) do
     with {:ok, path, client_name} <- extract_file_info(file, changeset),
@@ -93,7 +124,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
   defp store_update(%{data: %{storage_provider: id}} = changeset, file_info, _path)
        when id != "local" do
-    case Storage.replace(changeset.data, file_info) do
+    case Storage.replace(changeset.data, file_info, reserved(changeset)) do
       {:ok, stored} ->
         changeset
         |> Storage.retire()
@@ -162,6 +193,20 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     end
   end
 
+  defp forget_file_if_refused(
+         %{action: %{type: :update}, arguments: %{media_files: [_ | _]}} = changeset,
+         {:ok, record} = written
+       ) do
+    meta = %{actor: changeset.context[:private][:actor], site_id: record.site_id}
+
+    MishkaInstaller.Event.Hook.call(PluginHook.event_name(Media, :replace), record,
+      meta: Map.put(meta, :origin, PluginHook.origin(changeset)),
+      return: false
+    )
+
+    written
+  end
+
   defp forget_file_if_refused(_changeset, written), do: written
 
   defp refused_changeset(%Ash.Changeset{} = refused), do: refused
@@ -226,7 +271,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
   defp save_new_file(changeset, file_info) do
     category_id = Ash.Changeset.get_attribute(changeset, :media_category_id)
 
-    Storage.save(file_info, site_id(changeset), category_id)
+    Storage.save(file_info, site_id(changeset), category_id, reserved(changeset))
   end
 
   defp site_id(changeset),
@@ -258,7 +303,6 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
     refuse(changeset, message)
   end
 
-  # Discard only after rollback. Otherwise the rollback would also remove a retry job.
   defp add_file_error(changeset, {:unconfirmed, stored}) do
     changeset
     |> Ash.Changeset.set_context(%{stored_upload: %{file: stored, name: nil}})
