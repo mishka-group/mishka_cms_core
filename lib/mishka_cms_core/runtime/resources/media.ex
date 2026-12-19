@@ -2601,6 +2601,18 @@ defmodule MishkaCmsCore.Runtime.Media do
      )}
   end
 
+  defp validate_file_size(0) do
+    {:error,
+     Ash.Error.Invalid.exception(
+       errors: [
+         Ash.Error.Changes.InvalidAttribute.exception(
+           field: :file,
+           message: dgettext_noop("errors", "This file is empty.")
+         )
+       ]
+     )}
+  end
+
   defp validate_file_size(_size), do: :ok
 
   defp get_file_path(file) do

@@ -56,7 +56,13 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.ProcessFileUpload do
 
       case {changeset.action.type, media_files} do
         {:create, []} ->
-          refuse(changeset, dgettext_noop("errors", "Please select a file to upload"))
+          refuse(
+            changeset,
+            dgettext_noop(
+              "errors",
+              "Please select a file to upload. An empty file cannot be uploaded."
+            )
+          )
 
         {_action_type, []} ->
           changeset
