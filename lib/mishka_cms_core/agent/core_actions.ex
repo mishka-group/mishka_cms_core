@@ -46,8 +46,10 @@ defmodule MishkaCmsCore.Agent.CoreActions do
   The generic actions that only read are declared `reads`, so a reader treats them as reads: a
   site's settings (`read`, which says only whether a secret is stored, never its value or a hint
   of it), its languages and a person's widget settings, a runtime record's `status`, the UI kits
-  and a kit's `plan`, a version's `preview_version`, and the account's own `me`. A settings test
-  (`test_captcha`, which spends its token at the provider) and a `compile` are not reads.
+  and a kit's `plan`, a version's `preview_version`, the account's own `me`, a site's health card
+  (`Site :health`) and an extension's checks (`DoctorCheck :checks`, which repair nothing). A
+  settings test (`test_captcha`, which spends its token at the provider) and a `compile` are not
+  reads.
 
   ## Site users
 
@@ -86,6 +88,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
 
   alias MishkaCmsCore.Runtime.{
     Component,
+    DoctorCheck,
     ErrorPage,
     ErrorPageDraft,
     HeadCode,
@@ -239,6 +242,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
   @reads [
            {SiteSetting, [:read, :languages, :widget_settings]},
            {Site, [:health]},
+           {DoctorCheck, [:checks]},
            {RuntimeArtifact, [:status]},
            {UiKit, [:kits, :plan]},
            {User, [:me]}
