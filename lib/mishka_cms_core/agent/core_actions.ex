@@ -55,7 +55,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
   and a site user's own site have no tenant of their own, and their reads keep a site user to their
   site; so these are open to site users too (`staff`), as the admin opens them: the log's reads,
   Skip and Bring back, `UserPermission`'s read, and `Permission`'s and `Site`'s `tenant_read` and
-  `tenant_get`.
+  `tenant_get`, and the site's health card with its job buttons.
 
   ## Rules
 
@@ -226,6 +226,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {User, :remove_permission, :ask},
              {User, :invite, :ask},
              {ActivityEntry, :skip_job, :ask},
+             {Site, :delete_job, :ask},
+             {Site, :dismiss_failures, :ask},
              {UserPermission, :create, :ask},
              {UserPermission, :assign, :ask},
              {UserPermission, :destroy, :ask},
@@ -236,6 +238,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
 
   @reads [
            {SiteSetting, [:read, :languages, :widget_settings]},
+           {Site, [:health]},
            {RuntimeArtifact, [:status]},
            {UiKit, [:kits, :plan]},
            {User, [:me]}
@@ -250,7 +253,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     {RecordEntry, [:read]},
     {UserPermission, [:read]},
     {Permission, [:tenant_read, :tenant_get]},
-    {Site, [:tenant_read, :tenant_get]}
+    {Site,
+     [:tenant_read, :tenant_get, :health, :retry_job, :cancel_job, :delete_job, :dismiss_failures]}
   ]
 
   use MishkaCmsCore.Agent.Actions,

@@ -11,7 +11,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
   alias MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel
   alias MishkaCmsCore.Accounts.Helper
 
-  @repo Application.compile_env!(:mishka_cms_core, :repo)
+  @job_events %{
+    "retry_job" => :retry_job,
+    "cancel_job" => :cancel_job,
+    "delete_job" => :delete_job
+  }
 
   @site_modal_id "site-details-modal"
 
@@ -57,7 +61,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
       |> assign(:viewer_oban, oban_admin?(socket.assigns.current_user))
       |> assign(:expanded_site_id, nil)
       |> assign(:expanded_site_name, nil)
-      |> assign(:failed_job_ids, MapSet.new())
       |> assign(:site_asset_topic, nil)
       |> Phoenix.LiveView.attach_hook(:site_health, :handle_info, &site_health_hook/2)
 
@@ -147,7 +150,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
     {:noreply,
      socket
      |> assign(:expanded_site_name, site.name)
-     |> assign(:failed_job_ids, failed_ids(health))
      |> maybe_subscribe_assets(site.name)}
   end
 
@@ -211,62 +213,33 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
     do: {:noreply, run_site_action(socket, :set_as_master, gettext("Master site updated"))}
 
   @impl true
-  def handle_event("retry_job", %{"id" => id}, socket),
-    do: {:noreply, job_action(socket, id, &Oban.retry_job/1)}
-
-  def handle_event("cancel_job", %{"id" => id}, socket),
-    do: {:noreply, job_action(socket, id, &Oban.cancel_job/1)}
-
-  def handle_event("delete_job", %{"id" => id}, socket),
-    do: {:noreply, job_action(socket, id, &Oban.delete_job/1)}
-
-  def handle_event("dismiss_failures", _params, socket) do
-    Enum.each(socket.assigns.failed_job_ids, fn id ->
-      with {int_id, ""} <- Integer.parse(id),
-           true <- owns_job?(socket, int_id),
-           do: Oban.delete_job(int_id)
-    end)
-
-    {:noreply, refresh(socket)}
-  end
-
-  defp failed_ids(health),
-    do: (health.unrecovered ++ health.recovered) |> Enum.map(& &1.id) |> MapSet.new()
-
-  # Two independent gates before any Oban write: the id must be one shown in THIS site's
-  # panel AND, re-checked against the DB, the job must belong to the viewer's site (master =
-  # any). The DB re-check is the real ACL boundary — it doesn't trust the rendered set, so a
-  # forged or cross-tenant id is rejected regardless of what's in `failed_job_ids`.
-  defp job_action(socket, id, fun) do
-    with true <- MapSet.member?(socket.assigns.failed_job_ids, id),
-         {int_id, ""} <- Integer.parse(id),
-         true <- owns_job?(socket, int_id) do
-      fun.(int_id)
-      refresh(socket)
-    else
-      _ -> socket
+  def handle_event(event, %{"id" => id}, socket) when is_map_key(@job_events, event) do
+    case Integer.parse(id) do
+      {job_id, ""} -> {:noreply, job_action(socket, @job_events[event], job_id)}
+      _not_a_job -> {:noreply, socket}
     end
   end
 
-  defp owns_job?(%{assigns: %{current_user: %{site_id: site_id}}}, int_id)
-       when is_binary(site_id),
-       do: job_belongs_to_site?(int_id, site_id)
+  def handle_event("dismiss_failures", _params, socket),
+    do: {:noreply, job_action(socket, :dismiss_failures, nil)}
 
-  defp owns_job?(%{assigns: %{current_user: %{site_id: nil}}}, _int_id), do: true
-  defp owns_job?(_socket, _int_id), do: false
+  # The card's job buttons are `MishkaCmsCore.Runtime.Site`'s health actions, the ones an agent
+  # runs: each reads the site as the viewer and touches only a failed compile job it lists.
+  defp job_action(%{assigns: %{expanded_site_id: site_id}} = socket, action, job_id)
+       when is_binary(site_id) do
+    MishkaCmsCore.Runtime.Site
+    |> Ash.ActionInput.for_action(action, job_arguments(site_id, job_id),
+      actor: socket.assigns.current_user
+    )
+    |> Ash.run_action()
 
-  # Only a table name or this module's own SQL is interpolated; values are bound parameters.
-  # sobelow_skip ["SQL.Query"]
-  defp job_belongs_to_site?(int_id, site_id) do
-    sql =
-      "SELECT 1 FROM oban_jobs WHERE id = $1 " <>
-        "AND COALESCE(args->>'site_id', args#>>'{data,site_id}') = $2 LIMIT 1"
-
-    case Ecto.Adapters.SQL.query(@repo, sql, [int_id, site_id]) do
-      {:ok, %{num_rows: n}} -> n > 0
-      _ -> false
-    end
+    refresh(socket)
   end
+
+  defp job_action(socket, _action, _job_id), do: socket
+
+  defp job_arguments(site_id, nil), do: %{site_id: site_id}
+  defp job_arguments(site_id, job_id), do: %{site_id: site_id, job_id: job_id}
 
   # The `:require_oban_admin` route gate's own rule.
   defp oban_admin?(user), do: Helper.oban_admin?(user)

@@ -40,6 +40,7 @@ defmodule MishkaCmsCore.Runtime.Site do
   import Phoenix.Component, only: [sigil_H: 2]
 
   alias MishkaCmsCore.Runtime.Idna
+  alias MishkaCmsCore.Runtime.Resources.Actions.SiteHealthCard
   alias MishkaCmsCore.Runtime.Resources.Changes
   import MishkaGervaz.UIAdapters.Tailwind, only: [copy_button: 1]
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
@@ -870,6 +871,39 @@ defmodule MishkaCmsCore.Runtime.Site do
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
       description "Lists all sites system-wide, bypassing tenant filtering (master users only)"
+    end
+
+    action :health, :map do
+      description "The site's health card, as the Sites page shows it: whether it serves, its compile jobs since the server started (in progress, failed and still failed, failed then recovered, each with its id, label, error and time), its records by kind and its CSS and JS bundles."
+      argument :site_id, :uuid, allow_nil?: false
+      run {SiteHealthCard, step: :health}
+    end
+
+    action :retry_job, :map do
+      description "Runs one of the site's failed compile jobs again (job_id, from health's unrecovered list)."
+      argument :site_id, :uuid, allow_nil?: false
+      argument :job_id, :integer, allow_nil?: false, constraints: [min: 1]
+      run {SiteHealthCard, step: :retry_job}
+    end
+
+    action :cancel_job, :map do
+      description "Cancels one of the site's failed compile jobs (job_id, from health's unrecovered list), so it is not tried again."
+      argument :site_id, :uuid, allow_nil?: false
+      argument :job_id, :integer, allow_nil?: false, constraints: [min: 1]
+      run {SiteHealthCard, step: :cancel_job}
+    end
+
+    action :delete_job, :map do
+      description "Deletes one of the site's failed compile jobs (job_id, from health's unrecovered or recovered list) and its alert."
+      argument :site_id, :uuid, allow_nil?: false
+      argument :job_id, :integer, allow_nil?: false, constraints: [min: 1]
+      run {SiteHealthCard, step: :delete_job}
+    end
+
+    action :dismiss_failures, :map do
+      description "Deletes every failed compile job the site's health card lists and clears its alerts. Answers the deleted job ids."
+      argument :site_id, :uuid, allow_nil?: false
+      run {SiteHealthCard, step: :dismiss_failures}
     end
 
     read :master_get do
