@@ -52,8 +52,9 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
       address in production: a site admin could then point the CMS at a service of its own
       network.
 
-  A failure answers `{:error, :unavailable}` (or `:not_found` for a missing object): a service
-  error can carry request details, so it never reaches a form or a job.
+  A key starts with the site's id, else the call is `{:error, :not_own_file}` and reaches no
+  bucket. A failure answers `{:error, :unavailable}` (or `:not_found` for a missing object): a
+  service error can carry request details, so it never reaches a form or a job.
   """
   use MishkaCmsCore.Runtime.Media.Provider,
     id: "s3",
@@ -153,19 +154,22 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   @impl true
   # sobelow_skip ["Traversal.FileModule"]
   def put(site_id, key, path, type, opts) do
-    with {:module, source} <- Code.ensure_loaded(Source),
+    with :ok <- site_key(site_id, key),
+         {:module, source} <- Code.ensure_loaded(Source),
          {:ok, bytes} <- File.read(path),
          input = source.new(bytes, content_type: type, path: path),
-         {:ok, _result} <- request(site_id, opts, fn s3, ctx -> s3.upload(key, input, ctx) end) do
+         {:ok, _result} <-
+           request(site_id, key, opts, fn s3, ctx -> s3.upload(key, input, ctx) end) do
       :ok
     else
+      {:error, :not_own_file} = refused -> refused
       {:error, _reason} -> {:error, :unavailable}
     end
   end
 
   @impl true
   def head(site_id, key, opts) do
-    case request(site_id, opts, fn s3, ctx -> s3.head(key, ctx) end) do
+    case request(site_id, key, opts, fn s3, ctx -> s3.head(key, ctx) end) do
       {:ok, %{byte_size: size}} when is_integer(size) -> {:ok, size}
       {:error, _reason} = error -> error
       _no_size -> {:error, :unavailable}
@@ -175,19 +179,21 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   @impl true
   def stream(site_id, key, opts) do
     range = Keyword.take(opts, [:range])
-    request(site_id, opts, fn s3, ctx -> s3.stream(key, ctx, range) end)
+    request(site_id, key, opts, fn s3, ctx -> s3.stream(key, ctx, range) end)
   end
 
   @impl true
   def delete(site_id, key, opts),
-    do: request(site_id, opts, fn s3, ctx -> s3.delete(key, ctx) end)
+    do: request(site_id, key, opts, fn s3, ctx -> s3.delete(key, ctx) end)
 
   @impl true
   def presign(site_id, key, opts) do
     signed = [presigned: true, expires_in: Keyword.get(opts, :expires_in, 300)]
     url = [disposition: :attachment, filename: opts[:filename]]
 
-    request(site_id, opts, signed, fn s3, ctx -> s3.url(key, ctx, struct(UrlOptions, url)) end)
+    request(site_id, key, opts, signed, fn s3, ctx ->
+      s3.url(key, ctx, struct(UrlOptions, url))
+    end)
   end
 
   @doc """
@@ -309,8 +315,9 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   defp present(value, default) when value in [nil, ""], do: default
   defp present(value, _default), do: value
 
-  defp request(site_id, opts, extra \\ [], fun) do
-    with {:module, s3} <- Code.ensure_loaded(Service),
+  defp request(site_id, key, opts, extra \\ [], fun) do
+    with :ok <- site_key(site_id, key),
+         {:module, s3} <- Code.ensure_loaded(Service),
          {:module, context} <- Code.ensure_loaded(Context),
          {:ok, options} <- options(site_id, opts) do
       case fun.(s3, context.new(options ++ extra)) do
@@ -319,7 +326,15 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
         result -> result
       end
     else
+      {:error, :not_own_file} = refused -> refused
       _missing -> {:error, :unavailable}
+    end
+  end
+
+  defp site_key(site_id, key) do
+    case String.starts_with?(key, site_id <> "/") do
+      true -> :ok
+      false -> {:error, :not_own_file}
     end
   end
 

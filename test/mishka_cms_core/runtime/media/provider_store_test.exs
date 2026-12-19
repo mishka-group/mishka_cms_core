@@ -142,6 +142,20 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderStoreTest do
       end
     end
 
+    test "a key of another site is refused before any bucket is asked", ctx do
+      other = "#{Ash.UUID.generate()}/file.pdf"
+
+      for call <- [
+            &Provider.head(S3, ctx.site_id, other, store: &1),
+            &Provider.delete(S3, ctx.site_id, other, store: &1),
+            &Provider.stream(S3, ctx.site_id, other, store: &1),
+            &Provider.presign(S3, ctx.site_id, other, store: &1, expires_in: 60),
+            &Provider.put(S3, ctx.site_id, other, "/missing", "x", store: &1)
+          ] do
+        assert {:error, :not_own_file} = call.(ctx.store)
+      end
+    end
+
     test "a listed test endpoint passes on its scheme, host and port only", ctx do
       put_allowed(["http://127.0.0.1:9000", "HTTP://MinIO.Local:9100/"])
       store = Map.put(ctx.store, :endpoint_url, "http://127.0.0.1:9000")

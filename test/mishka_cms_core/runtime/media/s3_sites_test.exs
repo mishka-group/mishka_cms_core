@@ -75,8 +75,9 @@ defmodule MishkaCmsCore.Runtime.Media.S3SitesTest do
     assert {:ok, _size} = Provider.head(S3, b.id, key_b, store: b.store)
     assert {:error, :not_found} = Provider.head(S3, b.id, key_b, store: a.store)
 
-    assert {:error, :not_found} = Provider.head(S3, b.id, key_a)
-    assert :ok = Provider.delete(S3, b.id, key_a)
+    assert {:error, :not_own_file} = Provider.head(S3, b.id, key_a)
+    assert {:error, :not_own_file} = Provider.delete(S3, b.id, key_a)
+    assert {:error, :not_own_file} = Provider.presign(S3, b.id, key_a, expires_in: 60)
     assert {:ok, _size} = Provider.head(S3, a.id, key_a)
 
     bytes_a = Files.png("site a")
