@@ -62,8 +62,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
 
   ## Rules
 
-    * `:never` — removing a site for good.
-    * `:person` — what changes a person's sign-in or who is a master: removing or archiving a site,
+    * `:person` — what changes a person's sign-in or who is a master: removing a site for good (a
+      master's alone, as the Sites page lets a master do it), removing or archiving a site,
       making a site the master, an account's removal, update (which may set its password),
       confirmation and turning off its authenticator; removing a record for good; and the captcha
       test, whose token only the widget in a person's browser hands out.
@@ -201,7 +201,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              do: {resource, action, rule}
            ) ++
            [
-             {Site, :permanent_destroy, :never},
+             {Site, :permanent_destroy, :person},
              {Site, :destroy, :person},
              {Site, :set_as_master, :person},
              {Site, :unset_as_master, :person},

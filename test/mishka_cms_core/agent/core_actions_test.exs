@@ -44,10 +44,12 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
     refute Enum.any?(names, &String.ends_with?(&1, [":read_any", ":get_any", ":by_token"]))
   end
 
-  test "what removes for good or changes a sign-in waits for a person, and a site's removal never runs" do
+  test "what removes for good or changes a sign-in waits for a person, a site's removal for good a master's alone" do
     rules = Map.new(served(), fn {name, map} -> {name, map.rule} end)
 
-    assert rules["runtime:site:permanent_destroy"] == :never
+    assert %{rule: :person, open_to: :master} =
+             served()["runtime:site:permanent_destroy"]
+
     assert rules["runtime:site:destroy"] == :person
     assert rules["runtime:page:permanent_destroy"] == :person
     assert rules["accounts:user:destroy"] == :person
