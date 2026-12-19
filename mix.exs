@@ -92,8 +92,7 @@ defmodule MishkaCmsCore.MixProject do
       {:hammer, "~> 7.6"},
       {:remote_ip, "~> 1.3"},
       {:ash, "~> 3.42"},
-      # TODO: drop override after igniter_css/igniter_js release with igniter ~> 0.9
-      {:igniter, "~> 0.9", only: [:dev, :test], override: true},
+      {:igniter, "~> 0.9", only: [:dev, :test]},
       {:oban, "~> 2.24"},
       {:lazy_html, "~> 0.1.17", only: :test},
       {:heroicons,
@@ -112,7 +111,7 @@ defmodule MishkaCmsCore.MixProject do
       {:telemetry_poller, "~> 1.3"},
       {:esbuild, "~> 0.10.1"},
       {:tailwind, "~> 0.5.2"},
-      {:igniter_js, "~> 0.5.2"},
+      {:igniter_js, "~> 0.5.3"},
       {:igniter_css, "~> 1.1"},
       {:ex_brotli, "~> 0.6.0"},
       {:sitemapper, "~> 0.10.0"},
