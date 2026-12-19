@@ -764,6 +764,51 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert {:error, _sentence} = endpoint.validate.("http://127.0.0.1:9000")
       assert {:ok, ""} = endpoint.validate.("")
     end
+
+    test "only a master sets a site's endpoint, a site admin the rest of its bucket", %{
+      site_id: site_id
+    } do
+      endpoint = "media.s3.endpoint_url"
+      master = create_user_with_permissions!(["admin:dashboard:setting"])
+      admin = create_user_with_permissions!(["admin:dashboard:setting"], site_id: site_id)
+
+      assert {:ok, %{saved: [^endpoint]}} =
+               MishkaCmsCore.Runtime.master_put_site_settings(
+                 site_id,
+                 %{endpoint => "https://s3.example.com"},
+                 actor: master
+               )
+
+      assert {:error, %Ash.Error.Invalid{errors: [refusal]}} =
+               MishkaCmsCore.Runtime.put_site_settings(
+                 %{endpoint => "https://other.example.com", "media.s3.bucket" => "site-media"},
+                 actor: admin,
+                 tenant: site_id
+               )
+
+      assert refusal.message == "is set by a master"
+      assert {:error, _forbidden} = Settings.put_as(admin, endpoint, "https://other.example.com")
+
+      assert {:ok, %{saved: ["media.s3.bucket"]}} =
+               MishkaCmsCore.Runtime.put_site_settings(%{"media.s3.bucket" => "site-media"},
+                 actor: admin,
+                 tenant: site_id
+               )
+
+      assert Settings.get_own(endpoint, nil, site_id) == "https://s3.example.com"
+      assert Settings.get_own("media.s3.bucket", nil, site_id) == "site-media"
+
+      {:ok, answer} =
+        MishkaCmsCore.Runtime.read_site_settings(%{category: "media"},
+          actor: admin,
+          tenant: site_id
+        )
+
+      editable = Map.new(answer.settings, &{&1.key, &1.editable})
+
+      assert %{^endpoint => false, "media.s3.bucket" => true, "media.s3.region" => true} =
+               editable
+    end
   end
 
   defp reads(site_id) do

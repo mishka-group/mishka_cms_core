@@ -102,7 +102,8 @@ defmodule MishkaCmsCore.Settings do
     inverted: false,
     under: nil,
     trim: false,
-    match: :exact
+    match: :exact,
+    written_by: :any
   }
 
   @type input_type :: :string | :text | :boolean | :integer | :select | :list | :secret | :image
@@ -132,7 +133,8 @@ defmodule MishkaCmsCore.Settings do
           inverted: boolean(),
           under: String.t() | nil,
           trim: boolean(),
-          match: :exact | :prefix
+          match: :exact | :prefix,
+          written_by: :any | :master
         }
 
   @doc """
@@ -456,6 +458,15 @@ defmodule MishkaCmsCore.Settings do
   end
 
   @doc """
+  Whether only a master may write the setting `key` (or `definition`) names: one declared
+  `written_by: :master`. A key no definition names is not.
+  """
+  @spec master_writes?(definition() | String.t() | nil) :: boolean()
+  def master_writes?(%{written_by: :master}), do: true
+  def master_writes?(key) when is_binary(key), do: key |> definition() |> master_writes?()
+  def master_writes?(_definition), do: false
+
+  @doc """
   Whether `user` may write the setting `definition` declares (`write_permission/1`). A definition of
   `scope: :user` is the user's own preference, and is theirs to write whenever they may see it
   (`permitted?/2`).
@@ -615,6 +626,14 @@ defmodule MishkaCmsCore.Settings do
 
   `:trim` (default `false`) strips the whitespace around a `:string` or `:text` before it is checked
   and stored.
+
+  `:written_by` (default `:any`) set to `:master` lets only a master write the setting, in Global or
+  on any site they pick. A site admin sees their site's value read-only, with a note that a master
+  sets it, and a write from them is refused by `MishkaCmsCore.Runtime.Setting`'s policies whatever
+  path it takes (`master_writes?/1`). For a value that points the CMS at another service, such as an
+  S3 endpoint:
+
+      Settings.define("acme.endpoint", :string, scope: :site, written_by: :master)
 
   `:collapsed` (default `false`) makes the setting's `:group` an accordion on the settings page: a
   group with any shown setting that declares it is drawn as a closed `<details>` titled by the group,

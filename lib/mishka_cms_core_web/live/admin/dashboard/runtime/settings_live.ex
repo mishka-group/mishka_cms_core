@@ -14,7 +14,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   admin is locked to their own site. Each setting declares a `scope`: `:global` settings are editable only in
   the Global view (shown read-only to a site), `:master` settings are Global-only and hidden from a
   site entirely, `:site` settings only in a site view, and `:both` (a global default a site may
-  override) in either, and one declared `editable?: false` is read-only to everyone. A setting is
+  override) in either, and one declared `editable?: false` is read-only to everyone. One declared
+  `written_by: :master` is read-only to a site admin, with a note that a master sets it. A setting is
   shown to whoever may write it (`MishkaCmsCore.Settings.writable?/2`): its declared `permission`, or
   `admin:dashboard:setting` when it declares none. A tab left with nothing to show is not drawn, so a
   dashboard admin without the setting area sees their own Preferences alone.
@@ -178,8 +179,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   # A tenant's scope is its own site for good, so what no site sees is out of its reach; a master
   # (`site_id` nil) may switch to any scope; anybody else reaches nothing.
-  defp in_reach?(definition, %{site_id: site_id}) when is_binary(site_id),
-    do: SiteSettings.reach(definition, site_id) != :hidden
+  defp in_reach?(definition, %{site_id: site_id} = user) when is_binary(site_id),
+    do: SiteSettings.reach(definition, site_id, user) != :hidden
 
   defp in_reach?(_definition, %{site_id: nil}), do: true
   defp in_reach?(_definition, _nobody), do: false
@@ -526,13 +527,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp group_name(msgid), do: msgid
 
   # What this viewer may see in `tab`: whether they may write the setting gates it entirely, then the
-  # active scope decides editable vs read-only vs gone (`SiteSettings.reach/2`).
+  # active scope and the viewer decide editable vs read-only vs gone (`SiteSettings.reach/3`).
   defp visible_fields(socket, tab) do
     tab
     |> Settings.definitions()
     |> Enum.filter(&permitted?(&1, socket.assigns.current_user))
     |> Enum.flat_map(fn definition ->
-      case SiteSettings.reach(definition, socket.assigns.active_scope) do
+      case SiteSettings.reach(
+             definition,
+             socket.assigns.active_scope,
+             socket.assigns.current_user
+           ) do
         :hidden -> []
         reach -> [{definition, reach == :editable}]
       end
@@ -869,6 +874,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       class="mt-2 text-[12px] font-medium text-[#9a978f]"
     >
       {Settings.text(@definition.description)}
+    </p>
+
+    <p
+      :if={!@editable && Settings.master_writes?(@definition)}
+      id={"master-only-#{dom_id(@definition.key)}"}
+      class="mt-2 text-[12px] font-medium text-[#9a978f]"
+    >
+      {gettext("A master sets this for your site.")}
     </p>
     """
   end

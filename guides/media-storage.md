@@ -24,7 +24,7 @@ Use a private bucket and a dedicated key. The key must read, write, check and de
 
 On **Settings → Media** (`/admin/dashboard/settings?tab=media`), the Storage group's **Where new files are stored** picks the store for one site: this server's disk, the S3 bucket (offered when the two dependencies above are installed), or a store an extension adds. A master picks the site in the scope picker first; a site admin changes only their own site. A site with no choice uses `:media_provider` from the app env (default `"local"`).
 
-When S3 is chosen, the same group shows the site's own bucket: **Bucket**, **Region**, **Endpoint** (a public `https` address, empty for AWS), **Folder in the bucket**, and the sealed **Access key ID** and **Secret access key**. The fields are checked when saved (`MishkaCmsCore.Runtime.Media.Providers.S3`'s `guardedstruct`). A site that names a bucket uses only its own fields and keys; a site that names none uses the deployment's bucket below. Changing a site's bucket does not move its files: rows stored in the old bucket are read from the bucket the site names now, so copy the objects first.
+When S3 is chosen, the same group shows the site's own bucket: **Bucket**, **Region**, **Endpoint** (a public `https` address, empty for AWS), **Folder in the bucket**, and the sealed **Access key ID** and **Secret access key**. Only a master sets the **Endpoint**, for any site they pick; a site admin sees it read-only and sets the other fields. The fields are checked when saved (`MishkaCmsCore.Runtime.Media.Providers.S3`'s `guardedstruct`). A site that names a bucket uses only its own fields and keys; a site that names none uses the deployment's bucket below. Changing a site's bucket does not move its files: rows stored in the old bucket are read from the bucket the site names now, so copy the objects first.
 
 ### The deployment's bucket
 
@@ -58,7 +58,7 @@ config :mishka_cms_core, MishkaCmsCore.Runtime.Media.Providers.S3,
 
 ### A local or test S3 server
 
-A site's **Endpoint** must be a public `https` address, so a site admin cannot point the CMS at a service of its own network. For a local or test S3 server only, such as MinIO on your machine, list its address under `:allowed_endpoints`: an endpoint passes when its scheme, host and port are those of one listed. Leave it out in production.
+A site's **Endpoint** is set by a master and must be a public `https` address, so the CMS is never pointed at a service of its own network. For a local or test S3 server only, such as MinIO on your machine, list its address under `:allowed_endpoints`: an endpoint passes when its scheme, host and port are those of one listed. Leave it out in production.
 
 ```elixir
 # config/dev.exs or config/test.exs, never config/runtime.exs of a production release
