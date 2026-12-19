@@ -50,6 +50,50 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   saying a person sets it in the admin, and so does its `:clear_secret`. A person's save from the
   settings page writes them as before, and no answer ever holds a secret's value.
 
+  ## Settings an extension owns
+
+  Some settings change only through their extension's own flow, such as a switch that first
+  checks what it switches to. Before a `:put`, `:reset` or `:put_languages` writes anything, and
+  after every core check has passed, the `"settings:save:check"` mishka_installer event
+  (`save_check_event/0`) is handed the keys about to change:
+
+      %{
+        step: :put | :reset,
+        site_id: site_id | nil,
+        actor: actor,
+        agent: boolean,
+        writes: %{key => value},
+        refused: %{},
+        routed: %{}
+      }
+
+  `writes` holds only the keys that change, each with the value the scope reads once saved; a key
+  left as it was is not asked about. `agent` is true for a call the CMS hub sends. A plugin answers
+  for the keys it owns and leaves the rest alone:
+
+    * `refused: %{key => sentence}` refuses the whole save, naming that key with that sentence,
+      and nothing is written;
+    * `routed: %{key => (-> :ok | {:ok, term} | {:error, sentence | Ash error})}` takes the key's
+      write over: once the whole save is checked, the core runs that function in place of its own
+      write, and the key is answered among `saved`. A function's error stops the save there, with
+      what was written before it kept, as a failed write of the core's own does. A route that is
+      not a function of no argument refuses the save.
+
+  The core names no extension here. While the event's plugins cannot run, every key of the save
+  is refused, as what they would refuse cannot be told.
+
+      defmodule MyExtension.Plugins.ModeSetting do
+        use MishkaInstaller.Event.Hook, event: "settings:save:check", initial: %{priority: 50}
+
+        @impl true
+        def call(%{writes: %{"my_extension.mode" => mode}} = state) do
+          switch = fn -> MyExtension.Mode.switch(state.site_id, mode, state.actor) end
+          {:reply, put_in(state, [:routed, "my_extension.mode"], switch)}
+        end
+
+        def call(state), do: {:reply, state}
+      end
+
   ## Telemetry
 
     * `[:mishka_cms, :settings, :saved]` — a save or a reset wrote. Measurements: `count` (keys
@@ -64,6 +108,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   alias MishkaCmsCore.Dashboard.Widget
   alias MishkaCmsCore.Runtime.Languages
   alias MishkaCmsCore.{Captcha, Mail, Settings}
+  alias MishkaInstaller.Event.Hook
 
   @most 200
 
@@ -85,6 +130,12 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
                   "errors",
                   "is not a setting of this widget, or not a value it takes"
                 )
+  @save_check "settings:save:check"
+  @loading dgettext_noop(
+             "errors",
+             "cannot be saved until the extension that owns it has loaded: try again in a moment"
+           )
+  @owned dgettext_noop("errors", "changes only through the extension that owns it")
   @language_keys %{languages: "site.languages", url_mode: "site.language_urls"}
   @locks_out dgettext_noop(
                "errors",
@@ -163,7 +214,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     |> Enum.map(fn {key, raw} ->
       context |> agent?() |> put(to_string(key), raw, site_id, actor)
     end)
-    |> saved(site_id, actor, :put)
+    |> saved(context, site_id, actor, :put)
   end
 
   defp step(:languages, _input, site_id, _actor) do
@@ -178,14 +229,14 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     {:ok, answered}
   end
 
-  defp step(:put_languages, %{arguments: arguments}, site_id, actor) do
+  defp step(:put_languages, %{arguments: arguments, context: context}, site_id, actor) do
     plan =
       for {name, key} <- @language_keys,
           raw = Map.get(arguments, name),
           raw != nil,
           do: planned(key, language_value(raw), site_id, actor, :cast)
 
-    saved(plan, site_id, actor, :put)
+    saved(plan, context, site_id, actor, :put)
   end
 
   defp step(:widget_settings, _input, _site_id, actor) do
@@ -220,11 +271,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     end
   end
 
-  defp step(:reset, %{arguments: %{keys: keys}}, site_id, actor) do
+  defp step(:reset, %{arguments: %{keys: keys}, context: context}, site_id, actor) do
     keys
     |> Enum.uniq()
     |> Enum.map(&planned(&1, :default, site_id, actor, :default))
-    |> saved(site_id, actor, :reset)
+    |> saved(context, site_id, actor, :reset)
   end
 
   defp step(:clear_secret, %{arguments: %{key: key}, context: context}, site_id, actor) do
@@ -492,10 +543,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     end
   end
 
-  defp saved(plan, site_id, actor, step) do
+  defp saved(plan, context, site_id, actor, step) do
     with :ok <- refused(plan),
+         {:ok, routes} <- owned(plan, context, site_id, actor, step),
          :ok <- locked_out(plan, site_id, actor),
-         :ok <- write_all(plan, site_id, actor) do
+         :ok <- write_all(plan, routes, site_id, actor) do
       keys =
         for {kind, definition, _value} <- plan, kind in [:write, :inherit], do: definition.key
 
@@ -518,6 +570,58 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     end
   end
 
+  @doc "The event an extension refuses or takes over the save of the settings it owns on (see the moduledoc)."
+  @spec save_check_event() :: String.t()
+  def save_check_event, do: @save_check
+
+  defp owned(plan, context, site_id, actor, step) do
+    plan
+    |> writes()
+    |> asked_owners(%{step: step, site_id: site_id, actor: actor, agent: agent?(context)})
+  end
+
+  defp writes(plan),
+    do:
+      for(
+        {kind, definition, value} <- plan,
+        kind in [:write, :inherit],
+        into: %{},
+        do: {definition.key, value}
+      )
+
+  defp asked_owners(writes, _call) when map_size(writes) == 0, do: {:ok, %{}}
+
+  defp asked_owners(writes, call) do
+    asked = Map.merge(call, %{writes: writes, refused: %{}, routed: %{}})
+    loading = %{asked | refused: Map.new(writes, fn {key, _value} -> {key, @loading} end)}
+
+    @save_check
+    |> Hook.call(asked, cannot_run: loading)
+    |> owners_said(writes)
+  end
+
+  defp owners_said(%{refused: refused}, _writes) when is_map(refused) and map_size(refused) > 0,
+    do:
+      {:error,
+       Ash.Error.Invalid.exception(
+         errors: for({key, sentence} <- refused, do: refusal(:values, key, sentence))
+       )}
+
+  defp owners_said(%{routed: routed}, writes) when is_map(routed) do
+    routes = for {key, route} <- routed, is_map_key(writes, key), into: %{}, do: {key, route}
+
+    case for({key, route} <- routes, not is_function(route, 0), do: key) do
+      [] ->
+        {:ok, routes}
+
+      keys ->
+        {:error,
+         Ash.Error.Invalid.exception(errors: Enum.map(keys, &refusal(:values, &1, @owned)))}
+    end
+  end
+
+  defp owners_said(_not_an_answer, _writes), do: {:ok, %{}}
+
   defp locked_out(plan, site_id, actor) do
     pending =
       for {kind, definition, value} <- plan,
@@ -531,8 +635,12 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     end
   end
 
-  defp write_all(plan, site_id, actor) do
+  defp write_all(plan, routes, site_id, actor) do
     Enum.reduce_while(plan, :ok, fn
+      {kind, %{key: key}, _value}, :ok
+      when kind in [:write, :inherit] and is_map_key(routes, key) ->
+        routes |> Map.fetch!(key) |> then(& &1.()) |> routed(key)
+
       {:write, definition, value}, :ok ->
         case write(definition, value, site_id, actor) do
           {:ok, _stored} -> {:cont, :ok}
@@ -549,6 +657,14 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
         {:cont, :ok}
     end)
   end
+
+  defp routed(:ok, _key), do: {:cont, :ok}
+  defp routed({:ok, _written}, _key), do: {:cont, :ok}
+
+  defp routed({:error, sentence}, key) when is_binary(sentence),
+    do: {:halt, {:error, refusal(:values, key, sentence)}}
+
+  defp routed({:error, error}, _key), do: {:halt, {:error, error}}
 
   defp write(%{scope: :user} = definition, value, _site_id, %{id: user_id}),
     do: Settings.put_user(definition.key, value, user_id)
