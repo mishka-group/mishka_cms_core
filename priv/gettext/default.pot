@@ -10810,88 +10810,89 @@ msgstr ""
 msgid "{$markup} cannot be a head tag: it can run a script or send the visitor to another page. A head tag is a meta, link or title tag with plain attributes, such as name, property, content, rel and href."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:123
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:141
 #, elixir-autogen, icu-format
 msgid "A key that may only read, write, check and delete objects of this bucket. Stored sealed and never shown again."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:93
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:111
 #, elixir-autogen, icu-format
 msgid "A private bucket for this site. Empty uses the bucket this installation is set up with. Changing it later leaves the files already stored in the old bucket unreadable here, so copy them over first."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:121
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:139
 #, elixir-autogen, icu-format
 msgid "Access key ID"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:88
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:106
 #, elixir-autogen, icu-format
 msgid "Bucket"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:103
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:121
 #, elixir-autogen, icu-format
 msgid "Endpoint"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/provider.ex:179
+#: lib/mishka_cms_core/runtime/media/provider.ex:199
 #, elixir-autogen, icu-format
 msgid "Files uploaded from now on go here. Files already in the library stay where they were stored, and are still read from there."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:112
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:130
 #, elixir-autogen, icu-format
 msgid "Folder in the bucket"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:108
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:126
 #, elixir-autogen, icu-format
 msgid "For an S3-compatible service, its https address. Empty for AWS S3, which the region decides."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:117
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:135
 #, elixir-autogen, icu-format
 msgid "Put the files under this folder of the bucket, such as library/. Optional."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:97
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:115
 #, elixir-autogen, icu-format
 msgid "Region"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:43
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:61
 #, elixir-autogen, icu-format
 msgid "S3 bucket (AWS S3 or S3-compatible)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:127
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:145
 #, elixir-autogen, icu-format
 msgid "Secret access key"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/provider.ex:175
-#: lib/mishka_cms_core/runtime/media/provider.ex:207
+#: lib/mishka_cms_core/runtime/media/cache_control.ex:58
+#: lib/mishka_cms_core/runtime/media/provider.ex:195
+#: lib/mishka_cms_core/runtime/media/provider.ex:228
 #, elixir-autogen, icu-format
 msgid "Storage"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:128
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:146
 #, elixir-autogen, icu-format
 msgid "Stored sealed and never shown again."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:101
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:119
 #, elixir-autogen, icu-format
 msgid "The bucket's region, such as us-east-1, or auto."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/local.ex:17
+#: lib/mishka_cms_core/runtime/media/providers/local.ex:28
 #, elixir-autogen, icu-format
 msgid "This server's disk"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/provider.ex:177
+#: lib/mishka_cms_core/runtime/media/provider.ex:197
 #, elixir-autogen, icu-format
 msgid "Where new files are stored"
 msgstr ""
@@ -10904,4 +10905,14 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:99
 #, elixir-autogen, icu-format
 msgid "What uploaded pictures keep of their metadata, and where files are stored"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/media/cache_control.ex:62
+#, elixir-autogen, icu-format
+msgid "A replaced or archived file shows everywhere within this time. 300 is five minutes, 3600 an hour; 0 makes browsers check every time. At most one year (31536000)."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/media/cache_control.ex:60
+#, elixir-autogen, icu-format
+msgid "How long browsers may keep a file (seconds)"
 msgstr ""

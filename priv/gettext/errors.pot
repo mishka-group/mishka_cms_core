@@ -1884,7 +1884,7 @@ msgstr ""
 msgid "Could not store the uploaded file."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/media/providers/s3.ex:257
+#: lib/mishka_cms_core/runtime/media/providers/s3.ex:349
 #, elixir-autogen, icu-format
 msgid "This value is not valid here."
 msgstr ""
