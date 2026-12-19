@@ -95,8 +95,6 @@ defmodule MishkaCmsCore.Runtime.Media do
 
     base_filter_sql "(archived_at IS NULL)"
 
-    # Delivery looks up an active path and site. The :unique_path_per_site identity
-    # already indexes both columns, including for a library with mixed providers.
     custom_indexes do
       index [:type]
       index [:format]
@@ -208,7 +206,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       # under that name.
       source do
         preload do
-          always folder: :media_category
+          always [:archived_data_url, folder: :media_category]
         end
       end
 
@@ -232,9 +230,7 @@ defmodule MishkaCmsCore.Runtime.Media do
             :site_id,
             :archived_at,
             :type,
-            :format,
-            :storage_provider,
-            :storage_key
+            :archived_data_url
           ]
 
           sortable false
@@ -254,7 +250,7 @@ defmodule MishkaCmsCore.Runtime.Media do
                 relative_path
 
               archived_at && is_image ->
-                Storage.thumbnail(record)
+                record[:archived_data_url]
 
               true ->
                 nil
@@ -299,8 +295,7 @@ defmodule MishkaCmsCore.Runtime.Media do
             :type,
             :archived_at,
             :updated_at,
-            :storage_provider,
-            :storage_key
+            :archived_data_url
           ]
 
           position :first
@@ -325,7 +320,7 @@ defmodule MishkaCmsCore.Runtime.Media do
                   MishkaCmsCore.Runtime.Media.Derivatives.url(relative_path, :tiny, v: updated_at)
 
                 archived_at && is_image ->
-                  Storage.thumbnail(record)
+                  record[:archived_data_url]
 
                 true ->
                   relative_path
@@ -2136,15 +2131,17 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       description "Returns the archived picture's small thumbnail as a data: URL, or nil"
 
-      calculation fn records, _context ->
-        Enum.map(records, fn
-          %{archived_at: nil} ->
-            nil
+      load [
+        :archived_at,
+        :type,
+        :relative_path,
+        :site_id,
+        :format,
+        :storage_provider,
+        :storage_key
+      ]
 
-          media ->
-            Storage.thumbnail(media)
-        end)
-      end
+      calculation fn records, _context -> Storage.thumbnails(records) end
     end
   end
 
@@ -2719,18 +2716,6 @@ defmodule MishkaCmsCore.Runtime.Media do
     end
   end
 
-  @doc """
-  Legacy path-only helper for local files. A path alone cannot identify an object version.
-  Use `store_upload/3` and `Storage.arguments/2` to create a media record on any provider.
-  """
-  def save_file_to_storage(info, site_id, category_id) do
-    if __MODULE__.Provider.default() == "local" do
-      with {:ok, file} <- store_upload(info, site_id, category_id), do: {:ok, file.relative_path}
-    else
-      store_error()
-    end
-  end
-
   defp store_error,
     do: {:error, file_error(dgettext_noop("errors", "Could not store the uploaded file."))}
 
@@ -2814,6 +2799,8 @@ defmodule MishkaCmsCore.Runtime.Media do
   Removes a media file for good, live or archived, with its variants — a file of the site
   `site_id`'s own folder only (see `storage_paths/2`). Any other path answers `{:error, :not_own_file}` and is left alone.
   """
+  # sobelow_skip ["Traversal.FileModule"]
+  # Every path is one `own_file/3` built inside the site's own folder.
   def delete_file_from_storage(relative_path, site_id) do
     case own_file(:delete, relative_path, site_id) do
       {:ok, %{relative: relative, active: active, archived: archived}} ->
@@ -2859,6 +2846,8 @@ defmodule MishkaCmsCore.Runtime.Media do
   Moves a restored row's file back to `uploads/` and queues its variants; the counterpart of
   `archive_file/2`.
   """
+  # sobelow_skip ["Traversal.FileModule"]
+  # Every path is one `own_file/3` built inside the site's own folder.
   def unarchive_file(relative_path, site_id) do
     case own_file(:unarchive, relative_path, site_id) do
       {:ok, %{relative: relative, active: active, archived: archived}} ->

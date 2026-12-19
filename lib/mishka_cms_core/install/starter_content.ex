@@ -124,7 +124,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
   The mark in the header, the footer and the home page is a picture in the MASTER site's media
   library, named `mishka-logo`, and every address of it is that row's `relative_path`. It is
   stored the way an upload is (`MishkaCmsCore.Runtime.Media.validate_and_process_file/1`, then
-  `save_file_to_storage/3`), so it can be replaced, archived or deleted from the media manager like
+  `store_upload/3`), so it can be replaced, archived or deleted from the media manager like
   any other file. A site that is not the master draws the master's picture, which is what a
   dev site does. It ships as a PNG under `priv/install`: the library refuses SVG, because a vector
   served from the site's own origin can carry a script.

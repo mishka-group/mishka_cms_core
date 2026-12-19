@@ -123,9 +123,12 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
     File.write!(file, bytes)
   end
 
+  # The row as the table reads it: with the preloads its source declares.
   defp rendered(column_name, row) do
     column = MishkaGervaz.Resource.Info.Table.column(Media, column_name)
-    column.render.(Map.new(column.requires, &{&1, Map.get(row, &1)}))
+    preloads = MishkaGervaz.Resource.Info.Table.all_preloads(Media, false) -- [:folder]
+    loaded = Ash.load!(row, preloads, authorize?: false)
+    column.render.(Map.new(column.requires, &{&1, Map.get(loaded, &1)}))
   end
 
   defp names(site),
@@ -382,7 +385,7 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
 
   describe "a new upload" do
     test "is stored in the site's own folder", %{dir: dir, site: site} do
-      assert {:ok, path} = Media.save_file_to_storage(file_info("new"), site.id, nil)
+      assert {:ok, %{relative_path: path}} = Media.store_upload(file_info("new"), site.id, nil)
       assert String.starts_with?(path, "/uploads/#{site.id}/media/uncategorized/")
       assert File.read!(Path.join([dir, "uploads", under_uploads(path)])) == "new"
     end
@@ -395,14 +398,14 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
       theirs = Path.join([dir, "uploads", other.id, "media"])
 
       assert {:error, %Ash.Error.Invalid{}} =
-               Media.save_file_to_storage(file_info("new"), site.id, "../../#{other.id}/media")
+               Media.store_upload(file_info("new"), site.id, "../../#{other.id}/media")
 
       refute File.exists?(theirs)
     end
 
     test "is refused when there is no site to store it for", %{dir: dir} do
       assert {:error, %Ash.Error.Invalid{}} =
-               Media.save_file_to_storage(file_info("new"), nil, nil)
+               Media.store_upload(file_info("new"), nil, nil)
 
       assert File.ls!(dir) == []
     end
@@ -917,7 +920,7 @@ defmodule MishkaCmsCore.Runtime.MediaStorageTest do
       :ok = site |> row!(theirs) |> delete_for_good!(admin)
       assert_receive {:media_path_refused, :delete, ^site_id, ^theirs}
 
-      Media.save_file_to_storage(file_info("new"), site.id, "../../#{other.id}/media")
+      Media.store_upload(file_info("new"), site.id, "../../#{other.id}/media")
       assert_receive {:media_path_refused, :save, ^site_id, "/uploads/" <> _}
     end
 

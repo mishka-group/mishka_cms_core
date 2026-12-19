@@ -20,7 +20,7 @@ defmodule MishkaCmsCore.Dev.SeedMedia do
   what it can describe.
 
   Storing goes through the resource's own upload path — `Media.validate_and_process_file/1` then
-  `Media.save_file_to_storage/3` — so a seeded row lands exactly where an uploaded one does, under
+  `Media.store_upload/3` — so a seeded row lands exactly where an uploaded one does, under
   `/uploads/<site>/media/<category>/<uuid>.<ext>`, and replacing, archiving or deleting it from the
   admin works on it like any other file. The copy is staged through a temporary file first: storing
   removes the source it is given, and the source here is a file the repository ships.
