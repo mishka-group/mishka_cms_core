@@ -6,8 +6,8 @@ defmodule MishkaCmsCore.Runtime.LocaleRouting do
   @moduledoc """
   What only the CMS knows about a request's language, given to `Localize.Plug.PutLocale`,
   `Localize.Plug.LocalePrefix` and `Localize.Routes.Prefix.target/3` as functions of the request:
-  the site's languages, its first one, its URL mode, which sources may decide, and whether a page
-  exists at an address. `MishkaCmsCore.Runtime.Plugs.LanguagePlug` wires them in; a host names none
+  the site's languages, its first one, its URL mode, which sources may decide, the Gettext backends
+  its language is set on, and whether a page exists at an address. `MishkaCmsCore.Runtime.Plugs.LanguagePlug` wires them in; a host names none
   of them.
 
   The site is the request's `current_site` assign (`MishkaCmsCore.Runtime.Plugs.SiteLookupPlug`),
@@ -84,6 +84,13 @@ defmodule MishkaCmsCore.Runtime.LocaleRouting do
   @doc "The site's languages (`Languages.site/1`), for `Localize.Plug.PutLocale`'s `:supported`."
   @spec locales(Plug.Conn.t() | Request.t(), keyword()) :: [String.t()]
   def locales(request, _opts \\ []), do: request |> site_id() |> Languages.site()
+
+  @doc """
+  The Gettext backends a request's language is set on (`Languages.gettext_backends/0`), for
+  `Localize.Plug.PutLocale`'s `:gettext`.
+  """
+  @spec gettext(Plug.Conn.t(), keyword()) :: [module()]
+  def gettext(_conn, _opts), do: Languages.gettext_backends()
 
   @doc "The site's first language (`Languages.primary/1`), for `Localize.Plug.PutLocale`'s `:default`."
   @spec default_locale(Plug.Conn.t(), keyword()) :: {:ok, Localize.LanguageTag.t()} | :error

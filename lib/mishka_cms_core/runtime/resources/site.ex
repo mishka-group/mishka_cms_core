@@ -39,6 +39,7 @@ defmodule MishkaCmsCore.Runtime.Site do
 
   import Phoenix.Component, only: [sigil_H: 2]
 
+  alias MishkaCmsCore.Runtime.Idna
   alias MishkaCmsCore.Runtime.Resources.Changes
   import MishkaGervaz.UIAdapters.Tailwind, only: [copy_button: 1]
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
@@ -361,8 +362,8 @@ defmodule MishkaCmsCore.Runtime.Site do
             url =
               cond do
                 domain in [nil, ""] -> nil
-                MishkaCmsCore.Runtime.OriginValidator.web_url?(domain) -> domain
-                true -> "https://" <> domain
+                MishkaCmsCore.Runtime.OriginValidator.web_url?(domain) -> Idna.display(domain)
+                true -> "https://" <> Idna.display(domain)
               end
 
             assigns = %{api_only?: record.mode == :api_only, url: url}
@@ -417,6 +418,7 @@ defmodule MishkaCmsCore.Runtime.Site do
 
         column :allowed_origins do
           label fn -> dgettext("mishka_gervaz", "Origins") end
+          format fn origins -> origins |> List.wrap() |> Enum.map(&Idna.display/1) end
 
           ui do
             type :tags
@@ -792,8 +794,7 @@ defmodule MishkaCmsCore.Runtime.Site do
       derives: "sanitize(trim) validate(string, not_empty, min_len=3, max_len=70)"
 
     field :host, :string,
-      derives:
-        "sanitize(trim, downcase) validate(string, not_empty, min_len=3, max_len=200, either=[hostname, ip])"
+      derives: "sanitize(trim, downcase) validate(string, not_empty, min_len=3, max_len=200)"
 
     field :priority, :integer, derives: "validate(integer, min_len=0, max_len=100)"
     field :active, :boolean, derives: "validate(boolean)"
@@ -916,6 +917,8 @@ defmodule MishkaCmsCore.Runtime.Site do
     create :create do
       primary? true
 
+      change Changes.SiteAddresses
+
       validate present([:name])
       validate present([:host])
       validate {MishkaCmsCore.Runtime.Resources.Validations.DomainValidator, []}
@@ -933,6 +936,8 @@ defmodule MishkaCmsCore.Runtime.Site do
     update :update do
       primary? true
       require_atomic? false
+
+      change Changes.SiteAddresses
 
       validate absent(:archived_at) do
         message dgettext_noop("errors", "Cannot edit archived site. Please unarchive it first.")

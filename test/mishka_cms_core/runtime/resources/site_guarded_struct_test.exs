@@ -334,26 +334,22 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteGuardedStructTest do
     end
   end
 
-  describe "Proof that GuardedStruct.validate fires through Ash — using either=[hostname, ip] (no Ash equivalent)" do
-    test "host with underscore passes Ash constraints, fails GuardedStruct's either=[hostname, ip]" do
-      changeset =
-        Ash.Changeset.for_create(
-          Site,
-          :create,
-          %{name: "regex-target", host: "bad_host.io"},
-          authorize?: false
-        )
+  describe "a Site's host is checked once, in sentences" do
+    test "a host with a scheme, a port or a character a name cannot have gets one sentence" do
+      for host <- ["https://x.localhost", "x.localhost:99", "bad_host.io", "xn--zz.localhost"] do
+        changeset =
+          Ash.Changeset.for_create(Site, :create, %{name: "one-error", host: host},
+            authorize?: false
+          )
 
-      refute changeset.valid?
-      assert changeset.attributes.host == "bad_host.io"
+        refute changeset.valid?, host
 
-      host_messages =
-        changeset.errors
-        |> Enum.filter(&match?(%{field: :host}, &1))
-        |> Enum.map(& &1.message)
+        assert [message] =
+                 for(%{field: :host, message: message} <- changeset.errors, do: message),
+               host
 
-      assert Enum.any?(host_messages, &String.contains?(&1, "None of the conditions")),
-             "expected GuardedStruct's either error in #{inspect(host_messages)}"
+        assert MishkaGervaz.Errors.sentence?(message), "#{host}: #{message}"
+      end
     end
 
     # #175: `hostname` alone refused a loopback address, so `http://127.0.0.1:4000` had no site.
@@ -372,17 +368,19 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteGuardedStructTest do
              ).valid?
     end
 
-    test "host matching the hostname pattern passes the GuardedStruct layer" do
-      {:ok, site} =
-        Site
-        |> Ash.Changeset.for_create(
-          :create,
-          %{name: "regex-ok", host: "good-host.io"},
-          authorize?: false
-        )
-        |> Ash.create()
-
-      assert site.host == "good-host.io"
+    test "a plain or an international host name is a host" do
+      for {typed, stored} <- [
+            {"good-host.io", "good-host.io"},
+            {"intranet", "intranet"},
+            {"Bücher.de", "xn--bcher-kva.de"}
+          ] do
+        assert {:ok, %{host: ^stored}} =
+                 Site
+                 |> Ash.Changeset.for_create(:create, %{name: "name #{stored}", host: typed},
+                   authorize?: false
+                 )
+                 |> Ash.create()
+      end
     end
   end
 

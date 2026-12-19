@@ -1288,7 +1288,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
           <pre
             id="runtime-preview-source"
             dir="ltr"
-            class="max-h-[55vh] overflow-auto rounded-[12px] bg-[#1c1b22] p-[18px] font-['Space_Grotesk'] text-[12px] leading-[1.6] text-[#c9c6d6] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            class="max-h-[55vh] overflow-auto rounded-[12px] bg-[#1c1b22] p-[18px] font-['Space_Grotesk'] text-[12px] leading-[1.6] text-[#c9c6d6] scroll-thin [--scroll-thumb:#4a4852]"
           ><code phx-no-curly-interpolation><%= @source %></code></pre>
       <% end %>
     </div>

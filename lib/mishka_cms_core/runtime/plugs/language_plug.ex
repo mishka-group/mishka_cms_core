@@ -19,9 +19,11 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
       dashboard page answers `content-language` in the admin's (`LocaleRouting.admin_session/1`).
     * An address a redirect rule rewrote (`conn.assigns.mishka_cms_rewrite`) is left where it is
       and not remembered.
-    * The language is set for Localize and every Gettext backend through
-      `MishkaCmsCore.Runtime.Languages.speak/1`, whose catalog match is kept once found, and in
-      `conn.assigns.site_language` (`spoken/1`).
+    * The language is set for Localize and for the core's and the site's Gettext backends by
+      `Localize.Plug.PutLocale` (`gettext: {LocaleRouting, :gettext}`). A language with no catalog
+      is set as its canonical tag (`gettext_locale: :always`), as
+      `MishkaCmsCore.Runtime.Languages.speak/1` does, so Gettext names it and answers each word
+      untranslated. It is also kept in `conn.assigns.site_language` (`spoken/1`).
 
   A live navigation never reaches a plug, so `MishkaCmsWeb.RuntimeLive` asks
   `MishkaCmsCore.Runtime.LocaleRouting.target/3` after its redirect rules.
@@ -44,6 +46,8 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
           from: {LocaleRouting, :locale_sources, [live_view]},
           supported: {LocaleRouting, :locales},
           default: {LocaleRouting, :default_locale},
+          gettext: {LocaleRouting, :gettext},
+          gettext_locale: :always,
           session_key: Languages.session(),
           content_language: true
         ),
@@ -97,7 +101,6 @@ defmodule MishkaCmsCore.Runtime.Plugs.LanguagePlug do
   defp spoken_in(conn) do
     case PutLocale.get_locale(conn) do
       %Localize.LanguageTag{} = tag ->
-        :ok = Languages.speak(tag)
         assign(conn, :site_language, Localize.LanguageTag.to_string(tag))
 
       nil ->

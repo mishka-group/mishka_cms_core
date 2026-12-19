@@ -370,6 +370,27 @@ defmodule MishkaCmsCore.CaptchaTest do
       assert Captcha.check(token("shared"), site.id, :sign_in, %{}) == :ok
     end
 
+    test "compares an international site's address with the answer's in ACE form" do
+      unicode = "bücher-captcha-#{System.unique_integer([:positive])}.test"
+      site = create_site!(name: unicode, host: unicode, active: true)
+      :ok = SiteState.save(Map.take(site, [:id, :name, :host, :priority, :active, :master]))
+      on_exit(fn -> SiteState.delete(site.id) end)
+      turnstile!(site)
+      put!(site, "security.captcha.turnstile.secret_key", "0x-a-real-secret")
+
+      for hostname <- [unicode, String.upcase(site.host), site.host] do
+        answer!(%{"success" => true, "hostname" => hostname})
+        assert Captcha.check(token("home"), site.id, :sign_in, %{}) == :ok, hostname
+      end
+
+      for hostname <- ["bücher-elsewhere.test", "xn--zz.test"] do
+        answer!(%{"success" => true, "hostname" => hostname})
+
+        assert {:error, {:failed, _away}} = Captcha.check(token("away"), site.id, :sign_in, %{}),
+               hostname
+      end
+    end
+
     test "holds a real key's token to the form it was solved for", %{site: site} do
       put!(site, "security.captcha.turnstile.secret_key", "0x-a-real-secret")
       answer!(%{"success" => true, "hostname" => site.host, "action" => "register"})

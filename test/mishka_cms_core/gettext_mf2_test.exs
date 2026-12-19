@@ -111,6 +111,15 @@ defmodule MishkaCmsCore.GettextMF2Test do
       assert text == Localized.unmark(text)
     end
 
+    test "keeps the isolates a binding's own value carries, and adds none around it" do
+      value = "\u2067متجر\u2069 Acme"
+
+      assert Localized.plain("default", gettext_noop("Continue with {$provider}"), provider: value) ==
+               "Continue with " <> value
+
+      assert gettext("Continue with {$provider}", provider: value) =~ "\u2068" <> value <> "\u2069"
+    end
+
     test "translates in the reader's language, from the site's catalogue too" do
       :ok = Languages.speak("ar")
 

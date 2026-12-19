@@ -36,6 +36,7 @@ defmodule MishkaCmsCore.Captcha do
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.Captcha.Provider
+  alias MishkaCmsCore.Runtime.Idna
   alias MishkaCmsCore.Runtime.States.{RateLimitState, SiteState}
   alias MishkaCmsCore.Settings
 
@@ -298,8 +299,24 @@ defmodule MishkaCmsCore.Captcha do
       Settings.get_own(@domain_key, true, site_id) == false -> :ok
       is_nil(expected) -> :ok
       not is_binary(hostname) -> {:error, {:failed, "no address in the answer"}}
-      String.downcase(hostname) == String.downcase(expected) -> :ok
+      same_host?(hostname, expected) -> :ok
       true -> {:error, {:failed, "solved on #{hostname}, not #{expected}"}}
+    end
+  end
+
+  # Both sides in ACE form: a site's host is stored so, and a provider that answers a Unicode name
+  # is read the same way. A name that cannot be converted matches nothing.
+  defp same_host?(hostname, expected) do
+    case {ace(hostname), ace(expected)} do
+      {{:ok, host}, {:ok, host}} -> true
+      _other -> false
+    end
+  end
+
+  defp ace(host) do
+    case Idna.ascii?(host) do
+      true -> {:ok, String.downcase(host, :ascii)}
+      false -> Idna.host(host)
     end
   end
 

@@ -117,10 +117,41 @@ defmodule MishkaCmsCoreWeb.Templates.CardChromeTest do
       assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) == "Showing 1–38 of 73"
     end
 
+    test "counts a row that came in over realtime, which leaves next_offset behind" do
+      state = %{
+        total_count: 1,
+        page: 1,
+        first_page: 1,
+        next_offset: 0,
+        shown_ids: MapSet.new([1])
+      }
+
+      assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) == "Showing 1–1 of 1"
+
+      state = %{
+        total_count: 3,
+        page: 1,
+        first_page: 1,
+        next_offset: 1,
+        shown_ids: MapSet.new(1..3)
+      }
+
+      assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) == "Showing 1–3 of 3"
+    end
+
     test "counts no rows of a page past the last" do
       state = %{loading: :loaded, total_count: 136, page: 999, first_page: 1, next_offset: 0}
 
       assert unmarked(CardChrome.range_label(state, 20, nil, :load_more)) == "Showing 0 of 136"
+    end
+  end
+
+  describe "total_label/2" do
+    test "names one item in the singular and more in the plural" do
+      assert unmarked(CardChrome.total_label(%{total_count: 1}, nil)) == "1 item"
+      assert unmarked(CardChrome.total_label(%{total_count: 3}, nil)) == "3 items"
+      assert unmarked(CardChrome.total_label(%{total_count: 0}, nil)) == "0 items"
+      assert CardChrome.total_label(%{total_count: 0}, "No tags") == "No tags"
     end
   end
 
@@ -167,17 +198,38 @@ defmodule MishkaCmsCoreWeb.Templates.CardChromeTest do
 
   describe "shown_range/3" do
     test "runs from the first row shown to the last" do
-      assert CardChrome.shown_range(%{page: 3, first_page: 3, next_offset: 60}, 20, 136) ==
+      assert CardChrome.shown_range(
+               %{page: 3, first_page: 3, next_offset: 60, total_count: 136},
+               20,
+               136
+             ) ==
                {41, 60}
 
-      assert CardChrome.shown_range(%{page: 3, first_page: 1, next_offset: 60}, 20, 136) ==
+      assert CardChrome.shown_range(
+               %{page: 3, first_page: 1, next_offset: 60, total_count: 136},
+               20,
+               136
+             ) ==
                {1, 60}
 
-      assert CardChrome.shown_range(%{page: 3, first_page: 1, next_offset: 57}, 20, 136) ==
+      assert CardChrome.shown_range(
+               %{page: 3, first_page: 1, next_offset: 57, total_count: 136},
+               20,
+               136
+             ) ==
                {1, 57}
 
-      assert CardChrome.shown_range(%{page: 3, first_page: 1, next_offset: 60}, 20, 48) == {1, 48}
-      assert CardChrome.shown_range(%{page: 999, first_page: 999, next_offset: 0}, 20, 136) == nil
+      assert CardChrome.shown_range(
+               %{page: 3, first_page: 1, next_offset: 60, total_count: 48},
+               20,
+               48
+             ) == {1, 48}
+
+      assert CardChrome.shown_range(
+               %{page: 999, first_page: 999, next_offset: 0, total_count: 136},
+               20,
+               136
+             ) == nil
     end
 
     test "is nil on a page past the last, however far the capped total reaches" do

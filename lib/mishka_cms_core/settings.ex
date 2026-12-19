@@ -123,7 +123,7 @@ defmodule MishkaCmsCore.Settings do
           max: integer() | nil,
           attention_on_default: boolean(),
           permission: AccessPermissions.requirement() | [AccessPermissions.requirement()] | nil,
-          validate: (term() -> boolean() | {:ok, term()} | :error) | nil,
+          validate: (term() -> boolean() | {:ok, term()} | :error | {:error, String.t()}) | nil,
           resolve: :override | :any | :own,
           global_label: String.t() | nil,
           visible: boolean() | (map() -> boolean()),
@@ -477,11 +477,12 @@ defmodule MishkaCmsCore.Settings do
   binary; `:list` takes a list of strings or the comma-separated text the settings page sends, each
   entry trimmed and blanks and repeats dropped. Anything else — an unparsable number, a value off a
   select's list, a list holding something other than strings, an unknown type — is `:error`, and so
-  is a value of the right type that the definition's `:validate` answers `false` for. Nothing is
-  coerced to a silent zero or nil: a value that cannot be trusted is refused and the caller decides
-  what to tell the admin.
+  is a value of the right type that the definition's `:validate` answers `false` for. A
+  `:validate` that refuses with `{:error, sentence}` is answered `{:error, sentence}`, so the
+  settings page says why under the field. Nothing is coerced to a silent zero or nil: a value that
+  cannot be trusted is refused and the caller decides what to tell the admin.
   """
-  @spec cast(definition() | map(), term()) :: {:ok, term()} | :error
+  @spec cast(definition() | map(), term()) :: {:ok, term()} | :error | {:error, String.t()}
   def cast(definition, value) do
     with {:ok, cast} <- cast_type(definition, trimmed(definition, value)),
          do: validated(definition, cast)
@@ -494,6 +495,7 @@ defmodule MishkaCmsCore.Settings do
     case validate.(value) do
       true -> {:ok, value}
       {:ok, stored} -> {:ok, stored}
+      {:error, sentence} when is_binary(sentence) -> {:error, sentence}
       _refused -> :error
     end
   end
@@ -597,7 +599,9 @@ defmodule MishkaCmsCore.Settings do
   disappears with them — and
   `:validate` (default `nil`), a one-argument function answering whether a value `cast/2` has
   already typed may be stored, for a rule the type alone does not hold — `true` or `false`, or
-  `{:ok, value}` to store `value` in its place and `:error` to refuse: `site.languages` is a list of
+  `{:ok, value}` to store `value` in its place and `:error` to refuse, or `{:error, sentence}` to
+  refuse with the sentence the settings page shows under the field (untranslated, the `errors`
+  domain; `Mail.address/1` answers so for `mailer.from`): `site.languages` is a list of
   strings, only language codes, each stored as its canonical tag (`Languages.cast/1`) — `:resolve` (default `:override`, a site's value replaces the
   global one), set to `:any` for a boolean whose global and site values are OR-ed, as `cms.offline`'s
   are: a site's view then shows the site's own value and says when the global one holds it on, or
@@ -1233,6 +1237,9 @@ defmodule MishkaCmsCore.Settings do
     table ++ MishkaCmsCore.Accounts.SignInProvider.settings() ++ gate
   end
 
+  defp mail_address(""), do: {:ok, ""}
+  defp mail_address(value), do: MishkaCmsCore.Mail.address(value)
+
   # THE EMAIL TAB. Which provider a scope sends through and that provider's own fields come from
   # `MishkaCmsCore.Mail.settings/0` — the registered provider plugins — and the sender is the
   # scope's own, like the provider: a site never sends as another one.
@@ -1243,6 +1250,7 @@ defmodule MishkaCmsCore.Settings do
       provider,
       define("mailer.from", :string,
         default: "",
+        validate: &mail_address/1,
         category: "email",
         group: gettext_noop("Sender"),
         scope: :both,
@@ -1266,6 +1274,7 @@ defmodule MishkaCmsCore.Settings do
       ),
       define("mailer.reply_to", :string,
         default: "",
+        validate: &mail_address/1,
         category: "email",
         group: gettext_noop("Sender"),
         scope: :both,

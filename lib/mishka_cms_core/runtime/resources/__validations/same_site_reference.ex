@@ -15,7 +15,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference do
   archived is refused with "That <label> is archived. Restore it first."
 
   Checked whoever writes, the system included: the rule is about the two records, not the actor.
-  Nothing is checked when the id is absent or unchanged.
+  Nothing is checked when the id is absent or unchanged, and nothing is read when the record names
+  itself: a new master edition whose `language_group_id` is its own id
+  (`MishkaCmsCore.Runtime.Resources.Changes.SetLanguageGroupId` with `before_action?: true`) is on
+  its own site, though it is not stored yet. Whether a record may be its own parent is another
+  rule's to say.
 
   Each refusal is written in the Gettext locale of the process the action runs in, `errors` domain,
   with the `:label` translated in the same domain; a request with no locale reads it in English.
@@ -157,6 +161,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference do
         target = target(changeset, opts[:resource])
 
         cond do
+          itself?(changeset, target, id) ->
+            :ok
+
           reachable?(site_id, target, id, opts) ->
             :ok
 
@@ -224,6 +231,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference do
     {module, function, args} = Ash.Resource.Info.multitenancy_parse_attribute(changeset.resource)
     apply(module, function, [changeset.to_tenant | args])
   end
+
+  defp itself?(%{resource: resource} = changeset, {:ok, resource}, id),
+    do: Ash.Changeset.get_attribute(changeset, :id) == id
+
+  defp itself?(_changeset, _target, _id), do: false
 
   defp reachable?(site_id, {:ok, resource}, id, opts) do
     case Ash.get(resource, id, action: opts[:read_action], authorize?: false) do

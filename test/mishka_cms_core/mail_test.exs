@@ -21,6 +21,7 @@ defmodule MishkaCmsCore.MailTest do
   alias MishkaCmsCore.Mail
   alias MishkaCmsCore.Mail.{Delivery, Provider}
   alias MishkaCmsCore.Mail.Workers.DeliverWorker
+  alias MishkaCmsCore.Runtime.Idna
   alias MishkaCmsCore.Runtime.Setting
   alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
   alias MishkaCmsCore.Settings
@@ -264,6 +265,65 @@ defmodule MishkaCmsCore.MailTest do
     end
   end
 
+  describe "the sender's address" do
+    defp cached_site!(fields) do
+      id = Ecto.UUID.generate()
+
+      base = %{id: id, name: "s-#{id}", host: "api-#{id}.example.com", priority: 0, active: true}
+      :ok = SiteState.save(Map.merge(base, fields))
+
+      on_exit(fn -> SiteState.delete(id) end)
+      id
+    end
+
+    test "noreply@ takes the frontend domain's host alone, with no scheme or port" do
+      for domain <- [
+            "app.example.com:3000",
+            "https://app.example.com:8443",
+            "HTTPS://App.Example.com",
+            "app.example.com"
+          ] do
+        site_id = cached_site!(%{frontend_domain: domain})
+        assert Mail.from_address(site_id) == "noreply@app.example.com", domain
+      end
+    end
+
+    test "noreply@ takes an international domain in its ACE form" do
+      for domain <- ["xn--bcher-kva.de", "https://bücher.de:8443"] do
+        site_id = cached_site!(%{frontend_domain: domain})
+        assert Mail.from_address(site_id) == "noreply@xn--bcher-kva.de", domain
+      end
+    end
+
+    test "noreply@ an IP address or a dotless host is a .test name, as the installer offers" do
+      assert "127.0.0.1" |> then(&cached_site!(%{host: &1})) |> Mail.from_address() ==
+               "noreply@localhost.test"
+
+      assert "intranet" |> then(&cached_site!(%{host: &1})) |> Mail.from_address() ==
+               "noreply@intranet.test"
+    end
+
+    test "mailer.from and mailer.reply_to are checked when saved and stored in ACE form" do
+      for key <- ["mailer.from", "mailer.reply_to"] do
+        definition = Settings.definition(key)
+
+        assert Settings.cast(definition, "info@BÜCHER.de") == {:ok, "info@xn--bcher-kva.de"}
+        assert Settings.cast(definition, "") == {:ok, ""}
+
+        for {bad, reason} <- [
+              {"info@xn--zz.com", :punycode_invalid},
+              {"müller@bücher.de", :local_part},
+              {"info", :no_at}
+            ] do
+          assert Settings.cast(definition, bad) == {:error, Idna.message(reason)}, "#{key} #{bad}"
+        end
+
+        assert {:error, sentence} = Settings.cast(definition, "info@example")
+        assert MishkaGervaz.Errors.sentence?(sentence)
+      end
+    end
+  end
+
   describe "Resend" do
     setup %{site: site} do
       use_req_client()
@@ -320,12 +380,30 @@ defmodule MishkaCmsCore.MailTest do
       assert {:ok, "msg_test"} = Mail.send_test(site.id, "delivered@resend.dev", actor: admin)
       assert {:error, "That is not an email address."} = Mail.send_test(site.id, "nobody")
 
+      assert {:error, "That is not an email address."} =
+               Mail.send_test(site.id, "nobody@xn--zz.com")
+
       assert [%{purpose: "test", status: :sent, recipient: "delivered@resend.dev"} = sent] =
                Delivery
                |> Ash.Query.filter(purpose == "test")
                |> Ash.read!(authorize?: false, tenant: site.id)
 
       assert sent.user_id == admin.id
+    end
+
+    test "a test email to an international domain goes to its ACE form", %{site: site} do
+      Req.Test.stub(ResendStub, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        assert %{"to" => ["ada@xn--bcher-kva.de"]} = JSON.decode!(body)
+        Req.Test.json(conn, %{"id" => "msg_idn"})
+      end)
+
+      assert {:ok, "msg_idn"} = Mail.send_test(site.id, "ada@Bücher.de")
+
+      assert [%{recipient: "ada@xn--bcher-kva.de"}] =
+               Delivery
+               |> Ash.Query.filter(purpose == "test")
+               |> Ash.read!(authorize?: false, tenant: site.id)
     end
 
     # A MAIL IS NOT A PAGE: its subject and its plain text carry no bidi isolates around the site's

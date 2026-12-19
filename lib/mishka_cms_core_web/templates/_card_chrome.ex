@@ -261,7 +261,8 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   @doc """
   The scrolling body of an admin modal, capped so the head stays put on a short screen.
 
-  Its scrollbar is hidden, as every scrolling surface in this admin is.
+  Its bar is the admin's thin one (`scroll-thin`, `priv/admin_assets/admin.css`), shown while the
+  pointer is over the body.
   """
   attr :class, :string, default: nil
   slot :inner_block, required: true
@@ -269,7 +270,7 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   def modal_body(assigns) do
     ~H"""
     <div class={[
-      "max-h-[min(60vh,520px)] overflow-y-auto px-[22px] py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+      "max-h-[min(60vh,520px)] overflow-y-auto px-[22px] py-4 scroll-thin",
       @class
     ]}>
       {render_slot(@inner_block)}
@@ -444,14 +445,14 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   end
 
   @doc """
-  How many records the table holds in total — the `24 items` over the grid.
+  How many records the table holds in total — the `24 items` over the grid, `1 item` for one.
 
   Unlike `range_label/3` this counts the whole result set rather than the page, because the grid's own
   count sits beside the view switch where the page is not yet the subject.
   """
   @spec total_label(map(), String.t() | nil) :: String.t()
   def total_label(%{total_count: total}, _empty) when is_integer(total) and total > 0,
-    do: dgettext("mishka_gervaz", "{$count} items", count: total)
+    do: dngettext("mishka_gervaz", "{$count} item", "{$count} items", total, count: total)
 
   def total_label(_state, empty), do: empty || dgettext("mishka_gervaz", "0 items")
 
@@ -565,16 +566,18 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   @doc """
   The first and the last row a `:load_more` list shows of its `total`, `{41, 60}` for a list opened at
   page 3 of 20-row pages, or `nil` when it shows none, as on a page past the last. The range starts at
-  the first row shown, `(first_page - 1) * page_size + 1`, and ends at the last row the view shows:
-  the state's `next_offset`, or the length of `loaded_records` on a table that keeps its rows
-  (`keep_loaded_records`), clamped by the total. A template that words its range its own way, as the activity
+  the first row shown, `(first_page - 1) * page_size + 1`, and ends at the last row the view shows,
+  counted as gervaz's own footer counts them (`MishkaGervaz.Table.Templates.Shared.table_counts/1`:
+  the rows in `shown_ids`, or the length of `loaded_records` on a table that keeps its rows), so a
+  row that came in over realtime is counted though it moved no `next_offset`. With no row counted
+  it ends at the state's `next_offset`. The end is clamped by the total. A template that words its range its own way, as the activity
   log does with a capped total, reads the numbers here.
   """
   @spec shown_range(map(), pos_integer(), non_neg_integer()) ::
           {pos_integer(), pos_integer()} | nil
   def shown_range(state, page_size, total) do
     first = (state.first_page - 1) * page_size + 1
-    last = min(shown_end(state), total)
+    last = min(shown_end(state, first), total)
 
     case first <= last and not past_last_page?(state, page_size) do
       true -> {first, last}
@@ -582,10 +585,12 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
     end
   end
 
-  defp shown_end(%{static: %{keep_loaded_records: true}, loaded_records: rows}),
-    do: length(rows)
-
-  defp shown_end(%{next_offset: offset}), do: offset
+  defp shown_end(state, first) do
+    case Gervaz.table_counts(state) do
+      %{shown: 0} -> Map.get(state, :next_offset, 0)
+      %{shown: shown} -> first - 1 + shown
+    end
+  end
 
   @doc """
   Whether the view is a page past the list's last one: `?posts_page=999`, or a stale link to a page

@@ -67,15 +67,29 @@ defmodule MishkaCmsCore.Runtime.SpeakTest do
     end
   end
 
-  # A TASK HAS A PROCESS DICTIONARY OF ITS OWN: the locale is carried into it by gervaz, beside the
-  # keys `LiveViewHelpers.carry_into_tasks/0` registers, Localize's own among them.
+  # A TASK HAS A PROCESS DICTIONARY OF ITS OWN: gervaz carries the Gettext locales into it and runs
+  # it inside `Localize.with_locale/2` with the caller's locale (`LiveViewHelpers.carry_into_tasks/0`).
   test "a task started through gervaz writes in its caller's language" do
     :ok = Languages.speak("de")
     assert %Localize.LanguageTag{matched_locale_id: :de} = Localize.get_locale()
 
-    task = Task.async(MishkaGervaz.Messages.in_caller_locale(fn -> Localized.number(1284.5) end))
+    task =
+      Task.async(
+        MishkaGervaz.Messages.in_caller_locale(fn ->
+          {Languages.spoken(), Localized.number(1284.5), gettext("Finishing up")}
+        end)
+      )
 
-    assert Task.await(task) == "1.284,5"
+    assert Task.await(task) == {"de", "1.284,5", "Abschließen"}
+  end
+
+  test "a task reads the language its caller reads in when the task is started" do
+    :ok = Languages.speak("de")
+    wrapped = MishkaGervaz.Messages.in_caller_locale(fn -> Languages.spoken() end)
+    :ok = Languages.speak("ar")
+
+    assert wrapped |> Task.async() |> Task.await() == "de"
+    assert Languages.spoken() == "ar"
   end
 
   test "two processes reading in two languages do not change each other's" do

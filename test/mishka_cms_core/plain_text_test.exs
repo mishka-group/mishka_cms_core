@@ -93,6 +93,13 @@ defmodule MishkaCmsCore.PlainTextTest do
       assert PlainText.from_html("<p>Tom &amp; Jerry &lt;3 it</p>") == "Tom & Jerry <3 it"
       assert PlainText.from_html(nil) == nil
     end
+
+    test "sets each block and line break apart from the next, and an inline tag not at all" do
+      assert PlainText.from_html("<p>One.</p><p>Two.</p>") == "One. Two."
+      assert PlainText.from_html("<p>Line<br>next<br/>last</p>") == "Line next last"
+      assert PlainText.from_html("<h2>Title</h2><ul><li>a</li><li>b</li></ul>") == "Title a b"
+      assert PlainText.from_html("<p>bold<b>er</b> <i>text</i></p>") == "bolder text"
+    end
   end
 
   # Text built from the pieces markup is made of, so the generator reaches the parser's edges —

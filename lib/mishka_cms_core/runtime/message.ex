@@ -69,15 +69,15 @@ defmodule MishkaCmsCore.Runtime.Message do
 
   @doc """
   The variables a message reads from its bindings (`{$count}`), not the ones it declares itself
-  with `.local`.
+  with `.local`, by name (`Localize.Message.variables/1`).
 
       {:ok, parsed} = Message.parse("Read {$count} posts by {$name}")
       Message.variables(parsed) #=> ["count", "name"]
   """
   @spec variables(Parsed.t()) :: [String.t()]
-  def variables(%Parsed{ast: ast}) do
-    {read, declared} = walk(ast, {[], []})
-    read |> Enum.uniq() |> Kernel.--(declared) |> Enum.sort()
+  def variables(%Parsed{} = parsed) do
+    {:ok, variables} = Localize.Message.variables(parsed)
+    Enum.sort(variables)
   end
 
   @doc """
@@ -143,16 +143,6 @@ defmodule MishkaCmsCore.Runtime.Message do
       {:error, _cannot_stand_in_a_branch} -> nil
     end
   end
-
-  defp walk({:local, {:variable, name}, expression}, {read, declared}),
-    do: walk(expression, {read, [name | declared]})
-
-  defp walk({:variable, name}, {read, declared}) when is_binary(name),
-    do: {[name | read], declared}
-
-  defp walk(node, acc) when is_tuple(node), do: node |> Tuple.to_list() |> walk(acc)
-  defp walk(nodes, acc) when is_list(nodes), do: Enum.reduce(nodes, acc, &walk/2)
-  defp walk(_leaf, acc), do: acc
 
   @doc """
   A parsed message written in the process's language (`Localize.get_locale/0`) with `bindings`, a

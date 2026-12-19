@@ -19,7 +19,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     * `title` — the page's title, up to three lines, smaller as it grows, then cut with `…`
     * `description` — all of it, in as many lines as fit under the title: set smaller, down to 21
       pixels, before the title steps down a size; one that fits at no size is cut at the end of a
-      sentence, else at a word, with `…` (`shorten/1`)
+      sentence, else at a word, with `…`
     * `eyebrow` — a short label above the title: a post's category, "Team", "Author"
     * `site`, `host` — the site's name, in the page's language, and its address
     * `language` — the page's language: it decides the card's direction and how the names of
@@ -98,7 +98,6 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   alias MishkaCmsCore.Runtime.States.{AssetsState, SiteState}
   alias MishkaCmsCore.Runtime.Workers.{ShareCardPlanWorker, ShareCardRefreshWorker}
   alias MishkaInstaller.Event.Hook
-  alias Vix.Vips.Image, as: VImage
   alias Vix.Vips.Operation, as: Op
 
   # Raise it when what a card looks like changes: every card is drawn again under a new key.
@@ -122,8 +121,13 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   @title_gap 22
   @description_sizes [27, 25, 23, 21]
 
-  # A description beyond this many characters fits no card: it is shortened before it is measured.
-  @description_cap 600
+  @font "Plus Jakarta Sans, Vazirmatn"
+
+  # Where `Image.Text` ends a sentence when it shortens a text at one.
+  @sentence_ends [".", "!", "?", "…", "؟", "۔", "。", "！", "？"]
+
+  # A description with no line of room under its title.
+  @no_room %{font_size: nil, text: nil, truncated?: true}
 
   @targets_event "runtime:share_card:targets"
   @swept_event "runtime:share_card:swept"
@@ -878,7 +882,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
     case {wide?, card["site"]} do
       {false, site} when is_binary(site) ->
-        site = text!(site, "Bold", 26, "#eeeaff", 760)
+        site = text!(site, :bold, 26, "#eeeaff", 760)
         x = if rtl?, do: mark_x - 16 - width(site), else: mark_x + width(mark) + 16
         compose(canvas, site, x, 56 + div(@logo - height(site), 2))
 
@@ -889,9 +893,9 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   defp footer(canvas, %{"people" => [_ | _] = people} = card, rtl?) do
     stack = avatar_stack(people)
-    names = text!(card["names"], "Bold", 24, "#f1eeff", 620)
+    names = text!(card["names"], :bold, 24, "#f1eeff", 620)
     second = byline(card)
-    second = second && text!(second, "Regular", 21, "#a7a2cc", 620)
+    second = second && text!(second, :normal, 21, "#a7a2cc", 620)
 
     top = @height - @margin - @avatar
     stack_x = edge(rtl?, width(stack))
@@ -918,7 +922,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
         host(canvas, card, rtl?)
 
       line ->
-        line = text!(line, "Regular", 22, "#a7a2cc", 700)
+        line = text!(line, :normal, 22, "#a7a2cc", 700)
 
         canvas
         |> compose(line, edge(rtl?, width(line)), middle - div(height(line), 2))
@@ -935,7 +939,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
 
   # The host is an address: left to right, on the side the text does not start from.
   defp host(canvas, %{"host" => host}, rtl?) when is_binary(host) do
-    host = text!(host, "Regular", 22, "#8f8ab8", 400)
+    host = text!(host, :normal, 22, "#8f8ab8", 400)
     x = if rtl?, do: @margin, else: @width - @margin - width(host)
     compose(canvas, host, x, @height - @margin - div(@avatar, 2) - div(height(host), 2))
   end
@@ -959,182 +963,103 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   end
 
   # The eyebrow, the title and the description as the card shows them, with the room they share.
+  # The description is fitted in a box as tall as its room, and then set at the size and with the
+  # text the fit chose, as tall as its own lines, so the blocks can be centred together.
   defp texts(card, text_width) do
     top = 140
     bottom = @height - @margin - @avatar - 40
 
     eyebrow =
       card["eyebrow"] &&
-        text!(String.upcase(card["eyebrow"]), "Bold", 21, "#b69cff", text_width)
+        text!(String.upcase(card["eyebrow"]), :bold, 21, "#b69cff", text_width)
 
     room = bottom - top - if(eyebrow, do: height(eyebrow) + 18, else: 0)
-
-    {title, title_size, description, description_size, shown} =
-      title_and_description(card, room, text_width)
+    {title, title_fit, described} = title_and_description(card, room, text_width, @title_sizes)
+    shown = described[:text]
 
     %{
       eyebrow: eyebrow,
       title: title,
-      title_size: title_size,
-      description: description,
-      description_size: description_size,
+      title_size: title_fit.font_size,
+      description: shown && text!(shown, :normal, described.font_size, "#b9b4dc", text_width),
+      description_size: shown && described.font_size,
       shown: shown,
       top: top,
       bottom: bottom
     }
   end
 
-  # The largest title, and under it the largest description, that fit `room` together: the
-  # description is set smaller before the title steps down. One that fits at no size is shortened
-  # at the smallest of both.
-  defp title_and_description(%{"description" => description} = card, room, text_width)
-       when is_binary(description) do
-    string = card["title"]
-    capped = capped(description)
+  # The largest title of `sizes` that fits three lines, and under it the largest description that
+  # fits the room left, whole: the description is set smaller before the title steps down. One that
+  # fits whole at no size is cut at the smallest of both.
+  defp title_and_description(card, room, text_width, sizes) do
+    {title, title_fit} =
+      Image.Text.text_with_fit!(
+        card["title"],
+        text_options(:bold, sizes, "#ffffff", text_width) ++ [max_lines: 3]
+      )
 
-    Enum.find_value(@title_sizes, fn size ->
-      title = text!(string, "Bold", size, "#ffffff", text_width)
+    described = described(card["description"], room - height(title) - @title_gap, text_width)
 
-      if height(title) <= tallest(string, "Bold", size, 3),
-        do: described(title, size, capped, room, text_width)
-    end) || shortened(card, room, text_width)
-  end
+    case {described, Enum.filter(sizes, &(&1 < title_fit.font_size))} do
+      {%{truncated?: true}, [_ | _] = smaller} ->
+        title_and_description(card, room, text_width, smaller)
 
-  defp title_and_description(card, _room, text_width) do
-    {title, size} = fit(card["title"], @title_sizes, "Bold", "#ffffff", text_width, 3)
-    {title, size, nil, nil, nil}
-  end
-
-  # The title with the largest description that leaves room for it; `nil` when none does.
-  defp described(title, size, description, room, text_width) do
-    Enum.find_value(@description_sizes, fn small ->
-      shown = text!(description, "Regular", small, "#b9b4dc", text_width)
-
-      if height(title) + @title_gap + height(shown) <= room,
-        do: {title, size, shown, small, description}
-    end)
-  end
-
-  defp shortened(card, room, text_width) do
-    small = List.last(@description_sizes)
-
-    {title, size} =
-      fit(card["title"], [List.last(@title_sizes)], "Bold", "#ffffff", text_width, 3)
-
-    left = room - height(title) - @title_gap
-
-    {description, shown} =
-      card["description"]
-      |> capped()
-      |> Stream.iterate(&shorten/1)
-      |> Stream.take_while(&is_binary/1)
-      |> Stream.map(&{text!(&1, "Regular", small, "#b9b4dc", text_width), &1})
-      |> Enum.find({nil, nil}, fn {img, _text} -> height(img) <= left end)
-
-    {title, size, description, description && small, shown}
-  end
-
-  defp capped(text) do
-    text
-    |> Stream.iterate(&shorten/1)
-    |> Enum.find(&(is_nil(&1) or String.length(&1) <= @description_cap))
-    |> Kernel.||(text)
-  end
-
-  @doc """
-  `text` one step shorter, for a text that has no room: without its last sentence while it has more
-  than one, else without its last word, the rest ending in `…`. `nil` once one word is left.
-
-      iex> MishkaCmsCore.Runtime.ShareCard.shorten("First one. Second one. Third one.")
-      "First one. Second one."
-      iex> MishkaCmsCore.Runtime.ShareCard.shorten("A single long sentence, with commas.")
-      "A single long sentence, with…"
-  """
-  @spec shorten(String.t()) :: String.t() | nil
-  def shorten(text) when is_binary(text) do
-    case Regex.split(~r/(?<=[.!?؟。])\s+/u, String.trim(text)) do
-      [_one_sentence] -> without_last_word(text)
-      sentences -> sentences |> Enum.drop(-1) |> Enum.join(" ")
+      {described, _smallest} ->
+        {title, title_fit, described}
     end
   end
 
-  defp without_last_word(text) do
-    case text |> String.trim_trailing("…") |> String.split() do
-      [_one_word] ->
-        nil
-
-      words ->
-        kept = words |> Enum.drop(-1) |> Enum.join(" ")
-        String.replace(kept, ~r/[\s,;:.،؛]+$/u, "") <> "…"
+  # How the description fits the `left` pixels under the title: `nil` when there is none, and no
+  # `text` when not one line of it fits. A cut keeps whole sentences, without an ellipsis after
+  # them, and only a description whose first sentence does not fit is cut at a word, with `…`.
+  defp described(description, left, text_width) when is_binary(description) and left > 0 do
+    with {:ok, {_box, fit}} <-
+           fitted(description, left, text_width, shorten_at: :sentence, ellipsis: ""),
+         {:ok, {_box, fit}} <- at_a_word(fit, description, left, text_width) do
+      fit
+    else
+      _no_room -> @no_room
     end
+  end
+
+  defp described(description, _left, _text_width) when is_binary(description), do: @no_room
+  defp described(_none, _left, _text_width), do: nil
+
+  defp at_a_word(%{truncated?: true, text: description}, description, _left, _text_width),
+    do: {:error, :no_room}
+
+  defp at_a_word(%{truncated?: true, text: text} = fit, description, left, text_width) do
+    if String.ends_with?(text, @sentence_ends),
+      do: {:ok, {nil, fit}},
+      else: fitted(description, left, text_width, [])
+  end
+
+  defp at_a_word(fit, _description, _left, _text_width), do: {:ok, {nil, fit}}
+
+  defp fitted(description, left, text_width, cut) do
+    Image.Text.text_with_fit(
+      description,
+      text_options(:normal, @description_sizes, "#b9b4dc", text_width) ++ [height: left] ++ cut
+    )
   end
 
   # --- text --------------------------------------------------------------------------------------
 
-  # The largest of `sizes` that fits `lines` lines, else the smallest, cut to fit: the picture and
-  # the size it is set at.
-  defp fit(string, sizes, weight, color, width, lines) do
-    smallest = List.last(sizes)
+  # Pango draws each character in the first family that has it: Latin in Plus Jakarta Sans, Arabic
+  # script in Vazirmatn. Lines are aligned to the start of their paragraph, so a paragraph in
+  # Arabic script is set from the right.
+  defp text!(string, weight, size, color, width),
+    do: Image.Text.text!(string, text_options(weight, size, color, width))
 
-    Enum.find_value(sizes, fn size ->
-      img = text!(string, weight, size, color, width)
-      if height(img) <= tallest(string, weight, size, lines), do: {img, size}
-    end) || {clipped(string, weight, smallest, color, width, lines), smallest}
-  end
-
-  defp clipped(string, weight, size, color, width, lines) do
-    img = text!(string, weight, size, color, width)
-    limit = tallest(string, weight, size, lines)
-
-    if height(img) <= limit,
-      do: img,
-      else: shortened(string, img, {weight, size, color, width}, limit)
-  end
-
-  # The most words of `string` that fit `limit`, with an ellipsis; `img` when not even one does.
-  defp shortened(string, img, {weight, size, color, width}, limit) do
-    words = String.split(string)
-
-    Enum.find_value((length(words) - 1)..1//-1, img, fn count ->
-      img = text!(Enum.join(Enum.take(words, count), " ") <> "…", weight, size, color, width)
-      if height(img) <= limit, do: img
-    end)
-  end
-
-  # How tall `lines` lines are, in the script `string` is written in — Arabic script stands taller.
-  defp tallest(string, weight, size, lines) do
-    sample = if arabic_script?(string), do: "مرحبا", else: "Ag"
-
-    sample
-    |> List.duplicate(max(lines, 1))
-    |> Enum.join("\n")
-    |> text!(weight, size, "#fff", 2000)
-    |> height()
-    |> Kernel.+(2)
-  end
-
-  defp text!(string, weight, size, color, width) do
-    {:ok, {img, _flags}} =
-      Op.text(~s(<span foreground="#{color}">#{escape(string)}</span>),
-        font: "Plus Jakarta Sans, Vazirmatn #{weight} #{size}",
-        width: width,
-        rgba: true,
-        wrap: :VIPS_TEXT_WRAP_WORD_CHAR
-      )
-
-    img
-  end
-
-  defp escape(string) do
-    string
-    |> String.replace("&", "&amp;")
-    |> String.replace("<", "&lt;")
-    |> String.replace(">", "&gt;")
-  end
-
-  # Which glyphs set a line's height; the direction is the page language's, never this.
-  defp arabic_script?(string) when is_binary(string),
-    do: Regex.match?(~r/^[^\p{L}]*[\p{Arabic}\p{Hebrew}]/u, string)
+  defp text_options(weight, size, color, width),
+    do: [
+      font: @font,
+      font_weight: weight,
+      font_size: size,
+      text_fill_color: color,
+      width: width
+    ]
 
   # --- pictures ----------------------------------------------------------------------------------
 
@@ -1155,7 +1080,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   # first letter when there is none.
   defp brand(path, site) do
     case image?(path, true) && logo(path) do
-      %VImage{} = logo ->
+      %Vix.Vips.Image{} = logo ->
         wide? = width(logo) > height(logo) * 1.6
         padding = 8
         tile_w = width(logo) + 2 * padding
@@ -1193,7 +1118,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
       |> compose(ring |> Image.new!(ring, color: @background) |> Image.circle!(), x, 0)
       |> compose(avatar(person), x + 3, 3)
     end)
-    |> Op.extract_area!(0, 3, w, @avatar)
+    |> Image.crop!(0, 3, w, @avatar)
   end
 
   defp avatar(%{"name" => name} = person) do
@@ -1220,7 +1145,7 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
         disc
 
       letter ->
-        letter = text!(letter, "Bold", round(size * 0.42), "#ffffff", size)
+        letter = text!(letter, :bold, round(size * 0.42), "#ffffff", size)
         compose(disc, letter, div(size - width(letter), 2), div(size - height(letter), 2))
     end
   end
@@ -1272,8 +1197,8 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   end
 
   defp srgb(img) do
-    if VImage.bands(img) in [1, 2],
-      do: Op.colourspace!(img, :VIPS_INTERPRETATION_sRGB),
+    if Image.bands(img) in [1, 2],
+      do: Image.to_colorspace!(img, :srgb),
       else: img
   end
 
@@ -1364,6 +1289,6 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
   defp edge(false, _w), do: @margin
   defp edge(true, w), do: @width - @margin - w
 
-  defp width(img), do: VImage.width(img)
-  defp height(img), do: VImage.height(img)
+  defp width(img), do: Image.width(img)
+  defp height(img), do: Image.height(img)
 end

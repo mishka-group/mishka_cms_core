@@ -54,8 +54,6 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
   alias MishkaCmsCore.Settings
   alias MishkaInstaller.Event.{Event, EventHandler}
 
-  doctest MishkaCmsCore.Runtime.ShareCard
-
   @base "https://cards.test"
 
   setup do
@@ -476,46 +474,48 @@ defmodule MishkaCmsCore.Runtime.ShareCardTest do
     end
   end
 
-  describe "shorten/1" do
-    test "drops the last sentence while there is more than one" do
-      assert ShareCard.shorten("First one. Second one! Third one?") == "First one. Second one!"
-      assert ShareCard.shorten("First one. Second one!") == "First one."
-    end
+  describe "the title" do
+    @arabic_title "تقديم ميشكا تشيليكوم، مكتبة واجهات لفينيكس ولايف فيو تُنسخ إلى مشروعك"
 
-    test "drops the last word of a single sentence and ends it with …" do
-      assert ShareCard.shorten("One sentence, with commas, and more.") ==
-               "One sentence, with commas, and…"
-
-      assert ShareCard.shorten("A sentence, with") == "A sentence…"
-      assert ShareCard.shorten("A sentence…") == "A…"
-      assert ShareCard.shorten("A…") == nil
-      assert ShareCard.shorten("Word") == nil
-    end
-
-    test "reads the sentence marks of Arabic script" do
-      assert ShareCard.shorten("هل يعمل هذا؟ نعم، يعمل.") == "هل يعمل هذا؟"
-    end
-
-    test "never ends inside a word: each step is the words of the text, whole" do
-      words = String.split(@long)
-
-      steps =
-        @long
-        |> Stream.iterate(&ShareCard.shorten/1)
-        |> Stream.take_while(&is_binary/1)
-        |> Enum.to_list()
-
-      assert List.last(steps) == "Mishka…"
-
-      for step <- steps do
-        kept = step |> String.trim_trailing("…") |> String.split()
-        assert Enum.take(words, length(kept) - 1) == Enum.take(kept, length(kept) - 1)
-        assert List.last(kept) in [Enum.at(words, length(kept) - 1) | stripped(words, kept)]
+    test "keeps its largest size while it fits three lines, left to right and right to left" do
+      for title <- ["Mishka Projects", @arabic_title] do
+        assert {:ok, %{title_size: 60}} = ShareCard.layout(%{"title" => title})
       end
     end
 
-    defp stripped(words, kept),
-      do: [String.replace(Enum.at(words, length(kept) - 1), ~r/[\s,;:.]+$/u, "")]
+    test "too long for three lines at any size, is set at the smallest and drawn cut", %{
+      site: site
+    } do
+      for {title, language} <- [
+            {String.duplicate("A very long title word ", 20), "en"},
+            {String.duplicate("عنوان طويل جدا لهذه الصفحة ", 20), "ar"}
+          ] do
+        assert {:ok, %{title_size: 44, description: nil}} = ShareCard.layout(%{"title" => title})
+
+        assert {:ok, image} = drawn(site, %{"title" => title, "language" => language})
+        assert {Image.width(image), Image.height(image)} == {1200, 630}
+      end
+    end
+  end
+
+  describe "the description in Arabic" do
+    test "is cut at the end of an Arabic sentence, with no ellipsis after it" do
+      sentence =
+        "هذه المكتبة مجموعة من مكونات واجهة المستخدم لفينيكس ولايف فيو تُنسخ إلى مشروعك بأمر واحد؟"
+
+      description = sentence |> List.duplicate(12) |> Enum.join(" ")
+
+      card = %{
+        "title" => "تقديم ميشكا تشيليكوم",
+        "description" => description,
+        "picture" => "/uploads/site/media/cover.png"
+      }
+
+      assert {:ok, %{description_size: 21, description: shown}} = ShareCard.layout(card)
+      assert shown != description
+      assert String.starts_with?(description, shown)
+      assert String.ends_with?(shown, "؟")
+    end
   end
 
   describe "a page's head" do

@@ -18,7 +18,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.Helpers
-  alias MishkaCmsCore.Runtime.Site
+  alias MishkaCmsCore.Runtime.{Idna, Site}
   alias MishkaCmsCoreWeb.Live.Admin.Components.{DetailModal, SiteHealthPanel}
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
@@ -110,7 +110,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
             dgettext(
               "mishka_gervaz",
               "Make {$host} the master site? From now on masters sign in only at {$host}, so you will be signed out here.",
-              host: @record.host
+              host: Idna.display(@record.host)
             )
           }
           class="inline-flex h-9 items-center gap-[7px] rounded-[10px] border border-[#ecebe6] bg-white px-[13px] text-[12px] font-semibold text-[#5c5a54] transition-colors hover:bg-[#f7f6f3]"
@@ -157,7 +157,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
   end
 
   defp overview(assigns) do
-    origins = assigns.record.allowed_origins |> List.wrap() |> Enum.reject(&(&1 in [nil, ""]))
+    origins =
+      assigns.record.allowed_origins
+      |> List.wrap()
+      |> Enum.reject(&(&1 in [nil, ""]))
+      |> Enum.map(&Idna.display/1)
+
     assigns = assign(assigns, origins: origins, seo_files: @seo_files)
 
     ~H"""
@@ -321,8 +326,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
 
   defp domain_url(domain) do
     if MishkaCmsCore.Runtime.OriginValidator.web_url?(domain),
-      do: domain,
-      else: "https://" <> domain
+      do: Idna.display(domain),
+      else: "https://" <> Idna.display(domain)
   end
 
   defp parts_total(parts) when is_list(parts), do: Enum.sum_by(parts, &(&1.active || 0))

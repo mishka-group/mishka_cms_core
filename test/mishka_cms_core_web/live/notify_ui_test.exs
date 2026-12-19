@@ -90,6 +90,24 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     assert has_element?(view, "#topbar-notifs", "Ping B")
   end
 
+  test "Escape closes the bell's panel and the account menu, as a click away does", %{conn: conn} do
+    admin = create_admin("boss@example.com")
+    conn = log_in(conn, admin)
+    {:ok, view, _html} = live(conn, "/admin/dashboard")
+
+    page = view |> render_async() |> LazyHTML.from_fragment()
+
+    for panel <- ~w(#topbar-notifs #topbar-user) do
+      node = LazyHTML.query(page, panel)
+
+      assert LazyHTML.attribute(node, "phx-key") == ["Escape"]
+
+      assert [close] = LazyHTML.attribute(node, "phx-window-keydown")
+      assert [["hide", %{"to" => ^panel}]] = JSON.decode!(close)
+      assert LazyHTML.attribute(node, "phx-click-away") == [close]
+    end
+  end
+
   test "'Mark all read' in the dropdown clears the unread badge and count", %{conn: conn} do
     admin = create_admin("boss@example.com")
     Notify.deliver({:user, admin.id}, %{type: "test:x", title: "Ping A"})

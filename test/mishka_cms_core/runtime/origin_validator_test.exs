@@ -222,6 +222,36 @@ defmodule MishkaCmsCore.Runtime.OriginValidatorTest do
       end
     end
 
+    test "a site stored in ACE form allows the origin a browser sends for it" do
+      assert allows?(%{host: "xn--bcher-kva.de"}, "https://xn--bcher-kva.de")
+
+      assert allows?(
+               %{host: "api.com", frontend_domain: "xn--bcher-kva.de:3000"},
+               "https://xn--bcher-kva.de:3000"
+             )
+    end
+
+    test "a Unicode address written another way than the admin still allows its ACE origin" do
+      for site <- [
+            %{host: "bücher.de"},
+            %{host: "api.com", frontend_domain: "Bücher.de"},
+            %{host: "api.com", frontend_domain: "https://bücher.de"},
+            %{host: "api.com", allowed_origins: ["https://bücher.de/path"]}
+          ] do
+        assert allows?(site, "https://xn--bcher-kva.de"), inspect(site)
+      end
+
+      assert allows?(
+               %{host: "api.com", frontend_domain: "https://bücher.de:8443"},
+               "https://xn--bcher-kva.de:8443"
+             )
+
+      assert OriginValidator.site_origins(%{
+               host: "xn--zz.com",
+               frontend_domain: "xn--zz.bücher.de"
+             }) == [{"https", "xn--zz.com", 443}]
+    end
+
     test "a loopback host also allows http, on the scheme's own port" do
       for host <- ["localhost", "site-a.localhost", "site-b.localhost", "127.0.0.1"] do
         assert allows?(%{host: host}, "http://#{host}"), host
