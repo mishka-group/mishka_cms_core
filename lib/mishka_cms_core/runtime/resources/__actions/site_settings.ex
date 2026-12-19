@@ -17,6 +17,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     * `:clear_secret` — `%{site_id: site_id | nil, key: key}`.
     * `:send_test_email` — `%{to: address, message_id: id | nil}`.
     * `:test_captcha` — `%{passed: boolean, message: text}`.
+    * `:redraw_share_cards` — `%{sites: [site_id]}`, the sites a redraw is queued for.
     * `:languages` — `%{site_id, languages: [%{code, name, direction}], url_mode, allowed,
       required}`, `languages` as the site publishes them (`MishkaCmsCore.Runtime.Languages.site/1`).
     * `:put_languages` — as `:put` answers, over `site.languages` and `site.language_urls`.
@@ -106,7 +107,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   alias Ash.Error.Changes.InvalidArgument
   alias MishkaCmsCore.Accounts.AuthGate
   alias MishkaCmsCore.Dashboard.Widget
-  alias MishkaCmsCore.Runtime.Languages
+  alias MishkaCmsCore.Runtime.{Languages, ShareCard}
   alias MishkaCmsCore.{Captcha, Mail, Settings}
   alias MishkaInstaller.Event.Hook
 
@@ -299,6 +300,15 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
         {:error, why} ->
           {:error, InvalidArgument.exception(field: :to, value: to, message: why)}
       end
+    end
+  end
+
+  defp step(:redraw_share_cards, %{arguments: arguments} = input, site_id, actor) do
+    with :ok <- may(input, "site.logo", actor),
+         {:ok, sites} <-
+           ShareCard.redraw_all(site_id, force: true, producer: Map.get(arguments, :producer)) do
+      answered = %{sites: sites}
+      {:ok, answered}
     end
   end
 

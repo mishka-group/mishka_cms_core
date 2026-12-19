@@ -211,6 +211,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {SiteSetting, :clear_secret, :ask},
              {SiteSetting, :send_test_email, :ask},
              {SiteSetting, :put_languages, :ask},
+             {SiteSetting, :redraw_share_cards, :ask},
              {UiKit, :upgrade, :ask},
              {Media, :upload_from_url, :ask},
              {Media, :replace_from_url, :ask},
