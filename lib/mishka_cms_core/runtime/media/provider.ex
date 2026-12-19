@@ -194,6 +194,7 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
         category: "media",
         group: gettext_noop("Storage"),
         scope: :site,
+        reset: false,
         label: gettext_noop("Where new files are stored"),
         description:
           gettext_noop(
@@ -215,7 +216,10 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
   @spec secret(String.t(), String.t(), keyword()) :: Settings.definition()
   def secret(key, label, opts \\ []), do: setting(key, :secret, label, opts)
 
-  @doc "A provider's field of `type` on the Media tab, under the Storage group, set per site."
+  @doc """
+  A provider's field of `type` on the Media tab, under the Storage group, set per site. It is kept
+  out of Reset to Defaults (`reset: false`), as a site's stored files are read through it.
+  """
   @spec setting(String.t(), atom(), String.t(), keyword()) :: Settings.definition()
   def setting(key, type, label, opts \\ []) do
     Settings.define(
@@ -227,7 +231,8 @@ defmodule MishkaCmsCore.Runtime.Media.Provider do
           category: "media",
           group: gettext_noop("Storage"),
           scope: :site,
-          source: :plugin
+          source: :plugin,
+          reset: false
         ],
         opts
       )

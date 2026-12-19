@@ -761,7 +761,11 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert secrets == ["media.s3.access_key_id", "media.s3.secret_access_key"]
 
       endpoint = Enum.find(fields, &(&1.key == "media.s3.endpoint_url"))
-      assert {:error, _sentence} = endpoint.validate.("http://127.0.0.1:9000")
+      assert {:error, "Use a public https:// address."} = endpoint.validate.("http://10.0.0.5")
+
+      assert {:error, "Use a public https:// address."} =
+               endpoint.validate.("http://127.0.0.1:9000")
+
       assert {:ok, ""} = endpoint.validate.("")
     end
   end

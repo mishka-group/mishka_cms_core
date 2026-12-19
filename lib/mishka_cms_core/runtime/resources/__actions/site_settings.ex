@@ -32,6 +32,17 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   with no path, carrying `locks_out/0`. A test email the provider refused is one on `:to` with the
   provider's words.
 
+  ## A site's own values
+
+  On a site, `:reset` takes the site's own value of each key away, so the site reads the global
+  value again (or the default, for a setting with no global one) instead of keeping the default
+  as a value of its own; in Global it writes the defaults. A `:put` of a blank for a setting the
+  site overrides and whose type holds no blank, an `:integer` or a `:select` of a `:both`
+  setting, does the same for that key (`inherits_blank?/3`). Either is answered among `saved`
+  when the site held a value, among `unchanged` when it held none. A setting declared
+  `reset: false` (the bucket a site's files are read from) is refused by `:reset` and changed
+  only on its own.
+
   ## Secrets and agents
 
   An agent never writes a secret: a `:put` an agent sends (its input's context holds
@@ -59,6 +70,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   @unknown dgettext_noop("errors", "is not a setting")
   @not_yours dgettext_noop("errors", "is not yours to change")
   @read_only dgettext_noop("errors", "cannot be changed here")
+  @kept dgettext_noop("errors", "is kept by Reset: change it on its own")
+  @unset :__mishka_setting_unset__
   @refused dgettext_noop("errors", "is not a value this setting takes")
   @not_secret dgettext_noop("errors", "is not a secret")
   @secret dgettext_noop("errors", "is a secret, cleared with clear_secret")
@@ -356,12 +369,43 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     with {:ok, definition} <- defined(key),
          :ok <- writable(definition, actor),
          :ok <- editable(definition, site_id),
-         {:ok, value} <- valued(definition, raw, how) do
-      unchanged(definition, value, site_id, actor)
+         :ok <- resettable(definition, how) do
+      definition
+      |> valued(raw, how, site_id)
+      |> planned_as(definition, site_id, actor)
     else
       {:error, message} -> {:refused, key, message}
     end
   end
+
+  # A SITE'S OWN VALUE TAKEN AWAY reads the global one again, or the default: planned only when the
+  # site holds one, so a reset of a site that set nothing writes nothing.
+  defp planned_as(:inherit, definition, site_id, _actor) do
+    case Settings.get_own(definition.key, @unset, site_id) do
+      @unset -> {:unchanged, definition.key}
+      _own -> {:inherit, definition, fallback(definition)}
+    end
+  end
+
+  defp planned_as({:ok, value}, definition, site_id, actor),
+    do: unchanged(definition, value, site_id, actor)
+
+  defp planned_as({:error, message}, definition, _site_id, _actor),
+    do: {:refused, definition.key, message}
+
+  defp resettable(%{reset: false}, :default), do: {:error, @kept}
+  defp resettable(_definition, _how), do: :ok
+
+  # What the site reads once its own value is gone: the global value of a setting it overrides,
+  # else the default.
+  defp fallback(%{scope: :both} = definition) do
+    case Map.get(definition, :resolve, :override) do
+      :own -> definition.default
+      _from_global -> Settings.get(definition.key, definition.default)
+    end
+  end
+
+  defp fallback(definition), do: definition.default
 
   defp defined(key) do
     case Settings.definition(key) do
@@ -384,10 +428,39 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     end
   end
 
-  defp valued(%{type: :secret}, :default, :default), do: {:error, @secret}
-  defp valued(definition, :default, :default), do: {:ok, definition.default}
+  defp valued(%{type: :secret}, :default, :default, _site_id), do: {:error, @secret}
 
-  defp valued(definition, raw, :cast) do
+  defp valued(%{scope: scope}, :default, :default, site_id)
+       when scope in [:both, :site] and is_binary(site_id),
+       do: :inherit
+
+  defp valued(definition, :default, :default, _site_id), do: {:ok, definition.default}
+
+  defp valued(definition, raw, :cast, site_id) do
+    case inherits_blank?(definition, raw, site_id) do
+      true -> :inherit
+      false -> cast(definition, raw)
+    end
+  end
+
+  @doc """
+  Whether `raw` asks a site to use the global value of `definition` again: a blank, on a site
+  (`site_id`), for a `:both` setting the site overrides (`resolve: :override`) whose type holds no
+  blank of its own, an `:integer` or a `:select`. A blank `:string` or `:list` stays a value of the
+  site's own, as an empty tagline is.
+  """
+  @spec inherits_blank?(Settings.definition(), term(), String.t() | nil) :: boolean()
+  def inherits_blank?(%{scope: :both, type: type} = definition, raw, site_id)
+      when type in [:integer, :select] and is_binary(site_id),
+      do: Map.get(definition, :resolve, :override) == :override and blank?(raw)
+
+  def inherits_blank?(_definition, _raw, _site_id), do: false
+
+  defp blank?(nil), do: true
+  defp blank?(raw) when is_binary(raw), do: String.trim(raw) == ""
+  defp blank?(_raw), do: false
+
+  defp cast(definition, raw) do
     with true <- in_bounds?(definition, raw),
          {:ok, value} <- Settings.cast(definition, raw) do
       {:ok, value}
@@ -423,7 +496,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     with :ok <- refused(plan),
          :ok <- locked_out(plan, site_id, actor),
          :ok <- write_all(plan, site_id, actor) do
-      keys = for {:write, definition, _value} <- plan, do: definition.key
+      keys =
+        for {kind, definition, _value} <- plan, kind in [:write, :inherit], do: definition.key
+
       written(step, site_id, keys)
 
       answered = %{
@@ -445,7 +520,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
 
   defp locked_out(plan, site_id, actor) do
     pending =
-      for {:write, definition, value} <- plan, into: %{}, do: {{site_id, definition.key}, value}
+      for {kind, definition, value} <- plan,
+          kind in [:write, :inherit],
+          into: %{},
+          do: {{site_id, definition.key}, value}
 
     case map_size(pending) > 0 and AuthGate.locks_out?(site_id, actor, pending) do
       true -> {:error, refusal(:values, nil, @locks_out)}
@@ -458,6 +536,12 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
       {:write, definition, value}, :ok ->
         case write(definition, value, site_id, actor) do
           {:ok, _stored} -> {:cont, :ok}
+          {:error, error} -> {:halt, {:error, error}}
+        end
+
+      {:inherit, definition, _value}, :ok ->
+        case Settings.delete_as(actor, definition.key, site_id) do
+          {:ok, _removed} -> {:cont, :ok}
           {:error, error} -> {:halt, {:error, error}}
         end
 

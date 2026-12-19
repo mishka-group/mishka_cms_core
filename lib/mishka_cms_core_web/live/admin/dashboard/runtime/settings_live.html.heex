@@ -46,7 +46,12 @@ SPDX-License-Identifier: Apache-2.0
         <button
           :if={is_nil(@active_panel) and @fields != []}
           type="button"
+          id="settings-reset"
           phx-click="reset"
+          data-confirm={
+            is_binary(@active_scope) &&
+              gettext("Reset this site's settings on this tab? It then uses the Global values.")
+          }
           class="flex h-10 items-center gap-[7px] rounded-[11px] border border-[#ecebe6] bg-white px-[15px] text-[12.5px] font-semibold text-[#5c5a54] transition-colors hover:bg-[#f7f6f3]"
         >
           <.icon name="hero-arrow-path" class="size-[14px]" /> {gettext("Reset to Defaults")}

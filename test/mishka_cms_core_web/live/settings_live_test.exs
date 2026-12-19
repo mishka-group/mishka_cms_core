@@ -1312,6 +1312,49 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert Media.CacheControl.header(site.id) == "public, max-age=60"
     end
 
+    test "a site's blank cache time and its Reset use the Global value, and Reset keeps the store",
+         %{conn: conn, site: site} do
+      key = Media.CacheControl.setting_key()
+      {:ok, _} = Settings.put(key, 3600)
+      {:ok, _} = Settings.put("media.provider", "memory", site_id: site.id)
+
+      admin = log_in(conn, create_admin("inherit.keeper@example.com", site.id), false)
+      {:ok, view, _html} = live(admin, @path <> "?tab=media")
+      view |> form("#settings-form", settings: %{key => "60"}) |> render_submit()
+      assert Settings.get_own(key, nil, site.id) == 60
+
+      view |> form("#settings-form", settings: %{key => ""}) |> render_submit()
+      assert Settings.get_own(key, :none, site.id) == :none
+      assert Media.CacheControl.header(site.id) == "public, max-age=3600"
+
+      view |> form("#settings-form", settings: %{key => "60"}) |> render_submit()
+      assert has_element?(view, "#settings-reset[data-confirm]")
+      view |> element("#settings-reset") |> render_click()
+
+      assert Settings.get_own(key, :none, site.id) == :none
+      assert Settings.get_own("media.provider", nil, site.id) == "memory"
+      assert Settings.get_own(key, nil, nil) == 3600
+    end
+
+    test "Reset refuses the store a site's files are read from, and a site with nothing set writes nothing",
+         %{site: site} do
+      admin = create_user_with_permissions!(["admin:dashboard:setting"], site_id: site.id)
+
+      assert {:error, %Ash.Error.Invalid{errors: [refusal]}} =
+               MishkaCmsCore.Runtime.reset_site_settings(["media.provider"],
+                 actor: admin,
+                 tenant: site.id
+               )
+
+      assert refusal.message == "is kept by Reset: change it on its own"
+
+      assert {:ok, %{saved: [], unchanged: ["media.cache_seconds"]}} =
+               MishkaCmsCore.Runtime.reset_site_settings(["media.cache_seconds"],
+                 actor: admin,
+                 tenant: site.id
+               )
+    end
+
     test "the first save after a refused value is typed is refused, and says so", %{
       conn: conn,
       site: site

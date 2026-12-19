@@ -353,5 +353,12 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
 
   defp endpoint(""), do: {:ok, ""}
 
-  defp endpoint(url), do: check_endpoint(url)
+  # ONE SENTENCE FOR EVERY REFUSAL: an endpoint the developer listed for a local server passes
+  # whatever its scheme, so "only https" would not be the whole rule.
+  defp endpoint(url) do
+    case check_endpoint(url) do
+      {:ok, _url} = taken -> taken
+      {:error, _why} -> {:error, dgettext_noop("errors", "Use a public https:// address.")}
+    end
+  end
 end
