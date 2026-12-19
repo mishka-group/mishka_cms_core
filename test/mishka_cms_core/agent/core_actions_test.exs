@@ -55,6 +55,10 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
     assert rules["runtime:page:destroy"] == :ask
     assert rules["runtime:page_draft:publish"] == :ask
     assert rules["accounts:user_permission:create"] == :ask
+
+    for action <- ~w(create update destroy),
+        do: assert(rules["accounts:permission:" <> action] == :ask, action)
+
     assert rules["runtime:page:read"] == nil
   end
 

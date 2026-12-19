@@ -58,8 +58,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
       record for good.
     * `:ask` — every other destructive write: archiving a record, removing a draft, a translation
       or a notification, restoring an old version, publishing a draft, switching a site off, and
-      every change of who holds a permission, and making an account (`invite`), which emails an
-      address and may grant permissions.
+      every change of who holds a permission or of which permissions there are, and making an
+      account (`invite`), which emails an address and may grant permissions.
   """
 
   alias MishkaCmsCore.Accounts.{
@@ -218,6 +218,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {UserPermission, :create, :ask},
              {UserPermission, :assign, :ask},
              {UserPermission, :destroy, :ask},
+             {Permission, :create, :ask},
              {Permission, :update, :ask},
              {Permission, :destroy, :ask}
            ]
