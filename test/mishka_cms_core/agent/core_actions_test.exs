@@ -101,11 +101,14 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
     for name <- ~w(runtime:site_setting:read runtime:site_setting:languages
                    runtime:site_setting:widget_settings runtime:runtime_artifact:status
                    runtime:ui_kit:kits runtime:ui_kit:plan runtime:page:preview_version
-                   runtime:media:preview_version accounts:user:me),
+                   runtime:media:preview_version accounts:user:me runtime:site:health
+                   runtime:doctor_check:checks activity:activity_entry:counts),
         do: assert(%{type: :read} = maps[name], name)
 
     for name <- ~w(runtime:site_setting:put runtime:site_setting:test_captcha
                    runtime:runtime_artifact:compile runtime:page:restore_version_api),
         do: assert(%{type: :action} = maps[name], name)
+
+    assert %{rule: :person} = maps["runtime:site_setting:test_captcha"]
   end
 end

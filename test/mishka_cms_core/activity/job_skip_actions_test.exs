@@ -7,7 +7,8 @@ defmodule MishkaCmsCore.Activity.JobSkipActionsTest do
   `MishkaCmsCore.Activity.ActivityEntry`'s `:skip_job` and `:bring_back_job`, the activity log's
   Skip and Bring back as actions the page and an agent both run: a site admin skips and brings back
   a failed job of their own site and is refused another site's, a master reaches every site's, a
-  user without the activity log is refused, and an agent is served both, the skip asked first.
+  user without the activity log is refused, and an agent is served both, the skip asked first. The
+  log's totals (`:counts`) are an action too.
   """
   use MishkaCmsCore.DataCase, async: false
 
@@ -92,11 +93,20 @@ defmodule MishkaCmsCore.Activity.JobSkipActionsTest do
     assert {:ok, %{skipped: false}} = run(:bring_back_job, %{job_id: job.id}, ctx.master)
   end
 
+  test "the log's totals answer what the log's headline shows each viewer", ctx do
+    assert {:ok, totals} = run(:counts, %{}, ctx.admin)
+    assert totals == ActivityEntry.counts(ctx.admin)
+    assert {:ok, every} = run(:counts, %{}, ctx.master)
+    assert every == ActivityEntry.counts(ctx.master)
+    assert {:error, %Ash.Error.Forbidden{}} = run(:counts, %{}, ctx.nobody)
+  end
+
   test "an agent is served both, to site users too, and asked first only for a skip" do
     maps = Map.new(Actions.actions(CoreActions), &{&1.name, &1})
 
     assert %{open_to: :staff, rule: :ask} = maps["activity:activity_entry:skip_job"]
     assert %{open_to: :staff, rule: nil} = maps["activity:activity_entry:bring_back_job"]
     assert %{open_to: :staff} = maps["activity:activity_entry:read"]
+    assert %{open_to: :staff, type: :read} = maps["activity:activity_entry:counts"]
   end
 end

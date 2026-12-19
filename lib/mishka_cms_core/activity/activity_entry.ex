@@ -481,6 +481,15 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
       run {MishkaCmsCore.Activity.Actions.JobSkip, step: :skip}
     end
 
+    action :counts, :map do
+      description "The activity log's totals over every site and area the actor may see, as the log's headline shows them: total, info, warn, error and skipped (a skipped job counts as skipped, not as an error)."
+
+      run fn _input, context ->
+        totals = MishkaCmsCore.Activity.ActivityEntry.counts(context.actor)
+        {:ok, totals}
+      end
+    end
+
     action :bring_back_job, :map do
       description "Brings back a background job that was skipped (job_id as skip_job takes it): it counts as failed again and waits for a person; it does not run by itself. Answers the job's id, state and that it is no longer skipped."
       argument :job_id, :integer, allow_nil?: false, constraints: [min: 1]

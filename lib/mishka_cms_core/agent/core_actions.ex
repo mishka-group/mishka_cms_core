@@ -47,7 +47,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
   site's settings (`read`, which says only whether a secret is stored, never its value or a hint
   of it), its languages and a person's widget settings, a runtime record's `status`, the UI kits
   and a kit's `plan`, a version's `preview_version`, the account's own `me`, a site's health card
-  (`Site :health`) and an extension's checks (`DoctorCheck :checks`, which repair nothing). A
+  (`Site :health`), an extension's checks (`DoctorCheck :checks`, which repair nothing) and the
+  activity log's totals (`ActivityEntry :counts`). A
   settings test (`test_captcha`, which spends its token at the provider) and a `compile` are not
   reads.
 
@@ -64,13 +65,14 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     * `:never` — removing a site for good.
     * `:person` — what changes a person's sign-in or who is a master: removing or archiving a site,
       making a site the master, an account's removal, update (which may set its password),
-      confirmation and turning off its authenticator; and removing a
-      record for good.
+      confirmation and turning off its authenticator; removing a record for good; and the captcha
+      test, whose token only the widget in a person's browser hands out.
     * `:ask` — every other destructive write: archiving a record, removing a draft, a translation
       or a notification, restoring an old version, publishing a draft, switching a site off, and
       every change of who holds a permission or of which permissions there are, making an account
-      (`invite`), which emails an address and may grant permissions, and skipping a failed job,
-      which the log asks a reason for.
+      (`invite`), which emails an address and may grant permissions, skipping a failed job, which
+      the log asks a reason for, deleting a site's failed compile jobs or dismissing them all, and
+      redrawing every share card of a site.
   """
 
   alias MishkaCmsCore.Accounts.{
@@ -212,6 +214,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {SiteSetting, :send_test_email, :ask},
              {SiteSetting, :put_languages, :ask},
              {SiteSetting, :redraw_share_cards, :ask},
+             {SiteSetting, :test_captcha, :person},
              {UiKit, :upgrade, :ask},
              {Media, :upload_from_url, :ask},
              {Media, :replace_from_url, :ask},
@@ -244,6 +247,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
            {SiteSetting, [:read, :languages, :widget_settings]},
            {Site, [:health]},
            {DoctorCheck, [:checks]},
+           {ActivityEntry, [:counts]},
            {RuntimeArtifact, [:status]},
            {UiKit, [:kits, :plan]},
            {User, [:me]}
@@ -254,7 +258,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
            )
 
   @staff [
-    {ActivityEntry, [:read, :skip_job, :bring_back_job]},
+    {ActivityEntry, [:read, :counts, :skip_job, :bring_back_job]},
     {RecordEntry, [:read]},
     {UserPermission, [:read]},
     {Permission, [:tenant_read, :tenant_get]},
