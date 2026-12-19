@@ -1210,6 +1210,72 @@ defmodule MishkaCmsCore.Runtime.Media do
       run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent, upload: :master_upload}
     end
 
+    action :replace_content, :struct do
+      description "Replaces the file of the media record id with a file sent as base64 text, at most 10 MB once decoded. The address and the name stay; the extension may change. original_filename decides the type; the file is checked as an upload is, and the previous version is removed once the change is saved."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :id, :uuid, allow_nil?: false
+
+      argument :content, :string,
+        allow_nil?: false,
+        sensitive?: true,
+        constraints: [min_length: 4, max_length: 13_981_016, trim?: false]
+
+      argument :original_filename, :string,
+        allow_nil?: false,
+        constraints: [min_length: 3, max_length: 255]
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent, replace: {:read, :update}}
+    end
+
+    action :master_replace_content, :struct do
+      description "Replaces the file of the media record id on any site with a file sent as base64 text, as replace_content does (master only)."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :id, :uuid, allow_nil?: false
+
+      argument :content, :string,
+        allow_nil?: false,
+        sensitive?: true,
+        constraints: [min_length: 4, max_length: 13_981_016, trim?: false]
+
+      argument :original_filename, :string,
+        allow_nil?: false,
+        constraints: [min_length: 3, max_length: 255]
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
+
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent,
+           replace: {:master_get, :master_update}}
+    end
+
+    action :replace_from_url, :struct do
+      description "Replaces the file of the media record id with a file downloaded from an https address, at most 10 MB, checked as upload_from_url checks it. The address and the name stay; the extension may change. original_filename decides the type (by default the last part of the address)."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :id, :uuid, allow_nil?: false
+      argument :url, :string, allow_nil?: false, constraints: [min_length: 9, max_length: 2048]
+      argument :original_filename, :string, constraints: [min_length: 3, max_length: 255]
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent, replace: {:read, :update}}
+    end
+
+    action :master_replace_from_url, :struct do
+      description "Replaces the file of the media record id on any site with a file downloaded from an https address, as replace_from_url does (master only)."
+      constraints instance_of: MishkaCmsCore.Runtime.Media
+
+      argument :id, :uuid, allow_nil?: false
+      argument :url, :string, allow_nil?: false, constraints: [min_length: 9, max_length: 2048]
+      argument :original_filename, :string, constraints: [min_length: 3, max_length: 255]
+
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
+
+      run {MishkaCmsCore.Runtime.Resources.Actions.MediaContent,
+           replace: {:master_get, :master_update}}
+    end
+
     create :form_upload do
       description "Creates media from file upload via form for tenant users"
       accept [:description, :featured, :media_category_id]

@@ -2,15 +2,27 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+defmodule MishkaCmsCore.Runtime.Media.ProviderTest.S3Settings do
+  @moduledoc "The S3 provider's settings, registered even where AshStorage is not installed."
+  def definitions, do: MishkaCmsCore.Runtime.Media.Providers.S3.settings()
+end
+
 defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
   use MishkaCmsCore.DataCase, async: false
+  use Oban.Testing, repo: MishkaCmsCore.Repo
 
   alias MishkaCmsCore.Runtime.{Media, Redirect, Redirects, ShareCard, SiteIcon}
+  alias MishkaCmsCore.Runtime.Media.Providers.S3
   alias MishkaCmsCore.Runtime.States.{RedirectsState, SettingsState, SiteState}
+  alias MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook
   alias MishkaCmsCore.Runtime.Workers.MediaPurgeWorker
   alias MishkaCmsCore.Settings
   alias MishkaCmsCore.Test.Files
-  alias MishkaCmsCore.Test.Plugins.MediaStore
+  alias MishkaCmsCore.Test.Plugins.{MediaEvents, MediaStore}
+  alias MishkaInstaller.Event.{Event, EventHandler}
+
+  @storage [:mishka_cms, :media, :storage, :stop]
+  @purge [:mishka_cms, :media, :purge, :stop]
 
   setup do
     previous = Application.fetch_env(:mishka_cms_core, :media_provider)
@@ -37,16 +49,20 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
     key = "#{site.id}/media/local-#{Ash.UUID.generate()}.png"
     file = file("local.png")
     local = Media.Providers.Local
-    on_exit(fn -> local.delete(key) end)
-    assert :ok = local.put(key, file.path, "image/png")
-    assert {:ok, size} = local.head(key)
+    on_exit(fn -> local.delete(site.id, key) end)
+    assert :ok = local.put(site.id, key, file.path, "image/png")
+    assert {:ok, size} = local.head(site.id, key)
     assert size == byte_size(Files.png("local.png"))
-    assert {:ok, chunks} = local.stream(key, range: {1, 3})
+    assert {:ok, chunks} = local.stream(site.id, key, range: {1, 3})
     assert Enum.join(chunks) == binary_part(Files.png("local.png"), 1, 3)
-    assert :ok = local.delete(key)
-    assert :ok = local.delete(key)
-    assert {:error, :not_found} = local.head(key)
-    assert {:error, _} = local.put("#{site.id}/media/../../../outside", file.path, "image/png")
+    assert :ok = local.delete(site.id, key)
+    assert :ok = local.delete(site.id, key)
+    assert {:error, :not_found} = local.head(site.id, key)
+
+    assert {:error, _} =
+             local.put(site.id, "#{site.id}/media/../../../outside", file.path, "image/png")
+
+    assert {:error, :not_own_file} = local.put(create_site!().id, key, file.path, "image/png")
   end
 
   describe "a private store registered by Mishka Installer" do
@@ -65,7 +81,7 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert row.storage_provider == "memory"
       assert [key] = MediaStore.keys()
       assert key == "#{ctx.site.id}/media/#{row.storage_key}/original"
-      assert {:ok, [bytes]} = MediaStore.stream(key, [])
+      assert {:ok, [bytes]} = MediaStore.stream(ctx.site.id, key, [])
       assert bytes == Files.png("cloud.png")
       refute File.exists?(Path.join(Media.static_dir(), row.relative_path))
     end
@@ -98,7 +114,7 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert first in MediaStore.keys()
       Oban.drain_queue(queue: :media)
       refute first in MediaStore.keys()
-      assert {:ok, [bytes]} = MediaStore.stream(Media.Storage.key(updated), [])
+      assert {:ok, [bytes]} = MediaStore.stream(ctx.site.id, Media.Storage.key(updated), [])
       assert bytes == Files.png("second.png")
     end
 
@@ -194,7 +210,7 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       updated = Ash.update!(media, %{media_files: [file("first.png")]}, opts)
       assert {:error, _} = Ash.update(media, %{media_files: [file("second.png")]}, opts)
       assert %{failure: 0} = Oban.drain_queue(queue: :media)
-      assert {:ok, [bytes]} = MediaStore.stream(Media.Storage.key(updated), [])
+      assert {:ok, [bytes]} = MediaStore.stream(ctx.site.id, Media.Storage.key(updated), [])
       assert bytes == Files.png("first.png")
       assert Enum.all?(MediaStore.keys(), &String.contains?(&1, updated.storage_key))
     end
@@ -335,7 +351,7 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       {:ok, media} = upload(ctx, "missing.png")
       path = media.relative_path
       [tag] = Plug.Conn.get_resp_header(request(:get, path), "etag")
-      assert :ok = MediaStore.delete(Media.Storage.key(media))
+      assert :ok = MediaStore.delete(ctx.site.id, Media.Storage.key(media))
       assert %{status: 404} = request(:get, path, [{"if-none-match", tag}])
     end
 
@@ -365,7 +381,7 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert Plug.Conn.get_resp_header(sent, "content-range") == ["bytes 4-7/24"]
       assert Plug.Conn.get_resp_header(sent, "content-type") == ["video/mp4"]
       assert Plug.Conn.get_resp_header(sent, "x-content-type-options") == ["nosniff"]
-      assert Plug.Conn.get_resp_header(sent, "cache-control") == ["private, no-cache"]
+      assert Plug.Conn.get_resp_header(sent, "cache-control") == ["public, max-age=300"]
       assert %{status: 206, resp_body: "iso2"} = request(:get, path, [{"range", "bytes=-4"}])
       assert %{status: 206, resp_body: "iso2"} = request(:get, path, [{"range", "bytes=20-"}])
       assert %{status: 416} = request(:get, path, [{"range", "bytes=-0"}])
@@ -395,6 +411,328 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert {:ok, %{active: path}} = Media.storage_paths(media.relative_path, ctx.site.id)
       assert File.read!(path) == Files.png("new.png")
       assert [] == MediaStore.keys()
+    end
+
+    test "an object stored by a write that never commits is removed by its reservation", ctx do
+      Process.put({MediaStore, :after_put}, fn -> throw(:process_gone) end)
+      assert catch_throw(upload(ctx, "lost.png")) == :process_gone
+      assert [] == Ash.read!(Media, tenant: ctx.site.id, authorize?: false)
+      assert [key] = MediaStore.keys()
+
+      assert [%{args: %{"storage_key" => reserved}, scheduled_at: at}] =
+               all_enqueued(worker: MediaPurgeWorker)
+
+      assert key == "#{ctx.site.id}/media/#{reserved}/original"
+      assert DateTime.compare(at, DateTime.utc_now()) == :gt
+
+      :telemetry_test.attach_event_handlers(self(), [@purge])
+      assert %{success: 1} = Oban.drain_queue(queue: :media, with_scheduled: true)
+      assert_received {@purge, _ref, _measures, %{outcome: :purged}}
+      assert [] == MediaStore.keys()
+    end
+
+    test "a committed upload outlives its reservation", ctx do
+      {:ok, media} = upload(ctx, "kept.png")
+      assert [%{args: %{"storage_key" => key}}] = all_enqueued(worker: MediaPurgeWorker)
+      assert key == media.storage_key
+      site_id = ctx.site.id
+      :telemetry_test.attach_event_handlers(self(), [@purge])
+      assert %{failure: 0} = Oban.drain_queue(queue: :media, with_scheduled: true)
+      assert_received {@purge, _ref, _measures, %{site_id: ^site_id, outcome: :owned}}
+      assert Media.Storage.key(media) in MediaStore.keys()
+    end
+
+    test "every provider call is a telemetry span with its provider, operation and site", ctx do
+      site_id = ctx.site.id
+      :telemetry_test.attach_event_handlers(self(), [@storage])
+      {:ok, media} = upload(ctx, "measured.png")
+
+      assert_received {@storage, _ref, %{duration: _},
+                       %{provider: "memory", operation: :put, site_id: ^site_id, outcome: :ok}}
+
+      assert %{status: 200} = request(:head, media.relative_path)
+      assert_received {@storage, _ref, _measures, %{operation: :head, site_id: ^site_id}}
+
+      assert :ok = MediaStore.delete(site_id, Media.Storage.key(media))
+      assert %{status: 404} = request(:head, media.relative_path)
+
+      assert_received {@storage, _ref, _measures,
+                       %{operation: :head, site_id: ^site_id, outcome: :not_found}}
+    end
+
+    test "a private favicon is read from the store once, however often it is asked for",
+         %{site: site} = ctx do
+      snapshot = SettingsState.snapshot()
+
+      on_exit(fn ->
+        SettingsState.restore(snapshot)
+        SiteIcon.forget(site.id)
+        File.rm_rf!(SiteIcon.dir(site.id))
+      end)
+
+      {:ok, media} = upload(ctx, "favicon.png")
+      {:ok, _} = Settings.put("site.favicon", media.relative_path, site_id: site.id)
+      SiteIcon.forget(site.id)
+      :telemetry_test.attach_event_handlers(self(), [@storage])
+
+      for _request <- 1..5 do
+        assert %{path: path} = SiteIcon.favicon(site.id)
+        assert File.read!(path) == Files.png("favicon.png")
+      end
+
+      assert reads(site.id) == 1
+    end
+
+    test "a page of archived pictures reads their thumbnails in one load, not at render",
+         ctx do
+      opts = [actor: ctx.admin, tenant: ctx.site.id]
+
+      archived =
+        for name <- ["one.png", "two.png", "three.png"] do
+          {:ok, media} = upload(ctx, name)
+          {:ok, _made} = Media.Derivatives.make(ctx.site.id, media.relative_path)
+          Ash.destroy!(media, [return_destroyed?: true] ++ opts)
+        end
+
+      assert :archived_data_url in MishkaGervaz.Resource.Info.Table.all_preloads(Media, false)
+      :telemetry_test.attach_event_handlers(self(), [@storage])
+      loaded = Ash.load!(archived, :archived_data_url, opts)
+      assert Enum.all?(loaded, &match?("data:image/webp;base64," <> _, &1.archived_data_url))
+      assert reads(ctx.site.id) == 3
+    end
+
+    test "an open site's object may be cached five minutes, a closed site's only privately",
+         %{site: site} = ctx do
+      snapshot = SettingsState.snapshot()
+      on_exit(fn -> SettingsState.restore(snapshot) end)
+      {:ok, media} = upload(ctx, "cached.png")
+
+      assert ["public, max-age=300"] ==
+               :get |> request(media.relative_path) |> Plug.Conn.get_resp_header("cache-control")
+
+      {:ok, _} = Settings.put("cms.offline", true, site_id: site.id)
+
+      assert ["private, no-cache"] ==
+               :get |> request(media.relative_path) |> Plug.Conn.get_resp_header("cache-control")
+    end
+
+    test "a weak tag, a list of tags and * each validate the cached copy", ctx do
+      {:ok, media} = upload(ctx, "tags.png")
+      path = media.relative_path
+      [tag] = Plug.Conn.get_resp_header(request(:get, path), "etag")
+
+      for header <- ["W/" <> tag, ~s("other", #{tag}), ~s(W/"other",W/#{tag}), "*"] do
+        assert %{status: 304} = request(:get, path, [{"if-none-match", header}]), header
+      end
+
+      assert %{status: 200} = request(:get, path, [{"if-none-match", ~s("other")}])
+    end
+
+    test "a site stores its new uploads with the provider it picked, another site keeps local",
+         ctx do
+      snapshot = SettingsState.snapshot()
+      on_exit(fn -> SettingsState.restore(snapshot) end)
+      Application.put_env(:mishka_cms_core, :media_provider, "local")
+      {:ok, _} = Settings.put(Media.Provider.setting_key(), "memory", site_id: ctx.site.id)
+
+      assert {:ok, MediaStore} = Media.Provider.for_site(ctx.site.id)
+      assert {:ok, media} = upload(ctx, "picked.png")
+      assert media.storage_provider == "memory"
+
+      other = create_site!()
+      admin = create_user_with_permissions!(["*"], site_id: other.id)
+      assert {:ok, local} = upload(%{site: other, admin: admin}, "own.png")
+      on_exit(fn -> Media.delete_file_from_storage(local.relative_path, other.id) end)
+      assert local.storage_provider == "local"
+
+      {:ok, _} = Settings.put(Media.Provider.setting_key(), "gone", site_id: ctx.site.id)
+      assert {:error, :unknown_provider} = Media.Provider.for_site(ctx.site.id)
+      assert {:error, _} = upload(ctx, "refused.png")
+    end
+
+    test "an agent replaces a file from base64 text and the address stays", ctx do
+      {:ok, media} = upload(ctx, "agent.png")
+      opts = [actor: ctx.admin, tenant: ctx.site.id]
+      content = Base.encode64(Files.png("replaced.png"))
+
+      assert {:ok, replaced} =
+               MishkaCmsCore.Runtime.replace_media_content(media.id, content, "agent.png", opts)
+
+      assert replaced.relative_path == media.relative_path
+      refute replaced.storage_key == media.storage_key
+
+      assert {:ok, [bytes]} =
+               MediaStore.stream(ctx.site.id, Media.Storage.key(replaced), [])
+
+      assert bytes == Files.png("replaced.png")
+
+      other = create_site!()
+      stranger = create_user_with_permissions!(["*"], site_id: other.id)
+
+      assert {:error, _} =
+               MishkaCmsCore.Runtime.replace_media_content(media.id, content, "agent.png",
+                 actor: stranger,
+                 tenant: other.id
+               )
+    end
+  end
+
+  describe "the media events plugins hear after a commit" do
+    setup do
+      MediaStore.start!()
+      Application.put_env(:mishka_cms_core, :media_provider, MediaStore.id())
+      Process.register(self(), :__media_event_probe__)
+
+      for {module, event} <- MediaEvents.probes() do
+        {:ok, _} =
+          Event.write(%{
+            name: module,
+            event: event,
+            extension: :mishka_installer,
+            status: :started
+          })
+
+        :ok = EventHandler.do_compile(event, :start, false)
+      end
+
+      on_exit(fn ->
+        MediaStore.stop()
+        for {module, _event} <- MediaEvents.probes(), do: Event.unregister(:name, module, false)
+      end)
+
+      :ok
+    end
+
+    test "uploaded, replaced, archived, restored and purged", ctx do
+      opts = [actor: ctx.admin, tenant: ctx.site.id]
+      {:ok, media} = upload(ctx, "story.png")
+      id = media.id
+      site_id = ctx.site.id
+      assert_received {:media_event, :form_upload, ^id, %{site_id: ^site_id}}
+
+      replaced = Ash.update!(media, %{media_files: [file("story.png")]}, opts)
+      assert_received {:media_event, :replace, ^id, %{site_id: ^site_id}}
+
+      renamed = Ash.update!(replaced, %{description: "no new file"}, opts)
+      refute_received {:media_event, :replace, ^id, _meta}
+
+      archived = Ash.destroy!(renamed, [return_destroyed?: true] ++ opts)
+      assert_received {:media_event, :destroy, ^id, _meta}
+
+      restored = archived |> Ash.Changeset.for_update(:unarchive, %{}, opts) |> Ash.update!()
+      assert_received {:media_event, :unarchive, ^id, _meta}
+
+      restored |> Ash.Changeset.for_destroy(:permanent_destroy, %{}, opts) |> Ash.destroy!()
+      assert %{failure: 0} = Oban.drain_queue(queue: :media)
+      assert_received {:media_event, :purge, ^id, %{site_id: ^site_id}}
+      assert PluginHook.event_name(Media, :purge) == "cms_core:media:after_purge"
+    end
+  end
+
+  describe "the S3 provider's options" do
+    setup %{site: site} do
+      snapshot = SettingsState.snapshot()
+      previous = Application.fetch_env(:mishka_cms_core, S3)
+
+      on_exit(fn ->
+        SettingsState.restore(snapshot)
+
+        case previous do
+          {:ok, value} -> Application.put_env(:mishka_cms_core, S3, value)
+          :error -> Application.delete_env(:mishka_cms_core, S3)
+        end
+      end)
+
+      providers = Application.get_env(:mishka_cms_core, :settings_providers, [])
+      Application.put_env(:mishka_cms_core, :settings_providers, [__MODULE__.S3Settings])
+      Settings.load_definitions()
+
+      on_exit(fn ->
+        Application.put_env(:mishka_cms_core, :settings_providers, providers)
+        Settings.load_definitions()
+      end)
+
+      Application.delete_env(:mishka_cms_core, S3)
+      %{site_id: site.id}
+    end
+
+    test "a site with no bucket and no deployment bucket is not ready", %{site_id: site_id} do
+      refute S3.ready?(site_id)
+      assert {:error, :not_ready} = S3.options(site_id)
+    end
+
+    test "a site's own bucket and keys are used whole, with the developer's read limits", %{
+      site_id: site_id
+    } do
+      Application.put_env(:mishka_cms_core, S3,
+        bucket: "deployment-bucket",
+        read_pool_size: 8,
+        read_pool_timeout: 1500
+      )
+
+      for {key, value} <- [
+            {"media.s3.bucket", "site-media"},
+            {"media.s3.region", "eu-west-1"},
+            {"media.s3.prefix", "library/"},
+            {"media.s3.access_key_id", "AKIA-SITE"},
+            {"media.s3.secret_access_key", "site-secret"}
+          ] do
+        {:ok, _} = Settings.put(key, value, site_id: site_id)
+      end
+
+      assert {:ok, options} = S3.options(site_id)
+      assert options[:bucket] == "site-media"
+      assert options[:region] == "eu-west-1"
+      assert options[:prefix] == "library/"
+      assert options[:access_key_id] == "AKIA-SITE"
+      assert options[:secret_access_key] == "site-secret"
+      assert {options[:read_pool_size], options[:read_pool_timeout]} == {8, 1500}
+      refute Keyword.has_key?(options, :endpoint_url)
+      assert S3.ready?(site_id)
+    end
+
+    test "a site's bucket without its own keys is not ready, never the deployment's keys", %{
+      site_id: site_id
+    } do
+      {:ok, _} = Settings.put("media.s3.bucket", "site-media", site_id: site_id)
+      assert {:error, :not_ready} = S3.options(site_id)
+    end
+
+    test "the read limits default to AshStorage's and a bad bucket name is refused" do
+      assert {:ok, %{read_pool_size: 50, read_pool_timeout: 5000}} =
+               S3.builder(%{bucket: "media-bucket"})
+
+      for bucket <- ["UPPER", "a", "has space", "-dash-first"] do
+        assert {:error, _} = S3.builder(%{bucket: bucket}), bucket
+      end
+
+      assert {:error, _} = S3.builder(%{bucket: "media-bucket", read_pool_size: 0})
+    end
+
+    test "the Media tab draws the bucket fields only while S3 is the chosen provider" do
+      fields = S3.settings()
+      assert Enum.all?(fields, &(&1.category == "media" and &1.scope == :site))
+
+      shown =
+        Enum.map(fields, &Settings.shown_when(&1, Media.Provider.setting_key(), S3.id()))
+
+      assert Enum.all?(shown, &Settings.visible?(&1, %{"media.provider" => "s3"}))
+      refute Enum.any?(shown, &Settings.visible?(&1, %{"media.provider" => "local"}))
+
+      secrets = for %{type: :secret, key: key} <- fields, do: key
+      assert secrets == ["media.s3.access_key_id", "media.s3.secret_access_key"]
+
+      endpoint = Enum.find(fields, &(&1.key == "media.s3.endpoint_url"))
+      assert {:error, _sentence} = endpoint.validate.("http://127.0.0.1:9000")
+      assert {:ok, ""} = endpoint.validate.("")
+    end
+  end
+
+  defp reads(site_id) do
+    receive do
+      {@storage, _ref, _measures, %{operation: :stream, site_id: ^site_id}} -> 1 + reads(site_id)
+    after
+      0 -> 0
     end
   end
 
