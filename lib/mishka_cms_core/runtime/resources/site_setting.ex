@@ -22,6 +22,7 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
   | `:put_languages` | `:master_put_languages` | Save, on those fields |
   | `:widget_settings` | `:master_widget_settings` | a dashboard card's gear |
   | `:put_widget_settings` | `:master_put_widget_settings` | a change in that gear |
+  | `:redraw_share_cards` | `:master_redraw_share_cards` | Redraw share cards, on the SEO tab |
 
   ## Scope
 
@@ -40,7 +41,8 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
   Anyone under the request's admin surface reaches the actions; each setting is then the actor's
   only when they may write it (`MishkaCmsCore.Settings.writable?/2`), and a read lists only those,
   as the page shows only those. The test email takes the right to change the email provider, and
-  the captcha test the right to change the captcha provider.
+  the captcha test the right to change the captcha provider, and redrawing the share cards the
+  right to change the site's logo, which every card shows.
 
   ## Strict
 
@@ -172,6 +174,21 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
       run {SiteSettings, step: :test_captcha}
     end
 
+    action :redraw_share_cards, :map do
+      description "Draws every share card of the site again over its old file, in the background, one at a time; producer (an app name, such as mishka_blog) narrows it to that producer's cards. Takes the right to change the site's logo. Answers the sites queued."
+      argument :producer, :string, constraints: [min_length: 1, max_length: 100]
+      validate {TenantContext, require_master: false}
+      run {SiteSettings, step: :redraw_share_cards}
+    end
+
+    action :master_redraw_share_cards, :map do
+      description "Draws every share card of one site (site_id), or of every active site (no site_id), again, as redraw_share_cards does (master only)."
+      argument :site_id, :uuid
+      argument :producer, :string, constraints: [min_length: 1, max_length: 100]
+      validate {TenantContext, require_master: true}
+      run {SiteSettings, step: :redraw_share_cards}
+    end
+
     action :languages, :map do
       description "The languages the site publishes in, in its order, its first being its default, each with its name and writing direction; how its addresses name a language (url_mode: prefix_others or prefix_all); and the languages this CMS allows (empty: any) and requires on every site."
       validate {TenantContext, require_master: false}
@@ -257,7 +274,8 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
              :master_languages,
              :master_put_languages,
              :master_widget_settings,
-             :master_put_widget_settings
+             :master_put_widget_settings,
+             :master_redraw_share_cards
            ]) do
       authorize_if actor_attribute_equals(:site_id, nil)
     end

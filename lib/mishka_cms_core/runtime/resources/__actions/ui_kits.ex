@@ -15,6 +15,11 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.UiKits do
     * `:upgrade` — `MishkaCmsCore.Runtime.Handlers.UiKitUpgrade.upgrade!/3`'s report, with
       `site_id` and `message`, its sentence.
 
+    * `:install` — `%{site_id, installed: [name]}`, the components named and every one they need
+      (`MishkaCmsCore.Install.UiKitCatalog.install_set/2`), written through
+      `MishkaCmsCore.Runtime.Handlers.UiKitHandler.install_kits!/2`. A name no kit on disk has is
+      an `Ash.Error.Changes.InvalidArgument` on `:components`.
+
   A kit no bundle answers to is an `Ash.Error.Changes.InvalidArgument` on `:kit`, and one whose
   bundle says no version on `:kit` too.
 
@@ -27,11 +32,13 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.UiKits do
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias Ash.Error.Changes.InvalidArgument
+  alias MishkaCmsCore.Install.UiKitCatalog
   alias MishkaCmsCore.Runtime.ExtensionKit
   alias MishkaCmsCore.Runtime.Handlers.{UiKitHandler, UiKitUpgrade}
 
   @unknown dgettext_noop("errors", "is not a UI kit there is")
   @no_version dgettext_noop("errors", "says no version, so nothing can be compared with it")
+  @no_component dgettext_noop("errors", "names a component no kit on this server has")
 
   @impl true
   def run(input, opts, context) do
@@ -75,6 +82,31 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.UiKits do
 
         {result, Map.put(metadata, :updated, updated(result))}
       end)
+    end
+  end
+
+  defp step(:install, %{components: names}, site_id, actor) do
+    catalog = UiKitCatalog.merge(UiKitHandler.resolve_kits(local_only: true).bundles)
+
+    case Enum.reject(names, &MapSet.member?(catalog.names, &1)) do
+      [] ->
+        selection = UiKitCatalog.install_selection_by_kit(catalog, names, %{})
+
+        :ok =
+          selection
+          |> Map.keys()
+          |> UiKitHandler.install_kits!(site_id: site_id, selection: selection, actor: actor)
+
+        answered = %{
+          site_id: site_id,
+          installed: catalog |> UiKitCatalog.install_set(names) |> Enum.sort()
+        }
+
+        {:ok, answered}
+
+      unknown ->
+        {:error,
+         InvalidArgument.exception(field: :components, value: unknown, message: @no_component)}
     end
   end
 

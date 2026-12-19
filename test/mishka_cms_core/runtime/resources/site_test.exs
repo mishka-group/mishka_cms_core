@@ -686,6 +686,18 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteTest do
       refute site_id in Enum.map(active_result.results, & &1.id)
       refute site_id in Enum.map(archived_result.results, & &1.id)
     end
+
+    test "a site's own admin is refused removing it for good" do
+      site = create_site!()
+      admin = create_user_with_permissions!(["admin:dashboard:*"], site_id: site.id)
+
+      assert {:error, _refused} =
+               site
+               |> Ash.Changeset.for_destroy(:permanent_destroy, %{}, actor: admin)
+               |> Ash.destroy()
+
+      assert {:ok, _still} = Ash.get(Site, site.id, action: :get_any, authorize?: false)
+    end
   end
 
   describe "master set_as_master/unset_as_master actions" do

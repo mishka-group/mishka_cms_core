@@ -73,7 +73,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} event today}}\n* {{{$count} events today}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:147
+#: lib/mishka_cms_core/runtime/site_health.ex:159
 #, elixir-autogen, icu-format
 msgid "{$count} job(s) failed — needs a look."
 msgstr ""
@@ -133,7 +133,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} snippet}}\n* {{{$count} snippets}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:154
+#: lib/mishka_cms_core/runtime/site_health.ex:166
 #, elixir-autogen, icu-format
 msgid "{$count} task(s) compiling…"
 msgstr ""
@@ -485,7 +485,7 @@ msgstr ""
 msgid "{$title}. {$text}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:236
+#: lib/mishka_cms_core/runtime/site_health.ex:248
 #, elixir-autogen, icu-format
 msgid "{$type} bundle rebuild"
 msgstr ""
@@ -842,7 +842,7 @@ msgstr ""
 msgid "Across docs"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:320
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:293
 #, elixir-autogen, icu-format
 msgid "Action could not be completed"
 msgstr ""
@@ -888,7 +888,7 @@ msgstr ""
 msgid "Activity"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:64
+#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:65
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.html.heex:15
 #, elixir-autogen, icu-format
 msgid "Activity Logs"
@@ -1426,7 +1426,7 @@ msgstr ""
 msgid "Clear failures"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user/senders/send_new_user_confirmation_email.ex:35
+#: lib/mishka_cms_core/accounts/user/senders/send_new_user_confirmation_email.ex:41
 #, elixir-autogen, icu-format
 msgid "Click this link to confirm your email:"
 msgstr ""
@@ -1622,7 +1622,7 @@ msgstr ""
 msgid "Configure your Mishka CMS system preferences and settings."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user/senders/send_new_user_confirmation_email.ex:40
+#: lib/mishka_cms_core/accounts/user/senders/send_new_user_confirmation_email.ex:46
 #, elixir-autogen, icu-format
 msgid "Confirm your email address"
 msgstr ""
@@ -2143,7 +2143,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/activity/sources/mail.ex:233
 #: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:539
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:225
+#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:235
 #, elixir-autogen, icu-format
 msgid "Error"
 msgstr ""
@@ -2215,7 +2215,7 @@ msgstr ""
 msgid "Every sample page on this site is the one this version ships."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:133
+#: lib/mishka_cms_core/runtime/site_health.ex:145
 #, elixir-autogen, icu-format
 msgid "Every site is offline from Global — visitors see this site's offline page."
 msgstr ""
@@ -2518,7 +2518,7 @@ msgstr ""
 msgid "Header"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:171
+#: lib/mishka_cms_core/runtime/site_health.ex:183
 #, elixir-autogen, icu-format
 msgid "Healthy"
 msgstr ""
@@ -2646,7 +2646,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/dashboard/widgets/site_overview.ex:70
 #: lib/mishka_cms_core/runtime/runtime_status.ex:190
-#: lib/mishka_cms_core/runtime/site_health.ex:124
+#: lib/mishka_cms_core/runtime/site_health.ex:136
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:534
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:627
 #: lib/mishka_cms_core_web/live/admin/components/runtime_status_timeline.ex:283
@@ -2667,7 +2667,7 @@ msgid "Incorrect email or password"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:542
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:223
+#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:233
 #, elixir-autogen, icu-format
 msgid "Info"
 msgstr ""
@@ -3021,7 +3021,7 @@ msgstr ""
 msgid "Listing Permissions"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:70
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:73
 #, elixir-autogen, icu-format
 msgid "Listing Sites"
 msgstr ""
@@ -3118,7 +3118,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2629
+#: lib/mishka_cms_core/accounts/user.ex:2680
 #, elixir-autogen, icu-format
 msgid "Logged out successfully"
 msgstr ""
@@ -3239,7 +3239,7 @@ msgstr ""
 msgid "Master Site"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:211
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:213
 #, elixir-autogen, icu-format
 msgid "Master site updated"
 msgstr ""
@@ -3408,7 +3408,7 @@ msgstr ""
 msgid "Navigation"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:146
+#: lib/mishka_cms_core/runtime/site_health.ex:158
 #: lib/mishka_cms_core_web/live/admin/components/site_health_panel.ex:124
 #, elixir-autogen, icu-format
 msgid "Needs attention"
@@ -3722,8 +3722,8 @@ msgstr ""
 
 #: lib/mishka_cms_core/dashboard/widgets/cms_status.ex:80
 #: lib/mishka_cms_core/runtime/error_status.ex:142
-#: lib/mishka_cms_core/runtime/site_health.ex:131
-#: lib/mishka_cms_core/runtime/site_health.ex:139
+#: lib/mishka_cms_core/runtime/site_health.ex:143
+#: lib/mishka_cms_core/runtime/site_health.ex:151
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1601
 #, elixir-autogen, icu-format
 msgid "Offline"
@@ -4293,13 +4293,13 @@ msgstr ""
 msgid "Record"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:160
+#: lib/mishka_cms_core/runtime/site_health.ex:172
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:254
 #, elixir-autogen, icu-format
 msgid "Recovered"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:162
+#: lib/mishka_cms_core/runtime/site_health.ex:174
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{Recovered from {$count} recent error — serving normally.}}\n* {{Recovered from {$count} recent errors — serving normally.}}"
 msgstr ""
@@ -4650,7 +4650,7 @@ msgstr ""
 msgid "Service Unavailable"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:172
+#: lib/mishka_cms_core/runtime/site_health.ex:184
 #, elixir-autogen, icu-format
 msgid "Serving normally — nothing pending, no failures."
 msgstr ""
@@ -4889,22 +4889,22 @@ msgstr ""
 msgid "Site Runtime Health"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:205
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:207
 #, elixir-autogen, icu-format
 msgid "Site activated"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:90
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:93
 #, elixir-autogen, icu-format
 msgid "Site created successfully"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:208
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:210
 #, elixir-autogen, icu-format
 msgid "Site deactivated"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:125
+#: lib/mishka_cms_core/runtime/site_health.ex:137
 #, elixir-autogen, icu-format
 msgid "Site is deactivated — not serving requests."
 msgstr ""
@@ -4926,7 +4926,7 @@ msgstr ""
 msgid "Site overview"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:244
+#: lib/mishka_cms_core/runtime/site_health.ex:256
 #, elixir-autogen, icu-format
 msgid "Site task"
 msgstr ""
@@ -4936,7 +4936,7 @@ msgstr ""
 msgid "Site title"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:98
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.ex:101
 #, elixir-autogen, icu-format
 msgid "Site updated successfully"
 msgstr ""
@@ -5143,7 +5143,7 @@ msgstr ""
 msgid "Take this site offline (maintenance mode)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:140
+#: lib/mishka_cms_core/runtime/site_health.ex:152
 #, elixir-autogen, icu-format
 msgid "Taken offline in this site's settings — visitors see its offline page."
 msgstr ""
@@ -5647,7 +5647,7 @@ msgstr ""
 msgid "Top to bottom"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:222
+#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:232
 #, elixir-autogen, icu-format
 msgid "Total events"
 msgstr ""
@@ -6014,7 +6014,7 @@ msgid "Waiting on components"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:540
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:224
+#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:234
 #, elixir-autogen, icu-format
 msgid "Warning"
 msgstr ""
@@ -6200,7 +6200,7 @@ msgstr ""
 msgid "Words your templates ask for with {$code}, per language."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/site_health.ex:153
+#: lib/mishka_cms_core/runtime/site_health.ex:165
 #, elixir-autogen, icu-format
 msgid "Working"
 msgstr ""
@@ -9176,7 +9176,7 @@ msgstr ""
 msgid "That kit's name is not valid — use lowercase letters, numbers, - and _, start with a letter or a number, and stay within 64 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2624
+#: lib/mishka_cms_core/accounts/user.ex:2675
 #, elixir-autogen, icu-format
 msgid "You could not be logged out. Try again."
 msgstr ""
@@ -10025,12 +10025,12 @@ msgstr ""
 msgid "It will not be tried again and stops counting as failed. You can bring it back from its row."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:193
+#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:194
 #, elixir-autogen, icu-format
 msgid "Job brought back. It counts as failed again."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:176
+#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:177
 #, elixir-autogen, icu-format
 msgid "Job skipped. It will not be tried again."
 msgstr ""
@@ -10038,11 +10038,6 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/preview_helpers.ex:1108
 #, elixir-autogen, icu-format
 msgid "Not saved. Line {$line} is above the first marker, so it is in no error page. Move it below a marker such as <!-- 404 -->, or remove it."
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:202
-#, elixir-autogen, icu-format
-msgid "Only a failed job can be skipped."
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:83
@@ -10066,7 +10061,7 @@ msgid "Skip this job?"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:541
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:226
+#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:236
 #: lib/mishka_cms_core_web/live/admin/stepper.ex:81
 #, elixir-autogen, icu-format
 msgid "Skipped"
@@ -10075,16 +10070,6 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/runtime_preview.ex:936
 #, elixir-autogen, icu-format
 msgid "This code does not compile."
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:201
-#, elixir-autogen, icu-format
-msgid "This job is no longer there."
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:203
-#, elixir-autogen, icu-format
-msgid "This job is not skipped."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/runtime_preview.ex:935
@@ -10097,7 +10082,7 @@ msgstr ""
 msgid "Why it is not tried again"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:200
+#: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:208
 #, elixir-autogen, icu-format
 msgid "You may not change this job."
 msgstr ""

@@ -18,7 +18,8 @@ defmodule MishkaCmsCore.Accounts.Validations.MasterUserCreation do
   Each refusal is announced on `cms_core:user:master_creation_refused` with
   `%{action: action_name, actor_id: id | nil, email: email}`.
 
-  Add it to every action that can create a user with no tenant, other than `:master_create`:
+  Add it to every action that can create a user with no tenant, other than `:master_create` and
+  `:master_invite`:
 
   ```elixir
   validate MishkaCmsCore.Accounts.Validations.MasterUserCreation, before_action?: true

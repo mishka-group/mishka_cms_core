@@ -15,6 +15,7 @@ defmodule MishkaCmsCore.Runtime.UiKit do
   | `:kits` | | each kit's `kit` and `app` |
   | `:plan` | `:master_plan` | each component's standing, writing nothing |
   | `:upgrade` | `:master_upgrade` | what was updated, added and left |
+  | `:install` | `:master_install` | the components installed, each with those it needs |
 
   ## Kits by name only
 
@@ -85,6 +86,29 @@ defmodule MishkaCmsCore.Runtime.UiKit do
       validate {TenantContext, require_master: true}
       run {UiKits, step: :upgrade}
     end
+
+    action :install, :map do
+      description "Installs components of the kits on this server onto the site by name (components: such as [\"card\"]), each with the components it needs, as the editor's registry Install does. A component already on the site is written again from its kit. Answers every component installed."
+
+      argument :components, {:array, :string},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 50, items: [min_length: 1, max_length: 100]]
+
+      validate {TenantContext, require_master: false}
+      run {UiKits, step: :install}
+    end
+
+    action :master_install, :map do
+      description "Installs kit components onto one site (site_id) or among the global components (no site_id), as install does (master only)."
+      argument :site_id, :uuid
+
+      argument :components, {:array, :string},
+        allow_nil?: false,
+        constraints: [min_length: 1, max_length: 50, items: [min_length: 1, max_length: 100]]
+
+      validate {TenantContext, require_master: true}
+      run {UiKits, step: :install}
+    end
   end
 
   policies do
@@ -93,7 +117,7 @@ defmodule MishkaCmsCore.Runtime.UiKit do
       authorize_if {AccessPermissions, permissions: @writers}
     end
 
-    policy action([:master_plan, :master_upgrade]) do
+    policy action([:master_plan, :master_upgrade, :master_install]) do
       authorize_if actor_attribute_equals(:site_id, nil)
     end
   end

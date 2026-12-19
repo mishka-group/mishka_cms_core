@@ -15,7 +15,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
 
     * sign-in tokens, recovery codes and the identities a sign-in provider writes, whole;
     * the account's own sign-in, password and two-step actions, which only the person signing in
-      runs;
+      runs, and the creates that take a new account's password (`create`, `tenant_create`): an
+      agent makes an account with `invite`, and its owner sets the password from the email;
     * the paper trail's history rows, written by the trail and read through a record's
       `list_versions`;
     * the system's reads across every site (`read_any`, `get_any`), a preview link's token reads
@@ -45,19 +46,33 @@ defmodule MishkaCmsCore.Agent.CoreActions do
   The generic actions that only read are declared `reads`, so a reader treats them as reads: a
   site's settings (`read`, which says only whether a secret is stored, never its value or a hint
   of it), its languages and a person's widget settings, a runtime record's `status`, the UI kits
-  and a kit's `plan`, a version's `preview_version`, and the account's own `me`. A settings test
-  (`test_captcha`, which spends its token at the provider) and a `compile` are not reads.
+  and a kit's `plan`, a version's `preview_version`, the account's own `me`, a site's health card
+  (`Site :health`), an extension's checks (`DoctorCheck :checks`, which repair nothing) and the
+  activity log's totals (`ActivityEntry :counts`). A
+  settings test (`test_captcha`, which spends its token at the provider) and a `compile` are not
+  reads.
+
+  ## Site users
+
+  The activity log, a record's story, the grants of a site's accounts, the permissions there are
+  and a site user's own site have no tenant of their own, and their reads keep a site user to their
+  site; so these are open to site users too (`staff`), as the admin opens them: the log's reads,
+  Skip and Bring back, `UserPermission`'s read, and `Permission`'s and `Site`'s `tenant_read` and
+  `tenant_get`, and the site's health card with its job buttons.
 
   ## Rules
 
-    * `:never` — removing a site for good.
-    * `:person` — what changes a person's sign-in or who is a master: removing or archiving a site,
+    * `:person` — what changes a person's sign-in or who is a master: removing a site for good (a
+      master's alone, as the Sites page lets a master do it), removing or archiving a site,
       making a site the master, an account's removal, update (which may set its password),
-      confirmation and turning off its authenticator; and removing a
-      record for good.
+      confirmation and turning off its authenticator; removing a record for good; and the captcha
+      test, whose token only the widget in a person's browser hands out.
     * `:ask` — every other destructive write: archiving a record, removing a draft, a translation
       or a notification, restoring an old version, publishing a draft, switching a site off, and
-      every change of who holds a permission.
+      every change of who holds a permission or of which permissions there are, making an account
+      (`invite`), which emails an address and may grant permissions, skipping a failed job, which
+      the log asks a reason for, deleting a site's failed compile jobs or dismissing them all, and
+      redrawing every share card of a site.
   """
 
   alias MishkaCmsCore.Accounts.{
@@ -69,11 +84,13 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     UserPermission
   }
 
+  alias MishkaCmsCore.Activity.{ActivityEntry, RecordEntry}
   alias MishkaCmsCore.Mail.Delivery
   alias MishkaCmsCore.Notify.Notification
 
   alias MishkaCmsCore.Runtime.{
     Component,
+    DoctorCheck,
     ErrorPage,
     ErrorPageDraft,
     HeadCode,
@@ -140,6 +157,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
           {User, @sign_in, "run by the person signing in, never on their behalf"},
           {User, @password, "a password is typed by its own person"},
           {User, @two_step, "two-step secrets stay with their own person"},
+          {User, [:create, :tenant_create],
+           "takes the new account's password, which only its own person types; an agent makes the account with invite, which emails its owner the link that sets one"},
           {Setting, :all,
            "read and written through MishkaCmsCore.Runtime.SiteSetting, which casts each value by its definition and never answers a secret"},
           {Translation, [:register], "written when a template is saved, refused to every actor"},
@@ -182,7 +201,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              do: {resource, action, rule}
            ) ++
            [
-             {Site, :permanent_destroy, :never},
+             {Site, :permanent_destroy, :person},
              {Site, :destroy, :person},
              {Site, :set_as_master, :person},
              {Site, :unset_as_master, :person},
@@ -194,6 +213,8 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {SiteSetting, :clear_secret, :ask},
              {SiteSetting, :send_test_email, :ask},
              {SiteSetting, :put_languages, :ask},
+             {SiteSetting, :redraw_share_cards, :ask},
+             {SiteSetting, :test_captcha, :person},
              {UiKit, :upgrade, :ask},
              {Media, :upload_from_url, :ask},
              {Media, :replace_from_url, :ask},
@@ -210,15 +231,23 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {User, :assign_permissions, :ask},
              {User, :add_permission, :ask},
              {User, :remove_permission, :ask},
+             {User, :invite, :ask},
+             {ActivityEntry, :skip_job, :ask},
+             {Site, :delete_job, :ask},
+             {Site, :dismiss_failures, :ask},
              {UserPermission, :create, :ask},
              {UserPermission, :assign, :ask},
              {UserPermission, :destroy, :ask},
+             {Permission, :create, :ask},
              {Permission, :update, :ask},
              {Permission, :destroy, :ask}
            ]
 
   @reads [
            {SiteSetting, [:read, :languages, :widget_settings]},
+           {Site, [:health]},
+           {DoctorCheck, [:checks]},
+           {ActivityEntry, [:counts]},
            {RuntimeArtifact, [:status]},
            {UiKit, [:kits, :plan]},
            {User, [:me]}
@@ -228,5 +257,19 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              do: {resource, [:preview_version]}
            )
 
-  use MishkaCmsCore.Agent.Actions, domains: @domains, skip: @skip, rules: @rules, reads: @reads
+  @staff [
+    {ActivityEntry, [:read, :counts, :skip_job, :bring_back_job]},
+    {RecordEntry, [:read]},
+    {UserPermission, [:read]},
+    {Permission, [:tenant_read, :tenant_get]},
+    {Site,
+     [:tenant_read, :tenant_get, :health, :retry_job, :cancel_job, :delete_job, :dismiss_failures]}
+  ]
+
+  use MishkaCmsCore.Agent.Actions,
+    domains: @domains,
+    skip: @skip,
+    rules: @rules,
+    reads: @reads,
+    staff: @staff
 end

@@ -1659,6 +1659,22 @@ defmodule MishkaCmsCore.Runtime.Component do
       description "Restores the component to a previous version"
     end
 
+    action :duplicate, :struct do
+      description "Copies one of the site's components (component_id) into a new one named <name>-copy-<4 characters>, as the inspector's Duplicate does: its elements get their own classes, its examples name the copy, and it no longer counts as a kit's. Answers the copy."
+      constraints instance_of: MishkaCmsCore.Runtime.Component
+      argument :component_id, :uuid, allow_nil?: false
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
+      run MishkaCmsCore.Runtime.Resources.Actions.ComponentDuplicate
+    end
+
+    action :master_duplicate, :struct do
+      description "Copies any component (component_id) into its own scope, a global one into a global copy and a site's into that site, as duplicate does (master users)."
+      constraints instance_of: MishkaCmsCore.Runtime.Component
+      argument :component_id, :uuid, allow_nil?: false
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
+      run {MishkaCmsCore.Runtime.Resources.Actions.ComponentDuplicate, master?: true}
+    end
+
     action :preview_version, :struct do
       description "Preview a specific version without restoring (tenant users)"
       constraints instance_of: MishkaCmsCore.Runtime.Component

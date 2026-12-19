@@ -85,6 +85,18 @@ defmodule MishkaCmsCore.Runtime.SiteHealth do
     Map.merge(base, headline(base))
   end
 
+  @doc """
+  The ids of `site`'s failed compile jobs the card lists, from the one jobs query `compute/1` makes:
+  `%{unrecovered: [id], recovered: [id]}`, each id as text, newest first.
+  """
+  @spec failed_jobs(map()) :: %{unrecovered: [String.t()], recovered: [String.t()]}
+  def failed_jobs(site) do
+    %{unrecovered: unrecovered, recovered: recovered} =
+      site.id |> to_string() |> site_jobs() |> classify()
+
+    %{unrecovered: Enum.map(unrecovered, & &1.id), recovered: Enum.map(recovered, & &1.id)}
+  end
+
   # Per target, judge by its newest job (query is newest-first): latest failed →
   # unrecovered; failed earlier but latest succeeded → recovered (a later build supersedes).
   defp classify(jobs) do

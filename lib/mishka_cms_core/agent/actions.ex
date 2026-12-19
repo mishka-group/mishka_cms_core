@@ -56,6 +56,10 @@ defmodule MishkaCmsCore.Agent.Actions do
     * `reads` — `{resource, [action]}`: the generic actions of `resource` that only read and write
       nothing, such as one answering a page's settings or a record's state. Their map's `type` is
       `:read`, so a reader treats them as a read. Naming either twin marks the pair.
+    * `staff` — `{resource, [action]}`: actions of a resource with no tenant that a site user runs
+      too, as the admin lets them, such as a log read whose rows the read itself keeps to the
+      reader's site. Their map's `open_to` is `:staff`; the resource's own policies still decide
+      every call. Naming either twin marks the pair.
     * `prefix` — the first part of every name; by default each domain's short name.
     * `group` — the group every map belongs to; by default the prefix.
     * `priority` — the plugin's place on the event, `50` by default.
@@ -63,8 +67,8 @@ defmodule MishkaCmsCore.Agent.Actions do
   A declaration that is not whole fails the extension's build: an unknown option, a domain that is
   not an Ash domain, a skip with no reason, a skip or a rule that names a resource outside the
   domains or an action the resource does not have, a rule on a skipped action, a rule other than
-  the three, a `when` naming an input the action does not take, or a read that is not a generic
-  action or is skipped.
+  the three, a `when` naming an input the action does not take, a read that is not a generic
+  action or is skipped, or a `staff` action that is skipped or of a resource with a tenant.
 
   A domain may be compiled in the same project as its plugin: the plugin's build waits for it.
 
@@ -82,8 +86,8 @@ defmodule MishkaCmsCore.Agent.Actions do
     * `action` — what a site user runs, `nil` when only a master may.
     * `master_action` — the `master_x` twin of `x` a master runs; `nil` when there is none, and a
       master then runs `action`.
-    * `open_to` — `:staff` for an action of a resource with a tenant, `:master` for one that only
-      exists as `master_x` or whose resource has no tenant. The resource's own policies decide the
+    * `open_to` — `:staff` for an action of a resource with a tenant or one declared in `staff`,
+      `:master` for one that only exists as `master_x` or whose resource has no tenant. The resource's own policies decide the
       rest, as they do in the admin.
     * `rule` — the declared rule, or `nil`.
     * `rule_when` — `nil` when the rule holds for every call, otherwise the input it holds for, as
@@ -115,13 +119,14 @@ defmodule MishkaCmsCore.Agent.Actions do
 
   @event "agent:actions"
   @rules [:ask, :person, :never]
-  @options [:domains, :prefix, :group, skip: [], rules: [], reads: []]
+  @options [:domains, :prefix, :group, skip: [], rules: [], reads: [], staff: []]
 
   @shapes %{
     skip: "each skip is {resource, :all | [action], reason} with a written reason",
     rules:
       "each rule is {resource, action, :ask | :person | :never}, or {resource, action, {rule, when: [input: [value, ...]]}}",
-    reads: "each read is {resource, [action]}"
+    reads: "each read is {resource, [action]}",
+    staff: "each staff entry is {resource, [action]}"
   }
 
   @verbs %{
@@ -177,6 +182,12 @@ defmodule MishkaCmsCore.Agent.Actions do
     )
 
     field(:reads, list(),
+      default: [],
+      validator: {MishkaCmsCore.Agent.Actions, :checked},
+      derives: "validate(list)"
+    )
+
+    field(:staff, list(),
       default: [],
       validator: {MishkaCmsCore.Agent.Actions, :checked},
       derives: "validate(list)"
@@ -265,7 +276,34 @@ defmodule MishkaCmsCore.Agent.Actions do
       Enum.each(actions, &generic!(declaration, resource, &1))
     end)
 
+    Enum.each(declaration.staff, fn {resource, actions} ->
+      resource!(resource, resources, "opens to staff")
+      actions!(resource, actions, "opens to staff")
+      untenanted!(resource)
+      Enum.each(actions, &staffed!(declaration, resource, &1))
+    end)
+
     declaration
+  end
+
+  defp untenanted!(resource) do
+    case Ash.Resource.Info.multitenancy_strategy(resource) do
+      nil ->
+        :ok
+
+      _strategy ->
+        declared!("it opens #{inspect(resource)} to staff, whose tenant opens it already")
+    end
+  end
+
+  defp staffed!(declaration, resource, action) do
+    case reason(declaration, resource, action) do
+      nil ->
+        :ok
+
+      _reason ->
+        declared!("it opens #{inspect(resource)} #{inspect(action)} to staff, which it skips")
+    end
   end
 
   defp generic!(declaration, resource, action) do
@@ -369,7 +407,8 @@ defmodule MishkaCmsCore.Agent.Actions do
   defp fits?(:rules, {resource, action, rule}) when is_atom(resource) and is_atom(action),
     do: rule in @rules
 
-  defp fits?(:reads, {resource, actions}) when is_atom(resource), do: names?(actions)
+  defp fits?(field, {resource, actions}) when field in [:reads, :staff] and is_atom(resource),
+    do: names?(actions)
 
   defp fits?(_field, _item), do: false
 
@@ -514,7 +553,12 @@ defmodule MishkaCmsCore.Agent.Actions do
       master_action: name(master),
       type: typed(declaration, resource, [action, master], acting.type),
       group: declaration.group || prefix,
-      open_to: open_to(action, Ash.Resource.Info.multitenancy_strategy(resource)),
+      open_to:
+        open_to(
+          action,
+          Ash.Resource.Info.multitenancy_strategy(resource),
+          listed?(declaration.staff, resource, [action, master])
+        ),
       rule: rule(ruled, :rule),
       rule_when: rule(ruled, :rule_when),
       summary: summary(described(action) || described(master), acting.type, resource),
@@ -523,14 +567,18 @@ defmodule MishkaCmsCore.Agent.Actions do
   end
 
   defp typed(declaration, resource, twins, type) do
-    names = for %{name: name} <- twins, do: name
-
-    case Enum.any?(declaration.reads, fn {read, actions} ->
-           read == resource and Enum.any?(actions, &(&1 in names))
-         end) do
+    case listed?(declaration.reads, resource, twins) do
       true -> :read
       false -> type
     end
+  end
+
+  defp listed?(entries, resource, twins) do
+    names = for %{name: name} <- twins, do: name
+
+    Enum.any?(entries, fn {listed, actions} ->
+      listed == resource and Enum.any?(actions, &(&1 in names))
+    end)
   end
 
   defp rule(nil, _part), do: nil
@@ -542,9 +590,10 @@ defmodule MishkaCmsCore.Agent.Actions do
   defp name(nil), do: nil
   defp name(%{name: name}), do: name
 
-  defp open_to(nil, _strategy), do: :master
-  defp open_to(_action, nil), do: :master
-  defp open_to(_action, _strategy), do: :staff
+  defp open_to(nil, _strategy, _staff?), do: :master
+  defp open_to(_action, nil, true), do: :staff
+  defp open_to(_action, nil, false), do: :master
+  defp open_to(_action, _strategy, _staff?), do: :staff
 
   defp described(%{description: description}) when is_binary(description) do
     case String.trim(description) do
