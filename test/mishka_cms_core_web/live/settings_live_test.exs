@@ -21,7 +21,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   }
 
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
-  alias MishkaCmsCore.Runtime.SiteIcon
+  alias MishkaCmsCore.Runtime.{Media, SiteIcon}
   alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
   alias MishkaCmsCore.Settings
 
@@ -1200,6 +1200,42 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       assert html =~ "could not be saved"
       assert Settings.get("share_cards.workers") == 2
+    end
+  end
+
+  describe "the Media tab's storage" do
+    setup do
+      MishkaCmsCore.Test.Plugins.MediaStore.start!()
+      Settings.load_definitions()
+      on_exit(&MishkaCmsCore.Test.Plugins.MediaStore.stop/0)
+      :ok
+    end
+
+    test "a master picks a site's store on that site's view, and only there", %{
+      conn: conn,
+      site: site
+    } do
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=media")
+      refute has_element?(view, "#set-media-provider")
+
+      pick_scope(view, site.id)
+      assert has_element?(view, ~s(#set-media-provider option[value="local"]))
+      assert has_element?(view, ~s(#set-media-provider option[value="memory"]))
+
+      view |> form("#settings-form", settings: %{"media.provider" => "memory"}) |> render_submit()
+
+      assert Settings.get_own("media.provider", nil, site.id) == "memory"
+      assert {:ok, MishkaCmsCore.Test.Plugins.MediaStore} = Media.Provider.for_site(site.id)
+    end
+
+    test "a site admin picks their own site's store", %{conn: conn, site: site} do
+      conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
+      {:ok, view, _html} = live(conn, @path <> "?tab=media")
+      assert has_element?(view, ~s(#set-media-provider option[value="memory"]))
+
+      view |> form("#settings-form", settings: %{"media.provider" => "memory"}) |> render_submit()
+      assert Settings.get_own("media.provider", nil, site.id) == "memory"
     end
   end
 

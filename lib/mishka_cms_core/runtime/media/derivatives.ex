@@ -72,7 +72,7 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
   @behaviour Plug
 
   alias MishkaCmsCore.Runtime.Media
-  alias MishkaCmsCore.Runtime.Media.{Inspect, Storage}
+  alias MishkaCmsCore.Runtime.Media.{Inspect, Provider, Storage}
   alias MishkaCmsCore.Runtime.Workers.MediaDerivativesWorker
 
   require Ash.Query
@@ -396,7 +396,7 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
   # Only a missing key needs writing. A provider outage is a job error, never a cache miss.
   defp missing_objects(provider, file) do
     Enum.reduce_while(variants(), [], fn variant, missing ->
-      case provider.head(Storage.key(file, filename(variant))) do
+      case Provider.head(provider, file.site_id, Storage.key(file, filename(variant))) do
         {:ok, _size} -> {:cont, missing}
         {:error, :not_found} -> {:cont, missing ++ [variant]}
         {:error, _reason} = error -> {:halt, error}
@@ -408,7 +408,7 @@ defmodule MishkaCmsCore.Runtime.Media.Derivatives do
     Enum.reduce_while(variants, :ok, fn variant, :ok ->
       key = Storage.key(media, filename(variant))
 
-      case provider.put(key, file(dir, variant), MIME.from_path(key)) do
+      case Provider.put(provider, media.site_id, key, file(dir, variant), MIME.from_path(key)) do
         :ok -> {:cont, :ok}
         {:error, _reason} = error -> {:halt, error}
       end

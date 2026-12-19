@@ -1221,6 +1221,7 @@ defmodule MishkaCmsCore.Settings do
           )
       )
     ] ++
+      MishkaCmsCore.Runtime.Media.Provider.settings() ++
       email_definitions() ++
       sign_in_definitions() ++
       MishkaCmsCore.Captcha.settings() ++ MishkaCmsCore.Runtime.ShareCardQueue.settings()

@@ -49,7 +49,7 @@ defmodule MishkaCmsCore.Runtime.Media.S3Test do
     media = upload!("bird.png", original, opts)
     assert media.storage_provider == "s3"
     key = Media.Storage.key(media)
-    assert {:ok, size} = S3.head(key)
+    assert {:ok, size} = S3.head(media.site_id, key)
     assert size == byte_size(original)
     assert %{status: 200, resp_body: ^original} = get(media.relative_path)
 
@@ -71,8 +71,8 @@ defmodule MishkaCmsCore.Runtime.Media.S3Test do
 
     archived |> Ash.Changeset.for_destroy(:permanent_destroy, %{}, opts) |> Ash.destroy!()
     assert %{failure: 0} = Oban.drain_queue(queue: :media)
-    assert {:error, :not_found} = S3.head(key)
-    assert {:error, :not_found} = S3.head(Media.Storage.key(media, "thumb.webp"))
+    assert {:error, :not_found} = S3.head(media.site_id, key)
+    assert {:error, :not_found} = S3.head(media.site_id, Media.Storage.key(media, "thumb.webp"))
   end
 
   test "large byte ranges work across chunks and a replacement has its own ETag", %{opts: opts} do
@@ -96,7 +96,7 @@ defmodule MishkaCmsCore.Runtime.Media.S3Test do
     assert %{status: 200, resp_body: current} = Media.Delivery.call(stale, [])
     assert current == Files.mp4()
     assert %{failure: 0} = Oban.drain_queue(queue: :media)
-    assert {:error, :not_found} = S3.head(Media.Storage.key(media))
+    assert {:error, :not_found} = S3.head(media.site_id, Media.Storage.key(media))
   end
 
   test "credentials are required and an error does not expose the object or fall back to disk", %{
@@ -113,7 +113,7 @@ defmodule MishkaCmsCore.Runtime.Media.S3Test do
     )
 
     try do
-      assert {:error, :unavailable} = S3.head(Media.Storage.key(media))
+      assert {:error, :unavailable} = S3.head(media.site_id, Media.Storage.key(media))
       assert %{status: 503, resp_body: "", halted: true} = response = get(media.relative_path)
       assert Plug.Conn.get_resp_header(response, "cache-control") == ["no-store"]
     after
@@ -135,7 +135,7 @@ defmodule MishkaCmsCore.Runtime.Media.S3Test do
       for name <- [
             "original" | Enum.map(Media.Derivatives.variants(), &Media.Derivatives.filename/1)
           ] do
-        S3.delete(Media.Storage.key(media, name))
+        S3.delete(media.site_id, Media.Storage.key(media, name))
       end
     end)
   end

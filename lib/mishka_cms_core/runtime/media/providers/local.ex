@@ -5,30 +5,38 @@
 defmodule MishkaCmsCore.Runtime.Media.Providers.Local do
   @moduledoc """
   The built-in media provider for the host's uploads directory. Existing media keeps its
-  filesystem path and the host still serves local files with Plug.Static.
+  filesystem path and the host still serves local files with Plug.Static. It needs no setting.
+
+  A key is `<site_id>/media/…`, the site the call is for, confined to that site's media folder
+  by `MishkaCmsCore.Runtime.Media.storage_paths/2`; any other key is `{:error, :not_own_file}`.
+  The source of `put/4` is a staged upload or a renderer's private output. A range of `stream/3`
+  is read as one chunk.
   """
-  use MishkaCmsCore.ProviderRegistry, event: "media:providers", priority: 10
+  use MishkaCmsCore.Runtime.Media.Provider,
+    id: "local",
+    label: gettext_noop("This server's disk"),
+    priority: 10
 
   alias MishkaCmsCore.Runtime.Media
 
-  @behaviour Media.Provider
+  @impl true
+  def settings, do: []
 
   @impl true
-  def id, do: "local"
+  def ready?(_site_id), do: true
 
   @impl true
-  # Source is a staged upload. active/1 confines the target to this site's media directory.
   # sobelow_skip ["Traversal.FileModule"]
-  def put(key, source, _type) do
-    with {:ok, path} <- active(key),
+  def put(site_id, key, source, _type) do
+    with {:ok, path} <- active(site_id, key),
          :ok <- File.mkdir_p(Path.dirname(path)) do
       File.cp(source, path)
     end
   end
 
   @impl true
-  def head(key) do
-    with {:ok, path} <- active(key) do
+  def head(site_id, key) do
+    with {:ok, path} <- active(site_id, key) do
       case File.stat(path) do
         {:ok, %{type: :regular, size: size}} -> {:ok, size}
         {:ok, _not_regular} -> {:error, :not_found}
@@ -39,10 +47,9 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.Local do
   end
 
   @impl true
-  # active/1 checks the site and rejects paths outside its media directory.
   # sobelow_skip ["Traversal.FileModule"]
-  def stream(key, opts) do
-    with {:ok, _size} <- head(key), {:ok, path} <- active(key) do
+  def stream(site_id, key, opts) do
+    with {:ok, _size} <- head(site_id, key), {:ok, path} <- active(site_id, key) do
       case opts[:range] do
         nil ->
           {:ok, File.stream!(path, 65_536)}
@@ -54,10 +61,9 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.Local do
   end
 
   @impl true
-  # active/1 checks the site and rejects paths outside its media directory.
   # sobelow_skip ["Traversal.FileModule"]
-  def delete(key) do
-    with {:ok, path} <- active(key) do
+  def delete(site_id, key) do
+    with {:ok, path} <- active(site_id, key) do
       case File.rm(path) do
         {:error, :enoent} -> :ok
         result -> result
@@ -65,8 +71,8 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.Local do
     end
   end
 
-  defp active(key) do
-    with [site_id, "media", _rest] <- String.split(key, "/", parts: 3),
+  defp active(site_id, key) do
+    with [^site_id, "media", _rest] <- String.split(key, "/", parts: 3),
          {:ok, %{active: path}} <- Media.storage_paths("/uploads/" <> key, site_id) do
       {:ok, path}
     else

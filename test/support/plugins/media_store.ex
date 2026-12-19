@@ -3,12 +3,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 defmodule MishkaCmsCore.Test.Plugins.MediaStore do
-  @moduledoc "A private store for tests of the media provider contract."
-  use MishkaCmsCore.ProviderRegistry, event: "media:providers"
+  @moduledoc """
+  A private store for tests of the media provider contract. Its objects live in a public ETS
+  table, so tasks of a test read them too. `after_put` and `refuse_delete`, set in the calling
+  process, let a test act right after a write or make a delete fail.
+  """
+  use MishkaCmsCore.Runtime.Media.Provider, id: "memory", label: "Memory"
 
   alias MishkaInstaller.Event.{Event, EventHandler}
-
-  @behaviour MishkaCmsCore.Runtime.Media.Provider
 
   def start! do
     :ets.new(__MODULE__, [:public, :named_table])
@@ -27,21 +29,24 @@ defmodule MishkaCmsCore.Test.Plugins.MediaStore do
   def stop, do: Event.unregister(:name, __MODULE__, false)
 
   @impl true
-  def id, do: "memory"
+  def settings, do: []
 
   @impl true
-  def put(key, path, _type) do
+  def ready?(_site_id), do: true
+
+  @impl true
+  def put(_site_id, key, path, _type) do
     :ets.insert(__MODULE__, {key, File.read!(path)})
     if fun = Process.delete({__MODULE__, :after_put}), do: fun.(), else: :ok
   end
 
   @impl true
-  def head(key) do
+  def head(_site_id, key) do
     with {:ok, bytes} <- get(key), do: {:ok, byte_size(bytes)}
   end
 
   @impl true
-  def stream(key, opts) do
+  def stream(_site_id, key, opts) do
     with {:ok, bytes} <- get(key) do
       case opts[:range] do
         nil -> {:ok, [bytes]}
@@ -51,7 +56,7 @@ defmodule MishkaCmsCore.Test.Plugins.MediaStore do
   end
 
   @impl true
-  def delete(key) do
+  def delete(_site_id, key) do
     if Process.get({__MODULE__, :refuse_delete}) do
       {:error, :unavailable}
     else

@@ -5,32 +5,141 @@
 defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   @moduledoc """
   A private bucket through AshStorage's S3 service. The host supplies `ash_storage` and
-  `req_s3` and configures the service options under this module at runtime. No blob
-  resources, credentials in media records, browser upload tokens or public bucket URLs.
+  `req_s3`; without them the provider is not offered. No blob resources, credentials in media
+  records, browser upload tokens or public bucket URLs.
+
+  ## Where a site's bucket comes from
+
+    * **The site's own**, set on the settings page's Media tab: `media.s3.bucket`,
+      `media.s3.region`, `media.s3.endpoint_url` and `media.s3.prefix`, with the keys
+      `media.s3.access_key_id` and `media.s3.secret_access_key` as sealed `:secret` settings. A
+      site that names a bucket uses only its own fields, never a mix with the deployment's.
+    * **The deployment's**, for a site that names no bucket: the options under this module in the
+      app env, with the keys read from the environment variables `MISHKA_MEDIA_ACCESS_KEY_ID` and
+      `MISHKA_MEDIA_SECRET_ACCESS_KEY` (or the `:access_key_id_env` and
+      `:secret_access_key_env` it names).
+
+  Either way the options are checked by this module's `guardedstruct` (`options/1`), so a typo
+  in a bucket or region is reported when it is saved or when the site is checked with `ready?/1`,
+  not as a failed upload. An endpoint a site saves must be a public `https` address
+  (`MishkaCmsCore.Runtime.SafeFetch.check/2`).
+
+  ## Developer options
+
+  These stay in the app env, for every site, because each distinct value starts a connection
+  pool of its own:
+
+    * `:read_pool_size`: the most reads of one endpoint open at once (default `50`). Every
+      visitor reading a file holds one until the read ends, or for 60 seconds without a chunk
+      taken, so a few slow clients reading large videos can fill it.
+    * `:read_pool_timeout`: how long a read waits for a free connection before it answers
+      `{:error, :unavailable}`, which a visitor sees as a 503 (default `5000` ms).
+
+  A failure answers `{:error, :unavailable}` (or `:not_found` for a missing object): a service
+  error can carry request details, so it never reaches a form or a job.
   """
-  use MishkaCmsCore.ProviderRegistry, event: "media:providers", priority: 20
+  use MishkaCmsCore.Runtime.Media.Provider,
+    id: "s3",
+    label: gettext_noop("S3 bucket (AWS S3 or S3-compatible)"),
+    priority: 20
+
+  use GuardedStruct
 
   alias AshStorage.Service.{Context, Source}
   alias AshStorage.Service.S3, as: Service
+  alias MishkaCmsCore.Runtime.SafeFetch
 
-  @behaviour MishkaCmsCore.Runtime.Media.Provider
+  @bucket "media.s3.bucket"
+  @region "media.s3.region"
+  @endpoint "media.s3.endpoint_url"
+  @prefix "media.s3.prefix"
+  @key_id "media.s3.access_key_id"
+  @secret "media.s3.secret_access_key"
 
-  @impl true
-  def id, do: "s3"
+  guardedstruct do
+    field(:bucket, String.t(),
+      enforce: true,
+      derives:
+        "sanitize(trim) validate(string, not_empty, min_len=3, max_len=63, regex='^[a-z0-9][a-z0-9.\\-]*[a-z0-9]$')"
+    )
 
-  def offered? do
-    opts = options()
-    is_binary(opts[:bucket]) and opts[:bucket] != "" and Code.ensure_loaded?(Service)
+    field(:region, String.t(),
+      default: "us-east-1",
+      derives: "sanitize(trim) validate(string, not_empty, max_len=64, regex='^[a-z0-9\\-]+$')"
+    )
+
+    field(:endpoint_url, String.t(), derives: "sanitize(trim) validate(string, max_len=2048)")
+
+    field(:prefix, String.t(),
+      default: "",
+      derives: "sanitize(trim) validate(string, max_len=512, regex='^[A-Za-z0-9!_.*()/\\-]*$')"
+    )
+
+    field(:read_pool_size, integer(), default: 50, derives: "validate(integer, min_len=1)")
+    field(:read_pool_timeout, integer(), default: 5000, derives: "validate(integer, min_len=1)")
   end
 
   @impl true
-  # Only a staged upload or the renderer's private output, never a path from a URL.
+  def offered?, do: Code.ensure_loaded?(Service)
+
+  @impl true
+  def settings do
+    [
+      setting(@bucket, :string, gettext_noop("Bucket"),
+        default: "",
+        trim: true,
+        validate: checked(:bucket),
+        description:
+          gettext_noop(
+            "A private bucket for this site. Empty uses the bucket this installation is set up with. Changing it later leaves the files already stored in the old bucket unreadable here, so copy them over first."
+          )
+      ),
+      setting(@region, :string, gettext_noop("Region"),
+        default: "",
+        trim: true,
+        validate: checked(:region),
+        description: gettext_noop("The bucket's region, such as us-east-1, or auto.")
+      ),
+      setting(@endpoint, :string, gettext_noop("Endpoint"),
+        default: "",
+        trim: true,
+        validate: &endpoint/1,
+        description:
+          gettext_noop(
+            "For an S3-compatible service, its https address. Empty for AWS S3, which the region decides."
+          )
+      ),
+      setting(@prefix, :string, gettext_noop("Folder in the bucket"),
+        default: "",
+        trim: true,
+        validate: checked(:prefix),
+        description:
+          gettext_noop(
+            "Put the files under this folder of the bucket, such as library/. Optional."
+          )
+      ),
+      secret(@key_id, gettext_noop("Access key ID"),
+        description:
+          gettext_noop(
+            "A key that may only read, write, check and delete objects of this bucket. Stored sealed and never shown again."
+          )
+      ),
+      secret(@secret, gettext_noop("Secret access key"),
+        description: gettext_noop("Stored sealed and never shown again.")
+      )
+    ]
+  end
+
+  @impl true
+  def ready?(site_id), do: match?({:ok, _options}, options(site_id))
+
+  @impl true
   # sobelow_skip ["Traversal.FileModule"]
-  def put(key, path, type) do
+  def put(site_id, key, path, type) do
     with {:module, source} <- Code.ensure_loaded(Source),
          {:ok, bytes} <- File.read(path),
          input = source.new(bytes, content_type: type, path: path),
-         {:ok, _result} <- request(fn s3, ctx -> s3.upload(key, input, ctx) end) do
+         {:ok, _result} <- request(site_id, fn s3, ctx -> s3.upload(key, input, ctx) end) do
       :ok
     else
       {:error, _reason} -> {:error, :unavailable}
@@ -38,8 +147,8 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   end
 
   @impl true
-  def head(key) do
-    case request(fn s3, ctx -> s3.head(key, ctx) end) do
+  def head(site_id, key) do
+    case request(site_id, fn s3, ctx -> s3.head(key, ctx) end) do
       {:ok, %{byte_size: size}} when is_integer(size) -> {:ok, size}
       {:error, _reason} = error -> error
       _no_size -> {:error, :unavailable}
@@ -47,17 +156,87 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
   end
 
   @impl true
-  def stream(key, opts), do: request(fn s3, ctx -> s3.stream(key, ctx, opts) end)
+  def stream(site_id, key, opts),
+    do: request(site_id, fn s3, ctx -> s3.stream(key, ctx, opts) end)
 
   @impl true
-  def delete(key), do: request(fn s3, ctx -> s3.delete(key, ctx) end)
+  def delete(site_id, key), do: request(site_id, fn s3, ctx -> s3.delete(key, ctx) end)
 
-  # The host can compile AshStorage after Core. Resolve the optional modules at runtime
-  # and keep service errors, which can carry request details, out of forms and jobs.
-  defp request(fun) do
+  @doc """
+  The AshStorage service options of `site_id`'s bucket, checked: `{:ok, keyword}`, or
+  `{:error, :not_ready}` for a site with no bucket or no keys, or options that do not pass the
+  struct's checks.
+  """
+  @spec options(String.t()) :: {:ok, keyword()} | {:error, :not_ready}
+  def options(site_id) do
+    with {:ok, fields, keys} <- source(site_id),
+         {:ok, struct} <- fields |> Map.merge(developer_options()) |> builder() do
+      checked =
+        struct
+        |> Map.from_struct()
+        |> Enum.reject(fn {_name, value} -> value in [nil, ""] end)
+        |> Kernel.++(keys)
+
+      {:ok, checked}
+    else
+      _missing_or_invalid -> {:error, :not_ready}
+    end
+  end
+
+  defp source(site_id) do
+    case Settings.get(@bucket, "", site_id) do
+      bucket when is_binary(bucket) and bucket != "" -> own(site_id, bucket)
+      _none -> deployment()
+    end
+  end
+
+  defp own(site_id, bucket) do
+    with key_id when is_binary(key_id) <- Settings.secret(@key_id, site_id),
+         secret when is_binary(secret) <- Settings.secret(@secret, site_id) do
+      fields = %{
+        bucket: bucket,
+        region: present(Settings.get(@region, "", site_id), "us-east-1"),
+        endpoint_url: Settings.get(@endpoint, "", site_id),
+        prefix: Settings.get(@prefix, "", site_id)
+      }
+
+      {:ok, fields, access_key_id: key_id, secret_access_key: secret}
+    else
+      _no_keys -> :error
+    end
+  end
+
+  defp deployment do
+    config = Application.get_env(:mishka_cms_core, __MODULE__, [])
+    key_id = System.get_env(config[:access_key_id_env] || "MISHKA_MEDIA_ACCESS_KEY_ID")
+    secret = System.get_env(config[:secret_access_key_env] || "MISHKA_MEDIA_SECRET_ACCESS_KEY")
+
+    case {config[:bucket], key_id, secret} do
+      {bucket, key_id, secret}
+      when is_binary(bucket) and is_binary(key_id) and is_binary(secret) ->
+        fields = config |> Keyword.take([:bucket, :region, :endpoint_url, :prefix]) |> Map.new()
+        {:ok, fields, access_key_id: key_id, secret_access_key: secret}
+
+      _not_set_up ->
+        :error
+    end
+  end
+
+  defp developer_options do
+    :mishka_cms_core
+    |> Application.get_env(__MODULE__, [])
+    |> Keyword.take([:read_pool_size, :read_pool_timeout])
+    |> Map.new()
+  end
+
+  defp present(value, default) when value in [nil, ""], do: default
+  defp present(value, _default), do: value
+
+  defp request(site_id, fun) do
     with {:module, s3} <- Code.ensure_loaded(Service),
-         {:module, context} <- Code.ensure_loaded(Context) do
-      case fun.(s3, context.new(options())) do
+         {:module, context} <- Code.ensure_loaded(Context),
+         {:ok, options} <- options(site_id) do
+      case fun.(s3, context.new(options)) do
         {:error, %{__struct__: AshStorage.Error.NotFound}} -> {:error, :not_found}
         {:error, _reason} -> {:error, :unavailable}
         result -> result
@@ -67,9 +246,25 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
     end
   end
 
-  defp options do
-    Application.get_env(:mishka_cms_core, __MODULE__, [])
-    |> Keyword.put_new(:access_key_id_env, "MISHKA_MEDIA_ACCESS_KEY_ID")
-    |> Keyword.put_new(:secret_access_key_env, "MISHKA_MEDIA_SECRET_ACCESS_KEY")
+  defp checked(field) do
+    fn
+      "" ->
+        {:ok, ""}
+
+      value ->
+        case builder(%{:bucket => "media", field => value}) do
+          {:ok, struct} -> {:ok, Map.fetch!(struct, field)}
+          {:error, _errors} -> {:error, dgettext_noop("errors", "This value is not valid here.")}
+        end
+    end
+  end
+
+  defp endpoint(""), do: {:ok, ""}
+
+  defp endpoint(url) do
+    case SafeFetch.check(url) do
+      {:ok, _target} -> {:ok, url}
+      {:error, sentence} -> {:error, sentence}
+    end
   end
 end
