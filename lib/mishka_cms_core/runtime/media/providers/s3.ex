@@ -21,9 +21,8 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
 
   Either way the options are checked by this module's `guardedstruct` (`options/1`), so a typo
   in a bucket or region is reported when it is saved or when the site is checked with `ready?/1`,
-  not as a failed upload. Only a master sets a site's endpoint (`written_by: :master`); a site
-  admin sets the bucket, region, folder and keys, and sees the endpoint read-only. An endpoint
-  saved must be a public `https` address (`check_endpoint/1`).
+  not as a failed upload. An endpoint a site saves must be a public `https` address
+  (`check_endpoint/1`).
 
   ## A bucket of the caller's own
 
@@ -50,7 +49,8 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
     * `:allowed_endpoints`: endpoints taken although they are not public `https` addresses,
       for a local or test S3 server only, such as `["http://127.0.0.1:9000"]` (default none).
       An endpoint passes when its scheme, host and port are those of one listed. Never list an
-      address in production: the CMS could then be pointed at a service of its own network.
+      address in production: a site admin could then point the CMS at a service of its own
+      network.
 
   A key starts with the site's id, else the call is `{:error, :not_own_file}` and reaches no
   bucket. A failure answers `{:error, :unavailable}` (or `:not_found` for a missing object): a
@@ -121,7 +121,6 @@ defmodule MishkaCmsCore.Runtime.Media.Providers.S3 do
       setting(@endpoint, :string, gettext_noop("Endpoint"),
         default: "",
         trim: true,
-        written_by: :master,
         validate: &endpoint/1,
         description:
           gettext_noop(

@@ -5,7 +5,7 @@
 defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   @moduledoc """
   The body of `MishkaCmsCore.Runtime.SiteSetting`'s actions, and the rules the settings page draws
-  its fields by, so the page and the actions read a setting the same way: `reach/3` (editable,
+  its fields by, so the page and the actions read a setting the same way: `reach/2` (editable,
   read-only or hidden in a scope) and `current/3` (the value a scope holds now).
 
   ## Answers
@@ -59,7 +59,6 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   @unknown dgettext_noop("errors", "is not a setting")
   @not_yours dgettext_noop("errors", "is not yours to change")
   @read_only dgettext_noop("errors", "cannot be changed here")
-  @master_only dgettext_noop("errors", "is set by a master")
   @refused dgettext_noop("errors", "is not a value this setting takes")
   @not_secret dgettext_noop("errors", "is not a secret")
   @secret dgettext_noop("errors", "is a secret, cleared with clear_secret")
@@ -93,25 +92,18 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   defp scope(arguments, _no_tenant), do: Map.get(arguments, :site_id)
 
   @doc """
-  Whether `definition` is `:editable`, `:readonly` or `:hidden` to `actor` where `site_id` is in
-  view (`nil` for Global): a `:master` setting lives in Global alone, a `:site` one on a site alone,
-  a `:global` one is read on a site and written in Global, one declared `editable?: false` is
-  read-only everywhere, and one declared `written_by: :master` is read-only to anyone but a master.
+  Whether `definition` is `:editable`, `:readonly` or `:hidden` where `site_id` is in view (`nil`
+  for Global): a `:master` setting lives in Global alone, a `:site` one on a site alone, a `:global`
+  one is read on a site and written in Global, and one declared `editable?: false` is read-only
+  everywhere.
   """
-  @spec reach(Settings.definition(), String.t() | nil, map() | nil) ::
-          :editable | :readonly | :hidden
-  def reach(definition, site_id, actor) do
-    case {scoped(definition.scope, site_id), editable?(definition, actor)} do
+  @spec reach(Settings.definition(), String.t() | nil) :: :editable | :readonly | :hidden
+  def reach(definition, site_id) do
+    case {scoped(definition.scope, site_id), definition.editable?} do
       {:editable, false} -> :readonly
       {reach, _editable} -> reach
     end
   end
-
-  defp editable?(%{editable?: false}, _actor), do: false
-  defp editable?(definition, actor), do: master?(actor) or not Settings.master_writes?(definition)
-
-  defp master?(%{site_id: nil}), do: true
-  defp master?(_actor), do: false
 
   defp scoped(:master, nil), do: :editable
   defp scoped(:master, _site_id), do: :hidden
@@ -263,7 +255,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   defp definitions(category), do: Settings.definitions(category)
 
   defp shown(definition, site_id, actor) do
-    case reach(definition, site_id, actor) do
+    case reach(definition, site_id) do
       :hidden -> []
       reach -> [entry(definition, reach, site_id, actor)]
     end
@@ -363,7 +355,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   defp planned(key, raw, site_id, actor, how) do
     with {:ok, definition} <- defined(key),
          :ok <- writable(definition, actor),
-         :ok <- editable(definition, site_id, actor),
+         :ok <- editable(definition, site_id),
          {:ok, value} <- valued(definition, raw, how) do
       unchanged(definition, value, site_id, actor)
     else
@@ -385,10 +377,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     end
   end
 
-  defp editable(definition, site_id, actor) do
-    case {reach(definition, site_id, actor), Settings.master_writes?(definition)} do
-      {:editable, _master_writes} -> :ok
-      {:readonly, true} -> {:error, @master_only}
+  defp editable(definition, site_id) do
+    case reach(definition, site_id) do
+      :editable -> :ok
       _not_here -> {:error, @read_only}
     end
   end
@@ -491,7 +482,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     with {:ok, definition} <- defined(key),
          :ok <- secret_type(definition),
          :ok <- writable(definition, actor),
-         :ok <- editable(definition, site_id, actor) do
+         :ok <- editable(definition, site_id) do
       {:ok, definition}
     else
       {:error, message} -> {:error, refusal(:key, key, message)}

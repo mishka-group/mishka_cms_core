@@ -16,11 +16,6 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest.SiteOnly do
   end
 end
 
-defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest.S3Fields do
-  @moduledoc "The S3 provider's fields, registered by one test where AshStorage is not installed."
-  def definitions, do: MishkaCmsCore.Runtime.Media.Providers.S3.settings()
-end
-
 defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   @moduledoc """
   Real LiveView tests for the settings admin page. A master admin sees the registry's tabs + a scope
@@ -1315,57 +1310,6 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert Settings.get_own(key, nil, site.id) == 60
       assert Settings.get_own(key, nil, nil) == 3600
       assert Media.CacheControl.header(site.id) == "public, max-age=60"
-    end
-
-    test "only a master sets a site's S3 endpoint, a site admin keeps it and sets the rest", %{
-      conn: conn,
-      site: site
-    } do
-      providers = Application.get_env(:mishka_cms_core, :settings_providers, [])
-
-      Application.put_env(
-        :mishka_cms_core,
-        :settings_providers,
-        providers ++ [__MODULE__.S3Fields]
-      )
-
-      Settings.load_definitions()
-
-      on_exit(fn ->
-        Application.put_env(:mishka_cms_core, :settings_providers, providers)
-        Settings.load_definitions()
-      end)
-
-      endpoint = "media.s3.endpoint_url"
-      master = log_in(conn, create_admin("endpoint.master@example.com", nil))
-      {:ok, view, _html} = live(master, @path <> "?tab=media")
-      pick_scope(view, site.id)
-      assert has_element?(view, "#set-media-s3-endpoint_url:not([disabled])")
-      refute has_element?(view, "#master-only-media-s3-endpoint_url")
-
-      view
-      |> form("#settings-form", settings: %{endpoint => "https://s3.example.com"})
-      |> render_submit()
-
-      assert Settings.get_own(endpoint, nil, site.id) == "https://s3.example.com"
-
-      admin = log_in(conn, create_admin("endpoint.admin@example.com", site.id), false)
-      {:ok, view, _html} = live(admin, @path <> "?tab=media")
-      assert has_element?(view, "#set-media-s3-endpoint_url[disabled]")
-      assert has_element?(view, "#master-only-media-s3-endpoint_url")
-      assert has_element?(view, "#set-media-s3-bucket:not([disabled])")
-
-      view
-      |> element("#settings-form")
-      |> render_submit(%{
-        "settings" => %{
-          endpoint => "https://other.example.com",
-          "media.s3.bucket" => "site-media"
-        }
-      })
-
-      assert Settings.get_own("media.s3.bucket", nil, site.id) == "site-media"
-      assert Settings.get_own(endpoint, nil, site.id) == "https://s3.example.com"
     end
 
     test "the first save after a refused value is typed is refused, and says so", %{
