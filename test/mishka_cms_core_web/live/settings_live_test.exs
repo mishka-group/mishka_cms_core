@@ -297,6 +297,22 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     refute has_element?(view, "#set-cms-offline")
   end
 
+  test "a tab with settings in Global keeps Save, and its unsaved dot takes no room", %{
+    conn: conn
+  } do
+    conn = log_in(conn, create_admin("boss@example.com", nil))
+    {:ok, view, _html} = live(conn, @path)
+    assert has_element?(view, "#settings-save")
+    refute has_element?(view, "#settings-per-site")
+    refute has_element?(view, "#settings-dirty")
+
+    view
+    |> element("#settings-form")
+    |> render_change(%{"settings" => %{"site.title" => "Typed"}})
+
+    assert has_element?(view, "#settings-save > #settings-dirty.absolute.pointer-events-none")
+  end
+
   test "saving a setting writes it through to the store", %{conn: conn} do
     conn = log_in(conn, create_admin("boss@example.com", nil))
     {:ok, view, _html} = live(conn, @path)
@@ -1231,6 +1247,24 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       assert Settings.get_own("media.provider", nil, site.id) == "memory"
       assert {:ok, MishkaCmsCore.Test.Plugins.MediaStore} = Media.Provider.for_site(site.id)
+    end
+
+    test "the first save after a refused value is typed is refused, and says so", %{
+      conn: conn,
+      site: site
+    } do
+      conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
+      {:ok, view, _html} = live(conn, @path <> "?tab=media")
+      typed = %{"media.provider" => "not-a-store"}
+
+      view |> element("#settings-form") |> render_change(%{"settings" => typed})
+      assert has_element?(view, "#settings-save > #settings-dirty")
+
+      html = view |> element("#settings-form") |> render_submit(%{"settings" => typed})
+
+      assert html =~ "could not be saved"
+      assert has_element?(view, "#error-media-provider")
+      assert Settings.get_own("media.provider", nil, site.id) == nil
     end
 
     test "a site admin picks their own site's store", %{conn: conn, site: site} do
