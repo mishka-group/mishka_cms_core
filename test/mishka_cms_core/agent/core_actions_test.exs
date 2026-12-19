@@ -82,6 +82,19 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
     assert maps["runtime:translation:purge_unused"].rule == :ask
   end
 
+  test "a site user reaches the log, a record's story, the grants, the permissions and their own site" do
+    maps = served()
+
+    for name <-
+          ~w(activity:activity_entry:read activity:record_entry:read
+                   accounts:user_permission:read accounts:permission:tenant_read
+                   accounts:permission:tenant_get runtime:site:tenant_read runtime:site:tenant_get),
+        do: assert(%{open_to: :staff} = maps[name], name)
+
+    for name <- ~w(accounts:permission:create accounts:user_permission:create runtime:site:update),
+        do: assert(%{open_to: :master} = maps[name], name)
+  end
+
   test "a generic action that only reads is served as a read, one that writes or calls out is not" do
     maps = served()
 

@@ -49,6 +49,14 @@ defmodule MishkaCmsCore.Agent.CoreActions do
   and a kit's `plan`, a version's `preview_version`, and the account's own `me`. A settings test
   (`test_captcha`, which spends its token at the provider) and a `compile` are not reads.
 
+  ## Site users
+
+  The activity log, a record's story, the grants of a site's accounts, the permissions there are
+  and a site user's own site have no tenant of their own, and their reads keep a site user to their
+  site; so these are open to site users too (`staff`), as the admin opens them: the log's reads,
+  Skip and Bring back, `UserPermission`'s read, and `Permission`'s and `Site`'s `tenant_read` and
+  `tenant_get`.
+
   ## Rules
 
     * `:never` — removing a site for good.
@@ -58,8 +66,9 @@ defmodule MishkaCmsCore.Agent.CoreActions do
       record for good.
     * `:ask` — every other destructive write: archiving a record, removing a draft, a translation
       or a notification, restoring an old version, publishing a draft, switching a site off, and
-      every change of who holds a permission or of which permissions there are, and making an
-      account (`invite`), which emails an address and may grant permissions.
+      every change of who holds a permission or of which permissions there are, making an account
+      (`invite`), which emails an address and may grant permissions, and skipping a failed job,
+      which the log asks a reason for.
   """
 
   alias MishkaCmsCore.Accounts.{
@@ -71,6 +80,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     UserPermission
   }
 
+  alias MishkaCmsCore.Activity.{ActivityEntry, RecordEntry}
   alias MishkaCmsCore.Mail.Delivery
   alias MishkaCmsCore.Notify.Notification
 
@@ -215,6 +225,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {User, :add_permission, :ask},
              {User, :remove_permission, :ask},
              {User, :invite, :ask},
+             {ActivityEntry, :skip_job, :ask},
              {UserPermission, :create, :ask},
              {UserPermission, :assign, :ask},
              {UserPermission, :destroy, :ask},
@@ -234,5 +245,18 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              do: {resource, [:preview_version]}
            )
 
-  use MishkaCmsCore.Agent.Actions, domains: @domains, skip: @skip, rules: @rules, reads: @reads
+  @staff [
+    {ActivityEntry, [:read, :skip_job, :bring_back_job]},
+    {RecordEntry, [:read]},
+    {UserPermission, [:read]},
+    {Permission, [:tenant_read, :tenant_get]},
+    {Site, [:tenant_read, :tenant_get]}
+  ]
+
+  use MishkaCmsCore.Agent.Actions,
+    domains: @domains,
+    skip: @skip,
+    rules: @rules,
+    reads: @reads,
+    staff: @staff
 end

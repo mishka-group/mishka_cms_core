@@ -473,6 +473,19 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
 
       argument :gervaz_filters, :map, allow_nil?: true, default: %{}
     end
+
+    action :skip_job, :map do
+      description "Skips a failed background job (its entry is a job whose action is discarded or retryable; job_id is the number after oban- in the entry's id): it is not tried again, and keeps reason, who skipped it and when. Answers the job's id, state and that it is skipped."
+      argument :job_id, :integer, allow_nil?: false, constraints: [min: 1]
+      argument :reason, :string, constraints: [max_length: MishkaCmsCore.Skip.reason_max()]
+      run {MishkaCmsCore.Activity.Actions.JobSkip, step: :skip}
+    end
+
+    action :bring_back_job, :map do
+      description "Brings back a background job that was skipped (job_id as skip_job takes it): it counts as failed again and waits for a person; it does not run by itself. Answers the job's id, state and that it is no longer skipped."
+      argument :job_id, :integer, allow_nil?: false, constraints: [min: 1]
+      run {MishkaCmsCore.Activity.Actions.JobSkip, step: :bring_back}
+    end
   end
 
   # The log is the admin's Activity page, so reading it takes the activity section,

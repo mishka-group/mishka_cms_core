@@ -64,7 +64,7 @@ defmodule MishkaCmsCore.Accounts.UserPermission do
       primary? true
       pagination offset?: true, keyset?: true, countable: true, required?: false
 
-      description "Which account holds which permission: a master reads any grant, a site's admin the grants of its own site's accounts."
+      description "Which account holds which permission: the grants of the accounts of the reader's own site, or of every site for a reader who belongs to none."
     end
 
     create :create do
