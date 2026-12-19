@@ -239,6 +239,36 @@ defmodule MishkaCmsCore.Runtime.UiKitTest do
       assert names(ctx.other.id) == ["kext-other"]
     end
 
+    test "a master installs among the global components with the twin and no site_id", ctx do
+      assert {:ok, %{site_id: nil, installed: ["kext-badge", "kext-dot"]}} =
+               UiKit
+               |> Ash.ActionInput.for_action(:master_install, %{components: ["kext-badge"]},
+                 actor: ctx.master
+               )
+               |> Ash.run_action()
+
+      global =
+        MishkaCmsCore.Runtime.Component
+        |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
+        |> Ash.Query.filter(is_nil(site_id) and like(name, "kext-%"))
+        |> Ash.read!(authorize?: false, page: [limit: 50])
+        |> Map.fetch!(:results)
+        |> Enum.map(& &1.name)
+        |> Enum.sort()
+
+      assert global == ["kext-badge", "kext-dot"]
+      assert names(ctx.site.id) == []
+    end
+
+    test "a site admin is refused the twin", ctx do
+      assert {:error, _refused} =
+               UiKit
+               |> Ash.ActionInput.for_action(:master_install, %{components: ["kext-dot"]},
+                 actor: ctx.admin
+               )
+               |> Ash.run_action()
+    end
+
     test "an agent is served it with its master twin" do
       maps = Map.new(Actions.actions(CoreActions), &{&1.name, &1})
 
