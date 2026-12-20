@@ -29,7 +29,7 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
   | `:ole2` | `doc`, `xls`, `ppt` | the OLE2 compound file header |
   | `:zip` | `docx`, `xlsx`, `pptx`, `odt`, `ods`, `zip` | `PK` and a local file header |
   | `:woff2` | `woff2` | `wOF2` |
-  | `:text` | `txt`, `csv` | valid UTF-8 with no NUL byte and no control character but tab and line breaks |
+  | `:text` | `txt`, `md`, `markdown`, `csv` | valid UTF-8 with no NUL byte and no control character but tab and line breaks |
 
   An extension that is not in the table has no kind, so nothing matches it: `html`, `htm`, `svg`,
   `xml` and `js` are never a kind, and the bytes of a script do not become a picture by being
@@ -62,6 +62,8 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
     "zip" => :zip,
     "woff2" => :woff2,
     "txt" => :text,
+    "md" => :text,
+    "markdown" => :text,
     "csv" => :text
   }
 
