@@ -208,7 +208,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
         aria-selected={to_string(tab.key == @tab)}
         data-testid={"#{@testid}-#{tab.key}"}
         class={[
-          "inline-flex items-center gap-[7px] whitespace-nowrap border-b-2 px-[13px] pt-2.5 pb-[11px] text-[13px] leading-normal no-underline",
+          "inline-flex items-center gap-[7px] whitespace-nowrap border-b-2 px-[13px] pt-2.5 pb-[11px] text-[13px] leading-[normal] no-underline",
           tab.key == @tab && "border-[#5b57d6] font-extrabold text-[#17161a]",
           tab.key != @tab && "border-transparent font-semibold text-[#6f6d68] hover:text-[#17161a]"
         ]}
