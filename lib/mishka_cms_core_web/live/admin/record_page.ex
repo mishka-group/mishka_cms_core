@@ -208,7 +208,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
         aria-selected={to_string(tab.key == @tab)}
         data-testid={"#{@testid}-#{tab.key}"}
         class={[
-          "inline-flex items-center gap-[7px] whitespace-nowrap border-b-2 px-[13px] pt-2.5 pb-[11px] text-[13px] no-underline",
+          "inline-flex items-center gap-[7px] whitespace-nowrap border-b-2 px-[13px] pt-2.5 pb-[11px] text-[13px] leading-normal no-underline",
           tab.key == @tab && "border-[#5b57d6] font-extrabold text-[#17161a]",
           tab.key != @tab && "border-transparent font-semibold text-[#6f6d68] hover:text-[#17161a]"
         ]}
@@ -217,7 +217,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
         <span
           :if={tab[:count] not in [nil, 0]}
           class={[
-            "rounded-full px-[7px] py-px text-[10.5px] font-bold",
+            "rounded-full px-[7px] text-[10.5px] font-bold",
             tab.key == @tab && "bg-[#17161a] text-white",
             tab.key != @tab && "bg-[#f2f1ec] text-[#5c5a54]"
           ]}
