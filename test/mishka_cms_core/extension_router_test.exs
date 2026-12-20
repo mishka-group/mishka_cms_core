@@ -18,6 +18,24 @@ defmodule MishkaCmsCore.ExtensionRouterTest.Beta.Routes do
   def routes(type), do: Process.get({__MODULE__, type}, [])
 end
 
+defmodule MishkaCmsCore.ExtensionRouterTest.Requires do
+  @moduledoc """
+  A compiler tracer that tells the test each module a module's body calls: what Mix keeps as a
+  compile-time dependency, which recompiles the module when the called one changes.
+  """
+
+  def trace({:remote_function, _meta, module, _name, _arity}, %{function: nil}) do
+    case Process.whereis(:extension_router_test) do
+      nil -> :ok
+      test -> send(test, {:compile_dependency, module})
+    end
+
+    :ok
+  end
+
+  def trace(_event, _env), do: :ok
+end
+
 defmodule MishkaCmsCore.ExtensionRouterTest do
   @moduledoc """
   What an extension's `:api` and `:public` routes may claim: a router listing one that would take
@@ -155,5 +173,40 @@ defmodule MishkaCmsCore.ExtensionRouterTest do
     error = assert_raise CompileError, fn -> Code.compile_quoted(router) end
     assert error.description =~ "MishkaCmsCore.ExtensionRouterTest.Alpha"
     assert error.description =~ "GET /auth/feed"
+  end
+
+  test "a router depends on each extension's Routes module at compile time, so Mix recompiles it when a route is added" do
+    extensions = Application.get_env(:mishka_cms_core, :extensions)
+    tracers = Code.get_compiler_option(:tracers)
+
+    on_exit(fn ->
+      Application.put_env(:mishka_cms_core, :extensions, extensions)
+      Code.put_compiler_option(:tracers, tracers)
+    end)
+
+    Application.put_env(:mishka_cms_core, :extensions, [Alpha, Beta])
+    Code.put_compiler_option(:tracers, [MishkaCmsCore.ExtensionRouterTest.Requires | tracers])
+    Process.register(self(), :extension_router_test)
+
+    router =
+      quote do
+        defmodule MishkaCmsCore.ExtensionRouterTest.RequiringRouter do
+          use Phoenix.Router
+          import Phoenix.LiveView.Router
+          import MishkaCmsCore.ExtensionRouter
+
+          scope "/" do
+            extension_routes(:api)
+          end
+        end
+      end
+
+    for {module, _binary} <- Code.compile_quoted(router) do
+      :code.purge(module)
+      :code.delete(module)
+    end
+
+    assert_received {:compile_dependency, Alpha.Routes}
+    assert_received {:compile_dependency, Beta.Routes}
   end
 end
