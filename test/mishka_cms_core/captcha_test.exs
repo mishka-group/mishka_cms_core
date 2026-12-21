@@ -81,11 +81,41 @@ defmodule MishkaCmsCore.CaptchaTest do
       assert Captcha.provider(site.id) == {:ok, Turnstile}
     end
 
-    test "each scope its own: a site never borrows Global's keys", %{site: site} do
-      turnstile!(nil)
+    test "each site its own: a site never borrows another's keys", %{site: site} do
+      other = create_site!(name: "keys.test", host: "keys.test", active: true)
+      turnstile!(other)
 
-      assert Captcha.on?(nil)
+      assert Captcha.on?(other.id)
       refute Captcha.on?(site.id)
+    end
+
+    test "a master's own sign-in, with no site, asks the master site's", %{site: site} do
+      refute Captcha.on?(nil)
+
+      master!(site)
+      assert Captcha.site(nil) == site.id
+      refute Captcha.on?(nil)
+
+      turnstile!(site)
+      assert Captcha.on?(nil)
+      assert %{provider: "turnstile"} = Captcha.browser(nil, :sign_in, "en")
+      assert Captcha.check(nil, nil, :sign_in, %{}) == {:error, :missing}
+    end
+
+    test "says why a site asks none", %{site: site} do
+      assert Captcha.not_asked(site.id) =~ "No captcha is chosen"
+
+      put!(site, "security.captcha.provider", "turnstile")
+      assert Captcha.not_asked(site.id) =~ "Enter both keys"
+
+      turnstile!(site)
+      assert Captcha.not_asked(site.id) == nil
+    end
+
+    test "Global has no captcha settings: each site sets its own" do
+      for definition <- Settings.definitions("security"),
+          String.starts_with?(definition.key, "security.captcha."),
+          do: assert(definition.scope == :site, definition.key)
     end
 
     test "a secret this server cannot open — sealed under another SECRET_KEY_BASE — asks nothing",
@@ -220,12 +250,13 @@ defmodule MishkaCmsCore.CaptchaTest do
       refute policy("/en/auth", %{id: other.id, master: false}) =~ "cloudflare"
     end
 
-    test "the master site's pages carry Global's too, which the masters' sign-in asks", %{
+    test "the master site's pages carry its own, which its masters' sign-in asks too", %{
       site: site
     } do
-      turnstile!(nil)
+      master!(site)
+      refute policy("/en/auth", %{id: site.id, master: true}) =~ "cloudflare"
 
-      refute policy("/en/auth", %{id: site.id, master: false}) =~ "cloudflare"
+      turnstile!(site)
       assert policy("/en/auth", %{id: site.id, master: true}) =~ "cloudflare"
     end
 
@@ -531,6 +562,18 @@ defmodule MishkaCmsCore.CaptchaTest do
     put!(site, "security.captcha.provider", "turnstile")
     put!(site, "security.captcha.turnstile.site_key", "1x00000000000000000000AA")
     put!(site, "security.captcha.turnstile.secret_key", "1x0000000000000000000000000000000AA")
+  end
+
+  defp master!(site) do
+    :ok =
+      SiteState.save(%{
+        id: site.id,
+        name: site.name,
+        host: site.host,
+        priority: site.priority,
+        active: true,
+        master: true
+      })
   end
 
   defp recaptcha!(site, version) do

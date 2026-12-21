@@ -314,6 +314,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       dirty?: false,
       attention: %{},
       captcha_test_id: nil,
+      captcha_none: nil,
       share_card_producers: []
     )
   end
@@ -338,6 +339,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       dirty?: false,
       attention: attention_map(socket),
       captcha_test_id: captcha_test_id(socket, tab),
+      captcha_none: captcha_none(socket, tab),
       share_card_producers: share_card_producers(socket, tab)
     )
   end
@@ -363,6 +365,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   # THE TEST BOX IS DRAWN AFRESH for each scope and each change of its provider or keys: the hook
   # owns the box (`phx-update="ignore"`), so another configuration needs another element.
+  defp captcha_test_id(%{assigns: %{active_scope: nil}}, _tab), do: nil
+
   defp captcha_test_id(socket, "security") do
     case Captcha.browser(socket.assigns.active_scope, :test, Languages.spoken()) do
       nil -> nil
@@ -371,6 +375,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   end
 
   defp captcha_test_id(_socket, _tab), do: nil
+
+  # WHY THE TEST BOX DRAWS NO CHECK: no provider chosen, a key missing, a provider gone.
+  defp captcha_none(%{assigns: %{active_scope: site_id}}, "security") when is_binary(site_id),
+    do: Captcha.not_asked(site_id)
+
+  defp captcha_none(_socket, _tab), do: nil
 
   # What the page may say about a stored secret: its last four characters, never more — or that it
   # can no longer be read (`MishkaCmsCore.Settings.secret_hint/2`).

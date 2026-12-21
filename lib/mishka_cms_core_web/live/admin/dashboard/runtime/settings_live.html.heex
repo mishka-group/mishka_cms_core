@@ -421,10 +421,11 @@ SPDX-License-Identifier: Apache-2.0
           </div>
         </div>
 
-        <%!-- THE SECURITY TAB'S OWN: the scope's saved captcha, drawn and checked with its keys. Outside
-              the settings form for the same reason as the email tab's panel. --%>
+        <%!-- THE SECURITY TAB'S OWN: a site's saved captcha, drawn and checked with its keys. Outside
+              the settings form for the same reason as the email tab's panel. Global has no captcha:
+              the masters' sign-in asks the master site's. --%>
         <div
-          :if={@active_tab == "security"}
+          :if={@active_tab == "security" and is_binary(@active_scope)}
           id="captcha-panel"
           class="flex min-w-0 flex-col gap-[22px]"
         >
@@ -454,7 +455,7 @@ SPDX-License-Identifier: Apache-2.0
               id="captcha-test-none"
               class="mt-4 text-[12.5px] font-medium text-[#9a978f]"
             >
-              {gettext("This scope asks no captcha: choose one above, enter its keys and save.")}
+              {@captcha_none}
             </p>
             <div class="mt-4 flex flex-wrap items-center gap-2.5">
               <button
