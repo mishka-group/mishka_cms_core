@@ -75,8 +75,8 @@ defmodule MishkaCmsCore.MixProject do
   defp deps do
     [
       {:decimal, "~> 3.2"},
-      # TODO: drop override after ash_authentication allows bcrypt_elixir ~> 4.0
-      {:bcrypt_elixir, "~> 4.0", override: true},
+      # TODO: raise to ~> 4.0 after ash_authentication allows bcrypt_elixir ~> 4.0
+      {:bcrypt_elixir, "~> 3.3"},
       {:sourceror, "~> 1.13", only: [:dev, :test]},
       {:open_api_spex, "~> 3.22"},
       {:ash_paper_trail, "~> 0.8"},
