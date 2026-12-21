@@ -431,8 +431,10 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
     end
   end
 
+  # `:inet.parse_address/1` reads the legacy IPv4 forms a resolver may also take (`127.1`,
+  # `2130706433`, `0x7f000001`), so a literal address is checked here on every OS.
   defp resolved(host, options) do
-    case :inet.parse_strict_address(String.to_charlist(host)) do
+    case :inet.parse_address(String.to_charlist(host)) do
       {:ok, address} -> public([address], host)
       {:error, _not_literal} -> host |> lookup(options[:resolver]) |> public(host)
     end
