@@ -5,7 +5,7 @@
 defmodule MishkaCmsCore.MixProject do
   use Mix.Project
 
-  @version "0.0.9"
+  @version "0.0.10"
   @source_url "https://github.com/mishka-group/mishka_cms_core"
 
   def project do
