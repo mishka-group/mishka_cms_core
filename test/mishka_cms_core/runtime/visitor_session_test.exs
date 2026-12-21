@@ -1,0 +1,254 @@
+# SPDX-FileCopyrightText: 2026 Mishka Group contributors <https://github.com/mishka-group/mishka_cms_core/graphs/contributors>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
+  @moduledoc """
+  A visitor's key from the cookie to the page, behind the whole browser pipeline: the same on every
+  page, in the HTTP render and on the socket, nowhere in what the browser is sent to read, claimed
+  once as a guest signs in, and gone for the next person after a sign-out.
+
+  `async: false` — `SiteState` and the event registry are process-global.
+  """
+  use MishkaCmsCore.ConnCase, async: false
+
+  import ExUnit.CaptureLog
+  import Phoenix.LiveViewTest
+  import MishkaCmsCore.Test.Factory
+
+  alias MishkaCmsCore.Accounts.Token
+  alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Runtime.VisitorKey
+  alias MishkaCmsCore.Test.{EventCannotRun, Installer}
+
+  # A controller test: the conn a request leaves behind is what it checks.
+  @moduletag :plug_test
+
+  @page "/_visitor"
+
+  # An extension that keeps something for a guest, telling the test what it was handed.
+  defmodule Claims do
+    @moduledoc false
+    use MishkaInstaller.Event.Hook, event: "web:request:visitor_signed_in"
+
+    @impl true
+    def call(given) do
+      send(self(), {:claimed, given})
+      {:reply, given}
+    end
+  end
+
+  defmodule BrokenClaims do
+    @moduledoc false
+    use MishkaInstaller.Event.Hook, event: "web:request:visitor_signed_in"
+
+    @impl true
+    def call(_given), do: raise("the store is down")
+  end
+
+  defmodule KeySource do
+    @moduledoc false
+    use MishkaInstaller.Event.Hook, event: "runtime:page:source"
+
+    @impl true
+    def call(%{section: "visitor"} = given),
+      do: {:reply, :halt, %{given | source: %{kept_for: VisitorKey.hash(given.visitor_key)}}}
+
+    def call(given), do: {:reply, given}
+  end
+
+  setup %{conn: conn} do
+    SiteState.clear()
+    site = create_site!(name: "localhost", host: "localhost", active: true, master: true)
+
+    SiteState.save(%{
+      id: site.id,
+      name: site.name,
+      host: site.host,
+      priority: site.priority,
+      active: site.active,
+      master: site.master
+    })
+
+    :persistent_term.put(:mishka_installed, true)
+
+    on_exit(fn ->
+      :persistent_term.erase(:mishka_installed)
+      SiteState.clear()
+    end)
+
+    %{conn: with_host(conn), site: site}
+  end
+
+  # Recycling a conn carries the cookies over and not the Host header, so every request names it.
+  defp with_host(conn) do
+    conn
+    |> Map.put(:host, "localhost")
+    |> Map.update!(:req_headers, &[{"host", "localhost"} | List.keydelete(&1, "host", 0)])
+  end
+
+  defp visit(conn, path \\ @page), do: conn |> recycle() |> with_host() |> get(path)
+
+  defp hash(conn), do: conn |> VisitorKey.of() |> VisitorKey.hash()
+
+  defp socket_hash(view),
+    do: :sys.get_state(view.pid).socket.assigns.visitor_key |> VisitorKey.hash()
+
+  # The browser as it is right after its sign-in: the guest's cookies with the account's token.
+  defp sign_in(conn, user) do
+    conn
+    |> recycle()
+    |> with_host()
+    |> Plug.Test.init_test_session(Plug.Conn.get_session(conn))
+    |> AshAuthentication.Plug.Helpers.store_in_session(user)
+    |> get(@page)
+  end
+
+  describe "a visitor's key" do
+    test "is one key on every page, in the render, on the socket and after a live navigation", %{
+      conn: conn
+    } do
+      first = visit(conn)
+      {:ok, view, _html} = live(first)
+
+      assert socket_hash(view) == hash(first)
+      assert first |> visit(@page <> "/next") |> hash() == hash(first)
+
+      {:ok, next, _html} =
+        view |> element("#next") |> render_click() |> follow_redirect(with_host(recycle(first)))
+
+      assert socket_hash(next) == hash(first)
+    end
+
+    test "is another in another browser", %{conn: conn} do
+      refute hash(visit(conn)) == hash(visit(with_host(build_conn())))
+    end
+
+    test "is handed to the plugin that reads the page's rows", %{conn: conn} do
+      Installer.register!(KeySource, "runtime:page:source")
+      page = visit(conn)
+
+      assert html_response(page, 200) =~ hash(page)
+    end
+
+    # THE LIVEVIEW'S SIGNED SESSION IS IN THE MARKUP and reads as plain base64, so a key put there
+    # by a `live_session` would be in every page; the cookie is the browser's own and `HttpOnly`.
+    test "is nowhere in the page, its signed session, its other headers or the log", %{conn: conn} do
+      {page, log} = with_log([level: :debug], fn -> visit(conn) end)
+      html = html_response(page, 200)
+      {:ok, view, _html} = live(page)
+
+      others = for {name, value} <- page.resp_headers, name != "set-cookie", do: value
+      signed = for [part] <- Regex.scan(~r/[A-Za-z0-9_\-]{40,}/, html), do: decoded(part)
+      sent = Enum.join([html, render(view), log, inspect(:sys.get_state(view.pid))] ++ others)
+
+      assert html =~ ~s(data-known="true")
+
+      assert Enum.any?(signed, &String.contains?(&1, "live_session")),
+             "no signed session was read"
+
+      for secret <- secrets(page) do
+        for written <- writings(secret), do: refute(String.contains?(sent, written))
+        for part <- signed, do: assert(:binary.match(part, secret) == :nomatch)
+      end
+    end
+
+    test "is in a cookie no script can read", %{conn: conn} do
+      [cookie] = Plug.Conn.get_resp_header(visit(conn), "set-cookie")
+
+      assert cookie =~ "HttpOnly"
+    end
+  end
+
+  # What the session holds, and what a page is handed.
+  defp secrets(conn),
+    do: [Plug.Conn.get_session(conn, "visitor_key").value, VisitorKey.of(conn).value]
+
+  defp writings(secret),
+    do: [
+      secret,
+      Base.encode16(secret),
+      Base.encode16(secret, case: :lower),
+      Base.encode64(secret, padding: false),
+      Base.url_encode64(secret, padding: false),
+      inspect(secret)
+    ]
+
+  defp decoded(part) do
+    case Base.url_decode64(part, padding: false) do
+      {:ok, bytes} -> bytes
+      :error -> ""
+    end
+  end
+
+  describe "a guest who signs in" do
+    test "has the guest's key claimed once, then a key of the account's own", %{
+      conn: conn,
+      site: site
+    } do
+      Installer.register!(Claims, VisitorKey.signed_in_event())
+      user = create_user!()
+      guest = visit(conn)
+
+      account = sign_in(guest, user)
+
+      assert_received {:claimed, %{site_id: site_id, user: %{id: user_id}, visitor_key: key}}
+      assert {site_id, user_id} == {site.id, user.id}
+      assert VisitorKey.hash(key) == hash(guest)
+      refute hash(account) == hash(guest)
+
+      assert account |> visit() |> hash() == hash(account)
+      refute_received {:claimed, _given}
+    end
+
+    test "keeps the guest's key while a plugin that claims it fails", %{conn: conn} do
+      Installer.register!(BrokenClaims, VisitorKey.signed_in_event())
+      guest = visit(conn)
+
+      {account, _log} = with_log(fn -> sign_in(guest, create_user!()) end)
+
+      assert account.status == 200
+      assert hash(account) == hash(guest)
+    end
+
+    test "keeps it while the event's plugins cannot run", %{conn: conn} do
+      EventCannotRun.stub!(VisitorKey.signed_in_event())
+      guest = visit(conn)
+
+      assert guest |> sign_in(create_user!()) |> hash() == hash(guest)
+    end
+  end
+
+  describe "the next person at the same browser" do
+    setup %{conn: conn} do
+      user = create_user!()
+      guest = visit(conn)
+      %{guest: guest, user: user, account: sign_in(guest, user)}
+    end
+
+    test "has a new key after a sign-out", %{guest: guest, account: account} do
+      signed_out = account |> recycle() |> with_host() |> delete("/auth/sign-out")
+      next = visit(signed_out)
+
+      assert next.assigns.current_user == nil
+      refute hash(next) in [hash(guest), hash(account)]
+    end
+
+    test "has a new key once the account's token is revoked", %{account: account} = context do
+      token = Plug.Conn.get_session(account, "user_token")
+      :ok = AshAuthentication.TokenResource.revoke(Token, token)
+      next = visit(account)
+
+      assert next.assigns.current_user == nil
+      refute hash(next) in [hash(context.guest), hash(account)]
+    end
+
+    test "has their own key when they sign in, and claims nothing of the last", context do
+      Installer.register!(Claims, VisitorKey.signed_in_event())
+      other = sign_in(context.account, create_user!())
+
+      refute hash(other) == hash(context.account)
+      refute_received {:claimed, _given}
+    end
+  end
+end

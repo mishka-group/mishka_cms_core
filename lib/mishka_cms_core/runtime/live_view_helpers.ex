@@ -88,6 +88,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
   @translates [t: 1, t: 2]
   @nonces [csp_nonce: 0]
   @addresses [site_path: 2]
+  @if_declared [page_source: "page_source", visitor_key: "visitor_key"]
 
   @doc """
   What a runtime template imports from here — `component/1,2`, `captcha/1`, `sign_in_providers/1`,
@@ -165,6 +166,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
         html={@body}
         site={site_name()}
         current_user={@current_user}
+        visitor_key={assigns[:visitor_key]}
       />
 
     * `html` — sanitized HTML; it is drawn as it is given, markers aside.
@@ -173,6 +175,8 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
     * `id` — what a stateful component's id starts with, `"content"` when not given; unique on the
       page when two of these draw content.
     * `current_user` — handed to a component that declares a `current_user` attribute.
+    * `visitor_key` — handed to a component that declares a `visitor_key` attribute
+      (`MishkaCmsCore.Runtime.VisitorKey`).
 
   A marker that names nothing this site may draw is drawn as nothing. See
   `MishkaCmsCore.Runtime.ContentComponents` for the marker and its rules.
@@ -590,7 +594,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
       }
     }
 
-    given = assigns |> Map.drop(@dispatch_keys) |> with_source(module) |> Map.put_new(:id, nil)
+    given = assigns |> Map.drop(@dispatch_keys) |> with_declared(module) |> Map.put_new(:id, nil)
 
     socket = mounted(module, socket)
     [socket] = module.update_many([{given, socket}])
@@ -629,7 +633,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
     case runtime_slot_assigns(module, assigns[:runtime_slot]) do
       {:ok, slot_assigns} ->
         assigns = assigns |> Map.drop([:runtime_slot]) |> Map.merge(slot_assigns)
-        draw.(module, name, with_source(assigns, module))
+        draw.(module, name, with_declared(assigns, module))
 
       {:error, message} ->
         assigns = Map.put(assigns, :slot_error, message)
@@ -642,21 +646,24 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
     end
   end
 
-  # THE PAGE'S ROWS GO ONLY TO A BLOCK THAT ASKS FOR THEM. A template hands every block of an
-  # extension `page_source={assigns[:page_source]}` (`MishkaCmsCore.Runtime.PageSource`), and a
-  # component that does not declare the attribute — one an admin keeps on an older kit — sweeps
-  # every undeclared key into its global attribute, which draws it onto its root element: the rows
-  # of the page as an HTML attribute, or a render that raises on a map it cannot write. Asked of the
-  # module's own declaration, so a kit that adds the attribute is handed the rows the moment it is
-  # compiled.
-  defp with_source(%{page_source: _source} = assigns, module) do
-    case declares?(module, "page_source") do
-      true -> assigns
-      false -> Map.delete(assigns, :page_source)
-    end
-  end
+  # THE PAGE'S ROWS AND THE VISITOR'S KEY GO ONLY TO A BLOCK THAT ASKS FOR THEM. A template hands
+  # every block of an extension `page_source={assigns[:page_source]}`
+  # (`MishkaCmsCore.Runtime.PageSource`), and a component that does not declare the attribute — one an
+  # admin keeps on an older kit — sweeps every undeclared key into its global attribute, which draws it
+  # onto its root element: the rows of the page as an HTML attribute, or a render that raises on a map
+  # it cannot write. Asked of the module's own declaration, so a kit that adds the attribute is handed
+  # the rows the moment it is
+  # compiled. `visitor_key={assigns[:visitor_key]}` (`MishkaCmsCore.Runtime.VisitorKey`) is handed
+  # by the same rule.
+  defp with_declared(assigns, module) do
+    undeclared =
+      for {key, name} <- @if_declared,
+          is_map_key(assigns, key),
+          not declares?(module, name),
+          do: key
 
-  defp with_source(assigns, _module), do: assigns
+    Map.drop(assigns, undeclared)
+  end
 
   defp declares?(module, name) do
     function_exported?(module, :__component_information__, 1) and

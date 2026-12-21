@@ -105,8 +105,9 @@ defmodule MishkaCmsCore.Runtime.ContentComponentsRenderTest do
     )
   end
 
-  defp draw(html, site),
-    do: %{html: html, site: site} |> LiveViewHelpers.rich_content() |> to_html()
+  defp draw(html, site, given \\ %{}),
+    do:
+      given |> Map.merge(%{html: html, site: site}) |> LiveViewHelpers.rich_content() |> to_html()
 
   defp preview(html, site),
     do: %{html: html, site: site} |> StaticHelpers.rich_content() |> to_html()
@@ -440,6 +441,23 @@ defmodule MishkaCmsCore.Runtime.ContentComponentsRenderTest do
 
       assert attribute(draw("[[component who-#{n} /]]", site.name), ".probe-who", "data-guest") ==
                "true"
+    end
+
+    test "the visitor's key reaches one declaring visitor_key, and no other", %{site: site, n: n} do
+      note!(site, "keyed-#{n}",
+        attrs: [%{"name" => "visitor_key", "type" => "any", "opts" => %{}}],
+        template: ~S|<p class="probe-keyed">{inspect(@visitor_key)}</p>|
+      )
+
+      note!(site, "unkeyed-#{n}", template: ~S|<p class="probe-unkeyed">{inspect(assigns)}</p>|)
+
+      html =
+        draw("[[component keyed-#{n} /]][[component unkeyed-#{n} /]]", site.name, %{
+          visitor_key: :handed_over
+        })
+
+      assert [_all] = Regex.scan(~r/:handed_over/, html)
+      assert html =~ ~s(<p class="probe-keyed">:handed_over</p>)
     end
   end
 

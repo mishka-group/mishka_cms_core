@@ -35,6 +35,11 @@ defmodule MishkaCmsCore.Runtime.Compilers.UserClosureTest do
       assert UserClosure.reads_user?(%{template: ~S(<div :if={assigns[:current_user]}>hi</div>)})
     end
 
+    # What is kept under a guest's key is a guest's, so its reader has to know if somebody signed in.
+    test "a template reading the visitor's key" do
+      assert UserClosure.reads_user?(%{template: ~S(<div :if={@visitor_key}>hi</div>)})
+    end
+
     test "a helper, an event and an info handler each count" do
       assert UserClosure.reads_user?(%{
                template: "<div>x</div>",
