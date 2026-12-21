@@ -1,3 +1,7 @@
+# Changelog for MishkaCmsCore 0.0.11
+
+- A master with an authenticator app signs in with a provider (Google, GitHub and the others) again: the provider's callback sends them on to the sign-in page's code step as a master sign-in (`?master_user=true`). The sign-in page forgets the master sign-in when it is opened without it, so the step checked the master's waiting token as one of the site's and refused every code; a site's own accounts go on as before
+
 # Changelog for MishkaCmsCore 0.0.10
 
 - The media library takes Markdown files (`.md`, `.markdown`) as text: checked as UTF-8 text like `.txt` and served as `text/markdown` with `nosniff`, never as HTML

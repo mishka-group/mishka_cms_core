@@ -206,7 +206,9 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
   # A PROVIDER'S SIGN-IN OF AN ACCOUNT WITH AN AUTHENTICATOR goes on to the sign-in page's code step
   # with a token that only waits for the code (`MishkaCmsCore.Accounts.SecondFactor.Pending`),
-  # and no session.
+  # and no session. A master's goes on as a master sign-in (`?master_user=true`): the sign-in page
+  # forgets the master sign-in when it is opened without it (`SiteLookupPlug`), and would then check
+  # a master's token as one of the site's.
   defp code_step?({strategy, :callback}, user) when strategy in @provider_strategies,
     do: SecondFactor.asked?(user)
 
@@ -218,13 +220,18 @@ defmodule MishkaCmsCoreWeb.AuthController do
     case SecondFactor.Pending.token(user) do
       {:ok, pending} ->
         redirect(conn,
-          to: sign_in_page(conn) <> "?" <> URI.encode_query(%{"second_step" => pending})
+          to: sign_in_page(conn) <> "?" <> URI.encode_query(code_step_query(user, pending))
         )
 
       {:error, _error} ->
         second_factor_owed(conn, nil)
     end
   end
+
+  defp code_step_query(%{site_id: nil}, pending),
+    do: %{"second_step" => pending, "master_user" => "true"}
+
+  defp code_step_query(_site_account, pending), do: %{"second_step" => pending}
 
   # A WAY IN THAT ASKED NO AUTHENTICATOR CODE opens no session for an account that has one: only the
   # password sign-in asks for it (`MishkaCmsCore.Accounts.SecondFactor`). A sign-in link is refused

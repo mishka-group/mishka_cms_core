@@ -27,6 +27,7 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
 
   alias MishkaCmsCore.Accounts.{AuthRateLimit, User}
   alias MishkaCmsCore.Accounts.User.Senders.{SendMagicLinkEmail, SendPasswordResetEmail}
+  alias MishkaCmsCore.Runtime.Plugs.SiteLookupPlug
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Test.EventCannotRun
   alias MishkaCmsCoreWeb.ReturnTo
@@ -881,6 +882,86 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
 
       assert redirected_to(conn) == "/"
       assert get_session(conn, "user_token")
+    end
+  end
+
+  # A PROVIDER'S SIGN-IN OF AN ACCOUNT WITH AN AUTHENTICATOR goes on to the sign-in page's code
+  # step. A master's keeps the master sign-in: a sign-in page opened without `?master_user=true`
+  # forgets it, and the step would then check the master's waiting token as one of the site's.
+  describe "the code step after a provider" do
+    defp callback_success(conn, user, session) do
+      conn
+      |> Plug.Test.init_test_session(session)
+      |> bypass_through(MishkaCmsCore.TestRouter, [:browser])
+      |> get("/api/auth/user/provider/callback")
+      |> MishkaCmsCoreWeb.AuthController.success({:provider, :callback}, user, nil)
+    end
+
+    defp code_step_page(conn) do
+      location = redirected_to(conn)
+
+      page =
+        :get
+        |> build_conn(location)
+        |> with_host()
+        |> Plug.Test.init_test_session(get_session(conn))
+        |> Plug.Conn.fetch_query_params()
+        |> SiteLookupPlug.call(SiteLookupPlug.init([]))
+
+      {URI.decode_query(URI.parse(location).query), page}
+    end
+
+    defp current_code!(user) do
+      stored =
+        user
+        |> Ash.Changeset.for_update(:record_totp_use, %{},
+          tenant: user.site_id,
+          authorize?: false
+        )
+        |> Ash.Changeset.force_change_attribute(
+          :last_totp_at,
+          DateTime.add(DateTime.utc_now(), -60)
+        )
+        |> Ash.update!()
+
+      NimbleTOTP.verification_code(stored.totp_secret)
+    end
+
+    defp second_step(query, user, page) do
+      User
+      |> Ash.Query.for_read(
+        :sign_in_with_second_factor,
+        %{token: query["second_step"], totp_code: current_code!(user)},
+        tenant: Ash.PlugHelpers.get_tenant(page),
+        context: %{private: %{ash_authentication?: true}}
+      )
+      |> Ash.read_one()
+    end
+
+    test "a master's goes on as a master sign-in, and their code signs them in", %{conn: conn} do
+      master = ["admin:dashboard:*"] |> user_with(nil) |> enable_authenticator!()
+
+      {query, page} = conn |> callback_success(master, %{master_mode: true}) |> code_step_page()
+
+      assert query["master_user"] == "true"
+      assert Ash.PlugHelpers.get_tenant(page) == nil
+      refute get_session(page, "user_token")
+      assert {:ok, %User{id: id}} = second_step(query, master, page)
+      assert id == master.id
+    end
+
+    test "a site account's stays on its site, and their code signs them in", %{
+      conn: conn,
+      site: site
+    } do
+      user = "provider-totp@example.com" |> register_user(site.id) |> enable_authenticator!()
+
+      {query, page} = conn |> callback_success(user, %{}) |> code_step_page()
+
+      refute Map.has_key?(query, "master_user")
+      assert Ash.PlugHelpers.get_tenant(page) == site.id
+      assert {:ok, %User{id: id}} = second_step(query, user, page)
+      assert id == user.id
     end
   end
 
