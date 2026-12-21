@@ -1816,7 +1816,7 @@ msgstr ""
 msgid "Currently: {$label}"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:338
+#: lib/mishka_cms_core/dashboard/board.ex:344
 #, elixir-autogen, icu-format
 msgid "Customize"
 msgstr ""
@@ -1985,7 +1985,7 @@ msgstr ""
 msgid "Domain not found"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:329
+#: lib/mishka_cms_core/dashboard/board.ex:335
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1577
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:866
 #: lib/mishka_cms_core_web/live/admin/components/runtime_status_timeline.ex:281
@@ -2017,7 +2017,7 @@ msgstr ""
 msgid "Drafts"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:358
+#: lib/mishka_cms_core/dashboard/board.ex:364
 #, elixir-autogen, icu-format
 msgid "Drag a card to reorder, hide from its handle, or add hidden widgets back."
 msgstr ""
@@ -2220,7 +2220,7 @@ msgstr ""
 msgid "Every site is offline from Global — visitors see this site's offline page."
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:378
+#: lib/mishka_cms_core/dashboard/board.ex:384
 #, elixir-autogen, icu-format
 msgid "Every widget is on your board."
 msgstr ""
@@ -2287,7 +2287,7 @@ msgid "Failed to load preview"
 msgstr ""
 
 #: lib/mishka_cms_core/install/ui_kit_catalog.ex:42
-#: lib/mishka_cms_core/runtime/content_components.ex:1134
+#: lib/mishka_cms_core/runtime/content_components.ex:1135
 #, elixir-autogen, icu-format
 msgid "Feedback"
 msgstr ""
@@ -2384,7 +2384,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:345
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:353
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:361
-#: lib/mishka_cms_core/runtime/content_components.ex:1137
+#: lib/mishka_cms_core/runtime/content_components.ex:1138
 #, elixir-autogen, icu-format
 msgid "Forms"
 msgstr ""
@@ -2900,7 +2900,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/authoring/inspector.ex:143
 #: lib/mishka_cms_core/runtime/authoring/inspector.ex:161
 #: lib/mishka_cms_core/runtime/authoring/section.ex:40
-#: lib/mishka_cms_core/runtime/content_components.ex:1130
+#: lib/mishka_cms_core/runtime/content_components.ex:1131
 #: lib/mishka_cms_core/runtime/resources/__mixins/layout_paper_trail_mixin.ex:33
 #: lib/mishka_cms_core/runtime/runtime_preview.ex:781
 #: lib/mishka_cms_core/runtime/runtime_status.ex:55
@@ -3258,7 +3258,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/authoring/binding.ex:45
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:280
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:287
-#: lib/mishka_cms_core/runtime/content_components.ex:1129
+#: lib/mishka_cms_core/runtime/content_components.ex:1130
 #: lib/mishka_cms_core/runtime/resources/__mixins/media_paper_trail_mixin.ex:33
 #: lib/mishka_cms_core/sidebar.ex:458
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:98
@@ -3323,7 +3323,7 @@ msgstr ""
 msgid "Missing bundles"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/live_view_helpers.ex:691
+#: lib/mishka_cms_core/runtime/live_view_helpers.ex:692
 #, elixir-autogen, icu-format
 msgid "Missing for_slot attribute in {$count} slot(s)"
 msgstr ""
@@ -3403,7 +3403,7 @@ msgid "Nav"
 msgstr ""
 
 #: lib/mishka_cms_core/install/ui_kit_catalog.ex:40
-#: lib/mishka_cms_core/runtime/content_components.ex:1135
+#: lib/mishka_cms_core/runtime/content_components.ex:1136
 #, elixir-autogen, icu-format
 msgid "Navigation"
 msgstr ""
@@ -3520,7 +3520,7 @@ msgstr ""
 msgid "No recent activity."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:544
+#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:545
 #, elixir-autogen, icu-format
 msgid "No server available for this domain."
 msgstr ""
@@ -3551,7 +3551,7 @@ msgstr ""
 msgid "No version history yet"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:422
+#: lib/mishka_cms_core/dashboard/board.ex:428
 #, elixir-autogen, icu-format
 msgid "No widgets on your dashboard."
 msgstr ""
@@ -3828,7 +3828,7 @@ msgid "Original"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/query.ex:983
-#: lib/mishka_cms_core/runtime/content_components.ex:1138
+#: lib/mishka_cms_core/runtime/content_components.ex:1139
 #, elixir-autogen, icu-format
 msgid "Other"
 msgstr ""
@@ -3849,7 +3849,7 @@ msgid "Outline"
 msgstr ""
 
 #: lib/mishka_cms_core/install/ui_kit_catalog.ex:43
-#: lib/mishka_cms_core/runtime/content_components.ex:1136
+#: lib/mishka_cms_core/runtime/content_components.ex:1137
 #, elixir-autogen, icu-format
 msgid "Overlays"
 msgstr ""
@@ -4061,12 +4061,12 @@ msgstr ""
 msgid "Placeholder"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:606
+#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:607
 #, elixir-autogen, icu-format
 msgid "Please check back later."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:545
+#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:546
 #, elixir-autogen, icu-format
 msgid "Please check the domain name and try again."
 msgstr ""
@@ -4403,7 +4403,7 @@ msgstr ""
 msgid "Required"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:322
+#: lib/mishka_cms_core/dashboard/board.ex:328
 #, elixir-autogen, icu-format
 msgid "Reset"
 msgstr ""
@@ -4644,8 +4644,8 @@ msgid "Server errors"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/error_status.ex:72
-#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:507
-#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:543
+#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:508
+#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:544
 #, elixir-autogen, icu-format
 msgid "Service Unavailable"
 msgstr ""
@@ -4879,7 +4879,7 @@ msgstr ""
 msgid "Site Details"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:576
+#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:577
 #, elixir-autogen, icu-format
 msgid "Site Not Available"
 msgstr ""
@@ -5174,7 +5174,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:254
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:262
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:270
-#: lib/mishka_cms_core/runtime/content_components.ex:1128
+#: lib/mishka_cms_core/runtime/content_components.ex:1129
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1686
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1748
 #, elixir-autogen, icu-format
@@ -5547,7 +5547,7 @@ msgstr ""
 msgid "This site is configured for API access only."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:605
+#: lib/mishka_cms_core/runtime/plugs/site_lookup_plug.ex:606
 #, elixir-autogen, icu-format
 msgid "This site is not available"
 msgstr ""
@@ -5761,7 +5761,7 @@ msgstr ""
 msgid "Unavailable For Legal Reasons"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/live_view_helpers.ex:706
+#: lib/mishka_cms_core/runtime/live_view_helpers.ex:707
 #, elixir-autogen, icu-format
 msgid "Undeclared slot(s): {$slots}"
 msgstr ""
@@ -6175,7 +6175,7 @@ msgstr ""
 msgid "While a visitor types: your own code runs."
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:355
+#: lib/mishka_cms_core/dashboard/board.ex:361
 #, elixir-autogen, icu-format
 msgid "Widget library"
 msgstr ""
@@ -8497,17 +8497,17 @@ msgstr ""
 msgid "“{$name}” cannot be a name — start with a lowercase letter and use letters, numbers, _ and - between them only."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1462
+#: lib/mishka_cms_core/runtime/content_components.ex:1463
 #, elixir-autogen, icu-format
 msgid "{$name} draws content of its own, so it cannot be placed inside content."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1482
+#: lib/mishka_cms_core/runtime/content_components.ex:1483
 #, elixir-autogen, icu-format
 msgid "{$name} is not a component this site can show, so visitors see nothing here."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1468
+#: lib/mishka_cms_core/runtime/content_components.ex:1469
 #, elixir-autogen, icu-format
 msgid "{$name} needs {$attrs}, so visitors see nothing here."
 msgstr ""
@@ -8661,7 +8661,7 @@ msgstr ""
 msgid "All components"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1131
+#: lib/mishka_cms_core/runtime/content_components.ex:1132
 #, elixir-autogen, icu-format
 msgid "Buttons"
 msgstr ""
@@ -8697,12 +8697,12 @@ msgstr ""
 msgid "Click to place it at the cursor, or drag it into the text. Drop a component on a box to put it inside."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1132
+#: lib/mishka_cms_core/runtime/content_components.ex:1133
 #, elixir-autogen, icu-format
 msgid "Data"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1133
+#: lib/mishka_cms_core/runtime/content_components.ex:1134
 #, elixir-autogen, icu-format
 msgid "Disclosure"
 msgstr ""
@@ -9126,32 +9126,32 @@ msgstr ""
 msgid "The share cards could not be queued."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1498
+#: lib/mishka_cms_core/runtime/content_components.ex:1499
 #, elixir-autogen, icu-format
 msgid "{$attr} (deeper than {$depth} levels)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1495
+#: lib/mishka_cms_core/runtime/content_components.ex:1496
 #, elixir-autogen, icu-format
 msgid "{$attr} (larger than {$size} KB)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1489
+#: lib/mishka_cms_core/runtime/content_components.ex:1490
 #, elixir-autogen, icu-format
 msgid "{$attr} (not a JSON array)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1492
+#: lib/mishka_cms_core/runtime/content_components.ex:1493
 #, elixir-autogen, icu-format
 msgid "{$attr} (not a JSON object)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1486
+#: lib/mishka_cms_core/runtime/content_components.ex:1487
 #, elixir-autogen, icu-format
 msgid "{$attr} (not valid JSON)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/content_components.ex:1475
+#: lib/mishka_cms_core/runtime/content_components.ex:1476
 #, elixir-autogen, icu-format
 msgid "{$name} cannot read {$attrs}, so visitors see nothing here."
 msgstr ""
