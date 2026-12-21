@@ -48,12 +48,39 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
     def call(_given), do: raise("the store is down")
   end
 
-  defmodule ExitingClaims do
+  # Fails the way the test names, each with all it was handed in what it fails with.
+  defmodule LeakyClaims do
     @moduledoc false
     use MishkaInstaller.Event.Hook, event: "web:request:visitor_signed_in"
 
+    def fail_by(way), do: :persistent_term.put(__MODULE__, way)
+
     @impl true
-    def call(given), do: exit({:timeout, given})
+    def call(given), do: fail(:persistent_term.get(__MODULE__), given)
+
+    defp fail(:raise, given), do: raise("could not claim #{inspect(given)}")
+    defp fail(:exit, given), do: exit({:shutdown, given})
+    defp fail(:throw, given), do: throw(given)
+    defp fail(:no_clause, given), do: only_nil(given)
+    defp fail(:bad_argument, given), do: :erlang.apply(:erlang, :binary_to_atom, [given])
+
+    defp fail(:timeout, given) do
+      {:ok, store} = Agent.start(fn -> nil end)
+      :ok = :sys.suspend(store)
+      GenServer.call(store, given, 0)
+    end
+
+    # A process of the plugin's own, whose crash report names its arguments.
+    defp fail(:crashed_task, given) do
+      {:ok, task} = Task.start(__MODULE__, :only_nil, [given])
+      monitor = Process.monitor(task)
+
+      receive do
+        {:DOWN, ^monitor, :process, ^task, _reason} -> exit(:task_gone)
+      end
+    end
+
+    def only_nil(nil), do: nil
   end
 
   # A store that takes what it moves away from under the guest's hash.
@@ -70,9 +97,9 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
       do: for([id, thing] <- :ets.match(__MODULE__, {{:account, :"$1"}, :"$2"}), do: {id, thing})
 
     @impl true
-    def call(%{visitor_key: key, user: user} = given) do
+    def call(%{visitor_key: key, user_id: user_id} = given) do
       for {_hash, thing} <- :ets.take(__MODULE__, VisitorKey.hash(key)),
-          do: :ets.insert(__MODULE__, {{:account, user.id}, thing})
+          do: :ets.insert(__MODULE__, {{:account, user_id}, thing})
 
       {:reply, given}
     end
@@ -224,7 +251,7 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
 
       account = sign_in(guest, user)
 
-      assert_received {:claimed, %{site_id: site_id, user: %{id: user_id}, visitor_key: key}}
+      assert_received {:claimed, %{site_id: site_id, user_id: user_id, visitor_key: key}}
       assert {site_id, user_id} == {site.id, user.id}
       assert VisitorKey.hash(key) == hash(guest)
       refute hash(account) == hash(guest)
@@ -252,7 +279,7 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
       Installer.register!(Claims, VisitorKey.signed_in_event())
       retried = visit(account)
 
-      assert_received {:claimed, %{user: %{id: user_id}, visitor_key: key}}
+      assert_received {:claimed, %{user_id: user_id, visitor_key: key}}
       assert {user_id, VisitorKey.hash(key)} == {user.id, hash(guest)}
       assert hash(retried) == hash(account)
 
@@ -260,18 +287,39 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
       refute_received {:claimed, _given}
     end
 
-    test "is served while a plugin exits, or cannot run, and claims later", %{conn: conn} do
-      guest = visit(conn)
-      user = create_user!()
-
-      {exited, log} = with_log(fn -> failed_claim(guest, user, ExitingClaims) end)
-      assert exited.status == 200
-      assert log =~ "did not finish"
-      for secret <- secrets(guest), written <- writings(secret), do: refute(log =~ written)
-
+    test "is served while the event's plugins cannot run, and claims later", %{conn: conn} do
       EventCannotRun.stub!(VisitorKey.signed_in_event())
-      waiting = visit(exited)
-      assert Plug.Conn.get_session(waiting, "visitor_key").unclaimed
+      guest = visit(conn)
+      account = sign_in(guest, create_user!())
+
+      assert account.status == 200
+      refute hash(account) == hash(guest)
+      assert Plug.Conn.get_session(account, "visitor_key").unclaimed
+    end
+
+    # Whichever way a plugin fails, the page is served, the claim waits, and the log, the crash
+    # report of a process of the plugin's own included, names neither the key nor the person.
+    for way <- [:raise, :no_clause, :bad_argument, :exit, :throw, :timeout, :crashed_task] do
+      test "is served, and nothing of theirs is logged, when a plugin fails by #{way}", %{
+        conn: conn
+      } do
+        on_exit(fn -> :persistent_term.erase(LeakyClaims) end)
+        LeakyClaims.fail_by(unquote(way))
+        Installer.register!(LeakyClaims, VisitorKey.signed_in_event())
+        guest = visit(conn)
+        user = create_user!()
+
+        {account, log} = with_log([level: :debug], fn -> sign_in(guest, user) end)
+
+        assert account.status == 200
+        assert Plug.Conn.get_session(account, "visitor_key").unclaimed
+        assert log =~ "web:request:visitor_signed_in"
+        refute log =~ to_string(user.email)
+
+        for secret <- secrets(guest) ++ secrets(account),
+            written <- writings(secret),
+            do: refute(String.contains?(log, written))
+      end
     end
 
     # Two tabs restored at once both bring the cookie the sign-in left. What moves things once is a
@@ -294,10 +342,10 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
   end
 
   # Signs the guest in while the plugin that would claim what they had fails.
-  defp failed_claim(guest, user, plugin \\ BrokenClaims) do
-    Installer.register!(plugin, VisitorKey.signed_in_event())
+  defp failed_claim(guest, user) do
+    Installer.register!(BrokenClaims, VisitorKey.signed_in_event())
     {account, _log} = with_log(fn -> sign_in(guest, user) end)
-    Event.unregister(:name, plugin, false)
+    Event.unregister(:name, BrokenClaims, false)
     account
   end
 

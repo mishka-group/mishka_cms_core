@@ -55,8 +55,8 @@ defmodule MishkaCmsCore.Runtime.VisitorKey do
         use MishkaInstaller.Event.Hook, event: "web:request:visitor_signed_in"
 
         @impl true
-        def call(%{site_id: site_id, user: user, visitor_key: key} = given) do
-          MyExtension.claim_wish_list(site_id, VisitorKey.hash(key), user)
+        def call(%{site_id: site_id, user_id: user_id, visitor_key: key} = given) do
+          MyExtension.claim_wish_list(site_id, VisitorKey.hash(key), user_id)
           {:reply, given}
         end
       end
@@ -71,12 +71,16 @@ defmodule MishkaCmsCore.Runtime.VisitorKey do
   bring it, and a plugin that did its part is asked again when a later one raises. So a claim moves
   what it finds under the hash in one step that takes it away from there, and finding nothing is a
   claim done.
+
+  The account comes as its id: what a plugin was handed is written to the log when it raises, and a
+  user's record would put their email there.
   """
 
   import Plug.Conn, only: [get_session: 2, put_private: 3, put_session: 3]
 
   require Logger
 
+  alias MishkaCmsCore.Agent.Redactor
   alias MishkaInstaller.Event.Hook
 
   # `value` is the browser's secret and `owner` whose it is: an account's id, or `nil` for a guest.
@@ -96,7 +100,7 @@ defmodule MishkaCmsCore.Runtime.VisitorKey do
 
   @doc """
   The event a guest's key is handed to as they sign in, with
-  `%{site_id: site_id, user: user, visitor_key: key}`, the key as the site's pages had it.
+  `%{site_id: site_id, user_id: user_id, visitor_key: key}`, the key as the site's pages had it.
   """
   @spec signed_in_event() :: String.t()
   def signed_in_event, do: @signed_in
@@ -144,15 +148,15 @@ defmodule MishkaCmsCore.Runtime.VisitorKey do
 
   defp settle_account(conn, %__MODULE__{owner: id, unclaimed: nil}, %{id: id}, _site_id), do: conn
 
-  defp settle_account(conn, %__MODULE__{owner: id} = key, %{id: id} = user, site_id),
-    do: claim(conn, key, user, site_id)
+  defp settle_account(conn, %__MODULE__{owner: id} = key, %{id: id}, site_id),
+    do: claim(conn, key, site_id)
 
-  defp settle_account(conn, %__MODULE__{owner: nil, value: guests}, %{id: id} = user, site_id) do
+  defp settle_account(conn, %__MODULE__{owner: nil, value: guests}, %{id: id}, site_id) do
     key = %{new(id) | unclaimed: guests}
 
     conn
     |> put_key(key)
-    |> claim(key, user, site_id)
+    |> claim(key, site_id)
   end
 
   defp settle_account(conn, _nobodys_or_somebody_elses, %{id: id}, _site_id),
@@ -179,8 +183,8 @@ defmodule MishkaCmsCore.Runtime.VisitorKey do
   def hash(%__MODULE__{value: value}),
     do: :sha256 |> :crypto.hash(value) |> Base.encode16(case: :lower)
 
-  defp claim(conn, %__MODULE__{unclaimed: guests} = key, user, site_id) do
-    given = %{site_id: site_id, user: user, visitor_key: for_site(guests, site_id)}
+  defp claim(conn, %__MODULE__{unclaimed: guests, owner: user_id} = key, site_id) do
+    given = %{site_id: site_id, user_id: user_id, visitor_key: for_site(guests, site_id)}
 
     case claimed(given) do
       :not_claimed -> conn
@@ -190,16 +194,32 @@ defmodule MishkaCmsCore.Runtime.VisitorKey do
 
   # `Hook.call/3` answers for a plugin that raises and lets an `exit` or a `throw` through, such as a
   # `GenServer.call/2` that timed out. That would fail every page of the account, its sign-out too.
+  # The reason holds the call's arguments and a frame may, so the log has the kind, a tag and arities.
   defp claimed(given) do
     Hook.call(@signed_in, given, cannot_run: :not_claimed, raised: :not_claimed)
   catch
     kind, reason ->
+      %{module: module} = Redactor.error(kind, reason)
+
       Logger.error(
-        "[VisitorKey] a plugin of #{@signed_in} did not finish: " <>
-          Exception.format(kind, reason, __STACKTRACE__)
+        "[VisitorKey] a plugin of #{@signed_in} did not finish: #{kind} " <>
+          "#{inspect(module || tag(reason))}\n#{frames(__STACKTRACE__)}"
       )
 
       :not_claimed
+  end
+
+  defp tag(reason) when is_atom(reason), do: reason
+  defp tag({reason, _detail}) when is_atom(reason), do: reason
+  defp tag(_reason), do: :unnamed
+
+  defp frames(stacktrace) do
+    stacktrace
+    |> Enum.map(fn
+      {module, function, args, at} when is_list(args) -> {module, function, length(args), at}
+      frame -> frame
+    end)
+    |> Exception.format_stacktrace()
   end
 
   defp new(owner), do: %__MODULE__{value: :crypto.strong_rand_bytes(@bytes), owner: owner}
