@@ -3,6 +3,7 @@
 - A master with an authenticator app signs in with a provider (Google, GitHub and the others) again: the provider's callback sends them on to the sign-in page's code step as a master sign-in (`?master_user=true`). The sign-in page forgets the master sign-in when it is opened without it, so the step checked the master's waiting token as one of the site's and refused every code; a site's own accounts go on as before
 - The masters' own sign-in (`?master_user=true`) asks the master site's captcha, the one its own accounts' sign-in asks, instead of a separate Global one: a master signs in on the master site's address only, so `MishkaCmsCore.Captcha` answers a form with no site for the master site (`Captcha.site/1`). The captcha settings are a site's alone (`scope: :site`), and the settings page's Global view shows neither them nor the test
 - The settings page's captcha test says why it has nothing to draw: no provider chosen, a key missing ("Enter both keys and save, then test."), or the chosen provider gone (`Captcha.not_asked/1`), where it showed one sentence for all of them
+- `use MishkaCmsCore.ExtensionLiveView` passes `log:` to `Phoenix.LiveView`, so an extension's page a key or a secret is typed on logs none of its events with `log: false`; it was dropped
 
 # Changelog for MishkaCmsCore 0.0.10
 

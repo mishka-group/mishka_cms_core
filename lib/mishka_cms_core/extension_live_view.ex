@@ -50,6 +50,17 @@ defmodule MishkaCmsCore.ExtensionLiveView do
         </.table>
       </div>
 
+  ## Options
+
+  - `:log` - passed to `Phoenix.LiveView`: the level the page's LiveView events are logged at, or
+    `false` to log none of them. A page a password, a key or a secret is typed on uses `false`, so
+    no event's params reach the log, whatever the host's `:filter_parameters`.
+
+        use MishkaCmsCore.ExtensionLiveView, log: false
+
+  Left out, LiveView's own default stands. Every other option is ignored: the layout and the hooks
+  are the same on every admin page.
+
   ## Available Components
 
   From `MishkaCmsCore.CoreComponents`:
@@ -84,9 +95,11 @@ defmodule MishkaCmsCore.ExtensionLiveView do
       <p>{ngettext("1 item", "%{count} items", @count)}</p>
   """
 
-  defmacro __using__(_opts) do
+  defmacro __using__(opts) do
+    live_view = Keyword.take(opts, [:log])
+
     quote do
-      use Phoenix.LiveView, layout: {MishkaCmsCore.Layouts, :app}
+      use Phoenix.LiveView, [layout: {MishkaCmsCore.Layouts, :app}] ++ unquote(live_view)
 
       # Records the current path so the admin sidebar can highlight the active item
       # The canvas draws its chrome, its icons and the site's theme as `<style>` elements of its own,
