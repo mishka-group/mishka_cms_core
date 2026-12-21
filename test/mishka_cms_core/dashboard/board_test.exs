@@ -221,6 +221,7 @@ defmodule MishkaCmsCore.Dashboard.BoardTest do
       render_change(view, "save_widget_config", %{
         "id" => "probe-sales",
         "count" => "9",
+        "_unused_tax" => "",
         "tax" => "true",
         "_target" => ["count"]
       })

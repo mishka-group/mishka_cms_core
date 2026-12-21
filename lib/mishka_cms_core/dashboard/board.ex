@@ -159,7 +159,7 @@ defmodule MishkaCmsCore.Dashboard.Board do
   defp handle_event("save_widget_config", %{"id" => id} = params, socket) do
     case Enum.find(socket.assigns.board.widgets, &(&1.id == id)) do
       nil -> {:halt, socket}
-      widget -> {:halt, save_config(socket, widget, Map.drop(params, ~w(id _target)))}
+      widget -> {:halt, save_config(socket, widget, gear_values(params))}
     end
   end
 
@@ -211,6 +211,14 @@ defmodule MishkaCmsCore.Dashboard.Board do
     end
 
     socket
+  end
+
+  # The settings the gear posted, without the marker LiveView's client adds beside each field the
+  # person has not touched, which is no setting of the widget and would refuse the whole save.
+  defp gear_values(params) do
+    params
+    |> Map.drop(~w(id _target))
+    |> Map.reject(fn {key, _raw} -> String.starts_with?(key, "_unused_") end)
   end
 
   defp save_config(socket, widget, values) do
