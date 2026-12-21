@@ -15,9 +15,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Activity.Index do
 
   A failed job's Skip (the resource's `:skip_job` row action) opens
   `MishkaCmsCoreWeb.Live.Admin.Components.SkipQuestion` for an optional reason; its button skips the
-  job (`MishkaCmsCore.Activity.Sources.Oban.skip/3`) and shows a toast whose Undo brings it back
-  (`MishkaGervaz.Toast`, answered in `handle_info({:toast_undo, ...})`). A skipped job's Bring back
-  (`:bring_back_job`) brings it back at once. Every open log of the job's site, this one included,
+  job through `MishkaCmsCore.Activity.ActivityEntry`'s `:skip_job` action, the one an agent runs,
+  and shows a toast whose Undo brings it back (`MishkaGervaz.Toast`, answered in
+  `handle_info({:toast_undo, ...})`). A skipped job's Bring back (`:bring_back_job`, the action of
+  the same name) brings it back at once. Every open log of the job's site, this one included,
   hears the change on `MishkaCmsCore.Skip.topic/0` and reads its rows and counts again.
 
   ## A union source's new rows
@@ -171,7 +172,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Activity.Index do
     socket = assign(socket, :skip_job, nil)
 
     new_socket =
-      case Oban.skip(socket.assigns.current_user, job_id, params["reason"]) do
+      case job_step(socket, :skip_job, %{job_id: job_id, reason: params["reason"]}) do
         {:ok, _job} ->
           Toast.push(socket, :info, gettext("Job skipped. It will not be tried again."),
             undo: {:bring_back_job, job_id}
@@ -188,7 +189,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Activity.Index do
     do: {:noreply, assign(socket, :skip_job, nil)}
 
   defp bring_back(socket, job_id) do
-    case Oban.bring_back(socket.assigns.current_user, job_id) do
+    case job_step(socket, :bring_back_job, %{job_id: job_id}) do
       {:ok, _job} ->
         Toast.push(socket, :ok, gettext("Job brought back. It counts as failed again."))
 
@@ -197,10 +198,19 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Activity.Index do
     end
   end
 
-  defp refusal(:forbidden), do: gettext("You may not change this job.")
-  defp refusal(:not_found), do: gettext("This job is no longer there.")
-  defp refusal(:not_failed), do: gettext("Only a failed job can be skipped.")
-  defp refusal(:not_skipped), do: gettext("This job is not skipped.")
+  # The log's Skip and Bring back are `ActivityEntry`'s actions, the ones an agent runs.
+  defp job_step(socket, action, arguments) do
+    ActivityEntry
+    |> Ash.ActionInput.for_action(action, arguments, actor: socket.assigns.current_user)
+    |> Ash.run_action()
+  end
+
+  defp refusal(%Ash.Error.Forbidden{}), do: gettext("You may not change this job.")
+
+  defp refusal(%Ash.Error.Invalid{errors: [%{message: message} | _]}),
+    do: Gettext.dgettext(MishkaCmsCore.Gettext, "errors", message)
+
+  defp refusal(error), do: Exception.message(error)
 
   # A live entry of an area the viewer does not hold is not shown, and one whose resource the
   # broadcast does not name is shown to a full dashboard admin alone.

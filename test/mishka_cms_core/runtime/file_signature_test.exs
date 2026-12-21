@@ -133,6 +133,8 @@ defmodule MishkaCmsCore.Runtime.FileSignatureTest do
       assert FileSignature.matches?(write.(@pdf), ".pdf")
       assert FileSignature.matches?(write.(@zip), ".docx")
       assert FileSignature.matches?(write.("one line\n"), ".txt")
+      assert FileSignature.matches?(write.("# A title\n\nA line.\n"), ".md")
+      assert FileSignature.matches?(write.("# A title\n"), ".markdown")
       assert FileSignature.matches?(write.(@woff2), ".woff2")
     end
 
@@ -150,6 +152,7 @@ defmodule MishkaCmsCore.Runtime.FileSignatureTest do
       refute FileSignature.matches?(write.(@png), ".pdf")
       refute FileSignature.matches?(write.(@pdf), ".png")
       refute FileSignature.matches?(write.(@png), ".txt")
+      refute FileSignature.matches?(write.(@png), ".md")
       refute FileSignature.matches?(write.(@png), ".woff2")
       refute FileSignature.matches?(write.(@woff2), ".png")
     end

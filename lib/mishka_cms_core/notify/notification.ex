@@ -397,6 +397,15 @@ defmodule MishkaCmsCore.Notify.Notification do
       change set_attribute(:read_at, &DateTime.utc_now/0)
     end
 
+    action :mark_all_read, :boolean do
+      description "Marks every one of the reader's unread notifications as read, as the bell's and the inbox's Mark all read do. Answers true."
+
+      run fn _input, context ->
+        :ok = MishkaCmsCore.Notify.mark_all_read(context.actor)
+        {:ok, true}
+      end
+    end
+
     update :mark_unread do
       description "Marks one of the reader's notifications as unread again."
       accept []
@@ -431,6 +440,11 @@ defmodule MishkaCmsCore.Notify.Notification do
     # The privacy boundary: a user may only read/update/destroy their OWN notifications.
     policy action_type([:read, :update, :destroy]) do
       authorize_if expr(user_id == ^actor(:id))
+    end
+
+    # Each row it marks is the reader's own, through `mark_read` and the policy above.
+    policy action(:mark_all_read) do
+      authorize_if actor_present()
     end
   end
 

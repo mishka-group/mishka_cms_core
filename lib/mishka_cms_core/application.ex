@@ -145,6 +145,10 @@ defmodule MishkaCmsCore.Application do
   # a person is asked to approve the call (see `MishkaCmsCore.Agent.Prechecks`).
   @agent_prechecks [MishkaCmsCore.Agent.CorePrechecks]
 
+  # `knowledge:sources` plugins: the site's live pages as a source Mishka Automation's Knowledge
+  # searches where they are (`MishkaCmsCore.Runtime.KnowledgePages`); nothing listens without it.
+  @knowledge_sources [MishkaCmsCore.Runtime.KnowledgePages]
+
   # `installer:seed` plugins — the core's own parts, first and run once, which every extension's
   # parts build on (`MishkaCmsCore.Install.Seeds`).
   @seed_plugins [MishkaCmsCore.Install.CoreSeed]
@@ -167,7 +171,8 @@ defmodule MishkaCmsCore.Application do
         @captcha_providers ++
         @account_notices ++
         @agent_operations ++
-        @agent_actions ++ @agent_prechecks ++ @sidebar_status_plugins ++ @seed_plugins
+        @agent_actions ++
+        @agent_prechecks ++ @sidebar_status_plugins ++ @knowledge_sources ++ @seed_plugins
 
   @doc """
   The parts of `mishka_installer`'s own tree this application has to supervise, in the library's

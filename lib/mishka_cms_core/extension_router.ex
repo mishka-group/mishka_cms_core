@@ -154,10 +154,20 @@ defmodule MishkaCmsCore.ExtensionRouter do
 
   Extensions are configured in `:mishka_cms, :extensions`.
   This macro is evaluated at compile time - no runtime overhead.
+
+  The router's body calls each extension's `Routes` module by name, a compile-time dependency, so
+  a plain `mix compile` of the host recompiles the router when an extension adds, changes or drops
+  a route. The routes themselves are read through a module name built from the config, which Mix
+  does not follow, and a `require` is only an export dependency, which a new route does not change.
   """
   defmacro extension_routes(type) do
+    named =
+      for ext <- Application.get_env(:mishka_cms_core, :extensions, []),
+          do: quote(do: unquote(routes_module!(ext)).__info__(:module))
+
     quote do
       require MishkaCmsCore.ExtensionRouter
+      unquote_splicing(named)
 
       extension_routes =
         MishkaCmsCore.ExtensionRouter.__routes__(
@@ -191,9 +201,11 @@ defmodule MishkaCmsCore.ExtensionRouter do
     |> check_routes!(type)
   end
 
+  defp extension_routes!(ext, type), do: routes_module!(ext).routes(type)
+
   # `ext` is an installed extension module, so its `Routes` atom already exists.
   # sobelow_skip ["DOS.ModuleConcat"]
-  defp extension_routes!(ext, type) do
+  defp routes_module!(ext) do
     routes_module = Module.concat(ext, Routes)
 
     case Code.ensure_compiled(routes_module) do
@@ -239,7 +251,7 @@ defmodule MishkaCmsCore.ExtensionRouter do
         """
     end
 
-    routes_module.routes(type)
+    routes_module
   end
 
   defp check_routes!(extension_routes, type) when type in [:api, :public] do

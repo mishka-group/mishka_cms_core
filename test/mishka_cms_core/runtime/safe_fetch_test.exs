@@ -100,6 +100,14 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
       end
     end
 
+    test "a loopback address written as one number, in hex or in short form" do
+      for host <- ~w(2130706433 0x7f000001 127.1) do
+        assert {:error, "The address points inside a private network."} =
+                 SafeFetch.check("https://#{host}/a.png"),
+               "#{host} was allowed"
+      end
+    end
+
     test "every IPv6 address that is not public" do
       for host <- ~w(::1 :: fe80::1 fc00::1 fd00:ec2::254 fdff:ffff::1 ::ffff:127.0.0.1
                      ::ffff:10.0.0.1 ::ffff:169.254.169.254 64:ff9b::a00:1 2001:db8::1

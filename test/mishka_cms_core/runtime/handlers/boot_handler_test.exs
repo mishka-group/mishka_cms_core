@@ -52,6 +52,36 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandlerTest do
     end
   end
 
+  describe "postgres_extensions/2" do
+    setup do
+      Application.put_env(:boot_handler_test_pg_a, :postgres_extensions, ["vector", __MODULE__])
+      Application.put_env(:boot_handler_test_pg_b, :postgres_extensions, ["citext", "pg_trgm"])
+      Application.put_env(:boot_handler_test_pg_c, :postgres_extensions, "not a list")
+
+      on_exit(fn ->
+        for app <- [:boot_handler_test_pg_a, :boot_handler_test_pg_b, :boot_handler_test_pg_c],
+            do: Application.delete_env(app, :postgres_extensions)
+      end)
+
+      %{apps: [:boot_handler_test_pg_c, :boot_handler_test_pg_b, :boot_handler_test_pg_a]}
+    end
+
+    test "adds what extensions declare after the host's own, each once", %{apps: apps} do
+      assert BootHandler.postgres_extensions(["ash-functions", "citext"], apps) == [
+               "ash-functions",
+               "citext",
+               "vector",
+               __MODULE__,
+               "pg_trgm"
+             ]
+    end
+
+    test "keeps the host's list when no extension declares one" do
+      assert BootHandler.postgres_extensions(["ash-functions"], [:boot_handler_test_pg_none]) ==
+               ["ash-functions"]
+    end
+  end
+
   describe "asset_job/3 — unique + debounced per-site build job" do
     test "targets the :assets queue with the runtime compiler worker" do
       job = BootHandler.asset_job("site_a", "site-a-id", "css")

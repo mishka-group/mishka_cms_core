@@ -1705,6 +1705,15 @@ defmodule MishkaCmsCore.Runtime.Page do
       prepare build(sort: [priority: :desc, name: :asc])
     end
 
+    # WHAT A VISITOR READS of the site's pages: the live ones, each at an address of its own and
+    # only while its lock opens for the reader (`Preparations.OpenToVisitor`). The read a search of
+    # the site's pages runs, as the system to index them and as each reader before answering one.
+    read :public_list do
+      description "The site's live pages a visitor opens at an address of their own, as the reader may open them"
+      filter expr(active == true)
+      prepare MishkaCmsCore.Runtime.Resources.Preparations.OpenToVisitor
+    end
+
     read :by_path do
       description "Retrieves page by exact path match for routing"
       argument :path, :string, allow_nil?: false
@@ -2049,6 +2058,21 @@ defmodule MishkaCmsCore.Runtime.Page do
            foreign: dgettext_noop("errors", "Version does not belong to this page.")}
     end
 
+    action :regenerate_share_card, :map do
+      description "Draws the share card of one of the site's pages (page_id) again over its old file, in the background, as the page's Regenerate does. Answers the site's and the page's id."
+      argument :page_id, :uuid, allow_nil?: false
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
+      run MishkaCmsCore.Runtime.Resources.Actions.ShareCardRegenerate
+    end
+
+    action :master_regenerate_share_card, :map do
+      description "Draws the share card of a page on one site (site_id) again, as regenerate_share_card does (master users)."
+      argument :site_id, :uuid, allow_nil?: false
+      argument :page_id, :uuid, allow_nil?: false
+      validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
+      run MishkaCmsCore.Runtime.Resources.Actions.ShareCardRegenerate
+    end
+
     action :preview_version, :struct do
       description "Preview a specific version without restoring (tenant users)"
       constraints instance_of: MishkaCmsCore.Runtime.Page
@@ -2163,6 +2187,11 @@ defmodule MishkaCmsCore.Runtime.Page do
 
   # Authorization policies for page access
   policies do
+    # A visitor's read, signed in or not, on any site: what it answers is kept by its preparation.
+    bypass action(:public_list) do
+      authorize_if always()
+    end
+
     policy always() do
       access_type :strict
       authorize_if accessing_from(MishkaCmsCore.Accounts.User, :site)
@@ -2185,7 +2214,12 @@ defmodule MishkaCmsCore.Runtime.Page do
                     ]}
     end
 
-    policy action([:restore_version_api, :master_restore_version]) do
+    policy action([
+             :restore_version_api,
+             :master_restore_version,
+             :regenerate_share_card,
+             :master_regenerate_share_card
+           ]) do
       access_type :strict
 
       authorize_if {MishkaCmsCore.Accounts.Checks.AccessPermissions,
@@ -2603,6 +2637,11 @@ defmodule MishkaCmsCore.Runtime.Page do
   end
 
   calculations do
+    calculate :plain_text, :string, MishkaCmsCore.Runtime.Resources.Calculations.PageText do
+      public? true
+      description "The words the page's template shows a reader, as plain text"
+    end
+
     calculate :page_module,
               :atom,
               {MishkaCmsCore.Runtime.Resources.Calculations.ModuleName, [global?: false]} do

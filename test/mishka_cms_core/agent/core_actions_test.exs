@@ -44,10 +44,12 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
     refute Enum.any?(names, &String.ends_with?(&1, [":read_any", ":get_any", ":by_token"]))
   end
 
-  test "what removes for good or changes a sign-in waits for a person, and a site's removal never runs" do
+  test "what removes for good or changes a sign-in waits for a person, a site's removal for good a master's alone" do
     rules = Map.new(served(), fn {name, map} -> {name, map.rule} end)
 
-    assert rules["runtime:site:permanent_destroy"] == :never
+    assert %{rule: :person, open_to: :master} =
+             served()["runtime:site:permanent_destroy"]
+
     assert rules["runtime:site:destroy"] == :person
     assert rules["runtime:page:permanent_destroy"] == :person
     assert rules["accounts:user:destroy"] == :person
@@ -55,6 +57,10 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
     assert rules["runtime:page:destroy"] == :ask
     assert rules["runtime:page_draft:publish"] == :ask
     assert rules["accounts:user_permission:create"] == :ask
+
+    for action <- ~w(create update destroy),
+        do: assert(rules["accounts:permission:" <> action] == :ask, action)
+
     assert rules["runtime:page:read"] == nil
   end
 
@@ -78,17 +84,33 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
     assert maps["runtime:translation:purge_unused"].rule == :ask
   end
 
+  test "a site user reaches the log, a record's story, the grants, the permissions and their own site" do
+    maps = served()
+
+    for name <-
+          ~w(activity:activity_entry:read activity:record_entry:read
+                   accounts:user_permission:read accounts:permission:tenant_read
+                   accounts:permission:tenant_get runtime:site:tenant_read runtime:site:tenant_get),
+        do: assert(%{open_to: :staff} = maps[name], name)
+
+    for name <- ~w(accounts:permission:create accounts:user_permission:create runtime:site:update),
+        do: assert(%{open_to: :master} = maps[name], name)
+  end
+
   test "a generic action that only reads is served as a read, one that writes or calls out is not" do
     maps = served()
 
     for name <- ~w(runtime:site_setting:read runtime:site_setting:languages
                    runtime:site_setting:widget_settings runtime:runtime_artifact:status
                    runtime:ui_kit:kits runtime:ui_kit:plan runtime:page:preview_version
-                   runtime:media:preview_version accounts:user:me),
+                   runtime:media:preview_version accounts:user:me runtime:site:health
+                   runtime:doctor_check:checks activity:activity_entry:counts),
         do: assert(%{type: :read} = maps[name], name)
 
     for name <- ~w(runtime:site_setting:put runtime:site_setting:test_captcha
                    runtime:runtime_artifact:compile runtime:page:restore_version_api),
         do: assert(%{type: :action} = maps[name], name)
+
+    assert %{rule: :person} = maps["runtime:site_setting:test_captcha"]
   end
 end

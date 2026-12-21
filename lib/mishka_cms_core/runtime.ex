@@ -426,6 +426,8 @@ defmodule MishkaCmsCore.Runtime do
       define :master_compile_runtime_record, action: :master_compile, args: [:source, :id]
     end
 
+    resource MishkaCmsCore.Runtime.DoctorCheck
+
     resource MishkaCmsCore.Runtime.UiKit do
       define :ui_kits, action: :kits
       define :plan_ui_kit, action: :plan, args: [:kit]

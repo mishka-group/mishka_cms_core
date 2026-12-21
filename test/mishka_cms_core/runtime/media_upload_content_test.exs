@@ -119,6 +119,8 @@ defmodule MishkaCmsCore.Runtime.MediaUploadContentTest do
             {"clip.mp4", Files.mp4()},
             {"guide.pdf", Files.pdf()},
             {"notes.txt", "notes\n"},
+            {"guide.md", "# Guide\n\nA **Markdown** note.\n"},
+            {"guide.markdown", "# Guide\n"},
             {"data.csv", "a,b\n1,2\n"},
             {"inter.woff2", Files.woff2()}
           ] do

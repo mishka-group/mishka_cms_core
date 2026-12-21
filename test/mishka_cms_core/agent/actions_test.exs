@@ -224,6 +224,47 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
       end
     end
 
+    test "serves a generic action declared in changes as a change, and refuses any other" do
+      change =
+        [domains: [Shop], changes: [{Article, [:master_purge]}]]
+        |> Actions.declare!()
+        |> Actions.derive()
+
+      assert %{type: :update, master_action: :master_purge} = named(change)["shop:article:purge"]
+      assert %{type: :action} = named(change)["shop:article:tally"]
+
+      for {opts, message} <- [
+            {[changes: [{Article, [:publish]}]], ~r/only a generic one is declared a change/},
+            {[changes: [{Article, :master_purge}]], ~r/each change is/},
+            {[
+               changes: [{Article, [:master_purge]}],
+               skip: [{Article, [:master_purge], "by a person"}]
+             ], ~r/which it skips/}
+          ] do
+        assert_raise ArgumentError, message, fn -> Actions.declare!([domains: [Shop]] ++ opts) end
+      end
+    end
+
+    test "opens a resource's actions with no tenant to staff when declared in staff, and no other" do
+      staff =
+        [domains: [Shop], staff: [{Shelf, [:read]}]] |> Actions.declare!() |> Actions.derive()
+
+      assert %{open_to: :staff} = named(staff)["shop:shelf:read"]
+      assert %{open_to: :master} = named(staff)["shop:shelf:create"]
+    end
+
+    test "refuses a staff entry on a resource with a tenant, a skipped action or no action" do
+      for {opts, message} <- [
+            {[staff: [{Article, [:read]}]], ~r/whose tenant opens it already/},
+            {[staff: [{Shelf, [:retire]}]], ~r/not its actions/},
+            {[staff: [{Shelf, :read}]], ~r/each staff entry is/},
+            {[staff: [{Shelf, [:read]}], skip: [{Shelf, [:read], "by a person"}]],
+             ~r/which it skips/}
+          ] do
+        assert_raise ArgumentError, message, fn -> Actions.declare!([domains: [Shop]] ++ opts) end
+      end
+    end
+
     @tag :tmp_dir
     test "waits for a domain compiled in the same project, with no require", %{tmp_dir: dir} do
       consolidated = Code.get_compiler_option(:ignore_already_consolidated)

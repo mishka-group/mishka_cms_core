@@ -297,6 +297,40 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
     end
   end
 
+  @doc """
+  `base` with the Postgres extensions every loaded extension declares added after it, so a host's
+  repo installs what an extension's tables need without naming the extension. An extension
+  declares them in its own application env, the way it declares its queues: a name, or a module
+  of `AshPostgres.CustomExtension` when the install must say something (such as a sentence when
+  the server lacks the package):
+
+      def application do
+        [mod: {MyExtension.Application, []}, env: [postgres_extensions: [MyExtension.Pgvector]]]
+      end
+
+  The host's repo returns it from `installed_extensions/0`, which `mix ash.codegen` reads to write
+  the migration that installs them:
+
+      def installed_extensions, do: BootHandler.postgres_extensions(["ash-functions", "citext"])
+
+  A name given twice is kept once; `apps` are the applications read, every loaded one by default.
+  """
+  @spec postgres_extensions([String.t() | module()], [atom()]) :: [String.t() | module()]
+  def postgres_extensions(base, apps \\ loaded_apps()) when is_list(base) do
+    apps
+    |> Enum.sort()
+    |> Enum.flat_map(&postgres_extensions_of/1)
+    |> then(&(base ++ &1))
+    |> Enum.uniq()
+  end
+
+  defp postgres_extensions_of(app) do
+    case Application.get_env(app, :postgres_extensions, []) do
+      names when is_list(names) -> Enum.filter(names, &(is_binary(&1) or is_atom(&1)))
+      _other -> []
+    end
+  end
+
   defp loaded_apps, do: Enum.map(Application.loaded_applications(), &elem(&1, 0))
 
   @doc """
