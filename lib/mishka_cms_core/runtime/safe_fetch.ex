@@ -432,7 +432,7 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
   end
 
   defp resolved(host, options) do
-    case :inet.parse_strict_address(String.to_charlist(host)) do
+    case :inet.parse_address(String.to_charlist(host)) do
       {:ok, address} -> public([address], host)
       {:error, _not_literal} -> host |> lookup(options[:resolver]) |> public(host)
     end

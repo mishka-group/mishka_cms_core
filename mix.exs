@@ -5,7 +5,7 @@
 defmodule MishkaCmsCore.MixProject do
   use Mix.Project
 
-  @version "0.0.9"
+  @version "0.0.10"
   @source_url "https://github.com/mishka-group/mishka_cms_core"
 
   def project do
@@ -79,11 +79,11 @@ defmodule MishkaCmsCore.MixProject do
       {:bcrypt_elixir, "~> 4.0", override: true},
       {:sourceror, "~> 1.13", only: [:dev, :test]},
       {:open_api_spex, "~> 3.22"},
-      {:ash_paper_trail, "~> 0.8.1"},
+      {:ash_paper_trail, "~> 0.8"},
       {:ash_archival, "~> 2.0"},
       {:ash_authentication_phoenix, "~> 3.0.0-rc.12"},
       {:ash_authentication, "~> 5.0.0-rc.22"},
-      {:eqrcode, "~> 0.3.0"},
+      {:eqrcode, "~> 0.3"},
       {:ash_postgres, "~> 2.16"},
       {:ash_json_api, "~> 1.8"},
       {:ash_phoenix, "~> 2.3"},
@@ -94,7 +94,7 @@ defmodule MishkaCmsCore.MixProject do
       {:ash, "~> 3.42"},
       {:igniter, "~> 0.9", only: [:dev, :test]},
       {:oban, "~> 2.24"},
-      {:lazy_html, "~> 0.1.17", only: :test},
+      {:lazy_html, "~> 0.1", only: :test},
       {:heroicons,
        github: "tailwindlabs/heroicons",
        tag: "v2.2.0",
@@ -104,39 +104,39 @@ defmodule MishkaCmsCore.MixProject do
        depth: 1,
        only: [:dev, :test]},
       {:swoosh, "~> 1.31"},
-      {:req, "~> 0.7.5"},
-      {:finch, "~> 0.25.0"},
+      {:req, "~> 0.7"},
+      {:finch, "~> 0.25"},
       {:telemetry, "~> 1.4"},
       {:telemetry_metrics, "~> 1.2"},
       {:telemetry_poller, "~> 1.3"},
-      {:esbuild, "~> 0.10.1"},
-      {:tailwind, "~> 0.5.2"},
-      {:igniter_js, "~> 0.5.3"},
+      {:esbuild, "~> 0.10"},
+      {:tailwind, "~> 0.5"},
+      {:igniter_js, "~> 0.5"},
       {:igniter_css, "~> 1.1"},
-      {:ex_brotli, "~> 0.6.0"},
-      {:sitemapper, "~> 0.10.0"},
-      {:picosat_elixir, "~> 0.2.3"},
+      {:ex_brotli, "~> 0.6"},
+      {:sitemapper, "~> 0.10"},
+      {:picosat_elixir, "~> 0.2"},
       mishka_dep(:mishka_installer, "~> 0.1.19"),
       {:guarded_struct, "~> 0.1.12"},
       {:html_sanitize_ex, "~> 1.5"},
       {:mochiweb, "~> 3.6"},
       {:image, "~> 1.3"},
-      {:vix, "~> 0.46.0"},
+      {:vix, "~> 0.46"},
       {:localize, "~> 1.14"},
       {:localize_web, "~> 1.8"},
       {:unicode_idna, "~> 0.3"},
-      {:tz, "~> 0.28.4"},
-      mishka_dep(:mishka_gervaz, "~> 0.0.15"),
+      {:tz, "~> 0.28"},
+      mishka_dep(:mishka_gervaz, "~> 0.0.16"),
       mishka_dep(:mishka_slug, "~> 0.0.5"),
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
-      {:sobelow, "~> 0.20.0", only: [:dev, :test], runtime: false},
+      {:sobelow, "~> 0.20", only: [:dev, :test], runtime: false},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
-      {:jump_credo_checks, "~> 0.7.1", only: [:dev, :test], runtime: false},
-      {:ex_slop, "~> 0.4.5", only: [:dev, :test], runtime: false},
+      {:jump_credo_checks, "~> 0.7", only: [:dev, :test], runtime: false},
+      {:ex_slop, "~> 0.4", only: [:dev, :test], runtime: false},
       {:ex_dna, "~> 1.6", only: [:dev, :test], runtime: false},
-      {:credence, "~> 0.8.1", only: [:dev, :test], runtime: false},
+      {:credence, "~> 0.8", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
-      {:ex_doc, "~> 0.40.5", only: :dev, runtime: false}
+      {:ex_doc, "~> 0.40", only: :dev, runtime: false}
     ]
   end
 

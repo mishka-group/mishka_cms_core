@@ -176,7 +176,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/page.ex:1509
 #: lib/mishka_cms_core/runtime/resources/page.ex:1558
 #: lib/mishka_cms_core/runtime/resources/page.ex:1616
-#: lib/mishka_cms_core/runtime/resources/page.ex:2006
+#: lib/mishka_cms_core/runtime/resources/page.ex:2015
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:575
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:622
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:662
@@ -195,7 +195,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/page.ex:1502
 #: lib/mishka_cms_core/runtime/resources/page.ex:1551
 #: lib/mishka_cms_core/runtime/resources/page.ex:1609
-#: lib/mishka_cms_core/runtime/resources/page.ex:2000
+#: lib/mishka_cms_core/runtime/resources/page.ex:2009
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:564
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:611
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:651
@@ -441,9 +441,9 @@ msgstr ""
 msgid "Cannot restore version of archived media. Please unarchive it first."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1984
-#: lib/mishka_cms_core/runtime/resources/page.ex:2024
-#: lib/mishka_cms_core/runtime/resources/page.ex:2045
+#: lib/mishka_cms_core/runtime/resources/page.ex:1993
+#: lib/mishka_cms_core/runtime/resources/page.ex:2033
+#: lib/mishka_cms_core/runtime/resources/page.ex:2054
 #, elixir-autogen, icu-format
 msgid "Cannot restore version of archived page. Please unarchive it first."
 msgstr ""
@@ -599,12 +599,12 @@ msgstr ""
 msgid "Name, path, and template cannot be empty."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1773
+#: lib/mishka_cms_core/runtime/resources/page.ex:1782
 #, elixir-autogen, icu-format
 msgid "Page is already archived."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1832
+#: lib/mishka_cms_core/runtime/resources/page.ex:1841
 #, elixir-autogen, icu-format
 msgid "Page is not archived."
 msgstr ""
@@ -728,10 +728,10 @@ msgstr ""
 msgid "Version does not belong to this media."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2028
-#: lib/mishka_cms_core/runtime/resources/page.ex:2049
-#: lib/mishka_cms_core/runtime/resources/page.ex:2111
-#: lib/mishka_cms_core/runtime/resources/page.ex:2164
+#: lib/mishka_cms_core/runtime/resources/page.ex:2037
+#: lib/mishka_cms_core/runtime/resources/page.ex:2058
+#: lib/mishka_cms_core/runtime/resources/page.ex:2120
+#: lib/mishka_cms_core/runtime/resources/page.ex:2173
 #, elixir-autogen, icu-format
 msgid "Version does not belong to this page."
 msgstr ""
@@ -891,7 +891,7 @@ msgstr ""
 msgid "A layout"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2767
+#: lib/mishka_cms_core/runtime/resources/page.ex:2786
 #, elixir-autogen, icu-format
 msgid "A page with this language already exists in this language group."
 msgstr ""
@@ -980,13 +980,13 @@ msgstr ""
 msgid "Media path must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2740
+#: lib/mishka_cms_core/runtime/resources/page.ex:2759
 #, elixir-autogen, icu-format
 msgid "Page name must be unique within a site."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/__validations/page_path_unique.ex:43
-#: lib/mishka_cms_core/runtime/resources/page.ex:2754
+#: lib/mishka_cms_core/runtime/resources/page.ex:2773
 #, elixir-autogen, icu-format
 msgid "Page path must be unique within a site."
 msgstr ""
@@ -995,7 +995,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:758
 #: lib/mishka_cms_core/runtime/resources/layout.ex:2011
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:810
-#: lib/mishka_cms_core/runtime/resources/page.ex:2747
+#: lib/mishka_cms_core/runtime/resources/page.ex:2766
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:1119
 #, elixir-autogen, icu-format
 msgid "Preview token collision."
