@@ -82,6 +82,18 @@ defmodule MishkaCmsCore.Runtime.VisitorKeyTest do
       assert %VisitorKey{} = VisitorKey.of(visit(%{"visitor_key" => "forged"}))
     end
 
+    test "an account whose token could not be checked keeps its session as it is" do
+      session = %{} |> visit(%{id: "u1"}) |> get_session() |> Map.put("user_token", "unread")
+
+      assert session |> visit() |> get_session() == session
+    end
+
+    test "a page is handed neither whose key it is nor what is left to claim" do
+      key = %{} |> visit(%{id: "u1"}) |> VisitorKey.of()
+
+      assert %{owner: nil, unclaimed: nil} = key
+    end
+
     test "an answered request writes nothing" do
       conn = :get |> conn("/") |> init_test_session(%{}) |> halt()
 

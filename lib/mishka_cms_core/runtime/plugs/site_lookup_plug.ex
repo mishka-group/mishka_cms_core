@@ -473,6 +473,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlug do
   defp serve(conn, site) do
     conn
     |> put_session(:current_site, site)
+    |> VisitorKey.arrive()
     |> sign_in_pool(site)
     |> scope(site)
   end

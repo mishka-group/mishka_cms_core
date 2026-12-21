@@ -16,10 +16,12 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
   import Phoenix.LiveViewTest
   import MishkaCmsCore.Test.Factory
 
-  alias MishkaCmsCore.Accounts.Token
+  alias AshAuthentication.Jwt.Config
+  alias MishkaCmsCore.Accounts.{Token, User}
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Runtime.VisitorKey
   alias MishkaCmsCore.Test.{EventCannotRun, Installer}
+  alias MishkaInstaller.Event.Event
 
   # A controller test: the conn a request leaves behind is what it checks.
   @moduletag :plug_test
@@ -44,6 +46,36 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
 
     @impl true
     def call(_given), do: raise("the store is down")
+  end
+
+  defmodule ExitingClaims do
+    @moduledoc false
+    use MishkaInstaller.Event.Hook, event: "web:request:visitor_signed_in"
+
+    @impl true
+    def call(given), do: exit({:timeout, given})
+  end
+
+  # A store that takes what it moves away from under the guest's hash.
+  defmodule MovingClaims do
+    @moduledoc false
+    use MishkaInstaller.Event.Hook, event: "web:request:visitor_signed_in"
+
+    def keep(hash, thing) do
+      __MODULE__ = :ets.new(__MODULE__, [:named_table, :public, :duplicate_bag])
+      true = :ets.insert(__MODULE__, {hash, thing})
+    end
+
+    def moved,
+      do: for([id, thing] <- :ets.match(__MODULE__, {{:account, :"$1"}, :"$2"}), do: {id, thing})
+
+    @impl true
+    def call(%{visitor_key: key, user: user} = given) do
+      for {_hash, thing} <- :ets.take(__MODULE__, VisitorKey.hash(key)),
+          do: :ets.insert(__MODULE__, {{:account, user.id}, thing})
+
+      {:reply, given}
+    end
   end
 
   defmodule KeySource do
@@ -201,21 +233,159 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
       refute_received {:claimed, _given}
     end
 
-    test "keeps the guest's key while a plugin that claims it fails", %{conn: conn} do
-      Installer.register!(BrokenClaims, VisitorKey.signed_in_event())
-      guest = visit(conn)
+    test "has nothing left to claim when no plugin listened", %{conn: conn} do
+      account = conn |> visit() |> sign_in(create_user!())
+      Installer.register!(Claims, VisitorKey.signed_in_event())
 
-      {account, _log} = with_log(fn -> sign_in(guest, create_user!()) end)
-
-      assert account.status == 200
-      assert hash(account) == hash(guest)
+      assert account |> visit() |> hash() == hash(account)
+      refute_received {:claimed, _given}
     end
 
-    test "keeps it while the event's plugins cannot run", %{conn: conn} do
-      EventCannotRun.stub!(VisitorKey.signed_in_event())
+    test "has it claimed on the next request when a plugin failed, once and for all", %{
+      conn: conn
+    } do
       guest = visit(conn)
+      user = create_user!()
+      account = failed_claim(guest, user)
+      refute hash(account) == hash(guest)
 
-      assert guest |> sign_in(create_user!()) |> hash() == hash(guest)
+      Installer.register!(Claims, VisitorKey.signed_in_event())
+      retried = visit(account)
+
+      assert_received {:claimed, %{user: %{id: user_id}, visitor_key: key}}
+      assert {user_id, VisitorKey.hash(key)} == {user.id, hash(guest)}
+      assert hash(retried) == hash(account)
+
+      visit(retried)
+      refute_received {:claimed, _given}
+    end
+
+    test "is served while a plugin exits, or cannot run, and claims later", %{conn: conn} do
+      guest = visit(conn)
+      user = create_user!()
+
+      {exited, log} = with_log(fn -> failed_claim(guest, user, ExitingClaims) end)
+      assert exited.status == 200
+      assert log =~ "did not finish"
+      for secret <- secrets(guest), written <- writings(secret), do: refute(log =~ written)
+
+      EventCannotRun.stub!(VisitorKey.signed_in_event())
+      waiting = visit(exited)
+      assert Plug.Conn.get_session(waiting, "visitor_key").unclaimed
+    end
+
+    # Two tabs restored at once both bring the cookie the sign-in left. What moves things once is a
+    # claim that takes them away from under the hash, as the moduledoc asks of a plugin.
+    test "moves what was kept once when two requests claim at once", %{conn: conn} do
+      Installer.register!(MovingClaims, VisitorKey.signed_in_event())
+      guest = visit(conn)
+      user = create_user!()
+
+      MovingClaims.keep(hash(guest), "cart")
+
+      answered =
+        [guest, guest]
+        |> Task.async_stream(&sign_in(&1, user), timeout: :infinity)
+        |> Enum.map(fn {:ok, account} -> account end)
+
+      assert Enum.map(answered, & &1.status) == [200, 200]
+      assert MovingClaims.moved() == [{user.id, "cart"}]
+    end
+  end
+
+  # Signs the guest in while the plugin that would claim what they had fails.
+  defp failed_claim(guest, user, plugin \\ BrokenClaims) do
+    Installer.register!(plugin, VisitorKey.signed_in_event())
+    {account, _log} = with_log(fn -> sign_in(guest, user) end)
+    Event.unregister(:name, plugin, false)
+    account
+  end
+
+  defp revoke(conn) do
+    token = Plug.Conn.get_session(conn, "user_token")
+    :ok = AshAuthentication.TokenResource.revoke(Token, token)
+    conn
+  end
+
+  describe "a claim that failed" do
+    setup %{conn: conn} do
+      guest = visit(conn)
+      %{guest: guest, account: failed_claim(guest, create_user!())}
+    end
+
+    # EVERY WAY A SESSION ENDS: the action, a token dead on the server, and a token simply gone.
+    for how <- [:sign_out, :revoked, :expired, :dropped] do
+      test "is nobody else's once the session ended: #{how}", %{guest: guest, account: account} do
+        next = account |> end_session(unquote(how)) |> open()
+
+        assert next.assigns.current_user == nil
+        refute hash(next) in [hash(guest), hash(account)]
+
+        claims_only_its_own(next, guest)
+      end
+    end
+
+    test "is not the next account's, signed in over the first", context do
+      Installer.register!(Claims, VisitorKey.signed_in_event())
+      other = sign_in(context.account, create_user!())
+
+      refute hash(other) in [hash(context.guest), hash(context.account)]
+      refute_received {:claimed, _given}
+    end
+  end
+
+  # The second account claims what the guest before it had, and not what the first account's had.
+  defp claims_only_its_own(next, first_guest) do
+    Installer.register!(Claims, VisitorKey.signed_in_event())
+    sign_in(next, create_user!())
+
+    assert_received {:claimed, %{visitor_key: key}}
+    assert VisitorKey.hash(key) == hash(next)
+    refute VisitorKey.hash(key) == hash(first_guest)
+    refute_received {:claimed, _given}
+  end
+
+  defp end_session(conn, :sign_out),
+    do: conn |> recycle() |> with_host() |> delete("/auth/sign-out")
+
+  defp end_session(conn, :revoked), do: revoke(conn)
+  defp end_session(conn, :dropped), do: with_session(conn, &Map.delete(&1, "user_token"))
+
+  # A token past its time, signed as the real one is.
+  defp end_session(conn, :expired) do
+    {:ok, claims} = conn |> Plug.Conn.get_session("user_token") |> AshAuthentication.Jwt.peek()
+    late = Map.merge(claims, %{"exp" => 1, "iat" => 0, "nbf" => 0})
+    {:ok, token, _claims} = Joken.encode_and_sign(late, Config.token_signer(User))
+    with_session(conn, &Map.put(&1, "user_token", token))
+  end
+
+  # The next request of a browser, or its first when its session was just changed.
+  defp open(%Plug.Conn{state: :unset} = conn), do: get(conn, @page)
+  defp open(conn), do: visit(conn)
+
+  # The same browser with its session changed. The cookie it had is dropped, or it would win.
+  defp with_session(conn, change) do
+    session = conn |> Plug.Conn.get_session() |> change.()
+    build_conn() |> with_host() |> Plug.Test.init_test_session(session)
+  end
+
+  describe "a session that ended before a page was opened with it" do
+    test "leaves its guest's key to nobody", %{conn: conn} do
+      guest = visit(conn)
+      user = create_user!()
+
+      signed_in =
+        guest
+        |> recycle()
+        |> with_host()
+        |> Plug.Test.init_test_session(Plug.Conn.get_session(guest))
+        |> AshAuthentication.Plug.Helpers.store_in_session(user)
+
+      next = signed_in |> revoke() |> get(@page)
+
+      assert next.assigns.current_user == nil
+      refute hash(next) == hash(guest)
+      assert next |> visit() |> hash() == hash(next)
     end
   end
 
@@ -235,9 +405,7 @@ defmodule MishkaCmsCore.Runtime.VisitorSessionTest do
     end
 
     test "has a new key once the account's token is revoked", %{account: account} = context do
-      token = Plug.Conn.get_session(account, "user_token")
-      :ok = AshAuthentication.TokenResource.revoke(Token, token)
-      next = visit(account)
+      next = account |> revoke() |> visit()
 
       assert next.assigns.current_user == nil
       refute hash(next) in [hash(context.guest), hash(account)]
