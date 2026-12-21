@@ -7,9 +7,10 @@ defmodule MishkaCmsCore.Captcha do
   The captcha a site's sign-in, registration, forgot-password and sign-in-link forms ask, through
   the provider the site picked.
 
-  Each scope picks a provider on the settings page's Security tab (`security.captcha.provider`) and
-  sets that provider's keys there, for itself alone (`resolve: :own`): Global is the masters' own
-  sign-in. Providers are `mishka_installer` plugins (`MishkaCmsCore.Captcha.Provider`), the core's
+  Each site picks a provider on the settings page's Security tab (`security.captcha.provider`) and
+  sets that provider's keys there, for itself alone (`resolve: :own`); Global has none. A master
+  signs in on the master site's address only (`MishkaCmsCore.Runtime.Plugs.SiteLookupPlug`), so a
+  form with no site, the masters' own sign-in, asks the master site's captcha (`site/1`). Providers are `mishka_installer` plugins (`MishkaCmsCore.Captcha.Provider`), the core's
   own — Cloudflare Turnstile, Google reCAPTCHA and hCaptcha — included. A scope with no provider
   (None) or with one missing a key asks nothing. A scope whose chosen provider does not answer — its
   plugin is gone, raised, or cannot run (`MishkaCmsCore.ProviderRegistry`) — refuses every check
@@ -75,7 +76,7 @@ defmodule MishkaCmsCore.Captcha do
         default: "none",
         category: "security",
         group: group,
-        scope: :both,
+        scope: :site,
         resolve: :own,
         label: gettext_noop("Captcha"),
         description:
@@ -90,7 +91,7 @@ defmodule MishkaCmsCore.Captcha do
         default: true,
         category: "security",
         group: group,
-        scope: :both,
+        scope: :site,
         resolve: :own,
         label: gettext_noop("Refuse a check solved on another address"),
         description:
@@ -112,7 +113,38 @@ defmodule MishkaCmsCore.Captcha do
   """
   @spec provider(site_id()) ::
           {:ok, module()} | {:error, :off | :unknown_provider | :cannot_run | :not_ready}
-  def provider(site_id) do
+  def provider(site_id), do: site_id |> site() |> chosen()
+
+  @doc """
+  The site whose captcha `site_id`'s forms ask: the site itself, or for `nil` — a master's own
+  sign-in, which happens on the master site's address only — the master site; `nil` while there is
+  none.
+  """
+  @spec site(site_id()) :: site_id()
+  def site(nil) do
+    case SiteState.get_by_master() do
+      {:ok, %{id: site_id}} -> site_id
+      _none -> nil
+    end
+  end
+
+  def site(site_id), do: site_id
+
+  @doc """
+  Why `site_id`'s forms ask no captcha, in a sentence for the settings page; `nil` while they ask
+  one.
+  """
+  @spec not_asked(site_id()) :: String.t() | nil
+  def not_asked(site_id) do
+    case provider(site_id) do
+      {:ok, _provider} -> nil
+      {:error, reason} -> reason(reason)
+    end
+  end
+
+  defp chosen(nil), do: {:error, :off}
+
+  defp chosen(site_id) do
     case Settings.get_own(@provider_key, "none", site_id) do
       blank when blank in [nil, "", "none"] ->
         {:error, :off}
@@ -138,8 +170,10 @@ defmodule MishkaCmsCore.Captcha do
   `c:MishkaCmsCore.Captcha.Provider.browser/3` with its `:provider` id — or `nil` when it asks none.
   """
   @spec browser(site_id(), form(), String.t()) :: map() | nil
-  def browser(site_id, form, language) do
-    case provider(site_id) do
+  def browser(site_id, form, language), do: site_id |> site() |> drawn(form, language)
+
+  defp drawn(site_id, form, language) do
+    case chosen(site_id) do
       {:ok, provider} ->
         site_id |> provider.browser(form, language) |> Map.put(:provider, provider.id())
 
@@ -158,9 +192,10 @@ defmodule MishkaCmsCore.Captcha do
 
   def csp_sources(site_ids) do
     site_ids
+    |> Enum.map(&site/1)
     |> Enum.uniq()
     |> Enum.flat_map(fn site_id ->
-      case provider(site_id) do
+      case chosen(site_id) do
         {:ok, provider} -> [provider]
         {:error, _asks_none} -> []
       end
@@ -181,8 +216,10 @@ defmodule MishkaCmsCore.Captcha do
   answer; `{:error, {:unavailable, detail}}` when the provider could not be asked.
   """
   @spec check(String.t() | nil, site_id(), form(), request()) :: answer()
-  def check(token, site_id, form, request) do
-    case provider(site_id) do
+  def check(token, site_id, form, request), do: site_id |> site() |> checked(token, form, request)
+
+  defp checked(site_id, token, form, request) do
+    case chosen(site_id) do
       {:ok, provider} ->
         with {:ok, _answer} <- verify(provider, token, site_id, form, request), do: :ok
 
@@ -199,10 +236,12 @@ defmodule MishkaCmsCore.Captcha do
   `{:ok, text}` or `{:error, text}`. The same check a form gets, so a passed test spends the token.
   """
   @spec test(site_id(), String.t() | nil, request()) :: {:ok, String.t()} | {:error, String.t()}
-  def test(site_id, token, request) do
-    case provider(site_id) do
+  def test(site_id, token, request), do: site_id |> site() |> tried(token, request)
+
+  defp tried(site_id, token, request) do
+    case chosen(site_id) do
       {:ok, provider} -> tested(provider, verify(provider, token, site_id, :test, request))
-      {:error, reason} -> {:error, not_asked(reason)}
+      {:error, reason} -> {:error, reason(reason)}
     end
   end
 
@@ -237,17 +276,17 @@ defmodule MishkaCmsCore.Captcha do
          detail: detail
        )}
 
-  defp not_asked(:off), do: gettext("No captcha is chosen for this scope: choose one and save.")
+  defp reason(:off), do: gettext("No captcha is chosen for this scope: choose one and save.")
 
-  defp not_asked(:unknown_provider),
+  defp reason(:unknown_provider),
     do:
       gettext(
         "The captcha chosen for this scope is not installed any more, so every check is refused: choose another or None."
       )
 
-  defp not_asked(:not_ready), do: gettext("Enter both keys and save, then test.")
+  defp reason(:not_ready), do: gettext("Enter both keys and save, then test.")
 
-  defp not_asked(:cannot_run),
+  defp reason(:cannot_run),
     do:
       gettext(
         "The captcha providers' plugins are not loaded, so every check is refused until they are."
@@ -320,13 +359,7 @@ defmodule MishkaCmsCore.Captcha do
     end
   end
 
-  # Global is the masters' own sign-in, on the master site's address.
-  defp host(nil) do
-    case SiteState.get_by_master() do
-      {:ok, %{host: host}} -> host
-      _none -> nil
-    end
-  end
+  defp host(nil), do: nil
 
   defp host(site_id) do
     case SiteState.get!(site_id) do

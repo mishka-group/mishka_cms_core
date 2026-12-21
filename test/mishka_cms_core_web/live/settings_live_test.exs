@@ -1461,8 +1461,19 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   end
 
   describe "the Security tab's captcha" do
-    test "offers the registered providers, and only the chosen one's fields", %{conn: conn} do
+    test "is a site's: Global shows neither its fields nor its test", %{conn: conn} do
       conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+
+      refute has_element?(view, "#set-security-captcha-provider")
+      refute has_element?(view, "#captcha-panel")
+    end
+
+    test "offers the registered providers, and only the chosen one's fields", %{
+      conn: conn,
+      site: site
+    } do
+      conn = log_in(conn, create_admin("boss@example.com", site.id))
       {:ok, view, _html} = live(conn, @path <> "?tab=security")
 
       assert has_element?(view, ~s(#set-security-captcha-provider option[value="none"]))
@@ -1552,11 +1563,11 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert Settings.get_own("security.captcha.check_domain", true, site.id) == true
     end
 
-    test "has nothing to test while the scope asks none", %{conn: conn} do
-      conn = log_in(conn, create_admin("boss@example.com", nil))
+    test "has nothing to test while the site asks none, and says why", %{conn: conn, site: site} do
+      conn = log_in(conn, create_admin("boss@example.com", site.id))
       {:ok, view, _html} = live(conn, @path <> "?tab=security")
 
-      assert has_element?(view, "#captcha-test-none")
+      assert view |> element("#captcha-test-none") |> render() =~ "No captcha is chosen"
       assert has_element?(view, "#captcha-test-run[disabled]")
       refute has_element?(view, "#captcha-test-form [phx-hook=Captcha]")
     end

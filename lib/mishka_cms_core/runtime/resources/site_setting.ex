@@ -167,7 +167,7 @@ defmodule MishkaCmsCore.Runtime.SiteSetting do
     end
 
     action :master_test_captcha, :map do
-      description "Checks one site's captcha keys (site_id) or the Global ones (no site_id), as test_captcha does (master only)."
+      description "Checks one site's captcha keys (site_id), or with no site_id the master site's, which the masters' own sign-in asks, as test_captcha does (master only)."
       argument :site_id, :uuid
       argument :token, :string, constraints: [max_length: 4096]
       validate {TenantContext, require_master: true}

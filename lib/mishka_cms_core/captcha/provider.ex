@@ -193,14 +193,14 @@ defmodule MishkaCmsCore.Captcha.Provider do
   def fetch(id), do: ProviderRegistry.fetch(@event, __MODULE__, id)
 
   @doc """
-  A provider's public key field: a `:string` setting on the Security tab that each scope sets for
+  A provider's public key field: a `:string` setting on the Security tab that each site sets for
   itself. `opts` are `MishkaCmsCore.Settings.define/3`'s.
   """
   @spec site_key(String.t(), String.t(), keyword()) :: Settings.definition()
   def site_key(key, label, opts \\ []), do: field(key, :string, label, opts)
 
   @doc """
-  A provider's secret field: a `:secret` setting on the Security tab that each scope sets for
+  A provider's secret field: a `:secret` setting on the Security tab that each site sets for
   itself, stored sealed and never shown again. `opts` are `MishkaCmsCore.Settings.define/3`'s.
   """
   @spec secret(String.t(), String.t(), keyword()) :: Settings.definition()
@@ -215,7 +215,7 @@ defmodule MishkaCmsCore.Captcha.Provider do
           default: "",
           label: label,
           category: "security",
-          scope: :both,
+          scope: :site,
           resolve: :own,
           source: :plugin
         ],

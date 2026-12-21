@@ -246,17 +246,16 @@ defmodule MishkaCmsWeb.Runtime.Plugs.SecurityHeaders do
   end
 
   # THE CAPTCHA'S OWN ORIGINS, WHERE IT IS ASKED AND NOWHERE ELSE — see `MishkaCmsCore.Captcha`. A
-  # site's pages carry its provider's (and the master site's carry Global's too, which the masters'
-  # sign-in there asks), every one of them: the policy is written before the page is known, and a
+  # site's pages carry its provider's, the master site's the one its masters' own sign-in asks too,
+  # every one of them: the policy is written before the page is known, and a
   # sign-in form can sit on any page. Read from the settings cache, no query.
   #
   # EVERY ADMIN PAGE carries every offered provider's: the settings page's test may try any of them,
   # and it is reached by live navigation from any admin page, which keeps that page's policy.
   defp captcha_sources(_conn, true), do: Captcha.csp_sources(:all)
 
-  defp captcha_sources(%{assigns: %{current_site: %{id: site_id} = site}}, false),
-    do:
-      Captcha.csp_sources(if(Map.get(site, :master) == true, do: [site_id, nil], else: [site_id]))
+  defp captcha_sources(%{assigns: %{current_site: %{id: site_id}}}, false),
+    do: Captcha.csp_sources([site_id])
 
   defp captcha_sources(_no_site, false), do: %{}
 
