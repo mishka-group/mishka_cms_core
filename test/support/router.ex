@@ -114,6 +114,17 @@ defmodule MishkaCmsCore.TestRouter do
     end
   end
 
+  # An admin page with a board whose lens is in its address.
+  scope "/_board" do
+    pipe_through [:browser]
+
+    ash_authentication_live_session :test_board,
+      session: {MishkaCmsCore.Runtime.LocaleRouting, :admin_session, []},
+      on_mount: {MishkaCmsCore.LiveUserAuth, :live_user_required} do
+      live "/", MishkaCmsCore.Test.BoardLensHostLive
+    end
+  end
+
   scope "/admin/dashboard" do
     pipe_through [:browser]
 

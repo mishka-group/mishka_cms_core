@@ -20,7 +20,8 @@ defmodule MishkaCmsCore.Dashboard.Widget do
 
   Two audiences: developers *register* widgets (priority = default order, `size` = default grid
   width, `default_hidden: true` = available-but-off, `config` = the settings the widget lets a user
-  change); an admin *arranges and tunes* their own.
+  change, `lenses` = the views it belongs to on a board that has them,
+  `MishkaCmsCore.Dashboard.Board`); an admin *arranges and tunes* their own.
 
   A widget declares its priority twice and they are NOT the same number. The descriptor's `priority`
   is the board order and may be any integer — `collect/1` sorts by it. The plugin's
@@ -97,6 +98,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
     field(:priority, integer(), default: 100)
     field(:pubsub, list(), default: [])
     field(:config, list(), default: [])
+    field(:lenses, list(), default: [])
   end
 
   # Ash's `pub_sub` events. A resource publishes "<prefix>:<event>" and, when the record carries a
@@ -259,6 +261,15 @@ defmodule MishkaCmsCore.Dashboard.Widget do
     layout
     |> Map.update("hidden", [id], &Enum.uniq([id | &1]))
     |> Map.update("added", [], &List.delete(&1, id))
+  end
+
+  @doc "The layout with none of `ids` hidden by it, the rest as it was."
+  @spec unhide(map(), [String.t()]) :: map()
+  def unhide(layout, ids) do
+    case as_map(layout) do
+      %{"hidden" => hidden} = layout -> %{layout | "hidden" => as_list(hidden) -- ids}
+      layout -> layout
+    end
   end
 
   @doc "Puts a widget back on the dashboard (un-hides it or reveals a default-hidden one)."
@@ -490,6 +501,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
           values={assigns[:config] || %{}}
         />
         <button
+          :if={!assigns[:always?]}
           type="button"
           phx-click="hide"
           phx-value-id={@widget.id}
@@ -533,6 +545,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
           values={assigns[:config] || %{}}
         />
         <button
+          :if={!assigns[:always?]}
           type="button"
           phx-click="hide"
           phx-value-id={@widget.id}

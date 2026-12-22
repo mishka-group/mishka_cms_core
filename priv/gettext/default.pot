@@ -490,7 +490,7 @@ msgstr ""
 msgid "{$type} bundle rebuild"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:949
+#: lib/mishka_cms_core/dashboard/widget.ex:962
 #, elixir-autogen, icu-format
 msgid "{$widget} — {$setting}"
 msgstr ""
@@ -1816,7 +1816,7 @@ msgstr ""
 msgid "Currently: {$label}"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:344
+#: lib/mishka_cms_core/dashboard/board.ex:413
 #, elixir-autogen, icu-format
 msgid "Customize"
 msgstr ""
@@ -1826,7 +1826,7 @@ msgstr ""
 msgid "DRAFT"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:116
+#: lib/mishka_cms_core/dashboard/widget.ex:118
 #, elixir-autogen, icu-format
 msgid "Dashboard widgets"
 msgstr ""
@@ -1985,7 +1985,7 @@ msgstr ""
 msgid "Domain not found"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:335
+#: lib/mishka_cms_core/dashboard/board.ex:404
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1577
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:866
 #: lib/mishka_cms_core_web/live/admin/components/runtime_status_timeline.ex:281
@@ -2017,13 +2017,13 @@ msgstr ""
 msgid "Drafts"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:364
+#: lib/mishka_cms_core/dashboard/board.ex:476
 #, elixir-autogen, icu-format
 msgid "Drag a card to reorder, hide from its handle, or add hidden widgets back."
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:481
-#: lib/mishka_cms_core/dashboard/widget.ex:524
+#: lib/mishka_cms_core/dashboard/widget.ex:492
+#: lib/mishka_cms_core/dashboard/widget.ex:536
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1941
 #: lib/mishka_cms_core_web/ui_adapters/admin.ex:393
 #, elixir-autogen, icu-format
@@ -2220,7 +2220,7 @@ msgstr ""
 msgid "Every site is offline from Global — visitors see this site's offline page."
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:384
+#: lib/mishka_cms_core/dashboard/board.ex:496
 #, elixir-autogen, icu-format
 msgid "Every widget is on your board."
 msgstr ""
@@ -2534,8 +2534,8 @@ msgid "Hero + content"
 msgstr ""
 
 #: lib/mishka_cms_core/builder/actions/open_verb.ex:37
-#: lib/mishka_cms_core/dashboard/widget.ex:498
-#: lib/mishka_cms_core/dashboard/widget.ex:541
+#: lib/mishka_cms_core/dashboard/widget.ex:510
+#: lib/mishka_cms_core/dashboard/widget.ex:554
 #: lib/mishka_cms_core_web/templates/version_history.ex:258
 #, elixir-autogen, icu-format
 msgid "Hide"
@@ -3551,7 +3551,7 @@ msgstr ""
 msgid "No version history yet"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:428
+#: lib/mishka_cms_core/dashboard/board.ex:552
 #, elixir-autogen, icu-format
 msgid "No widgets on your dashboard."
 msgstr ""
@@ -3781,7 +3781,7 @@ msgstr ""
 msgid "Only a plain HTML form can be replaced."
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:961
+#: lib/mishka_cms_core/dashboard/widget.ex:974
 #, elixir-autogen, icu-format
 msgid "Only you see this. Also editable from the {$widget} card's gear on the dashboard."
 msgstr ""
@@ -4403,7 +4403,7 @@ msgstr ""
 msgid "Required"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:328
+#: lib/mishka_cms_core/dashboard/board.ex:397
 #, elixir-autogen, icu-format
 msgid "Reset"
 msgstr ""
@@ -4691,7 +4691,7 @@ msgstr ""
 msgid "Set up at version"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:579
+#: lib/mishka_cms_core/dashboard/widget.ex:592
 #, elixir-autogen, icu-format
 msgid "Set width to {$width}"
 msgstr ""
@@ -4715,6 +4715,8 @@ msgid "Several lines. Bound to the form it lands in."
 msgstr ""
 
 #: lib/mishka_cms_core/builder/actions/open_verb.ex:36
+#: lib/mishka_cms_core/dashboard/board.ex:428
+#: lib/mishka_cms_core/dashboard/board.ex:432
 #: lib/mishka_cms_core_web/templates/version_history.ex:258
 #, elixir-autogen, icu-format
 msgid "Show"
@@ -5568,9 +5570,9 @@ msgstr ""
 msgid "This website is currently unavailable"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:506
-#: lib/mishka_cms_core/dashboard/widget.ex:549
-#: lib/mishka_cms_core/dashboard/widget.ex:889
+#: lib/mishka_cms_core/dashboard/widget.ex:518
+#: lib/mishka_cms_core/dashboard/widget.ex:562
+#: lib/mishka_cms_core/dashboard/widget.ex:902
 #, elixir-autogen, icu-format
 msgid "This widget could not load."
 msgstr ""
@@ -5930,7 +5932,7 @@ msgstr ""
 msgid "View Archived"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:782
+#: lib/mishka_cms_core/dashboard/widget.ex:795
 #, elixir-autogen, icu-format
 msgid "View all"
 msgstr ""
@@ -6175,12 +6177,12 @@ msgstr ""
 msgid "While a visitor types: your own code runs."
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/board.ex:361
+#: lib/mishka_cms_core/dashboard/board.ex:473
 #, elixir-autogen, icu-format
 msgid "Widget library"
 msgstr ""
 
-#: lib/mishka_cms_core/dashboard/widget.ex:630
+#: lib/mishka_cms_core/dashboard/widget.ex:643
 #, elixir-autogen, icu-format
 msgid "Widget settings"
 msgstr ""
@@ -10905,4 +10907,14 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:662
 #, elixir-autogen, icu-format
 msgid "This site's settings on this tab were reset."
+msgstr ""
+
+#: lib/mishka_cms_core/dashboard/board.ex:435
+#, elixir-autogen, icu-format
+msgid "Everything"
+msgstr ""
+
+#: lib/mishka_cms_core/dashboard/board.ex:550
+#, elixir-autogen, icu-format
+msgid "None of the cards on your board belong here."
 msgstr ""

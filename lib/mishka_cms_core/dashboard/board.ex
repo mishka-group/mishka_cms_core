@@ -52,6 +52,32 @@ defmodule MishkaCmsCore.Dashboard.Board do
   widgets asked for go on to the page's `handle_info/2` after the board has read them, so a page
   whose widgets name a `pubsub` has a `handle_info/2` that takes them.
 
+  ## Lenses
+
+  A page with many cards names views of them, "lenses", and a card says which it belongs to
+  (`lenses: ["money"]` in its descriptor):
+
+      Board.attach(socket,
+        event: "my_extension:overview:cards",
+        layout: "my_extension.overview",
+        lenses: [{"orders", gettext("Orders")}, {"money", gettext("Money")}]
+      )
+
+      <Board.lenses board={@board} />
+
+  "Everything" comes first and is the page's own address, so a card that names no lens is always
+  found there. Another lens is `?lens=money` beside the address's other params, so it can be
+  bookmarked and sent, and a name the board does not have is "Everything". A lens never changes the
+  person's layout, and while they arrange the board every card on it is drawn. Only what a lens shows
+  is loaded. A board with lenses is a page of the router, and a page that patches its own address
+  keeps `lens` in it (`@board.lens`).
+
+  ## Cards that are always there
+
+  The ids in `:always` are on everybody's board, under every lens: the person moves and widens such
+  a card and cannot hide it. A layout that hid it before, or a card registered with
+  `default_hidden`, makes no difference. Its `permission` still does.
+
   ## What the page tells its widgets
 
   A page that shows one thing at a time (a store, a period) hands it over as `context`. A widget that
@@ -84,7 +110,7 @@ defmodule MishkaCmsCore.Dashboard.Board do
   """
   @spec attach(Socket.t()) :: Socket.t()
   def attach(%Socket{} = socket),
-    do: attached(socket, Widget.event(), "dashboard", nil)
+    do: attached(socket, Widget.event(), "dashboard", lenses: [], always: [])
 
   @doc """
   Mounts a board of its own on `socket`, from a LiveView's `mount/3`, with `@current_user` assigned.
@@ -93,17 +119,13 @@ defmodule MishkaCmsCore.Dashboard.Board do
     * `:layout` (required) — what each person's layout of it is kept under. Fixed for good: another
       name starts everybody from the first order again.
     * `:context` — what its widgets' `load/3` is handed (`put_context/2`).
+    * `:lenses` — `[{name, label}]`, the views the person chooses from in `lenses/1`.
+    * `:always` — the ids of the cards nobody can hide.
   """
   @spec attach(Socket.t(), keyword()) :: Socket.t()
   def attach(%Socket{} = socket, opts) do
-    opts = Keyword.validate!(opts, [:event, :layout, :context])
-
-    attached(
-      socket,
-      Keyword.fetch!(opts, :event),
-      Keyword.fetch!(opts, :layout),
-      Keyword.get(opts, :context)
-    )
+    opts = Keyword.validate!(opts, [:event, :layout, :context, lenses: [], always: []])
+    attached(socket, Keyword.fetch!(opts, :event), Keyword.fetch!(opts, :layout), opts)
   end
 
   @doc "Hands the board's widgets another `context` and loads each of them again with it."
@@ -114,14 +136,19 @@ defmodule MishkaCmsCore.Dashboard.Board do
     |> load_widgets()
   end
 
-  defp attached(socket, event, name, context) when is_binary(event) and is_binary(name) do
+  defp attached(socket, event, name, opts) when is_binary(event) and is_binary(name) do
     user = socket.assigns.current_user
+    always = opts[:always]
 
     board = %{
       event: event,
       name: name,
-      context: context,
-      all: Widget.collect(user, event),
+      context: opts[:context],
+      lenses: opts[:lenses],
+      lens: nil,
+      address: nil,
+      always: always,
+      all: user |> Widget.collect(event) |> Enum.map(&kept(&1, always)),
       customize?: false,
       data: %{}
     }
@@ -130,14 +157,40 @@ defmodule MishkaCmsCore.Dashboard.Board do
     |> assign(:board, board)
     |> subscribe()
     |> place(Widget.layout(user, name))
-    |> load_widgets()
+    |> begin(opts[:lenses])
     |> attach_hook(@hook, :handle_event, &handle_event/3)
     |> attach_hook(@hook, :handle_async, &handle_async/3)
     |> attach_hook(@hook, :handle_info, &handle_info/2)
   end
 
-  defp handle_event("toggle_customize", _params, socket),
-    do: {:halt, put(socket, customize?: not socket.assigns.board.customize?)}
+  # Which cards to load is the address's to say on a board with lenses, and `mount/3` has not read it.
+  defp begin(socket, []), do: load_widgets(socket)
+  defp begin(socket, _lenses), do: attach_hook(socket, @hook, :handle_params, &handle_params/3)
+
+  defp kept(widget, always) do
+    if widget.id in always, do: %{widget | default_hidden: false}, else: widget
+  end
+
+  defp handle_params(params, uri, socket) do
+    names = Enum.map(socket.assigns.board.lenses, &elem(&1, 0))
+    lens = if params["lens"] in names, do: params["lens"]
+
+    new_socket =
+      socket
+      |> put(lens: lens, address: URI.parse(uri))
+      |> load_widgets()
+
+    {:cont, new_socket}
+  end
+
+  defp handle_event("toggle_customize", _params, socket) do
+    new_socket =
+      socket
+      |> put(customize?: not socket.assigns.board.customize?)
+      |> load_widgets()
+
+    {:halt, new_socket}
+  end
 
   defp handle_event("reorder", %{"ids" => ids}, socket) when is_list(ids),
     do: {:halt, persist(socket, Widget.reorder(socket.assigns.board.layout, ids))}
@@ -163,8 +216,13 @@ defmodule MishkaCmsCore.Dashboard.Board do
     end
   end
 
-  defp handle_event("hide", %{"id" => id}, socket),
-    do: {:halt, persist(socket, Widget.hide(socket.assigns.board.layout, id))}
+  defp handle_event("hide", %{"id" => id}, socket) do
+    %{always: always, layout: layout} = socket.assigns.board
+
+    if id in always,
+      do: {:halt, socket},
+      else: {:halt, persist(socket, Widget.hide(layout, id))}
+  end
 
   defp handle_event("add", %{"id" => id}, socket),
     do: {:halt, persist(socket, Widget.add(socket.assigns.board.layout, id))}
@@ -194,7 +252,7 @@ defmodule MishkaCmsCore.Dashboard.Board do
 
     new_socket =
       socket.assigns.board.widgets
-      |> Enum.filter(&(topic in Widget.topics(&1, user)))
+      |> Enum.filter(&(asked?(socket, &1) and topic in Widget.topics(&1, user)))
       |> Enum.reduce(socket, &start_load(&2, &1))
 
     {:cont, new_socket}
@@ -252,8 +310,9 @@ defmodule MishkaCmsCore.Dashboard.Board do
     |> load_widgets()
   end
 
-  defp place(socket, layout) do
-    all = socket.assigns.board.all
+  defp place(socket, saved) do
+    %{all: all, always: always} = socket.assigns.board
+    layout = Widget.unhide(saved, always)
 
     put(socket,
       layout: layout,
@@ -263,13 +322,23 @@ defmodule MishkaCmsCore.Dashboard.Board do
   end
 
   defp load_widgets(socket),
-    do: Enum.reduce(socket.assigns.board.widgets, socket, &load_widget(&2, &1))
+    do: Enum.reduce(shown(socket.assigns.board), socket, &load_widget(&2, &1))
+
+  # Every card while the board is being arranged, since its order is of all of them.
+  defp shown(%{customize?: true, widgets: widgets}), do: widgets
+  defp shown(%{lens: nil, widgets: widgets}), do: widgets
+
+  defp shown(%{lens: lens, widgets: widgets, always: always}),
+    do: Enum.filter(widgets, &(&1.id in always or lens in List.wrap(&1.lenses)))
+
+  # A card a lens has not shown yet has asked for nothing, and is loaded when it is shown.
+  defp asked?(socket, widget), do: Map.has_key?(socket.assigns.board.data, widget.id)
 
   defp load_widget(socket, widget) do
     cond do
-      Map.has_key?(socket.assigns.board.data, widget.id) -> socket
+      asked?(socket, widget) -> socket
       !loadable?(widget, socket.assigns.board.context) -> put_data(socket, widget.id, {:ok, %{}})
-      connected?(socket) -> start_load(socket, widget)
+      connected?(socket) -> socket |> put_data(widget.id, :loading) |> start_load(widget)
       true -> socket
     end
   end
@@ -346,6 +415,49 @@ defmodule MishkaCmsCore.Dashboard.Board do
     """
   end
 
+  @doc """
+  The board's lenses as links, "Everything" first. Draws nothing on a board that names none.
+  """
+  attr :board, :map, required: true
+
+  def lenses(assigns) do
+    ~H"""
+    <nav
+      :if={@board.lenses != []}
+      id="dash-lenses"
+      aria-label={gettext("Show")}
+      class="flex flex-wrap items-center gap-1.5"
+    >
+      <span aria-hidden="true" class="me-1 text-[12.5px] font-semibold text-[#a8a5a0]">
+        {gettext("Show")}
+      </span>
+      <.link
+        :for={{name, label} <- [{nil, gettext("Everything")} | @board.lenses]}
+        patch={lens_path(@board.address, name)}
+        aria-current={@board.lens == name && "true"}
+        class={[
+          "rounded-[10px] border px-3 py-1.5 text-[12.5px] font-semibold transition",
+          (@board.lens == name && "border-[#dcdbf5] bg-[#eeedfb] text-[#4f4bcc]") ||
+            "border-[#ecebe6] bg-white text-[#5c5a54] hover:bg-[#f7f6f3]"
+        ]}
+      >
+        {Settings.text(label)}
+      </.link>
+    </nav>
+    """
+  end
+
+  # The page's own address with its other params as they are.
+  defp lens_path(%URI{path: path, query: query}, name) do
+    others = for {key, value} <- URI.query_decoder(query || ""), key != "lens", do: {key, value}
+    chosen = if name, do: [{"lens", name}], else: []
+
+    case others ++ chosen do
+      [] -> path || "/"
+      params -> "#{path || "/"}?#{URI.encode_query(params)}"
+    end
+  end
+
   @doc "The widget library, drawn while the board is being arranged: every widget not on it."
   attr :board, :map, required: true
 
@@ -397,6 +509,8 @@ defmodule MishkaCmsCore.Dashboard.Board do
   attr :empty, :string, default: nil, doc: "\"No widgets on your dashboard.\" unless given"
 
   def grid(assigns) do
+    assigns = assign(assigns, :shown, shown(assigns.board))
+
     ~H"""
     <div
       id="dash-grid"
@@ -408,9 +522,10 @@ defmodule MishkaCmsCore.Dashboard.Board do
       ]}
     >
       <div
-        :for={w <- @board.widgets}
+        :for={w <- @shown}
         id={"dash-#{w.id}"}
         data-id={w.id}
+        data-always={w.id in @board.always}
         class={Widget.col_span_class(Widget.span(w, @board.layout))}
       >
         <Widget.card
@@ -418,15 +533,21 @@ defmodule MishkaCmsCore.Dashboard.Board do
           state={Map.get(@board.data, w.id, :loading)}
           current_user={@current_user}
           customize?={@board.customize?}
+          always?={w.id in @board.always}
           span={Widget.span(w, @board.layout)}
           config={Widget.config(w, @current_user, @board.layout)}
         />
       </div>
     </div>
 
-    <p :if={@board.widgets == [] and not @board.customize?} class="text-[#7c7a75]">
-      {@empty || gettext("No widgets on your dashboard.")}
+    <p :if={@shown == [] and not @board.customize?} class="text-[#7c7a75]">
+      {empty_text(@board, @empty)}
     </p>
     """
   end
+
+  defp empty_text(%{lens: lens, widgets: [_card | _rest]}, _empty) when is_binary(lens),
+    do: gettext("None of the cards on your board belong here.")
+
+  defp empty_text(_board, empty), do: empty || gettext("No widgets on your dashboard.")
 end
