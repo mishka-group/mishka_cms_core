@@ -6,6 +6,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
   @moduledoc false
   use MishkaCmsCore.ExtensionLiveView
 
+  alias MishkaCmsCore.Accounts.Helper
   alias MishkaCmsCore.Accounts.SecondFactor
   alias MishkaCmsCore.Dashboard.Board
   alias MishkaCmsCore.Localized
@@ -27,7 +28,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
 
   @doc false
   def greeting(user) do
-    name = role_name(user)
+    name = own_name(user) || role_name(user)
 
     case Time.utc_now().hour do
       h when h < 12 -> gettext("Good morning, {$name}", name: name)
@@ -44,9 +45,23 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
   @doc false
   def date_str, do: Localized.date(Date.utc_today(), :full)
 
-  # A user with no site_id is the master (sees every site); one bound to a site is a tenant admin;
-  # anybody else is greeted without a role.
+  # Nothing for an account without a name.
+  defp own_name(%{name: name}) when is_binary(name) do
+    case String.trim(name) do
+      "" -> nil
+      name -> name
+    end
+  end
+
+  defp own_name(_no_name), do: nil
+
+  # A user with no site_id is the master (sees every site); "admin" is said to who holds the whole
+  # dashboard of their site; anybody else, staff with a few permissions too, is greeted without a role.
   defp role_name(%{site_id: nil}), do: gettext("master")
-  defp role_name(%{site_id: site_id}) when not is_nil(site_id), do: gettext("admin")
+
+  defp role_name(%{site_id: _site} = user) do
+    if Helper.full_admin?(user, :dashboard), do: gettext("admin"), else: gettext("there")
+  end
+
   defp role_name(_nobody), do: gettext("there")
 end

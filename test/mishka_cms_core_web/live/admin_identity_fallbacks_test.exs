@@ -17,7 +17,6 @@ defmodule MishkaCmsCoreWeb.Test.AdminIdentityFallbacksTest do
   describe "the dashboard greeting" do
     test "calls only a site_id-nil user the master" do
       assert Home.greeting(%{site_id: nil}) =~ "master"
-      assert Home.greeting(%{site_id: Ecto.UUID.generate()}) =~ "admin"
 
       refute Home.greeting(nil) =~ "master"
       refute Home.greeting(%{email: "someone@example.com"}) =~ "master"

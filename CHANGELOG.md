@@ -9,6 +9,7 @@
 - An extension's first screen says what setting it up adds to the site and how much of it, in plain words, instead of always promising components and sample pages. The extension hands it its manifest: `ExtensionInstallerPanel.setup(socket, manifest: MyExtension.Provision.manifest(), ...)`
 - A dashboard card with two or more settings saves again from its gear: the marker LiveView's client sends for a field nobody touched was read as a setting and refused the whole save
 - A sidebar entry whose parent the viewer may not open is no longer lost: it moves up, in the parent's place, to the nearest entry that is shown (its section when the top row is refused too), in the sidebar, the phone's menu and the section sheet. Entries under a parent that a setting hides, or whose extension is switched off, stay hidden with it
+- The dashboard greets a person by their own name instead of "admin": without a name, "master" is said to a master, "admin" to who holds the site's full `admin:dashboard:*`, and "there" to the rest of the staff
 
 # Changelog for MishkaCmsCore 0.0.10
 
