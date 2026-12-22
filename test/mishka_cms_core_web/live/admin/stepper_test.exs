@@ -71,6 +71,35 @@ defmodule MishkaCmsCoreWeb.Live.Admin.StepperTest do
     assert lines == ~w(done off off off off run off)
   end
 
+  test "a done step whose pill warns has an amber stop; one rejected or approved keeps its green" do
+    pills = %{warn: "Ended: no tools", bad: "Rejected", ok: "Approved"}
+
+    steps =
+      for {tone, label} <- pills,
+          do: %{id: tone, name: label, state: :done, pill: %{label: label, tone: tone}}
+
+    assigns = %{steps: [%{id: "ask", name: "Ask", state: :wait} | steps]}
+
+    doc =
+      LazyHTML.from_fragment(
+        rendered_to_string(~H"""
+        <Stepper.lane steps={@steps} testid="lane" />
+        """)
+      )
+
+    classes = fn id ->
+      [class] =
+        doc |> LazyHTML.query(~s([data-testid="lane-pick-#{id}"])) |> LazyHTML.attribute("class")
+
+      String.split(class)
+    end
+
+    assert "bg-[#e0a23a]" in classes.(:warn) and "border-[#e0a23a]" in classes.(:warn)
+    refute "bg-[#1f9d6b]" in classes.(:warn)
+    for tone <- [:ok, :bad], do: assert("bg-[#1f9d6b]" in classes.(tone))
+    refute "bg-[#e0a23a]" in classes.("ask")
+  end
+
   test "one stop per step, in its state, with its pill and meta line" do
     assigns = %{steps: @steps}
 

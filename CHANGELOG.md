@@ -5,6 +5,7 @@
 - The settings page's captcha test says why it has nothing to draw: no provider chosen, a key missing ("Enter both keys and save, then test."), or the chosen provider gone (`Captcha.not_asked/1`), where it showed one sentence for all of them
 - `use MishkaCmsCore.ExtensionLiveView` passes `log:` to `Phoenix.LiveView`, so an extension's page a key or a secret is typed on logs none of its events with `log: false`; it was dropped
 - A code box (`PbCodeEditor`) sends what was typed last as soon as the reader leaves it: text typed within the field's debounce of a click elsewhere was lost with the box, as LiveView waits for the textarea's `blur` and the editor has the focus
+- The stop of a step that is done but whose own pill warns ("Ended: no tools") is amber in the admin's step lane; it was green over an amber pill (`MishkaCmsCoreWeb.Live.Admin.Stepper`)
 
 # Changelog for MishkaCmsCore 0.0.10
 

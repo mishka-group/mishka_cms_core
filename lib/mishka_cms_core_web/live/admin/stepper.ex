@@ -34,7 +34,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
 
   A step may carry its own `pill`, `%{label: "Rejected", tone: :bad}` (the shape of `state/1`),
   when its end says more than its state: a person's step that is done says how it was answered.
-  The pill draws those words in that tone; the stop, its line and `data-state` keep the state.
+  The pill draws those words in that tone; the stop, its line and `data-state` keep the state, but
+  the stop of a `:done` step whose pill's tone is `:warn` is amber, since it ended and did not do
+  its work.
   `pill/1` takes the same `pill` attribute. A pill carries `data-tone`.
 
   The step whose record is open (`selected`) gets an indigo border and one soft indigo halo, a
@@ -170,8 +172,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
             data-icon={step[:icon] in @icons && step[:icon]}
             class={[
               "relative flex size-11 flex-none items-center justify-center rounded-full border-2 p-0 transition-colors",
-              stop(step.state),
-              halo_class(halo(step, @selected), step.state),
+              stop(look(step)),
+              halo_class(halo(step, @selected), look(step)),
               @event && "cursor-pointer"
             ]}
           >
@@ -222,6 +224,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
     </ol>
     """
   end
+
+  defp look(%{state: :done, pill: %{tone: :warn}}), do: :warned
+  defp look(%{state: state}), do: state
 
   defp halo(%{id: id}, id), do: :current
   defp halo(%{state: :wait}, _selected), do: :wait
@@ -277,6 +282,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
   defp line_class(:off), do: "bg-[#e4e2dc]"
 
   defp stop(:done), do: "bg-[#1f9d6b] text-white"
+  defp stop(:warned), do: "bg-[#e0a23a] text-white"
   defp stop(:kept), do: "bg-[#cfe9db] text-[#177a53]"
   defp stop(:run), do: "bg-[#f2f1fc] text-[#4f4bcc]"
   defp stop(:wait), do: "bg-[#fdf3dc] text-[#8a5a00]"
@@ -288,7 +294,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Stepper do
   defp border(:done), do: "border-[#1f9d6b]"
   defp border(:kept), do: "border-[#cfe9db]"
   defp border(:run), do: "border-[#6d69e6]"
-  defp border(:wait), do: "border-[#e0a23a]"
+  defp border(state) when state in [:wait, :warned], do: "border-[#e0a23a]"
   defp border(:fail), do: "border-[#c8546d]"
   defp border(:stopped), do: "border-[#a8a5a0]"
   defp border(:skipped), do: "border-[#d6d3cb]"
