@@ -53,7 +53,7 @@ msgstr ""
 msgid "{$count} active"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:286
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:296
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} component}}\n* {{{$count} components}}"
 msgstr ""
@@ -83,22 +83,22 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} of your sample pages is not the one this version ships — create a draft?}}\n* {{{$count} of your sample pages are not the ones this version ships — create drafts?}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:293
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:303
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} page}}\n* {{{$count} pages}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:334
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:344
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} page already there, left alone.}}\n* {{{$count} pages already there, left alone.}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:313
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:323
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} page created under another name.}}\n* {{{$count} pages created under another name.}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:343
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:353
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} page held by something else.}}\n* {{{$count} pages held by something else.}}"
 msgstr ""
@@ -108,7 +108,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} page is not here}}\n* {{{$count} pages are not here}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:279
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:289
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} permission}}\n* {{{$count} permissions}}"
 msgstr ""
@@ -128,7 +128,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} sample page on this site is up to date}}\n* {{{$count} sample pages on this site are up to date}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:300
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:310
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} snippet}}\n* {{{$count} snippets}}"
 msgstr ""
@@ -922,7 +922,7 @@ msgstr ""
 msgid "Add translation"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:266
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:276
 #, elixir-autogen, icu-format
 msgid "Added {$counted}."
 msgstr ""
@@ -1344,13 +1344,13 @@ msgstr ""
 msgid "Changes from other admins appear instantly."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:640
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:641
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:708
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:709
 #, elixir-autogen, icu-format
 msgid "Check and repair the {$noun} on this site"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:745
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:813
 #, elixir-autogen, icu-format
 msgid "Check for updates"
 msgstr ""
@@ -1411,7 +1411,7 @@ msgstr ""
 msgid "Choose the site to check first."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:180
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:190
 #, elixir-autogen, icu-format
 msgid "Choose the site to set up first."
 msgstr ""
@@ -1481,7 +1481,7 @@ msgstr ""
 msgid "Codes separated by commas. Leave empty to let every site publish any language; otherwise a site can only list these, and one it lists outside them is not published."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:700
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:768
 #, elixir-autogen, icu-format
 msgid "Compares what this site has with what this version ships, and puts back anything it has lost. Nothing is written until you press one of the buttons below."
 msgstr ""
@@ -1765,7 +1765,7 @@ msgstr ""
 msgid "Created {$drafts} from the pages this version ships. Open each page in the builder to look at its draft and publish it when you want it — nothing live has changed. Held back: {$held} drawing components this site does not have."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:454
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:464
 #, elixir-autogen, icu-format
 msgid "Created under another name"
 msgstr ""
@@ -2677,7 +2677,7 @@ msgstr ""
 msgid "Inserted element"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:561
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:571
 #, elixir-autogen, icu-format
 msgid "Install it on this site"
 msgstr ""
@@ -2955,7 +2955,7 @@ msgstr ""
 msgid "Left"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:461
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:471
 #, elixir-autogen, icu-format
 msgid "Left alone"
 msgstr ""
@@ -3625,7 +3625,7 @@ msgstr ""
 msgid "Not serving (deactivated)"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:613
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:681
 #, elixir-autogen, icu-format
 msgid "Not set up"
 msgstr ""
@@ -3812,7 +3812,7 @@ msgstr ""
 msgid "Operational"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:503
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:513
 #, elixir-autogen, icu-format
 msgid "Or move them all under"
 msgstr ""
@@ -4209,7 +4209,7 @@ msgstr ""
 msgid "Published to the live record."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:776
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:844
 #, elixir-autogen, icu-format
 msgid "Put back what is missing"
 msgstr ""
@@ -4356,7 +4356,7 @@ msgstr ""
 msgid "Reopen the panel to try again."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:775
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:843
 #, elixir-autogen, icu-format
 msgid "Repair"
 msgstr ""
@@ -4675,13 +4675,13 @@ msgstr ""
 msgid "Set Master"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:438
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:547
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:448
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:557
 #, elixir-autogen, icu-format
 msgid "Set up"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:517
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:527
 #, elixir-autogen, icu-format
 msgid "Set up again"
 msgstr ""
@@ -4812,7 +4812,7 @@ msgstr ""
 msgid "Sit on one baseline"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:867
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:935
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:543
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:645
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:161
@@ -5233,7 +5233,7 @@ msgstr ""
 msgid "That form has no fields to move."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:183
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:193
 #, elixir-autogen, icu-format
 msgid "That is not a site this page can set up."
 msgstr ""
@@ -5269,7 +5269,7 @@ msgstr ""
 msgid "The {$noun} could not be read against the bundle. The logs say why."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:213
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:223
 #, elixir-autogen, icu-format
 msgid "The {$noun} could not be set up. The logs say why."
 msgstr ""
@@ -5463,7 +5463,7 @@ msgstr ""
 msgid "This handler has no code. It must end in \\{:noreply, socket\\}."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:570
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:576
 #, elixir-autogen, icu-format
 msgid "This has not been set up on this site yet, and your account may not set it up. An administrator who may write this site's runtime can do it from here."
 msgstr ""
@@ -5514,7 +5514,7 @@ msgstr ""
 msgid "This site"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:261
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:271
 #, elixir-autogen, icu-format
 msgid "This site already has everything the {$noun} ships. Nothing to add."
 msgstr ""
@@ -5534,7 +5534,7 @@ msgstr ""
 msgid "This site has none of this kit's components in use."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:610
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:678
 #, elixir-autogen, icu-format
 msgid "This site has not been set up with the {$noun} yet"
 msgstr ""
@@ -6238,7 +6238,7 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:177
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:187
 #, elixir-autogen, icu-format
 msgid "You are not allowed to set this site up."
 msgstr ""
@@ -6341,7 +6341,7 @@ msgstr ""
 msgid "a page of this site's own answers at this address"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:496
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:506
 #, elixir-autogen, icu-format
 msgid "a path of its own"
 msgstr ""
@@ -9053,7 +9053,7 @@ msgstr ""
 msgid "A card is drawn again by itself when what it shows changes — a page, the site's address, name or logo. Redraw them all here after anything else changed how they look."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:798
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:866
 #, elixir-autogen, icu-format
 msgid "Draws every share card the {$noun} shows on this site again, one at a time, in the background."
 msgstr ""
@@ -9103,7 +9103,7 @@ msgstr ""
 msgid "Queuing…"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:803
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:871
 #, elixir-autogen, icu-format
 msgid "Redraw"
 msgstr ""
@@ -9113,7 +9113,7 @@ msgstr ""
 msgid "Redraw all share cards"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:796
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:864
 #, elixir-autogen, icu-format
 msgid "Redraw the {$noun}'s share cards"
 msgstr ""
@@ -10347,7 +10347,7 @@ msgstr ""
 msgid "Show more"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:866
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:934
 #, elixir-autogen, icu-format
 msgid "Choose a site"
 msgstr ""
@@ -10600,12 +10600,7 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:563
-#, elixir-autogen, icu-format
-msgid "Adds its permission names, the components and the sample pages. Anything already there, including your own edits, is left alone, and you can press this again whenever you like."
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:778
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:846
 #, elixir-autogen, icu-format
 msgid "Installs any component or page this site has lost. Anything already here, including your own edits, is left alone, so this is safe to press whenever you like."
 msgstr ""
@@ -10615,7 +10610,7 @@ msgstr ""
 msgid "Kept from before"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:582
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:588
 #, elixir-autogen, icu-format
 msgid "Not now, open the dashboard anyway"
 msgstr ""
@@ -10635,7 +10630,7 @@ msgstr ""
 msgid "Stopped here"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:482
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:492
 #, elixir-autogen, icu-format
 msgid "Those addresses belong to pages you already have. Give ours another one, or move them all. Nothing of yours is changed either way."
 msgstr ""
@@ -10917,4 +10912,44 @@ msgstr ""
 #: lib/mishka_cms_core/dashboard/board.ex:550
 #, elixir-autogen, icu-format
 msgid "None of the cards on your board belong here."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:644
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{{$count} block to build pages with}}\n* {{{$count} blocks to build pages with}}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:637
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{{$count} ready-made page}}\n* {{{$count} ready-made pages}}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:651
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{{$count} thing you can allow people to do}}\n* {{{$count} things you can allow people to do}}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:621
+#, elixir-autogen, icu-format
+msgid "Adds what the {$noun} needs on this site."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:617
+#, elixir-autogen, icu-format
+msgid "Adds {$parts}."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:596
+#, elixir-autogen, icu-format
+msgid "Anything already there, including your own edits, is left alone, and you can press this again whenever you like."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:616
+#, elixir-autogen, icu-format
+msgid "Turns the {$noun} on for this site, and adds nothing else."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:633
+#, elixir-autogen, icu-format
+msgid "ready-made pages"
 msgstr ""
