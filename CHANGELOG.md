@@ -8,6 +8,7 @@
 - Two extensions that declare the same Oban queue no longer stop the CMS from starting: `BootHandler.extension_queues/2` gives the queue once, as the one with the larger limit declares it, with a warning when they differ. The host's own `queues:` still wins
 - An extension's first screen says what setting it up adds to the site and how much of it, in plain words, instead of always promising components and sample pages. The extension hands it its manifest: `ExtensionInstallerPanel.setup(socket, manifest: MyExtension.Provision.manifest(), ...)`
 - A dashboard card with two or more settings saves again from its gear: the marker LiveView's client sends for a field nobody touched was read as a setting and refused the whole save
+- A sidebar entry whose parent the viewer may not open is no longer lost: it moves up, in the parent's place, to the nearest entry that is shown (its section when the top row is refused too), in the sidebar, the phone's menu and the section sheet. Entries under a parent that a setting hides, or whose extension is switched off, stay hidden with it
 
 # Changelog for MishkaCmsCore 0.0.10
 
