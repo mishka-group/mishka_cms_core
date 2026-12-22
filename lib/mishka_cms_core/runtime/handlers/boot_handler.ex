@@ -263,8 +263,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
       end
 
   The host's own entry wins over an extension's of the same name, so the host can change a limit
-  or pause a queue. Two extensions may declare the same queue: it runs once, as the one with the larger
-  limit declares it, options and all, and a warning names both when they differ. A `:queues` of `false` or `nil` (a test that runs no queue) is kept as it is.
+  or pause a queue. Two extensions may declare the same queue: it runs once, as the one with the
+  larger limit declares it, options and all, and a warning names both when they differ. A `:queues`
+  of `false` or `nil` (a test that runs no queue) is kept as it is.
   `apps` are the applications read, every loaded one by default. The host wraps its config with it
   before `AshOban.config/2`, which refuses a trigger whose queue is not declared:
 
