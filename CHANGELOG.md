@@ -4,6 +4,7 @@
 - The masters' own sign-in (`?master_user=true`) asks the master site's captcha, the one its own accounts' sign-in asks, instead of a separate Global one: a master signs in on the master site's address only, so `MishkaCmsCore.Captcha` answers a form with no site for the master site (`Captcha.site/1`). The captcha settings are a site's alone (`scope: :site`), and the settings page's Global view shows neither them nor the test
 - The settings page's captcha test says why it has nothing to draw: no provider chosen, a key missing ("Enter both keys and save, then test."), or the chosen provider gone (`Captcha.not_asked/1`), where it showed one sentence for all of them
 - `use MishkaCmsCore.ExtensionLiveView` passes `log:` to `Phoenix.LiveView`, so an extension's page a key or a secret is typed on logs none of its events with `log: false`; it was dropped
+- A code box (`PbCodeEditor`) sends what was typed last as soon as the reader leaves it: text typed within the field's debounce of a click elsewhere was lost with the box, as LiveView waits for the textarea's `blur` and the editor has the focus
 
 # Changelog for MishkaCmsCore 0.0.10
 

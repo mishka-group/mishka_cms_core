@@ -420,4 +420,37 @@ describe("a kind's code box", () => {
 
     expect(created[0].options.theme).toBe("light");
   });
+
+  // LiveView sends a debounced field at once on the field's own `blur`, and the editor has the
+  // focus instead of the textarea: the box passes it on when the focus leaves it.
+  test("leaving the editor is the field's blur, moving inside it is not", async () => {
+    const el = box();
+    const hook = await mount(el);
+    const textarea = el.querySelector("textarea");
+    const content = document.createElement("div");
+    const search = document.createElement("input");
+    el.querySelector("[data-role='pb-cm']").append(content, search);
+
+    const blurred = vi.fn();
+    textarea.addEventListener("blur", blurred);
+
+    const leave = (relatedTarget) =>
+      content.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget }));
+
+    leave(search);
+    expect(blurred).not.toHaveBeenCalled();
+
+    created[0].view.type('{"groups": [1]}');
+    leave(document.body);
+    expect(blurred).toHaveBeenCalledTimes(1);
+    expect(textarea.value).toBe('{"groups": [1]}');
+
+    // A plain box's own blur has already sent it.
+    textarea.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(blurred).toHaveBeenCalledTimes(1);
+
+    hook.destroyed();
+    leave(document.body);
+    expect(blurred).toHaveBeenCalledTimes(1);
+  });
 });
