@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "This site already has an error page — open that one instead of making another."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2215
+#: lib/mishka_cms_core/accounts/user.ex:2223
 #, elixir-autogen, icu-format
 msgid "This site is offline and is not taking new accounts. Sign in if you have one."
 msgstr ""
@@ -1325,7 +1325,7 @@ msgstr ""
 msgid "The upload %{name} needs Accepted Types, such as image/*, .pdf. Choose from: %{types}."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor_pending.ex:92
+#: lib/mishka_cms_core/accounts/_second_factor_pending.ex:113
 #, elixir-autogen, icu-format
 msgid "The second step's token is invalid or expired."
 msgstr ""
@@ -1867,12 +1867,12 @@ msgstr ""
 msgid "This is not a valid domain name."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:504
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:522
 #, elixir-autogen, icu-format
 msgid "%{address} is not accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:492
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:510
 #: lib/mishka_cms_core/mail.ex:569
 #, elixir-autogen, icu-format
 msgid "Write an address such as name@example.com."

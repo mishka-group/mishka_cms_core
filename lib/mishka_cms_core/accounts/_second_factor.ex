@@ -44,17 +44,23 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
       be a current code, or its `recovery_code` one of its recovery codes. The sign-in page asks
       for it as a second step and keeps the password in its process meanwhile; an API client sends
       it with the password. A code is accepted once (`last_totp_at`);
-    * signing in by sign-in link (`prepare/3` with `:refuse`) — refused, since a link proves the
-      mailbox and not the authenticator;
-    * any other way AshAuthentication signs in in the browser — refused a session by
-      `MishkaCmsCoreWeb.AuthController` (`session_refused?/2`).
+    * signing in by sign-in link (`prepare/3` with `:refuse`) — refused by the action, whoever calls
+      it, since a link proves the mailbox and not the authenticator. In the browser that is where the
+      code is asked: `MishkaCmsCoreWeb.AuthController` takes the link, which the refusal left
+      unspent, spends it and goes on to the sign-in page's code step
+      (`MishkaCmsCore.Accounts.SecondFactor.Pending`);
+    * signing in with a provider — the same code step, after the provider's callback;
+    * any other way AshAuthentication signs in in the browser, a password reset among them — refused
+      a session by `MishkaCmsCoreWeb.AuthController`, which sends the visitor to sign in with the
+      password and a code.
 
-  In each case the token AshAuthentication had already made is revoked, as `AuthGate` does.
+  A token AshAuthentication had already made is revoked, as `AuthGate` does.
 
   ## Plugins
 
   `"auth:second_factor:refused"` hears each refused sign-in (`return: false`), with
-  `%{user_id:, site_id:, reason:}`; `"auth:second_factor:enabled"`,
+  `%{user_id:, site_id:, reason:}`, a sign-in link that goes on to the code step included
+  (`reason: :password`); `"auth:second_factor:enabled"`,
   `"auth:second_factor:disabled"` and `"auth:recovery_codes:generated"` each account that turned it
   on or off or made recovery codes — see `MishkaCmsCore.Accounts.Changes.AnnounceSecondFactor`;
   `"auth:recovery_code:used"` each sign-in that took a recovery code, with
@@ -181,7 +187,8 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
   @doc """
   The read preparation on a sign-in action, after the one that checks the password or the token:
   `prepare &SecondFactor.prepare(&1, &2, :code)` asks a current code in `totp_code`,
-  `prepare &SecondFactor.prepare(&1, &2, :refuse)` refuses every account that has an authenticator.
+  `prepare &SecondFactor.prepare(&1, &2, :refuse)` refuses every account that has an authenticator;
+  put it before the preparation that spends the token, so the token can still go on to the code step.
   """
   @spec prepare(Ash.Query.t(), map(), :code | :refuse) :: Ash.Query.t()
   def prepare(query, _context, way) do

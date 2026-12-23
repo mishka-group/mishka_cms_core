@@ -29,7 +29,8 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
     * signing in by password, sign-in link or sign-in token — after the password or the token is
       checked (`prepare/3`), so only someone who knew it learns that sign-in is closed, and they
       read that rather than "Incorrect email or password"; the token AshAuthentication had just
-      made for them is revoked;
+      made for them is revoked. A sign-in link is refused before it is spent, so it still works once
+      sign-in is open again;
     * confirming an email, completing a reset and registering — done, but they open no session for
       whom `:sign_in` keeps out (`MishkaCmsCoreWeb.AuthController`, and the register page, which
       makes the account itself: `handed_over/1`);
@@ -49,7 +50,8 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
   ## The site being offline
 
   Another question, asked on its own (`MishkaCmsCore.Runtime.SiteAvailability`): a visitor gets in
-  only when neither refuses. Taking a site offline signs nobody out.
+  only when neither refuses. Taking a site offline signs nobody out. A sign-in link asks it in its
+  action (`prepare_offline/2`), so one opened meanwhile is not spent.
 
   ## Plugins
 
@@ -68,7 +70,7 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Accounts.Types.Email
   alias MishkaCmsCore.Accounts.{LiveSockets, Token, User}
-  alias MishkaCmsCore.Runtime.Idna
+  alias MishkaCmsCore.Runtime.{Idna, SiteAvailability}
   alias MishkaCmsCore.Settings
   alias MishkaInstaller.Event.Hook
 
@@ -193,6 +195,22 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
       Enum.reduce_while(users, {:ok, users}, &check_user(&1, &2, actions, query.tenant))
     end)
   end
+
+  @doc """
+  The read preparation that refuses, as a closed sign-in, whom an offline site does not let in,
+  before the action spends what they came with: `prepare &AuthGate.prepare_offline/2`.
+  """
+  @spec prepare_offline(Ash.Query.t(), map()) :: Ash.Query.t()
+  def prepare_offline(query, _context) do
+    Ash.Query.after_action(query, fn %{tenant: site_id}, users ->
+      if Enum.all?(users, &let_in?(site_id, &1)),
+        do: {:ok, users},
+        else: {:error, Closed.exception(action: :sign_in, site_id: site_id)}
+    end)
+  end
+
+  defp let_in?(site_id, user),
+    do: SiteAvailability.state(site_id) != :offline or SiteAvailability.allowed?(site_id, user)
 
   defp check_user(user, ok, actions, tenant) do
     case checked(user, actions, tenant) do

@@ -3758,7 +3758,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     %{
       name: "sign_in",
       code: ~S"""
-      # A PROVIDER'S SIGN-IN WAITING FOR ITS CODE holds only the token the page was handed, never an
+      # A PROVIDER'S SIGN-IN, OR A SIGN-IN LINK'S, WAITING FOR ITS CODE holds only the token the page was handed, never an
       # email or a password; see `MishkaCmsCore.Accounts.SecondFactor.Pending`.
       second_step = (socket.assigns[:query_params] || %{})["second_step"]
 

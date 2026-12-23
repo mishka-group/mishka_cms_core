@@ -18,8 +18,8 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.SecondFactor
-  alias MishkaCmsCore.Accounts.SecondFactor.Needed
-  alias MishkaCmsCore.Accounts.User
+  alias MishkaCmsCore.Accounts.SecondFactor.{Needed, Pending}
+  alias MishkaCmsCore.Accounts.{Token, User}
   alias MishkaCmsCore.Accounts.User.Notices.{RecoveryCodeUsed, SecondFactorTurnedOff}
 
   @password "Password123!"
@@ -174,16 +174,60 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
   end
 
   describe "a sign-in link" do
-    test "is refused to an account with an authenticator", %{user: user} do
+    # WHOEVER CALLS THE ACTION, a host's own API or GraphQL field among them: only the browser's
+    # controller goes on to the code step, so the action itself never signs such an account in.
+    test "is refused to an account with an authenticator, whoever asks, and is not spent", %{
+      user: user
+    } do
       enable!(user)
       {:ok, token} = magic_token(user)
+      before = valid_tokens(user)
 
-      {:error, error} =
-        User
-        |> Ash.Query.for_read(:sign_in_with_magic_link, %{token: token}, tenant: user.site_id)
-        |> Ash.read_one()
+      for opts <- [
+            [],
+            [authorize?: false],
+            [context: %{private: %{ash_authentication?: true}}],
+            [context: %{ash_authentication_request: %{api?: true}}]
+          ] do
+        {:error, error} =
+          User
+          |> Ash.Query.for_read(
+            :sign_in_with_magic_link,
+            %{token: token},
+            [tenant: user.site_id] ++ opts
+          )
+          |> Ash.read_one()
 
-      assert SecondFactor.refusal(error) == :password
+        assert SecondFactor.refusal(error) == :password
+      end
+
+      assert valid_tokens(user) == before
+      assert Token.revoked(token) == {:ok, false}
+    end
+
+    test "names its account among its own site's only, and only while it works", %{user: user} do
+      {:ok, token} = magic_token(user)
+      {:ok, pending} = Pending.token(user)
+
+      assert {:ok, %User{id: id}} = Pending.linked(token, user.site_id)
+      assert id == user.id
+
+      assert Pending.linked(token, nil) == :error
+      assert Pending.linked(token, create_site!(active: true).id) == :error
+      assert Pending.linked(pending, user.site_id) == :error
+      assert Pending.linked(nil, user.site_id) == :error
+
+      :ok = Token.revoke(token)
+      assert Pending.linked(token, user.site_id) == :error
+    end
+
+    test "and its code step are no routes of the JSON:API" do
+      actions =
+        MishkaCmsCore.Accounts |> AshJsonApi.Domain.Info.routes() |> Enum.map(& &1.action)
+
+      assert :sign_in_with_password in actions
+      refute :sign_in_with_magic_link in actions
+      refute :sign_in_with_second_factor in actions
     end
 
     test "still signs in an account without one", %{user: user} do

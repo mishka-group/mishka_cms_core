@@ -25,10 +25,11 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
   import MishkaCmsCore.Test.Factory
   import Swoosh.TestAssertions
 
-  alias MishkaCmsCore.Accounts.{AuthRateLimit, User}
+  alias MishkaCmsCore.Accounts.{AuthGate, AuthRateLimit, Helper, SecondFactor, User}
   alias MishkaCmsCore.Accounts.User.Senders.{SendMagicLinkEmail, SendPasswordResetEmail}
   alias MishkaCmsCore.Runtime.Plugs.SiteLookupPlug
-  alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
+  alias MishkaCmsCore.Settings
   alias MishkaCmsCore.Test.EventCannotRun
   alias MishkaCmsCoreWeb.ReturnTo
 
@@ -1158,10 +1159,19 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
     end
   end
 
-  # THE MASTERS' SIGN-IN COMES BACK TO THE MASTERS' SIGN-IN PAGE: one opened without
-  # `?master_user=true` signs in the site's accounts, and calls a master's right password wrong.
-  describe "a sign-in page the masters' sign-in is sent back to" do
-    defp person(:master), do: user_with(["admin:dashboard:*"], nil)
+  # THE LINK OF THE EMAIL, OPENED AND PRESSED AS A VISITOR DOES: its page is asked for first, which is
+  # where the master site reads `?master_user=true`, and the page's form posts the token on.
+  describe "a sign-in link" do
+    defp emailed_link(user) do
+      strategy = AshAuthentication.Info.strategy!(User, :magic_link)
+      {:ok, token} = AshAuthentication.Strategy.MagicLink.request_token_for(strategy, user)
+      "localhost" |> Helper.auth_link("magic-link", token, user.site_id) |> URI.parse()
+    end
+
+    defp link_token(%URI{path: path}) do
+      ["auth", "magic-link", token] = String.split(path, "/", trim: true)
+      token
+    end
 
     defp open_page(path, host, session) do
       :get
@@ -1172,6 +1182,187 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
       |> SiteLookupPlug.call(SiteLookupPlug.init([]))
     end
 
+    defp press(%URI{path: path, query: query} = link, host \\ "localhost", carried \\ "") do
+      page = open_page("#{path}?#{query}", host, %{})
+
+      build_conn()
+      |> with_host(host)
+      |> Plug.Test.init_test_session(get_session(page))
+      |> post("/api/auth/user/magic_link" <> carried, %{"user" => %{"token" => link_token(link)}})
+    end
+
+    defp enter_code(pressed, code) do
+      {query, page} = code_step_page(pressed)
+
+      User
+      |> Ash.Query.for_read(
+        :sign_in_with_second_factor,
+        Map.put(code, :token, query["second_step"]),
+        tenant: Ash.PlugHelpers.get_tenant(page),
+        context: %{private: %{ash_authentication?: true}}
+      )
+      |> Ash.read_one()
+      |> case do
+        {:ok, %User{} = user} ->
+          build_conn()
+          |> with_host()
+          |> Plug.Test.init_test_session(get_session(page))
+          |> get(
+            "/api/auth/user/password/sign_in_with_token?" <>
+              URI.encode_query(%{"token" => user.__metadata__.token})
+          )
+
+        {:error, error} ->
+          SecondFactor.refusal(error) || :spent
+      end
+    end
+
+    defp signed_in_as(conn) do
+      next = conn |> Phoenix.ConnTest.recycle() |> with_host() |> get("/admin/dashboard")
+      next.assigns.current_user && next.assigns.current_user.id
+    end
+
+    defp person(:master), do: user_with(["admin:dashboard:*"], nil)
+    defp person(%{id: site_id}), do: user_with(["*"], site_id)
+
+    defp for_accounts(:master, page), do: page <> "?master_user=true"
+    defp for_accounts(_site, page), do: page
+
+    test "signs in a master and a site account without an authenticator, once", %{site: site} do
+      for whose <- [:master, site] do
+        user = person(whose)
+        link = emailed_link(user)
+
+        assert link |> press() |> signed_in_as() == user.id
+
+        again = press(link)
+        assert redirected_to(again) == for_accounts(whose, "/auth/magic-link")
+        assert Phoenix.Flash.get(again.assigns.flash, :error) =~ "used already or has ended"
+        refute get_session(again, "user_token")
+      end
+    end
+
+    test "asks an account with an authenticator for its code, and then signs it in", %{site: site} do
+      for whose <- [:master, site] do
+        user = whose |> person() |> enable_authenticator!()
+        link = emailed_link(user)
+        before = Map.get(token_purposes(user), "user", 0)
+        pressed = press(link)
+
+        assert redirected_to(pressed) =~ "second_step="
+        refute get_session(pressed, "user_token"), "a session was opened without the code"
+        assert Map.get(token_purposes(user), "user", 0) == before
+
+        assert enter_code(pressed, %{totp_code: "000000"}) == :invalid
+        assert enter_code(pressed, %{}) == :required
+
+        assert pressed |> enter_code(%{totp_code: current_code!(user)}) |> signed_in_as() ==
+                 user.id
+
+        assert enter_code(pressed, %{totp_code: current_code!(user)}) == :spent
+
+        again = press(link)
+        assert redirected_to(again) == for_accounts(whose, "/auth/magic-link")
+        refute get_session(again, "user_token")
+      end
+    end
+
+    test "takes a recovery code in place of the authenticator's, as the password does", %{
+      site: site
+    } do
+      user = site |> person() |> enable_authenticator!()
+
+      made =
+        user
+        |> Ash.Changeset.for_update(:generate_recovery_codes, %{code: current_code!(user)},
+          actor: user,
+          tenant: site.id
+        )
+        |> Ash.update!()
+
+      [code | _rest] = made.__metadata__.recovery_codes
+      pressed = user |> emailed_link() |> press()
+
+      assert pressed |> enter_code(%{recovery_code: code}) |> signed_in_as() == user.id
+    end
+
+    # EVERY TOKEN OF THE ACCOUNT ENDS with a sign-out everywhere, the one waiting for its code among
+    # them.
+    test "waits for its code no longer once the account is signed out everywhere", %{site: site} do
+      user = site |> person() |> enable_authenticator!()
+      pressed = user |> emailed_link() |> press()
+
+      :ok = AuthGate.sign_out(user, site.id)
+
+      assert enter_code(pressed, %{totp_code: current_code!(user)}) == :spent
+    end
+
+    test "carries the page to come back to through the code step", %{site: site} do
+      user = site |> person() |> enable_authenticator!()
+
+      for {return_to, carried} <- [{signed("/buy/x"), "/buy/x"}, {"//evil.example", nil}] do
+        pressed =
+          user
+          |> emailed_link()
+          |> press("localhost", "?" <> URI.encode_query(%{"return_to" => return_to}))
+
+        {query, _page} = code_step_page(pressed)
+        assert ReturnTo.verify(@endpoint, query["return_to"] || "") == carried
+      end
+    end
+
+    test "of a master signs nobody in on another site, and is not spent there" do
+      other = create_site!(name: "other.test", host: "other.test", active: true)
+
+      SiteState.save(%{
+        id: other.id,
+        name: other.name,
+        host: other.host,
+        priority: 0,
+        active: true,
+        master: false
+      })
+
+      for master <- [person(:master), :master |> person() |> enable_authenticator!()] do
+        link = emailed_link(master)
+        pressed = press(link, "other.test")
+
+        assert redirected_to(pressed) == "/auth/magic-link"
+        refute get_session(pressed, "user_token")
+        refute get_session(pressed, :master_mode)
+
+        assert link |> press() |> redirected_to() =~ ~r"^/$|second_step="
+      end
+    end
+
+    # NOT THE VISITOR'S FAULT, so the link is not spent: it signs in once the site takes sign-ins
+    # again.
+    test "a closed or an offline site turned away still signs in afterwards", %{site: site} do
+      snapshot = SettingsState.snapshot()
+      on_exit(fn -> SettingsState.restore(snapshot) end)
+      {:ok, _} = Settings.put("auth.allowed_permissions", [], site_id: site.id)
+
+      for {key, said} <- [{"auth.sign_in.closed", "closed"}, {"cms.offline", "offline"}],
+          prepared <- [& &1, &enable_authenticator!/1] do
+        user = ["probe:role"] |> user_with(site.id) |> prepared.()
+        link = emailed_link(user)
+
+        {:ok, _} = Settings.put(key, true, site_id: site.id)
+        turned_away = press(link)
+
+        assert redirected_to(turned_away) == "/auth"
+        assert Phoenix.Flash.get(turned_away.assigns.flash, :error) =~ said
+        refute get_session(turned_away, "user_token")
+
+        {:ok, _} = Settings.put(key, false, site_id: site.id)
+        assert link |> press() |> redirected_to() =~ ~r"^/$|second_step="
+      end
+    end
+  end
+
+  # THE MASTERS' SIGN-IN COMES BACK TO THE MASTERS' SIGN-IN PAGE: one opened without
+  # `?master_user=true` signs in the site's accounts, and calls a master's right password wrong.
+  describe "a sign-in page the masters' sign-in is sent back to" do
     defp as_master(method, path, params) do
       build_conn()
       |> with_host()

@@ -57,9 +57,10 @@ defmodule MishkaCmsCoreWeb.AuthController do
   - **Return Path Never Stored**: The destination travels as a `MishkaCmsCoreWeb.ReturnTo` token, so
     the session holds nothing to clean up. A sign-out follows one the same way (the site header's
     Sign out signs the page it is on), and goes home without one
-  - **Second Factor**: An account with an authenticator gets a session only from the password
-    sign-in, which asked for its code (`MishkaCmsCore.Accounts.SecondFactor`); any other way in
-    ends on the sign-in page with its token revoked
+  - **Second Factor**: An account with an authenticator gets a session only after its code
+    (`MishkaCmsCore.Accounts.SecondFactor`). The password sign-in asks for it itself; a provider's
+    and a sign-in link's go on to the sign-in page's code step with a token that signs nobody in;
+    any other way in ends on the sign-in page with its token revoked
   - **Accounts Kept**: On the master site, a sign-in that asked for the masters' accounts
     (`?master_user=true`) comes back to a sign-in page that still does, whatever it is told there;
     every other site signs in its own accounts only
@@ -273,10 +274,9 @@ defmodule MishkaCmsCoreWeb.AuthController do
     end
   end
 
-  # A WAY IN THAT ASKED NO AUTHENTICATOR CODE opens no session for an account that has one: only the
-  # password sign-in asks for it (`MishkaCmsCore.Accounts.SecondFactor`). A sign-in link is refused
-  # before it gets here; a password reset of such an account ends on the sign-in page instead, and
-  # the token it was handed is revoked.
+  # A WAY IN THAT ASKED NO AUTHENTICATOR CODE opens no session for an account that has one. A sign-in
+  # link is refused before it gets here and goes on to the code step (`not_taken/3`); a password
+  # reset of such an account ends on the sign-in page instead, and the token it was handed is revoked.
   defp second_factor_skipped?({:password, how}, _user)
        when how in [:sign_in, :sign_in_with_token],
        do: false
@@ -464,8 +464,39 @@ defmodule MishkaCmsCoreWeb.AuthController do
   # password — see `MishkaCmsCore.Accounts.AuthRateLimit`.
   def failure(conn, activity, reason) do
     case AuthRateLimit.limited(reason) do
-      nil -> failed(conn, activity, reason)
+      nil -> not_taken(conn, activity, reason)
       limited -> rate_limited(conn, limited)
+    end
+  end
+
+  # A SIGN-IN LINK ITS ACTION REFUSED IS NOT SPENT, and still names its account: one with an
+  # authenticator goes on to the code step, where the link is spent, and one an offline site does not
+  # let in is told so. The gate was asked before the authenticator, so a closed sign-in is said first.
+  defp not_taken(conn, {:magic_link, :sign_in} = activity, reason) do
+    link = link_token(conn.params)
+
+    case SecondFactor.Pending.linked(link, Ash.PlugHelpers.get_tenant(conn)) do
+      {:ok, user} ->
+        cond do
+          refused?(conn, user) -> refuse(conn, user)
+          SecondFactor.refusal(reason) == :password -> link_code_step(conn, user, link)
+          true -> failed(conn, activity, reason)
+        end
+
+      :error ->
+        failed(conn, activity, reason)
+    end
+  end
+
+  defp not_taken(conn, activity, reason), do: failed(conn, activity, reason)
+
+  defp link_token(%{"user" => %{"token" => link}}), do: link
+  defp link_token(params), do: params["token"]
+
+  defp link_code_step(conn, user, link) do
+    case Token.revoke(link) do
+      :ok -> code_step(conn, user, nil)
+      {:error, _not_spent} -> second_factor_owed(conn, nil)
     end
   end
 
@@ -580,8 +611,8 @@ defmodule MishkaCmsCoreWeb.AuthController do
   # A WAY IN THE SITE HAS CLOSED, said as itself rather than as a wrong password — the refusal comes
   # only after the password or the token was right. See `MishkaCmsCore.Accounts.AuthGate`.
   #
-  # AN AUTHENTICATOR CODE STILL OWED, likewise: a sign-in link to an account with one, or a password
-  # posted without its code. See `MishkaCmsCore.Accounts.SecondFactor`.
+  # AN AUTHENTICATOR CODE STILL OWED, likewise: a password posted without its code. See
+  # `MishkaCmsCore.Accounts.SecondFactor`.
   #
   # A CAPTCHA NOT PASSED, likewise, and before either: the refusal comes before the password is
   # checked. See `MishkaCmsCore.Accounts.CaptchaCheck`.

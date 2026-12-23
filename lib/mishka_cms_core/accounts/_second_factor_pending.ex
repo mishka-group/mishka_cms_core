@@ -5,10 +5,11 @@
 defmodule MishkaCmsCore.Accounts.SecondFactor.Pending do
   @moduledoc """
   The code step of a sign-in that could not ask for the code itself — one with a provider such as
-  Google or GitHub.
+  Google or GitHub, or with an emailed sign-in link (`linked/2`).
 
-  `MishkaCmsCoreWeb.AuthController` opens no session for an account with an authenticator. It hands
-  the sign-in page `token/1` instead: AshAuthentication's own token, with the purpose
+  `MishkaCmsCoreWeb.AuthController` opens no session for an account with an authenticator. It spends
+  the link, or revokes the token the provider's sign-in made, and hands the sign-in page `token/1`
+  instead: AshAuthentication's own token, with the purpose
   `"second_factor"`, for that account, for five minutes, which is no bearer credential and signs
   nobody in. The page's code step sends it back with a code to `sign_in_with_second_factor`
   (`prepare/3`), where it is checked, spent, and exchanged for the short sign-in token the password
@@ -27,6 +28,7 @@ defmodule MishkaCmsCore.Accounts.SecondFactor.Pending do
   @purpose "second_factor"
   @lifetime {5, :minutes}
   @sign_in_lifetime {60, :seconds}
+  @link_action "sign_in_with_magic_link"
 
   @doc "A token that names `user` as waiting for its code, for five minutes."
   @spec token(User.t()) :: {:ok, String.t()} | {:error, term()}
@@ -40,6 +42,25 @@ defmodule MishkaCmsCore.Accounts.SecondFactor.Pending do
       {:error, error} -> {:error, error}
     end
   end
+
+  @doc """
+  The account `link`, the token of an emailed sign-in link, names among those of `tenant` (`nil`
+  for the masters), while the link still works; `:error` for anything else. It only reads: whoever
+  goes on with it revokes the link first.
+  """
+  @spec linked(term(), String.t() | nil) :: {:ok, User.t()} | :error
+  def linked(link, tenant) when is_binary(link) do
+    with {:ok, %{"act" => @link_action, "sub" => subject}, User} <-
+           Jwt.verify(link, User, tenant: tenant),
+         {:ok, %User{site_id: ^tenant} = user} <-
+           AshAuthentication.subject_to_user(subject, User, tenant: tenant) do
+      {:ok, user}
+    else
+      _not_a_live_link_of_theirs -> :error
+    end
+  end
+
+  def linked(_no_link, _tenant), do: :error
 
   @doc """
   The preparation of `sign_in_with_second_factor`, before the code is asked: only the account the
