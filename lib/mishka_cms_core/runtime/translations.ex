@@ -57,6 +57,7 @@ defmodule MishkaCmsCore.Runtime.Translations do
   alias MishkaGervaz.Table.Web.{DataLoader, Events}
 
   require Ash.Query
+  require Logger
 
   @site_key :mishka_cms_translation_site
 
@@ -198,7 +199,8 @@ defmodule MishkaCmsCore.Runtime.Translations do
   A row that already exists is left exactly as it is — see `MishkaCmsCore.Runtime.Translation`'s
   `:register`. Only the missing rows are written, and each is announced on the resource's PubSub
   like any other create, so an admin list open on the words sees them arrive without a reload.
-  Registering what is already there writes, and announces, nothing.
+  Registering what is already there writes, and announces, nothing. A key given twice is one key, and
+  what the database or the resource refuses is logged.
   """
   @spec register(String.t() | nil, [String.t()]) :: :ok
   def register(_site_id, []), do: :ok
@@ -210,7 +212,7 @@ defmodule MishkaCmsCore.Runtime.Translations do
     # two saves adding the same new keys in opposite orders would each hold a row the other waits
     # for — a deadlock Postgres ends by failing one of the saves. Sorted, the second simply waits.
     rows =
-      for key <- Enum.sort(keys),
+      for key <- keys |> Enum.uniq() |> Enum.sort(),
           language <- Enum.sort(languages(site_id)),
           not MapSet.member?(held, {key, language}),
           do: %{key: key, language: language, site_id: site_id}
@@ -218,7 +220,8 @@ defmodule MishkaCmsCore.Runtime.Translations do
     # STILL AN UPSERT: another save may write the same row between the read above and this insert,
     # and `upsert_fields []` leaves that row, value and all, exactly as the other save wrote it.
     if rows != [] do
-      Ash.bulk_create(rows, Translation, :register,
+      rows
+      |> Ash.bulk_create(Translation, :register,
         authorize?: false,
         upsert?: true,
         upsert_identity: :unique_translation,
@@ -227,9 +230,17 @@ defmodule MishkaCmsCore.Runtime.Translations do
         stop_on_error?: false,
         notify?: true
       )
+      |> log_refused()
     end
 
     :ok
+  end
+
+  defp log_refused(%Ash.BulkResult{status: :success}), do: :ok
+
+  defp log_refused(%Ash.BulkResult{errors: errors}) do
+    reason = errors |> Ash.Error.to_error_class() |> Exception.message()
+    Logger.error("[Translations] not every word was registered: #{reason}")
   end
 
   defp held(site_id, keys) do

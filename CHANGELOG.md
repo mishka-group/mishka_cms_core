@@ -20,6 +20,7 @@
 - A live admin page can keep the reads of its counts apart: `LivePage.follow(socket, topics, every: 5_000)` reads the first change at once and then at most once in that time, however many changes a busy site sends. Resume reads without waiting, and `[:mishka_cms, :live_page, :settled]` says how long a read was put off (`:wait`)
 - The live button of an admin page (`LivePage.live_toggle/1`) says "Live updates", and "Updates paused" while it is held: "Live" beside the state of a record read as the state of the record
 - A site that closed sign-in opens no session for whoever confirms an email, sets a new password by link or registers: each is still done, and the sign-in page says so. Whom the site still allows signs in as before.
+- `Translations.register/2` registers every word when its list has one twice: the repeated row made Postgres refuse the whole insert, and nothing said so. What is refused now is logged
 
 # Changelog for MishkaCmsCore 0.0.10
 
