@@ -37,7 +37,7 @@ The package has no endpoint, router or repo of its own. The host application sup
 - Email through a provider each site picks. Resend is included, and a local mailbox is available in development.
 - SEO from the page's own fields: title, description, canonical address, Open Graph and Twitter tags, a `sitemap.xml` and `robots.txt` for each site, and 1200 x 630 share cards drawn with libvips in a separate OS process.
 - Notifications for each user, delivered live, and an activity log that picks up the versioned resources of every configured Ash domain on its own.
-- A home board of dashboard widgets and an admin sidebar that extensions add to.
+- A home board of dashboard widgets and an admin sidebar that extensions add to; an extension's own page can mount a board of its own.
 - JSON:API routes for the runtime and account resources, for master and tenant users, including version listing and restore.
 - The Chelekom UI kit, which the install wizard downloads from Chelekom's newest release into `priv/cms_ui_kits`.
 

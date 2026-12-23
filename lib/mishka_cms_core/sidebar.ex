@@ -81,8 +81,15 @@ defmodule MishkaCmsCore.Sidebar do
 
   A child is an ordinary item: it is shown only to whom its own `permissions` allow, it gets its own
   `order` and `visible` settings (its order is among its siblings), and `PageGuard` gates its
-  `module`. A child whose parent is not shown is not shown either, and a parent left with no child
-  is drawn as a plain link. `mark` names the entry a `nav: false` page keeps marked while it is open.
+  `module`. A parent left with no child is drawn as a plain link. `mark` names the entry a
+  `nav: false` page keeps marked while it is open.
+
+  What happens to the children of a parent that is not shown depends on why it is not:
+
+    * the viewer lacks its permissions: the children they may see move up, in its place, to the
+      nearest entry that is shown, so who may open Returns and not Orders has Returns under Shop.
+      Without the top row either, they stand in its section;
+    * a setting hides it, or its extension is switched off on the site: they are hidden with it.
 
   The sidebar draws an entry with children as a link and a separate arrow that shows or hides them.
   The branch of the open page is open on load. What an admin folds or opens by hand, a group or a
@@ -616,11 +623,12 @@ defmodule MishkaCmsCore.Sidebar do
   `footer` are each a list of `Group.t()` (with `items` filled in) and top-level `Item.t()`
   interleaved in display order, and every item carries its own `children`. `trail` is the keys from
   the top row down to the entry of the page at `current_path`, the last one being that entry: `[]`
-  when no entry declares the page.
+  when no entry declares the page. It leaves out the entries `user` may not see.
 
-  Items the user may not see are dropped, then groups left with no items are dropped with them — a
-  tenant admin holding only `admin:dashboard:blog:post` gets Home, Plugins → Blog and Settings, and
-  nothing else. Ordering and per-entry visibility come from
+  Items the user may not see are dropped, the children they may see taking their place ("Nested
+  entries" above), then groups left with no items are dropped with them — a tenant admin holding
+  only `admin:dashboard:blog:post` gets Home, Plugins → Blog and Settings, and nothing else.
+  Ordering and per-entry visibility come from
   Settings, resolved against the viewer's own site.
   """
   @spec menu(map() | nil, String.t() | nil) :: %{
@@ -632,30 +640,48 @@ defmodule MishkaCmsCore.Sidebar do
     %{groups: groups, items: items} = collect()
     user = load_permissions(user)
     site_id = site_id(user)
-    visible = items |> Enum.filter(&(&1.nav && visible?(&1, user, site_id))) |> nest(nil, site_id)
+    on = Enum.filter(items, &(&1.nav && on?(&1, site_id)))
 
-    groups
-    |> Enum.filter(&visible?(&1, user, site_id))
-    |> Enum.map(&fill(&1, visible, site_id))
-    |> Enum.reject(&(&1.items == []))
-    |> Enum.concat(Enum.filter(visible, &is_nil(&1.group)))
+    {main, footer} =
+      groups
+      |> Enum.filter(&visible?(&1, user, site_id))
+      |> Enum.concat(Enum.filter(on, &(is_nil(&1.parent) and is_nil(&1.group))))
+      |> rows(on, user, site_id)
+      |> Enum.split_with(&(&1.position == :main))
+
+    %{main: main, footer: footer, trail: items |> trail(current_path) |> seen(items, user)}
+  end
+
+  defp rows(entries, items, user, site_id) do
+    entries
     |> arrange(site_id)
-    |> Enum.split_with(&(&1.position == :main))
-    |> then(fn {main, footer} ->
-      %{main: main, footer: footer, trail: trail(items, current_path)}
-    end)
+    |> Enum.flat_map(&row(&1, items, user, site_id))
   end
 
-  defp fill(group, items, site_id) do
-    %{group | items: items |> Enum.filter(&(&1.group == group.key)) |> arrange(site_id)}
-  end
-
-  defp nest(items, parent, site_id) do
+  # A group with nothing in it is not drawn, and an item the viewer may not see gives its place to
+  # the children they may.
+  defp row(%Group{key: key} = group, items, user, site_id) do
     items
-    |> Enum.filter(&(&1.parent == parent))
-    |> Enum.map(&%{&1 | children: nest(items, &1.key, site_id)})
-    |> arrange(site_id)
+    |> Enum.filter(&(is_nil(&1.parent) and &1.group == key))
+    |> rows(items, user, site_id)
+    |> case do
+      [] -> []
+      shown -> [%{group | items: shown}]
+    end
   end
+
+  defp row(%Item{key: key} = item, items, user, site_id) do
+    children =
+      items
+      |> Enum.filter(&(&1.parent == key))
+      |> rows(items, user, site_id)
+
+    if permitted?(item, user), do: [%{item | children: children}], else: children
+  end
+
+  defp seen(keys, items, user),
+    do:
+      Enum.filter(keys, fn key -> Enum.any?(items, &(&1.key == key and permitted?(&1, user))) end)
 
   # A child takes its group and position from the top of its chain, so the menu, the settings page
   # and the page guard all read the same item. A broken chain is dropped rather than drawn.
@@ -1045,9 +1071,10 @@ defmodule MishkaCmsCore.Sidebar do
     visible?(entry, user, site_id(user))
   end
 
-  defp visible?(entry, user, site_id) do
-    Settings.get(visible_key(entry.key), true, site_id) != false and
-      switched_on?(entry, site_id) and permitted?(entry, user)
+  defp visible?(entry, user, site_id), do: on?(entry, site_id) and permitted?(entry, user)
+
+  defp on?(entry, site_id) do
+    Settings.get(visible_key(entry.key), true, site_id) != false and switched_on?(entry, site_id)
   end
 
   # AN EXTENSION A SITE SWITCHED OFF DRAWS NOTHING. The event that collects menus knows no site —

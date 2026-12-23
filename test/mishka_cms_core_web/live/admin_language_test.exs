@@ -21,7 +21,7 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
   alias MishkaCmsCore.Runtime.Languages
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Settings
-  alias MishkaCmsCore.Test.EventCannotRun
+  alias MishkaCmsCore.Test.{EventCannotRun, LanguagesHostLive}
 
   @home "/admin/dashboard"
   @pages "/admin/dashboard/runtime/pages"
@@ -308,6 +308,54 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
       {:ok, _} = Settings.put("site.languages", ["de"], site_id: site.id)
       {to, _flash} = assert_redirect(view)
       assert URI.parse(to).path == @pages
+    end
+
+    test "an open page that shows the languages hears of a change, of its site and of another", %{
+      conn: conn,
+      site: site
+    } do
+      {:ok, view, _html} = live(conn, "/_languages")
+      attach_languages_handler()
+
+      {:ok, _} = Settings.put("site.languages", ["ar", "de", "fr"], site_id: site.id)
+      assert_receive {:admin_languages_refreshed, %{view: LanguagesHostLive}, _count}
+      assert has_element?(view, "#site-languages[data-heard='#{site.id}']", "fr")
+      assert has_element?(view, "#menu-fr")
+
+      other = Ecto.UUID.generate()
+      :ok = Languages.changed(other)
+      assert has_element?(view, "#site-languages[data-heard='#{other}']", "fr")
+      close(view)
+    end
+
+    test "an open page with no clause for it, or no handle_info at all, stays as it is", %{
+      conn: conn,
+      site: site
+    } do
+      {:ok, pages, _html} = live(conn, @pages)
+      {:ok, still, _html} = live(conn, "/_languages/still")
+      attach_languages_handler()
+
+      {:ok, _} = Settings.put("site.languages", ["ar", "de", "fr"], site_id: site.id)
+
+      for {page, menu} <- [{pages, "#admin-language-fr"}, {still, "#menu-fr"}] do
+        view = page.module
+        assert_receive {:admin_languages_refreshed, %{view: ^view}, _count}
+        assert has_element?(page, menu)
+        close(page)
+      end
+    end
+
+    @tag :capture_log
+    test "a mistake in what a page does with it is not hidden", %{conn: conn, site: site} do
+      Process.flag(:trap_exit, true)
+      {:ok, view, _html} = live(conn, "/_languages?broken=true")
+      ref = Process.monitor(view.pid)
+
+      :ok = Languages.changed(site.id)
+
+      assert_receive {:DOWN, ^ref, :process, _pid, {error, _stacktrace}}
+      assert %FunctionClauseError{function: :whole} = error
     end
 
     test "leaves the visitor's language alone", %{conn: conn} do

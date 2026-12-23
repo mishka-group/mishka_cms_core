@@ -386,6 +386,7 @@ defmodule MishkaCmsCore.Runtime.ContentComponentsTest do
       %{name: "slug", type: "any"},
       %{name: "id", type: "string"},
       %{name: "current_user", type: "any"},
+      %{name: "visitor_key", type: "any"},
       %{name: "rest", type: "global"}
     ]
 
@@ -434,6 +435,7 @@ defmodule MishkaCmsCore.Runtime.ContentComponentsTest do
         "params" => "a=1",
         "id" => "mine",
         "current_user" => "admin",
+        "visitor_key" => "somebody's",
         "rest" => "x",
         "title" => true
       }

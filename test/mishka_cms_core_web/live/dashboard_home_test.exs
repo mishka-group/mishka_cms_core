@@ -57,6 +57,43 @@ defmodule MishkaCmsCoreWeb.Test.DashboardHomeTest do
     assert has_element?(view, "button", "Customize")
   end
 
+  describe "the greeting" do
+    test "is by the person's own name", %{conn: conn, site: site} do
+      staff = staff(["admin:dashboard:runtime:page"], site, %{name: " Lena Moor "})
+      assert greeted(conn, staff) =~ ~r/Good (morning|afternoon|evening), Lena Moor$/
+    end
+
+    test "is by the first part of the address of who has no name", %{conn: conn, site: site} do
+      for permission <- ["admin:dashboard:runtime:page", "admin:dashboard:*"] do
+        nameless = staff([permission], site, %{name: " "})
+        [first, _host] = nameless.email |> to_string() |> String.split("@")
+        assert String.ends_with?(greeted(conn, nameless), ", " <> first)
+      end
+    end
+
+    test "is by a master's address too", %{conn: conn} do
+      assert String.ends_with?(greeted(conn, create_admin("boss@example.com")), ", boss")
+    end
+
+    defp staff(permissions, site, facts) do
+      permissions
+      |> create_user_with_permissions!(site_id: site.id)
+      |> Ecto.Changeset.change(facts)
+      |> MishkaCmsCore.Repo.update!()
+    end
+
+    defp greeted(conn, person) do
+      {:ok, _view, html} = conn |> log_in(person) |> live(@path)
+
+      html
+      |> LazyHTML.from_document()
+      |> LazyHTML.query("h1, h2")
+      |> Enum.map(&(&1 |> LazyHTML.text() |> String.replace(~r/[\x{2068}\x{2069}]/u, "")))
+      |> Enum.map(&String.trim/1)
+      |> Enum.find(&(&1 =~ "Good "))
+    end
+  end
+
   # A SITE'S ADMIN SEES ONE SITE, so the line under the greeting does not speak of several.
   describe "the line under the greeting" do
     test "speaks of every site to a master", %{conn: conn} do

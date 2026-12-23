@@ -119,7 +119,11 @@ const DashboardGrid = {
 const DashboardTray = {
   mounted() {
     this.sorter = new Sortable(this.el, {
-      group: "dash-widgets",
+      // A card the page always shows (`data-always`) is moved about the board and not off it.
+      group: {
+        name: "dash-widgets",
+        put: (_to, _from, item) => !item.hasAttribute("data-always"),
+      },
       sort: false,
       animation: 150,
       draggable: "[data-id]",

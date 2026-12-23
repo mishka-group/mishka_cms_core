@@ -117,6 +117,7 @@ defmodule MishkaCmsCore.Runtime.PageSourceTest do
           current_user: visitor,
           extra: %{"record" => "probe:post"},
           params: %{"slug" => "hello"},
+          visitor_key: :key,
           held: :before
         )
 
@@ -126,6 +127,7 @@ defmodule MishkaCmsCore.Runtime.PageSourceTest do
       assert given.language == "ar"
       assert given.site_id == "site"
       assert given.current_user == visitor
+      assert given.visitor_key == :key
       assert given.held == :before
       assert given.source == nil
     end
@@ -269,6 +271,8 @@ defmodule MishkaCmsCore.Runtime.PageSourceTest do
       for {name, attrs, shown} <- [
             {"source-taker", [%{"name" => "page_source", "type" => "any", "opts" => %{}}],
              "{inspect(@page_source)}"},
+            {"key-taker", [%{"name" => "visitor_key", "type" => "any", "opts" => %{}}],
+             "{inspect(@visitor_key)}"},
             {"source-older", [], "older"}
           ] do
         create_component!(
@@ -307,6 +311,18 @@ defmodule MishkaCmsCore.Runtime.PageSourceTest do
       assert html =~ ~s(data-role="source-older")
       refute html =~ "page_source"
       refute html =~ "rows"
+    end
+
+    test "is handed the visitor's key by the same rule", %{site: site} do
+      drawn = fn name ->
+        LiveViewCompiler.render_template(
+          ~s(<.component component_name="#{name}" site="#{site.name}" id="k" visitor_key={:handed_over} />),
+          %{}
+        )
+      end
+
+      assert drawn.("key-taker") =~ ":handed_over"
+      refute drawn.("source-older") =~ ~r/visitor_key|handed_over/
     end
   end
 end

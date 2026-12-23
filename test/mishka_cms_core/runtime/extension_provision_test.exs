@@ -87,6 +87,23 @@ defmodule MishkaCmsCore.Runtime.ExtensionProvisionTest do
     end
   end
 
+  describe "contents/2" do
+    test "counts what the manifest declares, and nothing it does not", %{dir: dir, site: site} do
+      pages = fn %{name: name} -> [%{path: "/a", name: name}, %{path: "/b", name: name}] end
+
+      full =
+        manifest(dir, @components, %{pages: pages, permissions: [{"admin:dashboard:kit", "Kit."}]})
+
+      assert ExtensionProvision.contents(full, site) ==
+               %{permissions: 1, components: 1, pages: 2}
+
+      assert ExtensionProvision.contents(Map.take(full, [:app, :permissions]), site) ==
+               %{permissions: 1, components: 0, pages: 0}
+
+      assert ExtensionProvision.contents(full, nil).pages == nil
+    end
+  end
+
   describe "required/1" do
     test "names components, pages and the site for a bundle of components", %{dir: dir} do
       assert ExtensionProvision.required(manifest(dir, @components)) == [

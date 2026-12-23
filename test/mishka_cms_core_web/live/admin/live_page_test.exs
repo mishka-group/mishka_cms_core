@@ -16,7 +16,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageHostLive do
       |> assign(:current_user, session["current_user"])
       |> assign(:all_sites, session["all_sites"] == true)
       |> assign(:reads, 0)
-      |> LivePage.follow(&["rows:#{&1}"])
+      |> LivePage.follow(&["rows:#{&1}"], every: session["every"] || 0)
 
     {:ok, new_socket}
   end
@@ -160,6 +160,35 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
     assert render(view) =~ ">1<"
   end
 
+  test "with a least time between reads, a site that never rests is read once and then waits", %{
+    conn: conn,
+    site_a: a
+  } do
+    admin = create_user!(site_id: a.id)
+    session = %{"current_user" => admin, "every" => :timer.hours(1)}
+    {:ok, view, _html} = live_isolated(conn, LivePageHostLive, session: session)
+
+    broadcast("rows:#{a.id}", :first)
+    assert %{changes: 1, wait: 0} = settled()
+
+    for change <- 1..50 do
+      broadcast("rows:#{a.id}", change)
+      render(view)
+    end
+
+    assert view |> element("#reads") |> render() =~ ">1<"
+    refute_received {:telemetry, _event, _measurements, _metadata}
+
+    view |> element("[data-testid=live-toggle]") |> render_click()
+    send(view.pid, :mishka_cms_live_page)
+    assert view |> element("#reads") |> render() =~ ">1<"
+
+    view |> element("[data-testid=live-band-resume]") |> render_click()
+    assert %{changes: 50, reads: 1, wait: wait} = settled()
+    assert wait > 0
+    assert view |> element("#reads") |> render() =~ ">2<"
+  end
+
   test "a row of a listed resource is handed to its table", %{conn: conn, site_a: a} do
     admin = create_user!(site_id: a.id)
 
@@ -185,7 +214,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
       live_isolated(conn, LivePageHostLive, session: %{"current_user" => admin})
 
     view |> element("[data-testid=live-toggle]") |> render_click()
-    assert has_element?(view, "[data-testid=live-toggle]", "Paused")
+    assert has_element?(view, "[data-testid=live-toggle]", "Updates paused")
 
     broadcast("rows:#{a.id}", :one)
     broadcast("rows:#{a.id}", :two)
@@ -201,7 +230,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
     assert %{changes: 2, reads: 1} = settled()
     assert view |> element("#reads") |> render() =~ ">1<"
     refute has_element?(view, "[data-testid=live-band]")
-    assert has_element?(view, "[data-testid=live-toggle]", "Live")
+    assert has_element?(view, "[data-testid=live-toggle]", "Live updates")
   end
 
   test "a countdown is sent once with its end, and Copy dispatches the text", %{conn: conn} do

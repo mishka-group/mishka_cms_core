@@ -6,7 +6,48 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandlerTest do
   use ExUnit.Case, async: true
   @moduletag :unit
 
+  import ExUnit.CaptureLog
+
   alias MishkaCmsCore.Runtime.Handlers.BootHandler
+
+  describe "extension_queues/2 with a queue two extensions declare" do
+    setup do
+      Application.put_env(:boot_handler_test_ext_d, :oban_queues, mail: 3, twin: 4)
+
+      Application.put_env(:boot_handler_test_ext_e, :oban_queues,
+        mail: [limit: 7, paused: true],
+        twin: 4
+      )
+
+      apps = [:boot_handler_test_ext_e, :boot_handler_test_ext_d]
+      on_exit(fn -> for app <- apps, do: Application.delete_env(app, :oban_queues) end)
+      %{apps: apps}
+    end
+
+    test "has it once, as the larger limit declares it, and says so", %{apps: apps} do
+      {config, log} =
+        with_log(fn -> BootHandler.extension_queues([queues: [default: 5]], apps) end)
+
+      assert config[:queues] == [mail: [limit: 7, paused: true], twin: 4, default: 5]
+      assert log =~ "The Oban queue :mail"
+      assert log =~ "boot_handler_test_ext_d 3"
+      assert log =~ "boot_handler_test_ext_e [limit: 7, paused: true]"
+      refute log =~ ":twin"
+    end
+
+    test "is a config Oban starts with", %{apps: apps} do
+      {config, _log} = with_log(fn -> BootHandler.extension_queues([queues: []], apps) end)
+
+      assert :ok = Oban.Config.validate(repo: MishkaCmsCore.Repo, queues: config[:queues])
+    end
+
+    test "has the host's own entry, whatever they declare, with nothing to say", %{apps: apps} do
+      {config, log} = with_log(fn -> BootHandler.extension_queues([queues: [mail: 1]], apps) end)
+
+      assert config[:queues] == [twin: 4, mail: 1]
+      refute log =~ ":mail"
+    end
+  end
 
   describe "extension_queues/2" do
     setup do

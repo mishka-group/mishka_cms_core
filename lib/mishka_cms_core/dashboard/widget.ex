@@ -20,7 +20,8 @@ defmodule MishkaCmsCore.Dashboard.Widget do
 
   Two audiences: developers *register* widgets (priority = default order, `size` = default grid
   width, `default_hidden: true` = available-but-off, `config` = the settings the widget lets a user
-  change); an admin *arranges and tunes* their own.
+  change, `lenses` = the views it belongs to on a board that has them,
+  `MishkaCmsCore.Dashboard.Board`); an admin *arranges and tunes* their own.
 
   A widget declares its priority twice and they are NOT the same number. The descriptor's `priority`
   is the board order and may be any integer — `collect/1` sorts by it. The plugin's
@@ -35,8 +36,11 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   extension register its widgets' settings in ITS OWN settings tab
   (`settings_definitions/1` + a `settings:register` plugin such as
   `MishkaBlog.Dashboard.WidgetSettings`) — a blog widget's "Posts to show" is documented under
-  **Blog**, not buried in the dashboard's blob. See
-  MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index.
+  **Blog**, not buried in the dashboard's blob.
+
+  The dashboard is one board of widgets. An extension's own admin page can draw another, collected
+  from an event of its own and arranged under a layout of its own; `MishkaCmsCore.Dashboard.Board`
+  is what both mount.
 
   A `config` entry is a plain map — the descriptor travels through the hook payload, which is
   plain-map only — declaring ONE setting, in one of exactly three types:
@@ -94,6 +98,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
     field(:priority, integer(), default: 100)
     field(:pubsub, list(), default: [])
     field(:config, list(), default: [])
+    field(:lenses, list(), default: [])
   end
 
   # Ash's `pub_sub` events. A resource publishes "<prefix>:<event>" and, when the record carries a
@@ -104,6 +109,10 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   # through `config/3` (so a widget always sees every key it declared) but is never editable and is
   # never written back — an extension can't smuggle an unvalidated value into a `load/2`.
   @setting_types [:integer, :boolean, :select]
+
+  # The dashboard's own board: the event its widgets register on, and its layouts' name.
+  @event "dashboard:widgets"
+  @layout "dashboard"
 
   # The heading every widget setting sits under inside its extension's settings tab.
   @settings_group gettext_noop("Dashboard widgets")
@@ -175,7 +184,8 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   defdelegate permitted?(widget, user), to: Settings
 
   @doc """
-  Widgets the user may see — every plugin registered on the `"dashboard:widgets"` event, sorted by
+  Widgets the user may see — every plugin registered on `event`, the dashboard's
+  `"dashboard:widgets"` unless a board names its own (`MishkaCmsCore.Dashboard.Board`), sorted by
   each descriptor's `priority` (low → high, `id` as tiebreaker), filtered by permission. A widget
   whose `link` leads to a page the user may not open (`MishkaCmsCore.Sidebar.opens?/2`) comes back
   with no `link`, so its card draws no footer. Returns `[]` when no plugin has registered yet.
@@ -185,9 +195,9 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   registry, so a source-level priority change would not re-order an already-registered plugin. Sorting
   the returned descriptors here keeps the default board order fully deterministic and source-driven.
   """
-  @spec collect(map() | nil) :: [t()]
-  def collect(user) do
-    case MishkaInstaller.Event.Hook.call("dashboard:widgets", %{widgets: []}) do
+  @spec collect(map() | nil, String.t()) :: [t()]
+  def collect(user, event \\ @event) do
+    case MishkaInstaller.Event.Hook.call(event, %{widgets: []}) do
       %{widgets: widgets} when is_list(widgets) ->
         widgets
         |> Enum.filter(&permitted?(&1, user))
@@ -230,13 +240,20 @@ defmodule MishkaCmsCore.Dashboard.Widget do
     Enum.reject(widgets, &MapSet.member?(shown, &1.id))
   end
 
-  @doc "The user's saved dashboard layout (`%{}` when they've never customized)."
-  @spec layout(map()) :: map()
-  def layout(user), do: Settings.get(layout_key(user), %{})
+  @doc "The event the dashboard's own widgets register on."
+  @spec event() :: String.t()
+  def event, do: @event
 
-  @doc "Persists the user's dashboard layout."
-  @spec save_layout(map(), map()) :: {:ok, map()} | {:error, term()}
-  def save_layout(user, layout), do: Settings.put(layout_key(user), layout)
+  @doc """
+  The user's saved layout of the board `name`, the dashboard's own unless given (`%{}` when they've
+  never customized it).
+  """
+  @spec layout(map(), String.t()) :: map()
+  def layout(user, name \\ @layout), do: Settings.get(layout_key(user, name), %{})
+
+  @doc "Persists the user's layout of the board `name`, the dashboard's own unless given."
+  @spec save_layout(map(), map(), String.t()) :: {:ok, map()} | {:error, term()}
+  def save_layout(user, layout, name \\ @layout), do: Settings.put(layout_key(user, name), layout)
 
   @doc "Removes a widget from the dashboard."
   @spec hide(map(), String.t()) :: map()
@@ -244,6 +261,15 @@ defmodule MishkaCmsCore.Dashboard.Widget do
     layout
     |> Map.update("hidden", [id], &Enum.uniq([id | &1]))
     |> Map.update("added", [], &List.delete(&1, id))
+  end
+
+  @doc "The layout with none of `ids` hidden by it, the rest as it was."
+  @spec unhide(map(), [String.t()]) :: map()
+  def unhide(layout, ids) do
+    case as_map(layout) do
+      %{"hidden" => hidden} = layout -> %{layout | "hidden" => as_list(hidden) -- ids}
+      layout -> layout
+    end
   end
 
   @doc "Puts a widget back on the dashboard (un-hides it or reveals a default-hidden one)."
@@ -384,6 +410,28 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   def set_config(_user, _widget, _key, _value), do: :error
 
   @doc """
+  Saves several of a widget's settings for this user, checked whole first: `{:ok, keys}`, or
+  `{:error, keys}` naming the ones the widget refuses, with nothing written.
+  """
+  @spec put_config(map(), t(), %{optional(String.t()) => term()}) ::
+          {:ok, [String.t()]} | {:error, [String.t()]}
+  def put_config(user, widget, values) do
+    case for({key, raw} <- values, cast_config(widget, key, raw) == :error, do: key) do
+      [] -> written(user, widget, values)
+      refused -> {:error, refused}
+    end
+  end
+
+  defp written(user, widget, values) do
+    Enum.reduce_while(values, {:ok, Map.keys(values)}, fn {key, raw}, saved ->
+      case set_config(user, widget, key, raw) do
+        {:ok, _stored} -> {:cont, saved}
+        :error -> {:halt, {:error, [key]}}
+      end
+    end)
+  end
+
+  @doc """
   The value `set_config/4` would store for `key`, coerced to the widget's declaration, writing
   nothing: `{:ok, coerced}`, or `:error` for a key the widget never declared or a value it refuses.
   """
@@ -453,6 +501,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
           values={assigns[:config] || %{}}
         />
         <button
+          :if={!assigns[:always?]}
           type="button"
           phx-click="hide"
           phx-value-id={@widget.id}
@@ -496,6 +545,7 @@ defmodule MishkaCmsCore.Dashboard.Widget do
           values={assigns[:config] || %{}}
         />
         <button
+          :if={!assigns[:always?]}
           type="button"
           phx-click="hide"
           phx-value-id={@widget.id}
@@ -987,8 +1037,8 @@ defmodule MishkaCmsCore.Dashboard.Widget do
   # The layout blob is a per-user preference row, not a validated document: an extension writing it
   # wrong, or a half-finished migration, leaves whatever it leaves. Every read of it goes through one
   # of these, because the readers below are `++`, `in` and `Enum.find_index/2` — all of which raise on
-  # a non-list, and all of which run inside `Home.Index.mount/3`, where a raise is not a broken widget
-  # but a 500 on the whole dashboard with nothing rendered at all.
+  # a non-list, and all of which run inside a page's `mount/3` (`Board.attach/2`), where a raise is
+  # not a broken widget but a 500 on the whole page with nothing rendered at all.
   defp as_list(value) when is_list(value), do: value
   defp as_list(_value), do: []
 
@@ -1004,5 +1054,5 @@ defmodule MishkaCmsCore.Dashboard.Widget do
     MapSet.new(as_list(Map.get(layout, "hidden")) ++ defaults_off)
   end
 
-  defp layout_key(user), do: "dashboard.layout.#{user.id}"
+  defp layout_key(user, name), do: "#{name}.layout.#{user.id}"
 end

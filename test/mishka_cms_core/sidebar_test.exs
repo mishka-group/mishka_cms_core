@@ -21,7 +21,7 @@ defmodule MishkaCmsCore.SidebarTest do
   alias MishkaCmsCore.Settings
   alias MishkaCmsCore.Sidebar
   alias MishkaCmsCore.Sidebar.{Group, Item}
-  alias MishkaCmsCore.Test.Plugins.{CreditedMenu, NestedMenu}
+  alias MishkaCmsCore.Test.Plugins.{CreditedMenu, NestedMenu, StaffMenu}
   alias MishkaInstaller.Event.{Event, EventHandler}
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.{Account, Runtime}
 
@@ -841,6 +841,67 @@ defmodule MishkaCmsCore.SidebarTest do
     test "a child is guarded by its own module and permissions, like any item" do
       assert Sidebar.permissions(Sidebar.collect().items, "nested.secret") ==
                ["admin:dashboard:probe_secret"]
+    end
+  end
+
+  describe "a parent the viewer may not open" do
+    setup do
+      {:ok, _} =
+        Event.write(%{
+          name: StaffMenu,
+          event: "sidebar:menus",
+          extension: :mishka_installer,
+          status: :started
+        })
+
+      :ok = EventHandler.do_compile("sidebar:menus", :start, false)
+      on_exit(fn -> Event.unregister(:name, StaffMenu, false) end)
+    end
+
+    defp staff(names),
+      do: names |> Enum.map(&StaffMenu.permission/1) |> create_user_with_permissions!()
+
+    defp plugins(user), do: user |> Sidebar.menu() |> group("plugins")
+
+    test "gives its place to the children they may open" do
+      assert [%Item{key: "depot", children: children}] =
+               plugins(staff(~w(desk shelf batches staff))).items
+
+      assert labels(children) == ["Desk", "Batches", "Shelf", "Staff"]
+    end
+
+    test "holds its children as before for who may open it" do
+      assert [%Item{children: children}] = plugins(staff(~w(desk goods shelf))).items
+      assert labels(children) == ["Desk", "Goods"]
+      assert children |> List.last() |> Map.fetch!(:children) |> labels() == ["Shelf"]
+    end
+
+    test "leaves out the children they may not open" do
+      assert [%Item{children: children}] = plugins(staff(~w(shelf))).items
+      assert labels(children) == ["Shelf"]
+    end
+
+    test "that is a top row leaves its children in its section" do
+      assert labels(plugins(staff(~w(batches staff))).items) == ["Batches", "Staff"]
+      assert Sidebar.section_menu(staff(~w(batches)), "depot") == []
+    end
+
+    test "keeps them hidden when a setting hides it, or anything above" do
+      user = staff(~w(desk shelf))
+      override(Sidebar.visible_key("depot.goods"), false)
+
+      assert [%Item{children: children}] = plugins(user).items
+      assert labels(children) == ["Desk"]
+
+      override(Sidebar.visible_key("depot"), false)
+      refute plugins(user)
+    end
+
+    test "is not in the trail, and the phone's sheet lists the child itself" do
+      user = staff(~w(shelf))
+
+      assert Sidebar.menu(user, StaffMenu.path("shelf")).trail == ["depot", "depot.shelf"]
+      assert user |> Sidebar.section_menu("depot") |> labels() == ["Shelf"]
     end
   end
 

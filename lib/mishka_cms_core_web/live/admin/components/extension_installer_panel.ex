@@ -15,7 +15,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
 
   One call in `mount/3`, two event clauses, one tag:
 
-      socket = ExtensionInstallerPanel.setup(socket, app: :mishka_blog, noun: "blog")
+      socket =
+        ExtensionInstallerPanel.setup(socket,
+          app: :mishka_blog,
+          noun: "blog",
+          manifest: MishkaBlog.Provision.manifest()
+        )
 
       def handle_event("extension_install", params, socket),
         do: {:noreply, ExtensionInstallerPanel.install(socket, chosen_site(socket, params), socket.assigns.may_provision?)}
@@ -59,7 +64,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
   import Phoenix.LiveView, only: [put_flash: 3]
 
   alias MishkaCmsCore.Install.Extensions
-  alias MishkaCmsCore.Runtime.{PageProvision, ShareCard}
+  alias MishkaCmsCore.Runtime.{ExtensionProvision, PageProvision, ShareCard}
+  alias MishkaCmsCore.Runtime.States.SiteState
 
   alias MishkaCmsCoreWeb.Live.Admin.Components.{
     DoctorChecks,
@@ -77,12 +83,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
 
     * `:app` — the extension's OTP app, which is the key its plugin answers to.
     * `:noun` — what the card calls this extension in a sentence: "blog", "documentation".
+    * `:manifest` — what the extension ships (`t:MishkaCmsCore.Runtime.ExtensionProvision.manifest/0`,
+      any part of it it has), so the first screen can say what setting it up adds. Without it the
+      screen names no parts.
   """
   @spec setup(Phoenix.LiveView.Socket.t(), keyword()) :: Phoenix.LiveView.Socket.t()
   def setup(socket, opts) do
     assign(socket, :extension_install, %{
       app: Keyword.fetch!(opts, :app),
       noun: Keyword.fetch!(opts, :noun),
+      manifest: Keyword.get(opts, :manifest),
       site_id: nil,
       report: nil,
       message: nil,
@@ -559,11 +569,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
         sites={@sites}
         allowed?={@allowed?}
         title={gettext("Install it on this site")}
-        blurb={
-          gettext(
-            "Adds its permission names, the components and the sample pages. Anything already there, including your own edits, is left alone, and you can press this again whenever you like."
-          )
-        }
+        blurb={first_run_blurb(@setup)}
       />
 
       <p :if={!@allowed?} id={"#{@id}-not-allowed"} class="text-[13px] font-medium text-[#8a877f]">
@@ -584,6 +590,68 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
     </div>
     """
   end
+
+  defp first_run_blurb(setup) do
+    left_alone =
+      gettext(
+        "Anything already there, including your own edits, is left alone, and you can press this again whenever you like."
+      )
+
+    adds(setup) <> " " <> left_alone
+  end
+
+  defp adds(%{manifest: %{} = manifest, noun: noun} = setup) do
+    contents = ExtensionProvision.contents(manifest, site(setup.site_id))
+
+    parts =
+      for {key, phrase} <- [
+            pages: &sample_pages_phrase/1,
+            components: &blocks_phrase/1,
+            permissions: &allowed_phrase/1
+          ],
+          contents[key] != 0,
+          do: phrase.(contents[key])
+
+    case parts do
+      [] -> gettext("Turns the {$noun} on for this site, and adds nothing else.", noun: noun)
+      parts -> gettext("Adds {$parts}.", parts: Enum.join(parts, ", "))
+    end
+  end
+
+  defp adds(%{noun: noun}), do: gettext("Adds what the {$noun} needs on this site.", noun: noun)
+
+  defp site(site_id) when is_binary(site_id) do
+    case SiteState.get(site_id) do
+      {:ok, site} -> site
+      _not_served -> nil
+    end
+  end
+
+  defp site(_not_chosen), do: nil
+
+  # A master who has not chosen the site yet: how many pages it gets is the site's to say.
+  defp sample_pages_phrase(nil), do: gettext("ready-made pages")
+
+  defp sample_pages_phrase(count),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} ready-made page}}\n* {{{$count} ready-made pages}}",
+        count: count
+      )
+
+  defp blocks_phrase(count),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} block to build pages with}}\n* {{{$count} blocks to build pages with}}",
+        count: count
+      )
+
+  defp allowed_phrase(count),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$count} thing you can allow people to do}}\n* {{{$count} things you can allow people to do}}",
+        count: count
+      )
 
   @doc """
   The mark in a dashboard's header saying this extension has not been set up on this site, and the

@@ -18,6 +18,7 @@ defmodule MishkaCmsCore.Runtime.ContentComponents do
         html={@body}
         site={site_name()}
         current_user={@current_user}
+        visitor_key={assigns[:visitor_key]}
       />
 
   ## The marker
@@ -90,7 +91,8 @@ defmodule MishkaCmsCore.Runtime.ContentComponents do
   Only the attributes the component declares are read from the marker, each cast to its declared
   type: `string` and `any` as written, `boolean` from `true`/`false` or a bare key, `integer` and
   `float` from a number, `list` and `map` from JSON (see Lists and maps), and anything that declares
-  `values` only as one of them — which is the only way an `atom` is taken. `id`, `site`, `component_name`, `current_user`, `rest` and any `phx-` name are never an
+  `values` only as one of them — which is the only way an `atom` is taken. `id`, `site`,
+  `component_name`, `current_user`, `visitor_key`, `rest` and any `phx-` name are never an
   author's. A stateful component, and one declaring `id`, gets the id `"<id>-<n>"`, `n` counting
   the content's markers from 0 — `"<id>-<n>-<m>"` for the `m`th inside it — so it stays the same
   component across renders.
@@ -223,7 +225,7 @@ defmodule MishkaCmsCore.Runtime.ContentComponents do
   # How many markers deep content is drawn.
   @depth 8
 
-  @reserved ~w(id site component_name runtime_slot current_user inner_block rest)
+  @reserved ~w(id site component_name runtime_slot current_user visitor_key inner_block rest)
 
   # The types a marker writes as JSON, and how large and how deep one such value may be.
   @json_types ~w(list map)
@@ -1151,6 +1153,7 @@ defmodule MishkaCmsCore.Runtime.ContentComponents do
       site: assigns[:site],
       prefix: assigns[:id] || "content",
       current_user: assigns[:current_user],
+      visitor_key: assigns[:visitor_key],
       level: 0,
       slot_args: []
     }
@@ -1201,10 +1204,8 @@ defmodule MishkaCmsCore.Runtime.ContentComponents do
       |> inner_block(Enum.any?(slots, &Inspector.inner_block?/1), content, child, mode)
       |> named_slots(slots, entries, child, mode)
       |> with_id(information.private[:stateful] == true or declares_id?(declared), child.prefix)
-      |> visitor(
-        Enum.any?(declared, &(Inspector.name(&1) == "current_user")),
-        context.current_user
-      )
+      |> visitor(:current_user, declared, context)
+      |> visitor(:visitor_key, declared, context)
       |> drawn(mode)
     else
       :refused -> nil
@@ -1427,9 +1428,14 @@ defmodule MishkaCmsCore.Runtime.ContentComponents do
 
   defp declares_id?(declared), do: Enum.any?(declared, &(Inspector.name(&1) == "id"))
 
-  # The visitor, `nil` for a guest, to a component that declares `current_user`.
-  defp visitor(assigns, true, user), do: Map.put(assigns, :current_user, user)
-  defp visitor(assigns, false, _user), do: assigns
+  # The visitor, `nil` for a guest, to a component that declares `current_user`, and their key to one
+  # that declares `visitor_key`.
+  defp visitor(assigns, key, declared, context) do
+    case Enum.any?(declared, &(Inspector.name(&1) == Atom.to_string(key))) do
+      true -> Map.put(assigns, key, Map.fetch!(context, key))
+      false -> assigns
+    end
+  end
 
   # A MARKER IS DRAWN INSIDE `ComponentBoundary.draw/3` ON EVERY RENDER: a component that raises
   # while it draws is a box in the content, and the page around it draws. A page's, a layout's and an
