@@ -166,12 +166,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
             maxlength="500"
             placeholder={@question.reason.placeholder}
             aria-invalid={@question.error && "true"}
+            aria-describedby={@question.error && @id <> "-error"}
             data-role="admin-question-reason"
             phx-mounted={Phoenix.LiveView.JS.focus()}
             class="box-border w-full resize-none rounded-[11px] border border-[#e2e0d9] px-3 py-2.5 text-[13px] font-medium text-[#17161a] outline-none focus:border-[#8b87ea] focus:shadow-[0_0_0_3px_rgba(109,105,230,0.16)]"
           >{@question.typed}</textarea>
           <p
             :if={@question.error}
+            id={@id <> "-error"}
             role="alert"
             class="mt-[6px] text-[12px] font-semibold text-[#a23a52]"
           >
