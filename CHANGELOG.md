@@ -25,6 +25,7 @@
 - A question that asks why (`Ask.ask/5` with `reason:`) ties its box to "Please say why, in a few words." with `aria-describedby`, so a screen reader says what is wrong
 - The account menu in the admin's top bar opens with the focus on its first item, and Escape puts it back on the button. With the gervaz after 0.0.16 its arrow keys, Home and End are those of the other menus (`Tailwind.menu_hook/0`). Its button's id is `topbar-user-trigger`
 - The searchable picker of a site, a folder or a version (`SearchPicker`, "Settings for" on the settings page) works with the keyboard: ArrowDown and ArrowUp move through its options and Enter picks the highlighted one, with gervaz's own `.SearchSelect` keys. A pick, and Escape, put the focus back on its button
+- Closing an admin modal gives the focus back to what opened it, after "Discard your changes?" too, where it went to the page's body (`CoreComponents.show_modal/2` and `hide_modal/2`)
 
 # Changelog for MishkaCmsCore 0.0.10
 
