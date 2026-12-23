@@ -200,6 +200,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
       refused?(conn, user) -> refuse(conn, user)
       code_step?(activity, user) -> code_step(conn, user, token)
       second_factor_skipped?(activity, user) -> second_factor_owed(conn, token)
+      sign_in_closed?(activity, user) -> sign_in_closed(conn, activity, token)
       true -> signed_in(conn, activity, user, token)
     end
   end
@@ -253,6 +254,33 @@ defmodule MishkaCmsCoreWeb.AuthController do
     )
     |> redirect(to: sign_in_page(conn))
   end
+
+  # A CONFIRMED EMAIL, A NEW PASSWORD OR A NEW ACCOUNT stays done while sign-in is closed, but opens
+  # no session for whom the gate keeps out. The other ways in ask the gate at their own action
+  # (`MishkaCmsCore.Accounts.AuthGate`).
+  defp sign_in_closed?({strategy, how}, user)
+       when {strategy, how} in [
+              {:confirm_new_user, :confirm},
+              {:password, :reset},
+              {:password, :register}
+            ],
+       do: AuthGate.check([:sign_in], user.site_id, %{user: user}) != :ok
+
+  defp sign_in_closed?(_activity, _user), do: false
+
+  defp sign_in_closed(conn, activity, token) do
+    if is_binary(token), do: Token.revoke_unissued(token)
+
+    conn
+    |> put_flash(:info, done_text(activity) <> " " <> AuthGate.describe(:sign_in).text)
+    |> redirect(to: sign_in_page(conn))
+  end
+
+  defp done_text({:confirm_new_user, :confirm}),
+    do: gettext("Your email address has now been confirmed.")
+
+  defp done_text({:password, :reset}), do: gettext("Your password has been changed.")
+  defp done_text({:password, :register}), do: gettext("Your account has been made.")
 
   # THE SIGN-IN PAGE IN THE LANGUAGE THE VISITOR READS PAGES IN — the one the last page they read
   # left in the session (`MishkaCmsCore.Runtime.Plugs.LanguagePlug`), so a sign-in started on

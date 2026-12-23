@@ -1867,12 +1867,12 @@ msgstr ""
 msgid "This is not a valid domain name."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:486
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:488
 #, elixir-autogen, icu-format
 msgid "%{address} is not accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:474
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:476
 #: lib/mishka_cms_core/mail.ex:557
 #, elixir-autogen, icu-format
 msgid "Write an address such as name@example.com."
