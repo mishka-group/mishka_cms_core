@@ -47,7 +47,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
   form. The box searches on every change of its text, typed, pasted or filled in, through that
   form's `phx-change`, and Enter in it stays in the picker.
 
-  While open its button says `aria-expanded="true"`, which is what lets a modal
+  ## The keyboard
+
+  The search box is a combobox over the list, with the keys of gervaz's own (its `.SearchSelect`
+  hook, `MishkaGervaz.UIAdapters.Tailwind.search_select/1`): ArrowDown and ArrowUp move a highlight
+  through the options, Enter picks the highlighted one, and with none highlighted picks nothing. A
+  pick, and Escape, put the focus back on the button.
+
+  While open its button and its search box say `aria-expanded="true"`, which is what lets a modal
   (`MishkaCmsCore.CoreComponents.modal/1`) show a panel that hangs past its edge.
   """
 
@@ -60,6 +67,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
   alias Phoenix.LiveView.JS
 
   @per_page 10
+
+  # gervaz's keys for a combobox over a listbox, a colocated hook the host registers with the rest.
+  @keys inspect(MishkaGervaz.UIAdapters.Tailwind) <> ".SearchSelect"
 
   @typedoc "A row of the picker."
   @type option :: %{
@@ -217,6 +227,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
   def render(assigns) do
     assigns =
       assign(assigns,
+        keys: @keys,
+        list: assigns.id <> "-list",
         panel: assigns.id <> "-panel",
         button: assigns.id <> "-button",
         shown: Enum.filter(assigns.pinned, &holds?(&1, String.downcase(assigns.query)))
@@ -227,6 +239,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
       id={@id}
       data-value={@value}
       class="relative"
+      phx-hook={@keys}
+      data-open={JS.show(to: "#" <> @panel)}
+      data-close={close(@panel, @button)}
       phx-click-away={close(@panel, @button)}
       phx-window-keydown={close(@panel, @button)}
       phx-key="escape"
@@ -267,6 +282,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
             value={@query}
             dir="auto"
             autocomplete="off"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls={@list}
+            data-free-text
             placeholder={gettext("Search")}
             aria-label={gettext("Search")}
             phx-debounce="250"
@@ -274,7 +294,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
           />
         </div>
 
-        <div role="listbox" class="max-h-[300px] overflow-y-auto">
+        <div
+          id={@list}
+          role="listbox"
+          aria-label={@aria_label}
+          data-role="gervaz-relation-list"
+          class="max-h-[300px] overflow-y-auto"
+        >
           <.row
             :for={option <- @shown}
             id={@id <> "-pinned-" <> to_string(option.id)}
@@ -349,7 +375,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
       aria-selected={to_string(@chosen?)}
       phx-click={@pick}
       class={[
-        "flex w-full items-center gap-2.5 rounded-[10px] border-0 px-2.5 py-2 text-start max-[640px]:min-h-11",
+        "flex w-full items-center gap-2.5 rounded-[10px] border-0 px-2.5 py-2 text-start data-[active]:bg-[#e9e7fb]! max-[640px]:min-h-11",
         (@chosen? && "bg-[#f2f1fc]") || "bg-transparent hover:bg-[#f7f6f3]"
       ]}
     >
@@ -374,14 +400,21 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
     "open"
     |> JS.push(target: myself)
     |> JS.toggle(to: "#" <> panel)
-    |> JS.toggle_attribute({"aria-expanded", "true", "false"}, to: "#" <> button)
+    |> JS.toggle_attribute({"aria-expanded", "true", "false"}, to: expanding(panel, button))
     |> JS.focus(to: "#" <> panel <> " input")
   end
 
+  # The focus goes back to the button only from inside the panel: a click away or a Tab out took it
+  # elsewhere, and an Escape while the panel is shut is not the picker's.
   defp close(panel, button) do
-    JS.hide(to: "#" <> panel)
-    |> JS.set_attribute({"aria-expanded", "false"}, to: "#" <> button)
+    [to: "##{button}:has(+ ##{panel}:focus-within)"]
+    |> JS.focus()
+    |> JS.hide(to: "#" <> panel)
+    |> JS.set_attribute({"aria-expanded", "false"}, to: expanding(panel, button))
   end
+
+  # What says whether the panel is open: the button, and the search box as the combobox it is.
+  defp expanding(panel, button), do: "##{button}, ##{panel} input"
 
   defp pick(option, event, param, target, panel, button) do
     push = [value: %{param => to_string(option.id)}]
@@ -389,7 +422,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
 
     event
     |> JS.push(push)
+    |> JS.focus(to: "#" <> button)
     |> JS.hide(to: "#" <> panel)
-    |> JS.set_attribute({"aria-expanded", "false"}, to: "#" <> button)
+    |> JS.set_attribute({"aria-expanded", "false"}, to: expanding(panel, button))
   end
 end

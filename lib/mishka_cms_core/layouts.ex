@@ -45,6 +45,7 @@ defmodule MishkaCmsCore.Layouts do
   alias MishkaCmsCore.Runtime.Languages
   alias MishkaCmsCore.Sidebar
   alias MishkaCmsCore.Sidebar.Group
+  alias MishkaGervaz.UIAdapters.Tailwind
   alias Phoenix.LiveView.JS
 
   embed_templates "layouts/*"
@@ -1161,9 +1162,10 @@ defmodule MishkaCmsCore.Layouts do
         <div class="relative">
           <button
             type="button"
-            id="topbar-user-button"
+            id="topbar-user-trigger"
             aria-haspopup="menu"
-            phx-click={JS.toggle(to: "#topbar-user")}
+            aria-controls="topbar-user"
+            phx-click={JS.toggle(to: "#topbar-user") |> JS.focus_first(to: "#topbar-user")}
             class={[
               "flex items-center justify-center gap-2.5 rounded-[30px] border border-[#ecebe6] bg-white py-1 ps-1 pe-3 hover:bg-[#f7f6f3] pointer-coarse:min-h-11 pointer-coarse:ps-1.5 max-[560px]:min-h-11! max-[560px]:min-w-11! max-[560px]:py-0.5! max-[560px]:pe-1!",
               @sheet? && "max-[640px]:hidden!"
@@ -1181,8 +1183,9 @@ defmodule MishkaCmsCore.Layouts do
           </button>
           <div
             id="topbar-user"
-            phx-click-away={JS.hide(to: "#topbar-user")}
-            phx-window-keydown={JS.hide(to: "#topbar-user")}
+            phx-hook={menu_keys()}
+            phx-click-away={close_account()}
+            phx-window-keydown={close_account()}
             phx-key="Escape"
             class="absolute end-0 top-[52px] z-[60] hidden w-[250px] overflow-hidden rounded-[16px] border border-[#ecebe6] bg-white shadow-[0_18px_44px_rgba(30,28,24,0.16)]"
           >
@@ -1259,6 +1262,21 @@ defmodule MishkaCmsCore.Layouts do
       </div>
     </header>
     """
+  end
+
+  # The focus goes back to the button only from inside the menu, so an Escape while it is shut, or a
+  # click on something else, moves nothing.
+  defp close_account do
+    [to: "#topbar-user-trigger:has(+ #topbar-user:focus-within)"]
+    |> JS.focus()
+    |> JS.hide(to: "#topbar-user")
+  end
+
+  # The arrow keys of gervaz's menus, which find the button as the menu's id and `-trigger`. gervaz
+  # 0.0.16 has none for a menu: Tab goes through the items there.
+  defp menu_keys do
+    if Code.ensure_loaded?(Tailwind) and function_exported?(Tailwind, :menu_hook, 0),
+      do: Function.capture(Tailwind, :menu_hook, 0).()
   end
 
   attr :group, :map, required: true
@@ -1384,7 +1402,7 @@ defmodule MishkaCmsCore.Layouts do
           hide
           |> JS.show(to: "#admin-topbar-search-sheet", display: "flex")
           |> JS.focus(to: "#admin-topbar-search-sheet-input"),
-        account: JS.show(hide, to: "#topbar-user")
+        account: hide |> JS.show(to: "#topbar-user") |> JS.focus_first(to: "#topbar-user")
       )
 
     ~H"""

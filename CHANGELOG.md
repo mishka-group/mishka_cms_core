@@ -23,6 +23,8 @@
 - A registration on the register page of a site that closed sign-in says "Your account has been made" and that signing in is switched off, and opens no session; it said "Incorrect email or password". A site that has its sign-in pages already takes the new register page with `mix mishka.auth_pages.rewrite --site <host>`; until then it reads "Sign-in is closed", as `AuthGate.refusal/1` now reads a refused `sign_in_with_token` too
 - The confirmation link of a new account works for somebody signed in too, who was sent home with the account left unconfirmed. It confirms the account its token names, and the session stays the one they had, of that account or another. A site that has its sign-in pages already takes it with `mix mishka.auth_pages.rewrite --site <host>`, which now also takes away a mark (`"visitors_only"`) the current page no longer has
 - A question that asks why (`Ask.ask/5` with `reason:`) ties its box to "Please say why, in a few words." with `aria-describedby`, so a screen reader says what is wrong
+- The account menu in the admin's top bar opens with the focus on its first item, and Escape puts it back on the button. With the gervaz after 0.0.16 its arrow keys, Home and End are those of the other menus (`Tailwind.menu_hook/0`). Its button's id is `topbar-user-trigger`
+- The searchable picker of a site, a folder or a version (`SearchPicker`, "Settings for" on the settings page) works with the keyboard: ArrowDown and ArrowUp move through its options and Enter picks the highlighted one, with gervaz's own `.SearchSelect` keys. A pick, and Escape, put the focus back on its button
 
 # Changelog for MishkaCmsCore 0.0.10
 

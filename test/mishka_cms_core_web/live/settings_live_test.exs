@@ -297,6 +297,32 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     assert has_element?(view, "#scope-picker[data-value='global']")
   end
 
+  test "the scope picker's search box takes gervaz's keys: arrows, then Enter", %{
+    conn: conn,
+    site: site
+  } do
+    conn = log_in(conn, create_admin("boss@example.com", nil))
+    {:ok, view, _html} = live(conn, @path)
+    view |> element("#scope-picker-button") |> render_click()
+    render_async(view)
+
+    # The hook moves through the options of the list the box names, by their ids, and picks one by
+    # pressing it.
+    hook = "#scope-picker[phx-hook='MishkaGervaz.UIAdapters.Tailwind.SearchSelect']"
+    box = "input[role=combobox][data-free-text][aria-controls=scope-picker-list]"
+    list = "#scope-picker-list[role=listbox][data-role=gervaz-relation-list]"
+
+    assert has_element?(view, "#{hook} #{box}")
+    assert has_element?(view, "#{hook} #{list} #scope-picker-pinned-global[role=option]")
+    assert has_element?(view, "#{hook} #{list} #scope-picker-option-#{site.id}[role=option]")
+
+    # A pick gives the focus back to the button.
+    assert has_element?(
+             view,
+             ~s(#scope-picker-option-#{site.id}[phx-click*='["focus",{"to":"#scope-picker-button"}]'])
+           )
+  end
+
   test "switching tabs shows that category's settings", %{conn: conn} do
     conn = log_in(conn, create_admin("boss@example.com", nil))
     {:ok, view, _html} = live(conn, @path)
