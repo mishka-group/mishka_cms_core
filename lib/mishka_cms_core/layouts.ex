@@ -1276,7 +1276,7 @@ defmodule MishkaCmsCore.Layouts do
   # 0.0.16 has none for a menu: Tab goes through the items there.
   defp menu_keys do
     if Code.ensure_loaded?(Tailwind) and function_exported?(Tailwind, :menu_hook, 0),
-      do: Function.capture(Tailwind, :menu_hook, 0).()
+      do: inspect(Tailwind) <> ".MenuKeys"
   end
 
   attr :group, :map, required: true
