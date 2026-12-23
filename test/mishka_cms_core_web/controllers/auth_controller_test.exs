@@ -705,6 +705,73 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
     end
   end
 
+  describe "a confirmation link opened by somebody signed in" do
+    # The link pressed in a browser `user` is signed in to, and whether the session is still theirs.
+    defp opened_by(user, {path, params}, before \\ fn -> :ok end) do
+      signed_in = build_conn() |> with_host() |> get(handoff(user))
+      before.()
+
+      answered =
+        signed_in
+        |> Phoenix.ConnTest.recycle()
+        |> with_host()
+        |> post("/api/auth/user/" <> path, %{"user" => params})
+
+      token = get_session(signed_in, "user_token")
+      assert get_session(answered, "user_token") == token
+      assert {:ok, false} = MishkaCmsCore.Accounts.Token.revoked(token)
+      assert redirected_to(answered) == "/"
+      answered
+    end
+
+    defp account(email, site) do
+      User
+      |> Ash.Query.filter(email == ^email)
+      |> Ash.read_one!(tenant: site.id, authorize?: false)
+    end
+
+    defp said(conn, kind), do: Phoenix.Flash.get(conn.assigns.flash, kind)
+
+    test "confirms the account and keeps the session", %{site: site} do
+      link = link(:confirm, "own-link@example.com", site)
+      conn = "own-link@example.com" |> account(site) |> opened_by(link)
+
+      assert said(conn, :success) == "Your email address has now been confirmed"
+      assert account("own-link@example.com", site).confirmed_at
+    end
+
+    test "of another account confirms that one, names no address, and moves nobody", %{site: site} do
+      link = link(:confirm, "someone-else@example.com", site)
+      conn = "reader@example.com" |> register_user(site.id) |> opened_by(link)
+
+      assert said(conn, :success) =~ "The account this link was sent for is now confirmed"
+      refute said(conn, :success) =~ "@"
+
+      assert account("someone-else@example.com", site).confirmed_at
+      refute account("reader@example.com", site).confirmed_at
+    end
+
+    test "used already or made up says so, still signed in", %{site: site} do
+      {path, _params} = link = link(:confirm, "twice@example.com", site)
+      user = account("twice@example.com", site)
+      opened_by(user, link)
+
+      for spent <- [link, {path, %{"confirm" => "not-a-token"}}] do
+        assert user |> opened_by(spent) |> said(:error) ==
+                 "This confirmation link was used already or has ended. You are still signed in."
+      end
+    end
+
+    test "confirms on a site that closed sign-in too, and signs nobody out", %{site: site} do
+      link = link(:confirm, "closed-while-in@example.com", site)
+      user = account("closed-while-in@example.com", site)
+      conn = opened_by(user, link, fn -> close_sign_in(site) end)
+
+      assert said(conn, :success) == "Your email address has now been confirmed"
+      assert account("closed-while-in@example.com", site).confirmed_at
+    end
+  end
+
   describe "a sign-in token handed over while the site closes sign-in" do
     test "is refused as a closed sign-in, not as a wrong password", %{conn: conn, site: site} do
       handoff = "handed-over@example.com" |> register_user(site.id) |> handoff()

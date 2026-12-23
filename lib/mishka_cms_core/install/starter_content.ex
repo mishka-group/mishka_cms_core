@@ -172,7 +172,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
     * `"auth_role"` — which flow the page is: `sign_in`, `register`, `forgot_password`,
       `magic_link`, `password_reset`, `confirm_new_user`, `magic_link_sign_in` or `sign_out`
-    * `"visitors_only"` — `true` on every page but `sign_out`, so a signed-in visitor is sent away
+    * `"visitors_only"` — `true` on every page but `sign_out` and `confirm_new_user`, so a signed-in
+      visitor is sent away. Registering signs in at once, so the confirmation link is mostly opened
+      by somebody signed in: its page opens for them too, and their session stays as it is
     * `"signed_in_only"` — `true` on `sign_out` alone, so a visitor who is not signed in is sent to
       the sign-in page
 
@@ -2390,13 +2392,18 @@ defmodule MishkaCmsCore.Install.StarterContent do
     end)
   end
 
-  # SIGNING OUT IS FOR SOMEBODY SIGNED IN; every other flow is for a visitor.
+  # SIGNING OUT IS FOR SOMEBODY SIGNED IN, confirming an address for anybody who holds its link; every
+  # other flow ends in a session of its own, so it is for a visitor.
   defp auth_extra("sign_out" = role), do: %{"auth_role" => role, "signed_in_only" => true}
+  defp auth_extra("confirm_new_user" = role), do: %{"auth_role" => role}
   defp auth_extra(role), do: %{"auth_role" => role, "visitors_only" => true}
 
   # The fields a rewrite replaces: what the starter writes, never the row's name or address.
   @rewritten_layout [:template, :helpers, :seo_tags, :description]
   @rewritten_page [:template, :events, :infos, :helpers, :seo_tags, :layout_id, :description]
+
+  # The marks a rewrite sets over, one the current starter no longer gives a page taken away.
+  @auth_marks ~w(auth_role visitors_only signed_in_only)
 
   # WHAT THIS CALL WROTE IS ALREADY CURRENT, so only the rows that were there before it are written
   # over: the layout when it was found, and the pages it did not just create.
@@ -2421,7 +2428,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
         changes =
           attrs
           |> Map.take(@rewritten_page)
-          |> Map.put(:extra, Map.merge(page.extra || %{}, attrs.extra))
+          |> Map.put(
+            :extra,
+            (page.extra || %{}) |> Map.drop(@auth_marks) |> Map.merge(attrs.extra)
+          )
 
         rewrite_row!(page, changes, site_id)
         page.path
@@ -4360,16 +4370,6 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
-  # WHAT THE CAPTCHA SAID when it refused the form (`MishkaCmsCore.Accounts.CaptchaCheck`), HOW LONG
-  # TO WAIT when the rate refused it, WHAT IS CLOSED when the site closed this way in
-  # (`MishkaCmsCore.Accounts.AuthGate`), else whatever `otherwise` makes of it.
-  #
-  # Whatever the refusal, the form's captcha is asked again: its token may have been spent.
-  defp auth_helper("refused_or") do
-    helper("refused_or", "socket, form, otherwise", ~S'''
-    errors = AshPhoenix.Form.raw_errors(form, for_path: :all)
-    socket = push_event(socket, "mishka:captcha:reset", %{})
-
   # A NEW ACCOUNT ON A SITE THAT CLOSED SIGN-IN is made and opens no session: the sign-in page says
   # both, as `MishkaCmsCoreWeb.AuthController` does for a registration posted to its route.
   defp auth_helper("registered") do
@@ -4390,6 +4390,16 @@ defmodule MishkaCmsCore.Install.StarterContent do
     end
     ''')
   end
+
+  # WHAT THE CAPTCHA SAID when it refused the form (`MishkaCmsCore.Accounts.CaptchaCheck`), HOW LONG
+  # TO WAIT when the rate refused it, WHAT IS CLOSED when the site closed this way in
+  # (`MishkaCmsCore.Accounts.AuthGate`), else whatever `otherwise` makes of it.
+  #
+  # Whatever the refusal, the form's captcha is asked again: its token may have been spent.
+  defp auth_helper("refused_or") do
+    helper("refused_or", "socket, form, otherwise", ~S'''
+    errors = AshPhoenix.Form.raw_errors(form, for_path: :all)
+    socket = push_event(socket, "mishka:captcha:reset", %{})
 
     with nil <- MishkaCmsCore.Accounts.CaptchaCheck.refusal(errors),
          nil <- MishkaCmsCore.Accounts.AuthRateLimit.limited(errors),
@@ -4691,6 +4701,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Password reset is closed" => "إعادة تعيين كلمة المرور مغلقة",
       "Sign-in links are closed" => "روابط تسجيل الدخول مغلقة",
       "This site has switched it off for now." => "أوقف هذا الموقع هذه الخاصية حاليًا.",
+      "Your account has been made. Signing in is switched off on this site for now." =>
+        "أُنشئ حسابك. تسجيل الدخول متوقف حاليًا في هذا الموقع.",
       "Password reset is closed on this site. If your account may still use it, a reset link is on its way." =>
         "إعادة تعيين كلمة المرور مغلقة في هذا الموقع. إذا كان حسابك لا يزال يستطيع استخدامها، فرابط إعادة التعيين في الطريق إليك.",
       "Sign-in links are closed on this site. If your account may still use them, a link is on its way." =>
@@ -4701,8 +4713,6 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Support" => "الدعم",
       "All systems operational" => "جميع الأنظمة تعمل",
       "Everything your site needs, in one place." => "كل ما يحتاجه موقعك، في مكان واحد.",
-      "Your account has been made. Signing in is switched off on this site for now." =>
-        "أُنشئ حسابك. تسجيل الدخول متوقف حاليًا في هذا الموقع.",
       "Write pages, publish articles, sell files, gather form replies and manage your team — without touching code." =>
         "اكتب الصفحات، وانشر المقالات، وبع الملفات، واجمع ردود النماذج، وأدر فريقك — دون لمس أي شيفرة.",
       "Pages & layouts" => "الصفحات والتخطيطات",

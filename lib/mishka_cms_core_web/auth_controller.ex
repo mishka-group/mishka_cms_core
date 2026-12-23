@@ -27,6 +27,9 @@ defmodule MishkaCmsCoreWeb.AuthController do
   - **Password Reset**: Secure password reset workflow
   - **Sign Out**: Session termination and cleanup, back to the page signed out from
 
+  An email confirmed by somebody who is signed in opens no session: the link confirms the account
+  its token names, and the session stays the one they had, of that account or of another.
+
   ## Success Flow
 
   Authentication success triggers:
@@ -195,6 +198,47 @@ defmodule MishkaCmsCoreWeb.AuthController do
     end)
   end
 
+  # A CONFIRMATION LINK OPENED WHILE SIGNED IN confirms the account its token names and leaves the
+  # session as it was, so nobody is moved into another account by a link. Only the account's own
+  # session is told that its address is confirmed.
+  def success(
+        %{assigns: %{current_user: %{id: signed_in}}} = conn,
+        {:confirm_new_user, :confirm},
+        user,
+        token
+      ) do
+    if is_binary(token), do: Token.revoke_unissued(token)
+    return_to = landing(conn)
+
+    message =
+      case user.id do
+        ^signed_in ->
+          gettext("Your email address has now been confirmed")
+
+        _another ->
+          gettext(
+            "The account this link was sent for is now confirmed. You stay signed in to yours."
+          )
+      end
+
+    %{message: said} =
+      Hook.call("AuthController.Success.EmailConfirmed", %{
+        conn: conn,
+        user: user,
+        message: message
+      })
+
+    :telemetry.execute(
+      [:mishka_cms, :auth, :activity],
+      %{count: 1},
+      %{activity_type: :email_confirmation, user_id: user.id, return_path: return_to}
+    )
+
+    conn
+    |> put_flash(:success, said)
+    |> redirect(to: return_to)
+  end
+
   def success(conn, activity, user, token) do
     cond do
       refused?(conn, user) -> refuse(conn, user)
@@ -332,10 +376,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
           |> then(&Hook.call("AuthController.Success.BeforeAuth", &1))
           |> Map.get(:conn)
 
-        # SOMEWHERE ON THIS SITE, OR NOWHERE. `return_to` is a token `MishkaCmsCoreWeb.ReturnTo`
-        # signed over a path the router matched, so nothing anyone writes into the URL is followed:
-        # whatever does not verify goes home.
-        return_to = ReturnTo.verify(conn, conn.params["return_to"]) || path(conn, "/")
+        return_to = landing(conn)
 
         {activity_type, message} =
           case activity do
@@ -383,6 +424,11 @@ defmodule MishkaCmsCoreWeb.AuthController do
       end
     )
   end
+
+  # SOMEWHERE ON THIS SITE, OR NOWHERE. `return_to` is a token `MishkaCmsCoreWeb.ReturnTo` signed over
+  # a path the router matched, so nothing anyone writes into the URL is followed: whatever does not
+  # verify goes home.
+  defp landing(conn), do: ReturnTo.verify(conn, conn.params["return_to"]) || path(conn, "/")
 
   # A FIRST PASSWORD, NOT A RESET: an account that had none (a buyer's who paid as a guest), or a
   # link its maker mailed with `setup: true` for an account it gave a random password
@@ -608,9 +654,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
           activity,
           reason,
           :confirm_link_spent,
-          gettext(
-            "This confirmation link was used already or has ended. Sign in, or ask for a sign-in link."
-          )
+          confirm_spent_message(conn)
         )
 
       # A PROVIDER'S SIGN-IN THAT DID NOT FINISH — cancelled there, expired, or the site does not
@@ -637,6 +681,15 @@ defmodule MishkaCmsCoreWeb.AuthController do
     end
   end
 
+  defp confirm_spent_message(%{assigns: %{current_user: %{id: _signed_in}}}),
+    do: gettext("This confirmation link was used already or has ended. You are still signed in.")
+
+  defp confirm_spent_message(_nobody_signed_in),
+    do:
+      gettext(
+        "This confirmation link was used already or has ended. Sign in, or ask for a sign-in link."
+      )
+
   # `AuthController.Failure.SpentLink` may word it.
   defp spent_link(conn, activity, reason, failure_type, message) do
     %{conn: conn, activity: activity, reason: reason, message: message}
@@ -646,9 +699,15 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
   # A SPENT LINK IS ANSWERED WHERE A NEW ONE IS ASKED FOR, with the `return_to` it carried, so the
   # new link lands where the old one would have: the sign-in link page for a sign-in link, the
-  # forgot-password page for a reset. Anything else goes back to sign in.
+  # forgot-password page for a reset. Somebody signed in who opened a spent confirmation link lands
+  # where a good one would have taken them, as the sign-in page is not for them. Anything else goes
+  # back to sign in.
   defp failure_page(conn, :magic_link_spent), do: asking_again(conn, "/magic-link")
   defp failure_page(conn, :reset_link_spent), do: asking_again(conn, "/forgot-password")
+
+  defp failure_page(%{assigns: %{current_user: %{id: _signed_in}}} = conn, :confirm_link_spent),
+    do: landing(conn)
+
   defp failure_page(conn, _failure_type), do: sign_in_page(conn)
 
   defp asking_again(conn, page) do
@@ -676,10 +735,9 @@ defmodule MishkaCmsCoreWeb.AuthController do
           |> then(&Hook.call("AuthController.SignOut.BeforeSignOut", &1))
           |> Map.get(:conn)
 
-        # BACK TO THE PAGE SIGNED OUT FROM, or home: the same signed `return_to` a sign-in follows,
-        # so nothing anyone writes into the URL is followed. A page only a signed-in visitor may
-        # open then sends them to sign in, as it would anyone.
-        return_to = ReturnTo.verify(conn, conn.params["return_to"]) || path(conn, "/")
+        # BACK TO THE PAGE SIGNED OUT FROM, or home: the same signed `return_to` a sign-in follows. A
+        # page only a signed-in visitor may open then sends them to sign in, as it would anyone.
+        return_to = landing(conn)
 
         :telemetry.execute(
           [:mishka_cms, :auth, :sign_out_event],

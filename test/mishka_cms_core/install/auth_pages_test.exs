@@ -75,7 +75,7 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
         assert page.extra["auth_role"] == role, page.path
 
         assert Map.get(page.extra, "visitors_only") ==
-                 if(role == "sign_out", do: nil, else: true),
+                 if(role in ~w(sign_out confirm_new_user), do: nil, else: true),
                page.path
 
         assert Map.get(page.extra, "signed_in_only") == if(role == "sign_out", do: true),

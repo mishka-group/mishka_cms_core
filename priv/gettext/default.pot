@@ -143,7 +143,7 @@ msgstr ""
 msgid "{$count} total"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1058
+#: lib/mishka_cms_core/layouts.ex:1059
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\n* {{{$count} unread}}"
 msgstr ""
@@ -826,13 +826,13 @@ msgstr ""
 msgid "Access Not Allowed"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1484
+#: lib/mishka_cms_core/layouts.ex:1502
 #: lib/mishka_cms_core/sidebar.ex:383
 #, elixir-autogen, icu-format
 msgid "Account"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1205
+#: lib/mishka_cms_core/layouts.ex:1208
 #, elixir-autogen, icu-format
 msgid "Account settings"
 msgstr ""
@@ -952,13 +952,13 @@ msgstr ""
 msgid "Addresses on this site the sitemap lists besides its pages, separated by commas — /pricing, /contact. Each starts with / and is one address, with no : or *, written as a URL spells it — a space is %20."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1681
+#: lib/mishka_cms_core/layouts.ex:1699
 #, elixir-autogen, icu-format
 msgid "Admin"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:241
-#: lib/mishka_cms_core/layouts.ex:1353
+#: lib/mishka_cms_core/layouts.ex:242
+#: lib/mishka_cms_core/layouts.ex:1371
 #, elixir-autogen, icu-format
 msgid "Admin console"
 msgstr ""
@@ -1140,7 +1140,7 @@ msgstr ""
 msgid "Back to Dashboard"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:466
+#: lib/mishka_cms_core_web/auth_controller.ex:512
 #, elixir-autogen, icu-format
 msgid "Back to sign in"
 msgstr ""
@@ -1305,7 +1305,7 @@ msgstr ""
 msgid "CSS Bundle"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:186
+#: lib/mishka_cms_core_web/live/admin/ask.ex:188
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1034
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:338
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1220
@@ -1441,8 +1441,8 @@ msgstr ""
 msgid "Client errors"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1395
-#: lib/mishka_cms_core/layouts.ex:1417
+#: lib/mishka_cms_core/layouts.ex:1413
+#: lib/mishka_cms_core/layouts.ex:1435
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1245
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1538
 #: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:116
@@ -2618,7 +2618,7 @@ msgstr ""
 msgid "INFO"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:184
+#: lib/mishka_cms_core_web/auth_controller.ex:187
 #, elixir-autogen, icu-format
 msgid "If an account exists for that email, a link is on its way."
 msgstr ""
@@ -2661,7 +2661,7 @@ msgstr ""
 msgid "Inbox"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:633
+#: lib/mishka_cms_core_web/auth_controller.ex:677
 #, elixir-autogen, icu-format
 msgid "Incorrect email or password"
 msgstr ""
@@ -2848,7 +2848,7 @@ msgstr ""
 msgid "Label this new draft (e.g. Hero redesign)"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1219
+#: lib/mishka_cms_core/layouts.ex:1222
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/page/index.html.heex:92
 #, elixir-autogen, icu-format
 msgid "Language"
@@ -3104,8 +3104,8 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1532
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1563
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1609
-#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:299
 #: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:325
+#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:351
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:135
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:106
 #, elixir-autogen, icu-format
@@ -3117,7 +3117,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2680
+#: lib/mishka_cms_core/accounts/user.ex:2710
 #, elixir-autogen, icu-format
 msgid "Logged out successfully"
 msgstr ""
@@ -3217,13 +3217,13 @@ msgstr ""
 msgid "Manage your site pages and their content."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1069
+#: lib/mishka_cms_core/layouts.ex:1070
 #: lib/mishka_cms_core_web/live/admin/dashboard/notification/index.ex:63
 #, elixir-autogen, icu-format
 msgid "Mark all read"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1143
+#: lib/mishka_cms_core/layouts.ex:1144
 #, elixir-autogen, icu-format
 msgid "Mark read"
 msgstr ""
@@ -3669,7 +3669,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{Nothing updated. 1 component waiting on a choice.}}\n* {{Nothing updated. {$count} components waiting on a choice.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1056
+#: lib/mishka_cms_core/layouts.ex:1057
 #: lib/mishka_cms_core/notify.ex:151
 #: lib/mishka_cms_core/settings.ex:1026
 #: lib/mishka_cms_core/sidebar.ex:547
@@ -3790,8 +3790,8 @@ msgstr ""
 msgid "Open issues"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:844
-#: lib/mishka_cms_core/layouts.ex:849
+#: lib/mishka_cms_core/layouts.ex:845
+#: lib/mishka_cms_core/layouts.ex:850
 #, elixir-autogen, icu-format
 msgid "Open menu"
 msgstr ""
@@ -3936,7 +3936,7 @@ msgstr ""
 msgid "Part of the {$site} {$type} bundle."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:291
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:307
 #, elixir-autogen, icu-format
 msgid "Password"
 msgstr ""
@@ -4075,7 +4075,7 @@ msgstr ""
 msgid "Plugins"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1586
+#: lib/mishka_cms_core/layouts.ex:1604
 #, elixir-autogen, icu-format
 msgid "Powered by"
 msgstr ""
@@ -4761,7 +4761,7 @@ msgstr ""
 msgid "Sidebar"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1253
+#: lib/mishka_cms_core/layouts.ex:1256
 #, elixir-autogen, icu-format
 msgid "Sign out"
 msgstr ""
@@ -5107,14 +5107,14 @@ msgstr ""
 msgid "Success message"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:998
 #: lib/mishka_cms_core/layouts.ex:999
+#: lib/mishka_cms_core/layouts.ex:1000
 #, elixir-autogen, icu-format
 msgid "Switch to dark"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1008
 #: lib/mishka_cms_core/layouts.ex:1009
+#: lib/mishka_cms_core/layouts.ex:1010
 #, elixir-autogen, icu-format
 msgid "Switch to light"
 msgstr ""
@@ -5553,7 +5553,7 @@ msgstr ""
 msgid "This site is not available"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:311
+#: lib/mishka_cms_core_web/auth_controller.ex:355
 #, elixir-autogen, icu-format
 msgid "This site is offline. Only its administrators can sign in."
 msgstr ""
@@ -5931,7 +5931,7 @@ msgstr ""
 msgid "View all"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1156
+#: lib/mishka_cms_core/layouts.ex:1157
 #, elixir-autogen, icu-format
 msgid "View all activity"
 msgstr ""
@@ -6248,12 +6248,12 @@ msgstr ""
 msgid "You are not allowed to update this site's pages."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:357
+#: lib/mishka_cms_core_web/auth_controller.ex:398
 #, elixir-autogen, icu-format
 msgid "You are now signed in"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:695
+#: lib/mishka_cms_core_web/auth_controller.ex:753
 #, elixir-autogen, icu-format
 msgid "You are now signed out"
 msgstr ""
@@ -6285,7 +6285,7 @@ msgstr ""
 msgid "You don't have permission to access this resource"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:575
+#: lib/mishka_cms_core_web/auth_controller.ex:621
 #, elixir-autogen, icu-format
 msgid "You have already signed in another way, but have not confirmed your account. You can confirm your account using the link we sent to you, or by resetting your password."
 msgstr ""
@@ -6295,12 +6295,13 @@ msgstr ""
 msgid "You must log in to access this page."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1077
+#: lib/mishka_cms_core/layouts.ex:1078
 #, elixir-autogen, icu-format
 msgid "You're all caught up."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:346
+#: lib/mishka_cms_core_web/auth_controller.ex:216
+#: lib/mishka_cms_core_web/auth_controller.ex:387
 #, elixir-autogen, icu-format
 msgid "Your email address has now been confirmed"
 msgstr ""
@@ -6310,7 +6311,7 @@ msgstr ""
 msgid "Your login link"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:396
+#: lib/mishka_cms_core_web/auth_controller.ex:442
 #, elixir-autogen, icu-format
 msgid "Your password has successfully been reset"
 msgstr ""
@@ -7477,114 +7478,114 @@ msgstr ""
 msgid "Where a reply goes when it should not go to the from address. Optional."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:360
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:376
 #, elixir-autogen, icu-format
 msgid "Accounts that still get in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:336
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:352
 #, elixir-autogen, icu-format
 msgid "Close password reset"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:337
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:353
 #, elixir-autogen, icu-format
 msgid "Close password reset on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:330
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:346
 #, elixir-autogen, icu-format
 msgid "Close registration"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:331
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:347
 #, elixir-autogen, icu-format
 msgid "Close registration on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:309
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:325
 #, elixir-autogen, icu-format
 msgid "Close sign-in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:310
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:326
 #, elixir-autogen, icu-format
 msgid "Close sign-in on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:318
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:387
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:334
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:403
 #, elixir-autogen, icu-format
 msgid "Closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:332
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:348
 #, elixir-autogen, icu-format
 msgid "No new accounts, except for an address on the allowed list below."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:269
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:285
 #, elixir-autogen, icu-format
 msgid "Password reset is closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:348
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:364
 #, elixir-autogen, icu-format
 msgid "Permissions that still get in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:263
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:279
 #, elixir-autogen, icu-format
 msgid "Registration is closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:338
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:354
 #, elixir-autogen, icu-format
 msgid "Reset emails go only to the people allowed below, and a reset link already sent stops working for everyone else."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:270
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:286
 #, elixir-autogen, icu-format
 msgid "Resetting a password is switched off on this site for now."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:257
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:273
 #, elixir-autogen, icu-format
 msgid "Sign-in is closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:281
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:297
 #, elixir-autogen, icu-format
 msgid "Sign-in links are closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:282
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:298
 #, elixir-autogen, icu-format
 msgid "Signing in by email link is switched off on this site for now."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:258
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:274
 #, elixir-autogen, icu-format
 msgid "Signing in is switched off on this site for now."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:346
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:358
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:362
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:374
 #, elixir-autogen, icu-format
 msgid "Still allowed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:362
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:378
 #, elixir-autogen, icu-format
 msgid "These addresses pass whatever is closed above, separated by commas, and may register while registration is closed."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:264
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:280
 #, elixir-autogen, icu-format
 msgid "This site is not taking new accounts for now."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:350
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:366
 #, elixir-autogen, icu-format
 msgid "Whoever holds one of these passes whatever is closed above, separated by commas — *, admin:dashboard:*."
 msgstr ""
@@ -7599,22 +7600,22 @@ msgstr ""
 msgid "Sign-in limits, closing sign-in or registration, and who still gets in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:311
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:327
 #, elixir-autogen, icu-format
 msgid "Nobody signs in — by password, sign-in link or the API — but the people allowed below. Masters always can. Whoever is already signed in stays, unless the next switch is on."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:321
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:337
 #, elixir-autogen, icu-format
 msgid "Sign out who is signed in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:322
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:338
 #, elixir-autogen, icu-format
 msgid "Sign out who is signed in on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:324
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:340
 #, elixir-autogen, icu-format
 msgid "While sign-in is closed, whoever could not sign in now is signed out on every device, at their next page, click or API call. Masters and the people allowed below stay."
 msgstr ""
@@ -7717,7 +7718,7 @@ msgstr ""
 msgid "Sign in with your password"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:253
+#: lib/mishka_cms_core_web/auth_controller.ex:297
 #, elixir-autogen, icu-format
 msgid "Sign in with your password and the code from your authenticator app."
 msgstr ""
@@ -7765,12 +7766,12 @@ msgstr ""
 msgid "Your authenticator is turned off. Sign-ins ask for the password alone."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1233
+#: lib/mishka_cms_core/layouts.ex:1236
 #, elixir-autogen, icu-format
 msgid "Show {$count} more"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1243
+#: lib/mishka_cms_core/layouts.ex:1246
 #, elixir-autogen, icu-format
 msgid "Show less"
 msgstr ""
@@ -8658,7 +8659,7 @@ msgid "Changes show in the editor as you type."
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2186
-#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:248
+#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:263
 #, elixir-autogen, icu-format
 msgid "Choose"
 msgstr ""
@@ -9157,7 +9158,7 @@ msgstr ""
 msgid "That kit's name is not valid — use lowercase letters, numbers, - and _, start with a letter or a number, and stay within 64 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2675
+#: lib/mishka_cms_core/accounts/user.ex:2705
 #, elixir-autogen, icu-format
 msgid "You could not be logged out. Try again."
 msgstr ""
@@ -9237,7 +9238,7 @@ msgstr ""
 msgid "The color of the browser's toolbar on phones for this page, as #rrggbb. The site's Theme color setting by default, when it has one."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:302
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:318
 #, elixir-autogen, icu-format
 msgid "A one-time link sent to the account's email. Off, links go only to the people allowed under Still allowed, and one already sent stops working for everyone else."
 msgstr ""
@@ -9282,12 +9283,12 @@ msgstr ""
 msgid "Only an existing master account can sign in here this way."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:292
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:308
 #, elixir-autogen, icu-format
 msgid "Password on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:275
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:291
 #, elixir-autogen, icu-format
 msgid "Password sign-in is off"
 msgstr ""
@@ -9297,12 +9298,12 @@ msgstr ""
 msgid "Sign in with an account there. Its keys appear below once it is on."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:300
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:316
 #, elixir-autogen, icu-format
 msgid "Sign-in links by email"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:301
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:317
 #, elixir-autogen, icu-format
 msgid "Sign-in links by email on every site"
 msgstr ""
@@ -9312,12 +9313,12 @@ msgstr ""
 msgid "Sign-in methods"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:293
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:309
 #, elixir-autogen, icu-format
 msgid "Signing in and registering with an email and a password. Off, only the people allowed under Still allowed use one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:623
+#: lib/mishka_cms_core_web/auth_controller.ex:667
 #, elixir-autogen, icu-format
 msgid "Signing in with that service did not finish. Try again."
 msgstr ""
@@ -9337,7 +9338,7 @@ msgstr ""
 msgid "This site does not make accounts this way. Create one first, or sign in another way."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:276
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:292
 #, elixir-autogen, icu-format
 msgid "This site does not take passwords for now. Sign in another way."
 msgstr ""
@@ -9625,7 +9626,7 @@ msgstr ""
 msgid "{$label} takes one word, such as danger."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:987
+#: lib/mishka_cms_core/layouts.ex:988
 #: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:313
 #, elixir-autogen, icu-format
 msgid "Open"
@@ -9636,13 +9637,13 @@ msgstr ""
 msgid "Preview with"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1473
+#: lib/mishka_cms_core/layouts.ex:1491
 #: lib/mishka_cms_core/layouts/topbar_search.ex:314
 #: lib/mishka_cms_core/layouts/topbar_search.ex:337
 #: lib/mishka_cms_core/layouts/topbar_search.ex:350
 #: lib/mishka_cms_core/layouts/topbar_search.ex:380
-#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:270
-#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:271
+#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:290
+#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:291
 #, elixir-autogen, icu-format
 msgid "Search"
 msgstr ""
@@ -9794,22 +9795,22 @@ msgstr ""
 msgid "The site tagline setting, in the page's language when Translations has it. Empty leaves out whatever uses it."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:318
+#: lib/mishka_cms_core/layouts.ex:319
 #, elixir-autogen, icu-format
 msgid "Back to {$label}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:319
+#: lib/mishka_cms_core/layouts.ex:320
 #, elixir-autogen, icu-format
 msgid "Back to the menu"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:708
+#: lib/mishka_cms_core/layouts.ex:709
 #, elixir-autogen, icu-format
 msgid "Open the entries under {$label}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:601
+#: lib/mishka_cms_core/layouts.ex:602
 #, elixir-autogen, icu-format
 msgid "Show or hide the entries under {$label}"
 msgstr ""
@@ -9908,7 +9909,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} job failed}}\n* {{{$count} jobs failed}}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1623
+#: lib/mishka_cms_core/layouts.ex:1641
 #, elixir-autogen, icu-format
 msgid "All good"
 msgstr ""
@@ -9933,12 +9934,12 @@ msgstr ""
 msgid "Close the search"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1622
+#: lib/mishka_cms_core/layouts.ex:1640
 #, elixir-autogen, icu-format
 msgid "Heads up"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1621
+#: lib/mishka_cms_core/layouts.ex:1639
 #, elixir-autogen, icu-format
 msgid "Needs a look"
 msgstr ""
@@ -9958,8 +9959,8 @@ msgstr ""
 msgid "Open the activity log to see why"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:950
-#: lib/mishka_cms_core/layouts.ex:964
+#: lib/mishka_cms_core/layouts.ex:951
+#: lib/mishka_cms_core/layouts.ex:965
 #, elixir-autogen, icu-format
 msgid "Status of this site"
 msgstr ""
@@ -9969,8 +9970,8 @@ msgstr ""
 msgid "Try another word."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1019
-#: lib/mishka_cms_core/layouts.ex:1049
+#: lib/mishka_cms_core/layouts.ex:1020
+#: lib/mishka_cms_core/layouts.ex:1050
 #, elixir-autogen, icu-format
 msgid "What needs you"
 msgstr ""
@@ -10299,23 +10300,23 @@ msgstr ""
 msgid "Seconds between sign-in link emails to one account"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:391
-#: lib/mishka_cms_core_web/auth_controller.ex:395
+#: lib/mishka_cms_core_web/auth_controller.ex:437
+#: lib/mishka_cms_core_web/auth_controller.ex:441
 #, elixir-autogen, icu-format
 msgid "Your password is set."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:611
+#: lib/mishka_cms_core_web/auth_controller.ex:689
 #, elixir-autogen, icu-format
 msgid "This confirmation link was used already or has ended. Sign in, or ask for a sign-in link."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:600
+#: lib/mishka_cms_core_web/auth_controller.ex:646
 #, elixir-autogen, icu-format
 msgid "This link to set your password was used already or has ended. Ask for a new one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:591
+#: lib/mishka_cms_core_web/auth_controller.ex:637
 #, elixir-autogen, icu-format
 msgid "This sign-in link was used already or has ended. Send yourself a new one."
 msgstr ""
@@ -10326,7 +10327,7 @@ msgid "Discard your changes?"
 msgstr ""
 
 #: lib/mishka_cms_core/layouts/site_switcher.ex:438
-#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:325
+#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:351
 #, elixir-autogen, icu-format
 msgid "Show more"
 msgstr ""
@@ -10336,7 +10337,7 @@ msgstr ""
 msgid "Choose a site"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:313
+#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:339
 #, elixir-autogen, icu-format
 msgid "Nothing matches"
 msgstr ""
@@ -10346,7 +10347,7 @@ msgstr ""
 msgid "The default folder"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:306
+#: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:332
 #, elixir-autogen, icu-format
 msgid "The list could not be read."
 msgstr ""
@@ -10356,7 +10357,7 @@ msgstr ""
 msgid "Keep editing"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/windows.ex:263
+#: lib/mishka_cms_core_web/live/admin/windows.ex:268
 #, elixir-autogen, icu-format
 msgid "What you typed in this window is lost."
 msgstr ""
@@ -10406,7 +10407,7 @@ msgstr ""
 msgid "Last answer"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:253
+#: lib/mishka_cms_core_web/live/admin/ask.ex:255
 #, elixir-autogen, icu-format
 msgid "Please say why, in a few words."
 msgstr ""
@@ -10614,17 +10615,17 @@ msgstr ""
 msgid "Waiting"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/windows.ex:163
+#: lib/mishka_cms_core_web/live/admin/windows.ex:168
 #, elixir-autogen, icu-format
 msgid "What you typed on this tab is lost."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:868
+#: lib/mishka_cms_core/layouts.ex:869
 #, elixir-autogen, icu-format
 msgid "Open the {$section} menu"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1402
+#: lib/mishka_cms_core/layouts.ex:1420
 #, elixir-autogen, icu-format
 msgid "{$section} menu"
 msgstr ""
@@ -10953,17 +10954,27 @@ msgstr ""
 msgid "Upload and organize images, videos, recordings, and documents."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:283
+#: lib/mishka_cms_core_web/auth_controller.ex:327
 #, elixir-autogen, icu-format
 msgid "Your account has been made."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:280
+#: lib/mishka_cms_core_web/auth_controller.ex:324
 #, elixir-autogen, icu-format
 msgid "Your email address has now been confirmed."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:282
+#: lib/mishka_cms_core_web/auth_controller.ex:326
 #, elixir-autogen, icu-format
 msgid "Your password has been changed."
+msgstr ""
+
+#: lib/mishka_cms_core_web/auth_controller.ex:219
+#, elixir-autogen, icu-format
+msgid "The account this link was sent for is now confirmed. You stay signed in to yours."
+msgstr ""
+
+#: lib/mishka_cms_core_web/auth_controller.ex:685
+#, elixir-autogen, icu-format
+msgid "This confirmation link was used already or has ended. You are still signed in."
 msgstr ""
