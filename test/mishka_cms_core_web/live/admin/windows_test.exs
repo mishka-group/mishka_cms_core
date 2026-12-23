@@ -62,6 +62,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsHostLive do
       <Windows.drawer id="rule-drawer" title="Change the rule">
         <p id="drawer-body">The rule's form</p>
       </Windows.drawer>
+      <Windows.drawer id="step-drawer" title="Change the step" />
+      <Windows.drawer id="note-drawer" title="Change the note" />
       <Ask.window question={@question} />
     </div>
     """
@@ -189,6 +191,83 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsTest do
     test "a form outside every window is left to the page", %{view: view} do
       send(view.pid, {:form_dirty, "search-form", true})
       assert state(view) =~ "left=-1"
+    end
+  end
+
+  describe "Escape" do
+    @panels ~w(rule-drawer step-drawer note-drawer)
+
+    # Every panel of a page hears the key, in the order they are drawn, and a question last.
+    defp press_escape(view) do
+      question? = has_element?(view, "#admin-question")
+
+      for id <- @panels,
+          do: view |> element("##{id}-panel") |> render_keydown(%{"key" => "Escape"})
+
+      if question?, do: view |> element("#admin-question") |> render_keydown(%{"key" => "Escape"})
+      render(view)
+    end
+
+    defp open_drawers(view, ids) do
+      for id <- ids do
+        render_click(view, "open_drawer", %{"id" => id})
+        assert_push_event(view, "gervaz:exec-js", %{target: ^id})
+      end
+    end
+
+    defp refute_closed(view, ids) do
+      for id <- ids, do: refute_push_event(view, "gervaz:exec-js", %{target: ^id}, 0)
+    end
+
+    test "closes the window opened last, wherever it is drawn, and one more a press", %{
+      view: view
+    } do
+      open_drawers(view, ["note-drawer", "rule-drawer", "step-drawer"])
+
+      press_escape(view)
+      assert_push_event(view, "gervaz:exec-js", %{target: "step-drawer", js: js})
+      assert js =~ "hide"
+      refute_closed(view, @panels)
+
+      press_escape(view)
+      assert_push_event(view, "gervaz:exec-js", %{target: "rule-drawer"})
+      refute_closed(view, @panels)
+
+      press_escape(view)
+      assert_push_event(view, "gervaz:exec-js", %{target: "note-drawer"})
+      refute_closed(view, @panels)
+    end
+
+    test "closes a window opened after the last press, though it is drawn first", %{view: view} do
+      open_drawers(view, ["step-drawer", "note-drawer"])
+      press_escape(view)
+      assert_push_event(view, "gervaz:exec-js", %{target: "note-drawer"})
+
+      open_drawers(view, ["rule-drawer"])
+      press_escape(view)
+      assert_push_event(view, "gervaz:exec-js", %{target: "rule-drawer"})
+      refute_closed(view, @panels)
+    end
+
+    test "answers the question over a window and leaves the window", %{view: view} do
+      open_drawers(view, ["rule-drawer", "step-drawer"])
+      send(view.pid, {:form_dirty, "step-form", true})
+
+      press_escape(view)
+      assert has_element?(view, "[data-role=gervaz-question]", "Discard your changes?")
+
+      press_escape(view)
+      refute has_element?(view, "[data-role=gervaz-question]")
+      refute_closed(view, @panels)
+
+      press_escape(view)
+      assert has_element?(view, "[data-role=gervaz-question]")
+    end
+
+    test "still closes a window the page does not track", %{view: view} do
+      press_escape(view)
+      assert_push_event(view, "gervaz:exec-js", %{target: "rule-drawer", js: js})
+      assert js =~ "hide"
     end
   end
 

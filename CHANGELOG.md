@@ -14,6 +14,7 @@
 - The dashboard greets a person by their own name, and by what stands before the @ of their address when they have none, instead of by a role such as "admin"
 - A live admin page can keep the reads of its counts apart: `LivePage.follow(socket, topics, every: 5_000)` reads the first change at once and then at most once in that time, however many changes a busy site sends. Resume reads without waiting, and `[:mishka_cms, :live_page, :settled]` says how long a read was put off (`:wait`)
 - The live button of an admin page (`LivePage.live_toggle/1`) says "Live updates", and "Updates paused" while it is held: "Live" beside the state of a record read as the state of the record
+- An Escape on an admin page with more than one window or drawer open closes only the one opened last, and the focus goes back one step, to what opened it: every window of the page answered the press, so all of them closed and each took a step of the kept focus. A question over a window is answered alone too (`MishkaCmsCoreWeb.Live.Admin.Windows`)
 
 # Changelog for MishkaCmsCore 0.0.10
 
