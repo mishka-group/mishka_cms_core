@@ -612,6 +612,51 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       end
     end
 
+    # ONLY WHERE THE FLAG PICKED THE MASTERS' ACCOUNTS, which leaves the page without a tenant: a
+    # page of any other site has one, and never sends the flag on.
+    test "the token pages and the way back to sign in stay with the masters' accounts", %{
+      site: site,
+      pages: pages
+    } do
+      query = %{"token" => "emailed", "master_user" => "true"}
+
+      for {path, route} <- [
+            {"/:lang/auth/magic-link/:token", "/api/auth/user/magic_link"},
+            {"/:lang/auth/confirm-new-user/:token", "/api/auth/user/confirm_new_user"},
+            {"/:lang/auth/password-reset/:token", "/api/auth/user/password/reset"}
+          ] do
+        masters = page_html(pages[path], site, "en", query, %{current_tenant: nil})
+        assert masters =~ ~s(action="#{route}?master_user=true"), path
+        assert masters =~ ~s(href="/auth?master_user=true"), path
+
+        refute page_html(pages[path], site, "en", query) =~ "master_user", path
+      end
+    end
+
+    test "a sign-in link's code step signs a master in as a master", %{site: site, pages: pages} do
+      master = create_user!(email: "coded#{System.unique_integer([:positive])}@example.com")
+      {:ok, pending} = MishkaCmsCore.Accounts.SecondFactor.Pending.token(master)
+      query = %{"second_step" => pending, "master_user" => "true"}
+
+      html = page_html(pages["/:lang/auth"], site, "en", query, %{current_tenant: nil})
+      assert html =~ ~s(id="auth-second-factor-form")
+      assert html =~ ~s(href="/auth?master_user=true")
+
+      {:noreply, socket} =
+        pages["/:lang/auth"].handle_event(
+          "sign_in",
+          %{"user" => %{"totp_code" => "123456"}},
+          socket(site, query, nil)
+        )
+
+      {:redirect, %{to: to}} = socket.redirected
+
+      assert %URI{path: "/api/auth/user/password/sign_in_with_token", query: carried} =
+               URI.parse(to)
+
+      assert %{"master_user" => "true", "token" => _token} = URI.decode_query(carried)
+    end
+
     # A REQUEST'S EMAIL LINKS BACK: the form a request is sent with carries the verified path in its
     # context, where the sender reads it (`MishkaCmsCore.Accounts.Helper.requested_return_to/1`).
     test "a request form carries the verified return_to's path, and nothing else", %{

@@ -192,7 +192,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
   The pages read these assigns besides the ones every runtime page has: `current_tenant` (the site
   a form signs into, `nil` for a master), `client_request` (`%{remote_ip: String.t() | nil}`, what
   the rate limits count), `query_params["token"]` on the token pages and
-  `query_params["return_to"]`, carried on when `MishkaCmsCoreWeb.ReturnTo.verify/2` accepts it.
+  `query_params["return_to"]`, carried on when `MishkaCmsCoreWeb.ReturnTo.verify/2` accepts it, and
+  `query_params["master_user"]`, carried on while `current_tenant` is `nil`.
 
   Every word goes through `t/1`, so a page answers in any language the site publishes in. A language
   with built-in words (Arabic today) gets a row for each of them; any other reads the English until
@@ -4158,7 +4159,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
-  # A SIGN-IN PAGE'S ADDRESS, with the verified `return_to` carried on to it.
+  # A SIGN-IN PAGE'S ADDRESS, with the verified `return_to` and the masters' accounts carried on.
   defp auth_helper("returning") do
     helper("returning", "assigns, path", ~S'''
     case return_params(assigns) do
@@ -4181,15 +4182,25 @@ defmodule MishkaCmsCore.Install.StarterContent do
   end
 
   # ONLY A TOKEN THIS APPLICATION SIGNED; a stranger's string never reaches a form action.
+  #
+  # AND WHICH ACCOUNTS THE PAGE SIGNS IN: the master site forgets the masters' when a sign-in page is
+  # opened without `?master_user=true` (`MishkaCmsCore.Runtime.Plugs.SiteLookupPlug`). A page the
+  # flag did not open that way has the site as its tenant, and carries none.
   defp auth_helper("return_params") do
     helper("return_params", "assigns", ~S'''
     endpoint = Application.fetch_env!(:mishka_cms_core, :endpoint)
+    query = assigns[:query_params] || %{}
 
-    with %{"return_to" => token} when is_binary(token) <- assigns[:query_params] || %{},
+    accounts =
+      if is_nil(assigns[:current_tenant]) and query["master_user"] == "true",
+        do: %{"master_user" => "true"},
+        else: %{}
+
+    with %{"return_to" => token} when is_binary(token) <- query,
          true <- is_binary(MishkaCmsCoreWeb.ReturnTo.verify(endpoint, token)) do
-      %{"return_to" => token}
+      Map.put(accounts, "return_to", token)
     else
-      _unverified -> %{}
+      _unverified -> accounts
     end
     ''')
   end

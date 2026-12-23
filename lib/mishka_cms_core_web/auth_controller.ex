@@ -60,6 +60,9 @@ defmodule MishkaCmsCoreWeb.AuthController do
   - **Second Factor**: An account with an authenticator gets a session only from the password
     sign-in, which asked for its code (`MishkaCmsCore.Accounts.SecondFactor`); any other way in
     ends on the sign-in page with its token revoked
+  - **Accounts Kept**: On the master site, a sign-in that asked for the masters' accounts
+    (`?master_user=true`) comes back to a sign-in page that still does, whatever it is told there;
+    every other site signs in its own accounts only
   - **XSS Prevention**: Secure session handling prevents cross-site attacks
 
   ## Error Message Examples
@@ -251,9 +254,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
   # A PROVIDER'S SIGN-IN OF AN ACCOUNT WITH AN AUTHENTICATOR goes on to the sign-in page's code step
   # with a token that only waits for the code (`MishkaCmsCore.Accounts.SecondFactor.Pending`),
-  # and no session. A master's goes on as a master sign-in (`?master_user=true`): the sign-in page
-  # forgets the master sign-in when it is opened without it (`SiteLookupPlug`), and would then check
-  # a master's token as one of the site's.
+  # and no session.
   defp code_step?({strategy, :callback}, user) when strategy in @provider_strategies,
     do: SecondFactor.asked?(user)
 
@@ -264,19 +265,13 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
     case SecondFactor.Pending.token(user) do
       {:ok, pending} ->
-        redirect(conn,
-          to: sign_in_page(conn) <> "?" <> URI.encode_query(code_step_query(user, pending))
-        )
+        query = conn |> return_query() |> Map.put("second_step", pending)
+        redirect(conn, to: sign_in_page(conn, "", query))
 
       {:error, _error} ->
         second_factor_owed(conn, nil)
     end
   end
-
-  defp code_step_query(%{site_id: nil}, pending),
-    do: %{"second_step" => pending, "master_user" => "true"}
-
-  defp code_step_query(_site_account, pending), do: %{"second_step" => pending}
 
   # A WAY IN THAT ASKED NO AUTHENTICATOR CODE opens no session for an account that has one: only the
   # password sign-in asks for it (`MishkaCmsCore.Accounts.SecondFactor`). A sign-in link is refused
@@ -328,16 +323,39 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
   # THE SIGN-IN PAGE IN THE LANGUAGE THE VISITOR READS PAGES IN — the one the last page they read
   # left in the session (`MishkaCmsCore.Runtime.Plugs.LanguagePlug`), so a sign-in started on
-  # `/ar/auth` comes back to `/ar/auth`.
-  defp sign_in_page(conn) do
+  # `/ar/auth` comes back to `/ar/auth`. `under` is a page under it (`"/magic-link"`).
+  #
+  # FOR THE ACCOUNTS THE SIGN-IN ASKED FOR: the master site forgets a master sign-in when a sign-in
+  # page is opened without `?master_user=true` (`SiteLookupPlug`), which would then take the right
+  # password of a master for a wrong one of the site's. Every other site ignores the flag, so it is
+  # never sent there.
+  defp sign_in_page(conn, under \\ "", query \\ %{}) do
     site_id =
       case conn.assigns[:current_site] do
         %{id: id} -> id
         _no_site -> nil
       end
 
-    path(conn, SiteLookupPlug.auth_address(get_session(conn, Languages.session()), site_id))
+    address =
+      path(conn, SiteLookupPlug.auth_address(get_session(conn, Languages.session()), site_id))
+
+    case Map.merge(query, accounts(conn)) do
+      none when none == %{} -> address <> under
+      query -> address <> under <> "?" <> URI.encode_query(query)
+    end
   end
+
+  defp accounts(%{assigns: %{current_site: %{master: true}}} = conn),
+    do: if(get_session(conn, :master_mode) == true, do: %{"master_user" => "true"}, else: %{})
+
+  defp accounts(_not_the_master_site), do: %{}
+
+  # The `return_to` the request carried, when this application signed it.
+  defp return_query(%{params: %{"return_to" => return_to}} = conn) do
+    if ReturnTo.verify(conn, return_to), do: %{"return_to" => return_to}, else: %{}
+  end
+
+  defp return_query(_conn), do: %{}
 
   # AN OFFLINE SITE SIGNS IN ONLY THOSE WHO MAY SEE IT. Every way in ends here — password, magic
   # link, password reset, OAuth, `?master_user=true` — so this is the one place that has to ask. An
@@ -710,14 +728,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
   defp failure_page(conn, _failure_type), do: sign_in_page(conn)
 
-  defp asking_again(conn, page) do
-    address = sign_in_page(conn) <> page
-
-    case ReturnTo.verify(conn, conn.params["return_to"]) do
-      nil -> address
-      _path -> address <> "?" <> URI.encode_query(%{"return_to" => conn.params["return_to"]})
-    end
-  end
+  defp asking_again(conn, page), do: sign_in_page(conn, page, return_query(conn))
 
   def sign_out(conn, _params) do
     user_id =

@@ -1158,6 +1158,64 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
     end
   end
 
+  # THE MASTERS' SIGN-IN COMES BACK TO THE MASTERS' SIGN-IN PAGE: one opened without
+  # `?master_user=true` signs in the site's accounts, and calls a master's right password wrong.
+  describe "a sign-in page the masters' sign-in is sent back to" do
+    defp person(:master), do: user_with(["admin:dashboard:*"], nil)
+
+    defp open_page(path, host, session) do
+      :get
+      |> build_conn(path)
+      |> with_host(host)
+      |> Plug.Test.init_test_session(session)
+      |> Plug.Conn.fetch_query_params()
+      |> SiteLookupPlug.call(SiteLookupPlug.init([]))
+    end
+
+    defp as_master(method, path, params) do
+      build_conn()
+      |> with_host()
+      |> Plug.Test.init_test_session(%{master_mode: true})
+      |> dispatch(@endpoint, method, path, params)
+    end
+
+    test "still asks for the masters' accounts, whatever went wrong" do
+      master = :master |> person() |> enable_authenticator!()
+      strategy = AshAuthentication.Info.strategy!(User, :password)
+      {:ok, reset} = AshAuthentication.Strategy.Password.reset_token_for(strategy, master)
+
+      new_password = %{
+        "user" => %{
+          "reset_token" => reset,
+          "password" => @password,
+          "password_confirmation" => @password
+        }
+      }
+
+      asked = %{"user" => %{"email" => "nobody@example.com"}}
+
+      for {method, route, params, page} <- [
+            {:get, "password/sign_in_with_token?token=no", %{}, "/auth"},
+            {:post, "magic_link/request", asked, "/auth"},
+            {:post, "magic_link", %{"user" => %{"token" => "no"}}, "/auth/magic-link"},
+            {:post, "password/reset", new_password, "/auth"},
+            {:post, "password/reset", new_password, "/auth/forgot-password"}
+          ] do
+        conn = as_master(method, "/api/auth/user/" <> route, params)
+        address = redirected_to(conn)
+
+        assert address == page <> "?master_user=true"
+        landed = open_page(address, "localhost", get_session(conn))
+        assert Ash.PlugHelpers.get_tenant(landed) == nil
+      end
+    end
+
+    test "asks for the site's own accounts when the sign-in did", %{conn: conn} do
+      failed = get(conn, "/api/auth/user/password/sign_in_with_token?token=no")
+      assert redirected_to(failed) == "/auth"
+    end
+  end
+
   # A RESET OR A MAGIC LINK ASKED FOR OVER ITS ROUTE ends with no user signed in, whether or not an
   # account holds the address, and goes back to `/auth` saying neither.
   describe "a reset or a magic link asked for over its route" do
