@@ -75,7 +75,7 @@ defmodule MishkaCmsCoreWeb.Test.DashboardHomeTest do
       assert String.ends_with?(greeted(conn, create_admin("boss@example.com")), ", boss")
     end
 
-    defp staff(permissions, site, facts \\ %{}) do
+    defp staff(permissions, site, facts) do
       permissions
       |> create_user_with_permissions!(site_id: site.id)
       |> Ecto.Changeset.change(facts)
