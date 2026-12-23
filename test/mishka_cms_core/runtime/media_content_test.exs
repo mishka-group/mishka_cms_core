@@ -114,6 +114,8 @@ defmodule MishkaCmsCore.Runtime.MediaContentTest do
           "/dot.png" -> served(conn, "image/png", Files.png())
           "/words.png" -> served(conn, "image/png", "plain words")
           "/page.png" -> served(conn, "text/html", Files.html())
+          "/planning.m4a" -> served(conn, "audio/x-m4a", Files.m4a())
+          "/page.m4a" -> served(conn, "text/html", Files.html())
         end
       end)
 
@@ -130,6 +132,20 @@ defmodule MishkaCmsCore.Runtime.MediaContentTest do
       assert %{site_id: site_id, type: :images, format: "png"} = media
       assert site_id == ctx.site.id
       assert_receive {:requested, "/dot.png"}
+    end
+
+    test "takes a recording under the type its server calls it, and no page called one", ctx do
+      assert {:ok, %{type: :audio, format: "m4a"}} =
+               Runtime.upload_media_from_url("https://files.example/planning.m4a",
+                 actor: ctx.admin,
+                 tenant: ctx.site.id
+               )
+
+      assert {:error, %Ash.Error.Invalid{errors: [%{field: :url}]}} =
+               Runtime.upload_media_from_url("https://files.example/page.m4a",
+                 actor: ctx.admin,
+                 tenant: ctx.site.id
+               )
     end
 
     test "is refused to another site's admin, a user without media, and a site admin's twin, downloading nothing",

@@ -637,7 +637,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
         )
 
       assert changeset.valid?, "Valid media types should be accepted"
-      assert type in [:images, :videos, :documents]
+      assert type in [:images, :videos, :audio, :documents]
     end
   end
 
@@ -712,7 +712,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaPropertyTest do
   end
 
   defp valid_type_generator do
-    member_of([:images, :videos, :documents])
+    member_of([:images, :videos, :audio, :documents])
   end
 
   defp valid_size_generator do

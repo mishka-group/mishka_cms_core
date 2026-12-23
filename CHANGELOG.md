@@ -6,6 +6,7 @@
 - `use MishkaCmsCore.ExtensionLiveView` passes `log:` to `Phoenix.LiveView`, so an extension's page a key or a secret is typed on logs none of its events with `log: false`; it was dropped
 - A code box (`PbCodeEditor`) sends what was typed last as soon as the reader leaves it: text typed within the field's debounce of a click elsewhere was lost with the box, as LiveView waits for the textarea's `blur` and the editor has the focus
 - The stop of a step that is done but whose own pill warns ("Ended: no tools") is amber in the admin's step lane; it was green over an amber pill (`MishkaCmsCoreWeb.Live.Admin.Stepper`)
+- The media library takes recordings: `.mp3`, `.m4a`, `.wav` and `.ogg`, stored as the type `:audio`. The first bytes are checked as every upload's (`Runtime.FileSignature` knows `:mp3`, `:wav` and `:ogg`), and a recording is served with its own type and `nosniff`, from disk and from a bucket. The library has an Audio filter and badge, Preview plays a recording, and a video too, in a player, and the content editor offers the recordings for the `src` of an audio component. `Media.extensions/0` names what an upload takes by type, `Media.accept/1` is the `accept` of an `allow_upload/3` for one type, and `Media.content_type/1` the type a file is served with
 
 # Changelog for MishkaCmsCore 0.0.10
 

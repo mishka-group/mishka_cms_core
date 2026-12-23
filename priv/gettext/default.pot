@@ -990,7 +990,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/runtime/authoring/icons.ex:128
 #: lib/mishka_cms_core/runtime/authoring/icons/bundled.ex:40
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1339
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1342
 #, elixir-autogen, icu-format
 msgid "All"
 msgstr ""
@@ -1056,7 +1056,7 @@ msgstr ""
 msgid "Applying essential settings"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:238
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:240
 #, elixir-autogen, icu-format
 msgid "Archive"
 msgstr ""
@@ -1130,7 +1130,7 @@ msgstr ""
 msgid "Awaiting review"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:623
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:619
 #, elixir-autogen, icu-format
 msgid "Back"
 msgstr ""
@@ -1306,7 +1306,7 @@ msgid "CSS Bundle"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/ask.ex:186
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1028
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1034
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:338
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1220
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1267
@@ -1329,7 +1329,7 @@ msgstr ""
 msgid "Centred, width-capped, with side padding."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:836
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:842
 #, elixir-autogen, icu-format
 msgid "Change"
 msgstr ""
@@ -1401,7 +1401,7 @@ msgstr ""
 msgid "Choose another form."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2180
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2183
 #, elixir-autogen, icu-format
 msgid "Choose from the media library"
 msgstr ""
@@ -1443,8 +1443,8 @@ msgstr ""
 
 #: lib/mishka_cms_core/layouts.ex:1395
 #: lib/mishka_cms_core/layouts.ex:1417
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1242
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1535
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1245
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1538
 #: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:116
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:210
 #, elixir-autogen, icu-format
@@ -1574,7 +1574,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/__mixins/component_paper_trail_mixin.ex:33
 #: lib/mishka_cms_core/runtime/runtime_status.ex:46
 #: lib/mishka_cms_core/runtime/site_health.ex:49
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1699
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1702
 #, elixir-autogen, icu-format
 msgid "Component"
 msgstr ""
@@ -1699,7 +1699,7 @@ msgid "Could not load activity"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:274
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:132
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:134
 #, elixir-autogen, icu-format
 msgid "Could not load folders"
 msgstr ""
@@ -1857,7 +1857,7 @@ msgid "Deactivate this site? It will stop serving requests."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/authoring/inspector.ex:1488
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2296
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2299
 #, elixir-autogen, icu-format
 msgid "Default: {$value}"
 msgstr ""
@@ -1985,11 +1985,11 @@ msgstr ""
 msgid "Domain not found"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1577
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:866
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1580
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:872
 #: lib/mishka_cms_core_web/live/admin/components/runtime_status_timeline.ex:281
 #: lib/mishka_cms_core_web/live/admin/dashboard/home/index.html.heex:50
-#: lib/mishka_cms_core_web/live/admin/stepper.ex:75
+#: lib/mishka_cms_core_web/live/admin/stepper.ex:77
 #, elixir-autogen, icu-format
 msgid "Done"
 msgstr ""
@@ -2024,7 +2024,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/dashboard/widget.ex:444
 #: lib/mishka_cms_core/dashboard/widget.ex:487
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1941
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1944
 #: lib/mishka_cms_core_web/ui_adapters/admin.ex:393
 #, elixir-autogen, icu-format
 msgid "Drag to move"
@@ -2271,7 +2271,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:825
 #: lib/mishka_cms_core_web/live/admin/components/runtime_status_timeline.ex:298
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:249
-#: lib/mishka_cms_core_web/live/admin/stepper.ex:79
+#: lib/mishka_cms_core_web/live/admin/stepper.ex:81
 #, elixir-autogen, icu-format
 msgid "Failed"
 msgstr ""
@@ -2330,7 +2330,7 @@ msgstr ""
 msgid "Focus first"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:88
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:90
 #, elixir-autogen, icu-format
 msgid "Folders"
 msgstr ""
@@ -3055,8 +3055,8 @@ msgstr ""
 msgid "Live sync enabled"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:795
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:382
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:797
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:384
 #, elixir-autogen, icu-format
 msgid "Load more"
 msgstr ""
@@ -3087,14 +3087,14 @@ msgstr ""
 msgid "Loading versions…"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:272
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:380
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:274
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:382
 #, elixir-autogen, icu-format
 msgid "Loading..."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1351
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:795
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1354
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:797
 #: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:71
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:380
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:779
@@ -3464,7 +3464,7 @@ msgstr ""
 msgid "Next drafts"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2253
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2256
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:191
 #, elixir-autogen, icu-format
 msgid "No"
@@ -4003,7 +4003,7 @@ msgstr ""
 msgid "Performance Metrics"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:362
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:364
 #, elixir-autogen, icu-format
 msgid "Permanently Delete"
 msgstr ""
@@ -4314,8 +4314,8 @@ msgstr ""
 msgid "Registered"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1970
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1971
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1973
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1974
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:851
 #, elixir-autogen, icu-format
 msgid "Remove"
@@ -4423,7 +4423,7 @@ msgstr ""
 msgid "Reset your password"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:348
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:350
 #: lib/mishka_cms_core_web/templates/version_history.ex:273
 #, elixir-autogen, icu-format
 msgid "Restore"
@@ -4464,7 +4464,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/dashboard/widgets/cms_status.ex:194
 #: lib/mishka_cms_core/dashboard/widgets/runtime_health.ex:55
-#: lib/mishka_cms_core_web/live/admin/stepper.ex:77
+#: lib/mishka_cms_core_web/live/admin/stepper.ex:79
 #, elixir-autogen, icu-format
 msgid "Running"
 msgstr ""
@@ -5175,8 +5175,8 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:262
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:270
 #: lib/mishka_cms_core/runtime/content_components.ex:1127
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1686
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1748
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1689
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1751
 #, elixir-autogen, icu-format
 msgid "Text"
 msgstr ""
@@ -5506,7 +5506,7 @@ msgstr ""
 msgid "This record no longer exists."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1464
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1467
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:568
 #, elixir-autogen, icu-format
 msgid "This site"
@@ -5849,11 +5849,6 @@ msgstr ""
 msgid "Upgrade Required"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:10
-#, elixir-autogen, icu-format
-msgid "Upload and organize images, videos, and documents."
-msgstr ""
-
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:521
 #, elixir-autogen, icu-format
 msgid "Usage Count"
@@ -5920,12 +5915,12 @@ msgstr ""
 msgid "Versions"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:112
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:114
 #, elixir-autogen, icu-format
 msgid "View Active"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:113
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:115
 #, elixir-autogen, icu-format
 msgid "View Archived"
 msgstr ""
@@ -6230,7 +6225,7 @@ msgstr ""
 msgid "XS"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2252
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2255
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:191
 #, elixir-autogen, icu-format
 msgid "Yes"
@@ -8341,25 +8336,25 @@ msgstr ""
 msgid "{$label} ({$tag}) could not be downloaded: {$reason}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:922
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:930
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:45
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:49
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:928
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:936
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:47
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:51
 #, elixir-autogen, icu-format
 msgid "All media"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:237
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:239
 #, elixir-autogen, icu-format
 msgid "Are you sure you want to archive this folder?"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:358
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:360
 #, elixir-autogen, icu-format
 msgid "Are you sure? This will permanently delete this folder and cannot be undone."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:301
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:303
 #, elixir-autogen, icu-format
 msgid "Could not load archived folders"
 msgstr ""
@@ -8379,9 +8374,9 @@ msgstr ""
 msgid "Folder deleted for good."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:909
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:915
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:227
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:35
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:37
 #, elixir-autogen, icu-format
 msgid "Folder path"
 msgstr ""
@@ -8406,22 +8401,22 @@ msgstr ""
 msgid "It is already here."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:274
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:276
 #, elixir-autogen, icu-format
 msgid "Load more folders"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:296
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:298
 #, elixir-autogen, icu-format
 msgid "Loading archived folders..."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:128
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:130
 #, elixir-autogen, icu-format
 msgid "Loading folders..."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:228
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:230
 #, elixir-autogen, icu-format
 msgid "Move"
 msgstr ""
@@ -8446,18 +8441,18 @@ msgstr ""
 msgid "Moved “{$name}” to the top level."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:97
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:99
 #, elixir-autogen, icu-format
 msgid "New folder here"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:321
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:323
 #, elixir-autogen, icu-format
 msgid "No archived folders"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:283
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:166
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:168
 #, elixir-autogen, icu-format
 msgid "No folders in here."
 msgstr ""
@@ -8467,7 +8462,7 @@ msgstr ""
 msgid "Open the folder it goes in, then press Move here."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:208
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:210
 #, elixir-autogen, icu-format
 msgid "Rename"
 msgstr ""
@@ -8477,17 +8472,17 @@ msgstr ""
 msgid "Saving…"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:55
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:57
 #, elixir-autogen, icu-format
 msgid "That folder is no longer in the library."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:154
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:156
 #, elixir-autogen, icu-format
 msgid "Up one level"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:286
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:288
 #, elixir-autogen, icu-format
 msgid "Viewing archived folders"
 msgstr ""
@@ -8513,29 +8508,29 @@ msgid "{$name} needs {$attrs}, so visitors see nothing here."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/error_status.ex:143
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2298
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2301
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1602
 #, elixir-autogen, icu-format
 msgid "Default"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1458
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1461
 #, elixir-autogen, icu-format
 msgid "Keeps state"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1483
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1486
 #, elixir-autogen, icu-format
 msgid "No component matches."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1294
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2036
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1297
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2039
 #, elixir-autogen, icu-format
 msgid "Search components"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1355
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1358
 #, elixir-autogen, icu-format
 msgid "The components could not be read."
 msgstr ""
@@ -8575,7 +8570,7 @@ msgstr ""
 msgid "Settings for"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:755
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:756
 #, elixir-autogen, icu-format
 msgid "{$name} is not a component this site can place in content."
 msgstr ""
@@ -8585,7 +8580,7 @@ msgstr ""
 msgid "Code block"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1519
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1522
 #: lib/mishka_cms_core_web/ui_adapters/admin.ex:391
 #, elixir-autogen, icu-format
 msgid "Component settings"
@@ -8641,22 +8636,22 @@ msgstr ""
 msgid "Write here — or place a component from Components."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:806
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:807
 #, elixir-autogen, icu-format
 msgid "{$name} could not be drawn with these settings, and the page would fail on it too — change its settings, or remove it."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1055
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1061
 #, elixir-autogen, icu-format
 msgid "Add one file at a time."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1235
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1238
 #, elixir-autogen, icu-format
 msgid "Add to the content"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1266
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1269
 #, elixir-autogen, icu-format
 msgid "All components"
 msgstr ""
@@ -8666,33 +8661,33 @@ msgstr ""
 msgid "Buttons"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1569
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1572
 #, elixir-autogen, icu-format
 msgid "Changes show in the editor as you type."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2183
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2186
 #: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:248
 #, elixir-autogen, icu-format
 msgid "Choose"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:629
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:806
 #, elixir-autogen, icu-format
 msgid "Choose a picture"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:629
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:804
 #, elixir-autogen, icu-format
 msgid "Choose a video"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1313
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1316
 #, elixir-autogen, icu-format
 msgid "Clear the search"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1344
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1347
 #, elixir-autogen, icu-format
 msgid "Click to place it at the cursor, or drag it into the text. Drop a component on a box to put it inside."
 msgstr ""
@@ -8712,62 +8707,62 @@ msgstr ""
 msgid "Edit as code"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2063
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2066
 #, elixir-autogen, icu-format
 msgid "Goes here"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1662
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1665
 #, elixir-autogen, icu-format
 msgid "Inside it"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1950
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1953
 #, elixir-autogen, icu-format
 msgid "Move down"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1949
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1952
 #, elixir-autogen, icu-format
 msgid "Move up"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1425
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1428
 #, elixir-autogen, icu-format
 msgid "No block matches — try All components."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:751
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:747
 #, elixir-autogen, icu-format
 msgid "Nothing here yet — upload the first one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:637
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:633
 #, elixir-autogen, icu-format
 msgid "Pick the record's site first — files belong to a site."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1265
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1268
 #, elixir-autogen, icu-format
 msgid "Ready blocks"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1294
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1297
 #, elixir-autogen, icu-format
 msgid "Search blocks"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2072
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2075
 #, elixir-autogen, icu-format
 msgid "Search to find more."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1056
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1062
 #, elixir-autogen, icu-format
 msgid "The file could not be uploaded."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1053
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1059
 #, elixir-autogen, icu-format
 msgid "The file is larger than 50 MB."
 msgstr ""
@@ -8777,22 +8772,22 @@ msgstr ""
 msgid "This is not one component — check the [[component …]] marker, then press Code again."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1054
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1060
 #, elixir-autogen, icu-format
 msgid "This kind of file cannot be used here."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1011
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1017
 #, elixir-autogen, icu-format
 msgid "Upload a file, or drop it here"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1259
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1262
 #, elixir-autogen, icu-format
 msgid "What to add"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2214
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2217
 #, elixir-autogen, icu-format
 msgid "{$setting} is {$value}"
 msgstr ""
@@ -8803,18 +8798,18 @@ msgstr ""
 msgid "Example {$n}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1880
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1881
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1883
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1884
 #, elixir-autogen, icu-format
 msgid "Fold or open"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2217
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2220
 #, elixir-autogen, icu-format
 msgid "No effect while {$settings} — choose another to use it."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1418
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1421
 #, elixir-autogen, icu-format
 msgid "Plain, to fill in"
 msgstr ""
@@ -8825,86 +8820,86 @@ msgstr ""
 msgid "Remove the picture"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2200
+#: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:2203
 #, elixir-autogen, icu-format
 msgid "That made no visible difference with the other settings as they are."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:709
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:705
 #, elixir-autogen, icu-format
 msgid "Choose from Media Manager"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:888
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:894
 #, elixir-autogen, icu-format
 msgid "Create"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:742
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:738
 #, elixir-autogen, icu-format
 msgid "Loading Media Manager…"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:960
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:966
 #, elixir-autogen, icu-format
 msgid "Loading folders…"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:746
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:742
 #, elixir-autogen, icu-format
 msgid "Media Manager could not be read."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:215
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:211
 #, elixir-autogen, icu-format
 msgid "Name the folder first."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:877
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:883
 #, elixir-autogen, icu-format
 msgid "New folder's name"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:443
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:439
 #, elixir-autogen, icu-format
 msgid "New folder…"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:382
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:383
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:441
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:378
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:379
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:437
 #, elixir-autogen, icu-format
 msgid "No folder"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:730
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:726
 #, elixir-autogen, icu-format
 msgid "Search Media Manager"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:322
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:318
 #, elixir-autogen, icu-format
 msgid "The file could not be added to Media Manager."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:227
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:223
 #, elixir-autogen, icu-format
 msgid "The folder could not be made — its name may be taken here."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:964
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:970
 #, elixir-autogen, icu-format
 msgid "The folders could not be read."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:268
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:264
 #, elixir-autogen, icu-format
 msgid "The next files could not be read."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:825
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:844
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:853
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:831
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:850
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:859
 #, elixir-autogen, icu-format
 msgid "Uploads go to"
 msgstr ""
@@ -10057,7 +10052,7 @@ msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:541
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.ex:236
-#: lib/mishka_cms_core_web/live/admin/stepper.ex:81
+#: lib/mishka_cms_core_web/live/admin/stepper.ex:83
 #, elixir-autogen, icu-format
 msgid "Skipped"
 msgstr ""
@@ -10355,7 +10350,7 @@ msgstr ""
 msgid "Nothing matches"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:442
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:438
 #, elixir-autogen, icu-format
 msgid "The default folder"
 msgstr ""
@@ -10608,7 +10603,7 @@ msgstr ""
 msgid "Installs any component or page this site has lost. Anything already here, including your own edits, is left alone, so this is safe to press whenever you like."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/stepper.ex:76
+#: lib/mishka_cms_core_web/live/admin/stepper.ex:78
 #, elixir-autogen, icu-format
 msgid "Kept from before"
 msgstr ""
@@ -10618,17 +10613,17 @@ msgstr ""
 msgid "Not now, open the dashboard anyway"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/stepper.ex:82
+#: lib/mishka_cms_core_web/live/admin/stepper.ex:84
 #, elixir-autogen, icu-format
 msgid "Not reached"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/stepper.ex:166
+#: lib/mishka_cms_core_web/live/admin/stepper.ex:168
 #, elixir-autogen, icu-format
 msgid "Show the record of {$step}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/stepper.ex:80
+#: lib/mishka_cms_core_web/live/admin/stepper.ex:82
 #, elixir-autogen, icu-format
 msgid "Stopped here"
 msgstr ""
@@ -10638,7 +10633,7 @@ msgstr ""
 msgid "Those addresses belong to pages you already have. Give ours another one, or move them all. Nothing of yours is changed either way."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/stepper.ex:78
+#: lib/mishka_cms_core_web/live/admin/stepper.ex:80
 #, elixir-autogen, icu-format
 msgid "Waiting"
 msgstr ""
@@ -10905,4 +10900,14 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:662
 #, elixir-autogen, icu-format
 msgid "This site's settings on this tab were reset."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:805
+#, elixir-autogen, icu-format
+msgid "Choose a recording"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:11
+#, elixir-autogen, icu-format
+msgid "Upload and organize images, videos, recordings, and documents."
 msgstr ""

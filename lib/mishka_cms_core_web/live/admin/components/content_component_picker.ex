@@ -27,7 +27,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker do
   put in another order with their arrows or dragged there by their grips — through a portal, so the
   drawer's form is a form of its own and not part of the record's. Every change is written straight
   back into the component in the content, as the author types, and the drawer is closed with Done, a
-  click outside it, or Escape. A picture or a video is chosen from the site's media library, or
+  click outside it, or Escape. A picture, a video or a recording is chosen from the site's media library, or
   uploaded to it, in `MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser`, which opens over
   the settings and leaves them as they were — scrolled to the field it was opened for, with the same
   parts open.
@@ -89,6 +89,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker do
     ContentComponents,
     ContentEditorStyles,
     ContentPreviewScrubber,
+    Media,
     Translations
   }
 
@@ -1119,7 +1120,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker do
   # takes the kind its file name says, `video/webm` for a `.webm`, so the two always agree.
   defp kind_of(tree, %{path: path, attr: "src"}, url, entries) do
     case Enum.any?(declared_attrs(tree, path, entries), &(&1.name == "type")) do
-      true -> %{"type" => MIME.from_path(url)}
+      true -> %{"type" => Media.content_type(url)}
       false -> %{}
     end
   end
@@ -1133,9 +1134,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker do
           kind in [:component, :slot],
           do: name
 
-    case attr in ["src"] and Enum.any?(names, &(&1 =~ ~r/video|audio|source|track/)) do
-      true -> :videos
-      false -> :images
+    cond do
+      attr != "src" -> :images
+      Enum.any?(names, &(&1 =~ "audio")) -> :audio
+      Enum.any?(names, &(&1 =~ ~r/video|source|track/)) -> :videos
+      true -> :images
     end
   end
 
