@@ -1873,7 +1873,7 @@ msgid "%{address} is not accepted."
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/_auth_gate.ex:492
-#: lib/mishka_cms_core/mail.ex:557
+#: lib/mishka_cms_core/mail.ex:569
 #, elixir-autogen, icu-format
 msgid "Write an address such as name@example.com."
 msgstr ""

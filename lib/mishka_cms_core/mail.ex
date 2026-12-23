@@ -259,6 +259,18 @@ defmodule MishkaCmsCore.Mail do
   def configured?(site_id), do: match?({:ok, _}, provider(site_id))
 
   @doc """
+  Why `site_id` can send no email now, in a sentence for the settings page; `nil` while it can.
+  """
+  @spec not_sending(String.t() | nil) :: String.t() | nil
+  def not_sending(site_id) do
+    case provider(site_id) do
+      {:ok, _provider} -> nil
+      {:error, :not_configured} -> gettext("No email provider is chosen.")
+      {:error, reason} -> describe(reason)
+    end
+  end
+
+  @doc """
   The provider a scope uses until it picks one: `"none"` — no email — unless the deployment says
   otherwise (`config :mishka_cms_core, :mail_default_provider`, the development mailbox in dev).
   """

@@ -1475,6 +1475,58 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert unmarked(render(view)) =~ "Test email sent to someone@example.org."
     end
 
+    test "says at its top that Global can't send, though a site can, until it can", %{
+      conn: conn,
+      site: site
+    } do
+      {:ok, _} = Settings.put("mailer.provider", "gone_from_here")
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=email")
+
+      for said <- [
+            "can't send email",
+            "Global",
+            "The chosen email provider is not installed or was stopped.",
+            "Masters get no sign-in link or password reset."
+          ],
+          do: assert(has_element?(view, "#mail-not-sending[role=status]", said))
+
+      assert has_element?(view, "#tab-email .bg-\\[\\#e5484d\\]")
+
+      pick_scope(view, site.id)
+      refute has_element?(view, "#mail-not-sending")
+
+      view |> element("#scope-picker-button") |> render_click()
+      render_async(view)
+      view |> element("#scope-picker-pinned-global") |> render_click()
+      assert has_element?(view, "#mail-not-sending")
+
+      choose!(view, "mailer.provider", "dev_mailbox")
+      view |> form("#settings-form") |> render_submit()
+      refute has_element?(view, "#mail-not-sending")
+    end
+
+    test "says at its top why a site can't send: no provider, or one without its key", %{
+      conn: conn,
+      site: site
+    } do
+      conn = log_in(conn, create_admin("boss@example.com", site.id))
+
+      for {provider, why} <- [
+            {"none", "No email provider is chosen."},
+            {"resend", "The email provider is missing its key or settings."}
+          ] do
+        {:ok, _} = Settings.put("mailer.provider", provider, site_id: site.id)
+        {:ok, view, _html} = live(conn, @path <> "?tab=email")
+
+        assert has_element?(view, "#mail-not-sending", why)
+        assert has_element?(view, "#mail-not-sending", "The people of this site get no sign-in")
+
+        view |> element("#tab-general") |> render_click()
+        refute has_element?(view, "#mail-not-sending")
+      end
+    end
+
     test "a site that picked no provider is told so by the test email", %{conn: conn, site: site} do
       {:ok, _} = Settings.put("mailer.provider", "none", site_id: site.id)
       conn = log_in(conn, create_admin("boss@example.com", site.id))

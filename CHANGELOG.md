@@ -26,6 +26,7 @@
 - The account menu in the admin's top bar opens with the focus on its first item, and Escape puts it back on the button. With the gervaz after 0.0.16 its arrow keys, Home and End are those of the other menus (`Tailwind.menu_hook/0`). Its button's id is `topbar-user-trigger`
 - The searchable picker of a site, a folder or a version (`SearchPicker`, "Settings for" on the settings page) works with the keyboard: ArrowDown and ArrowUp move through its options and Enter picks the highlighted one, with gervaz's own `.SearchSelect` keys. A pick, and Escape, put the focus back on its button
 - Closing an admin modal gives the focus back to what opened it, after "Discard your changes?" too, where it went to the page's body (`CoreComponents.show_modal/2` and `hide_modal/2`)
+- Settings, Email says at its top when the site, or Global, can't send email, with the reason and whose sign-in links and password resets are not sent, and flags the tab: no provider chosen, one that is not installed or was stopped, or one without its key (`Mail.not_sending/1`). The history was the only place that told it
 - An extension can refuse a change to an account before it is saved: `cms_core:user:before_save` hears every admin create and update of an account, and a plugin answers with a sentence for a field, which the form shows there. It is `PluginBeforeHook` with `event: :save`, the before of `after_save`, for any resource
 
 # Changelog for MishkaCmsCore 0.0.10

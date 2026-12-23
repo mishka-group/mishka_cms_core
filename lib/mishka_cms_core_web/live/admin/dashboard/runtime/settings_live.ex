@@ -47,7 +47,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   last four characters of what is stored, and a save that leaves it empty keeps the stored one. The
   Email tab adds a test email to any address, through the scope's provider, and the email history
   (`MishkaCmsCore.Mail.Delivery`), whose rows come in and change as emails go out and providers
-  answer (the table's `realtime`, handed on by `MishkaGervaz.Table.Realtime.attach/1`).
+  answer (the table's `realtime`, handed on by `MishkaGervaz.Table.Realtime.attach/1`). A scope that
+  can send no email says so above its settings, with the reason (`MishkaCmsCore.Mail.not_sending/1`)
+  and whose sign-in links are not sent, and its tab is flagged.
 
   The SEO tab adds the Redraw share cards buttons (`MishkaCmsCoreWeb.Live.Admin.Components.ShareCardRedraw`)
   for whoever may change the site's logo: every share card of the scope — every active site in
@@ -61,6 +63,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Captcha
   alias MishkaCmsCore.Captcha.Widget
+  alias MishkaCmsCore.Mail
   alias MishkaCmsCore.Runtime
   alias MishkaCmsCore.Runtime.{Idna, Languages, ShareCard}
   alias MishkaCmsCore.Runtime.Resources.Actions.SiteSettings
@@ -315,6 +318,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       attention: %{},
       captcha_test_id: nil,
       captcha_none: nil,
+      mail_none: nil,
       share_card_producers: []
     )
   end
@@ -340,6 +344,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       attention: attention_map(socket),
       captcha_test_id: captcha_test_id(socket, tab),
       captcha_none: captcha_none(socket, tab),
+      mail_none: mail_none(socket, tab),
       share_card_producers: share_card_producers(socket, tab)
     )
   end
@@ -382,6 +387,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   defp captcha_none(_socket, _tab), do: nil
 
+  # WHY THE SCOPE CAN SEND NO EMAIL, as saved: no provider chosen, one that is gone, a key missing.
+  defp mail_none(%{assigns: %{active_scope: scope}}, "email"), do: Mail.not_sending(scope)
+  defp mail_none(_socket, _tab), do: nil
+
   # What the page may say about a stored secret: its last four characters, never more — or that it
   # can no longer be read (`MishkaCmsCore.Settings.secret_hint/2`).
   defp secret_hints(socket, fields) do
@@ -407,20 +416,21 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   # A tab is flagged while any setting it shows still holds a placeholder default the admin is
   # expected to replace (`attention_on_default` — see `MishkaCmsCore.Settings.define/3`), or a key
-  # the server can no longer read.
+  # the server can no longer read, and Email while the scope can send none.
   defp attention_map(socket) do
     Map.new(socket.assigns.categories, &{&1, attention?(socket, &1)})
   end
 
   # A KEY THE SERVER CAN NO LONGER READ flags its tab too: whatever used it has stopped.
   defp attention?(socket, category) do
-    socket
-    |> visible_fields(category)
-    |> Enum.any?(fn {definition, _editable} ->
-      (definition.attention_on_default and read_value(socket, definition) == definition.default) or
-        (definition.type == :secret and
-           Settings.secret_hint(definition.key, socket.assigns.active_scope) == :unreadable)
-    end)
+    is_binary(mail_none(socket, category)) or
+      socket |> visible_fields(category) |> Enum.any?(&flagged?(socket, &1))
+  end
+
+  defp flagged?(socket, {definition, _editable}) do
+    (definition.attention_on_default and read_value(socket, definition) == definition.default) or
+      (definition.type == :secret and
+         Settings.secret_hint(definition.key, socket.assigns.active_scope) == :unreadable)
   end
 
   defp secret_placeholder(last) when is_binary(last),
