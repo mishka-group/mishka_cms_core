@@ -125,6 +125,19 @@ defmodule MishkaCmsCore.TestRouter do
     end
   end
 
+  # Two admin pages under the core's hook: one hears that the languages changed, one
+  # hears nothing.
+  scope "/_languages" do
+    pipe_through [:browser]
+
+    ash_authentication_live_session :test_languages,
+      session: {MishkaCmsCore.Runtime.LocaleRouting, :admin_session, []},
+      on_mount: {MishkaCmsCore.LiveUserAuth, :live_user_required} do
+      live "/", MishkaCmsCore.Test.LanguagesHostLive
+      live "/still", MishkaCmsCore.Test.StillHostLive
+    end
+  end
+
   scope "/admin/dashboard" do
     pipe_through [:browser]
 
