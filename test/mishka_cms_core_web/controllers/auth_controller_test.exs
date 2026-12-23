@@ -705,6 +705,45 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
     end
   end
 
+  describe "a sign-in token handed over while the site closes sign-in" do
+    test "is refused as a closed sign-in, not as a wrong password", %{conn: conn, site: site} do
+      handoff = "handed-over@example.com" |> register_user(site.id) |> handoff()
+      close_sign_in(site)
+      conn = get(conn, handoff)
+
+      assert redirected_to(conn) == "/auth"
+      refute get_session(conn, "user_token")
+
+      said = Phoenix.Flash.get(conn.assigns.flash, :error)
+      assert said =~ "Sign-in is closed"
+      refute said =~ "password"
+    end
+
+    test "says nothing of it for a token that does not verify, or a wrong password", %{
+      conn: conn,
+      site: site
+    } do
+      email = "still-wrong@example.com"
+      register_user(email, site.id)
+      close_sign_in(site)
+
+      junk = get(conn, "/api/auth/user/password/sign_in_with_token?token=not-a-token")
+
+      wrong =
+        for address <- [email, "nobody-here@example.com"] do
+          build_conn()
+          |> with_host()
+          |> post("/api/auth/user/password/sign_in", %{
+            "user" => %{"email" => address, "password" => "not-the-password"}
+          })
+        end
+
+      for answered <- [junk | wrong] do
+        assert Phoenix.Flash.get(answered.assigns.flash, :error) == "Incorrect email or password"
+      end
+    end
+  end
+
   describe "signing out" do
     # The token is revoked through the token resource's own policies, which AshAuthentication
     # 5.0.0-rc.16 asks for the lookup it makes first.

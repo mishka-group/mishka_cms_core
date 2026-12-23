@@ -31,7 +31,8 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
       read that rather than "Incorrect email or password"; the token AshAuthentication had just
       made for them is revoked;
     * confirming an email, completing a reset and registering — done, but they open no session for
-      whom `:sign_in` keeps out (`MishkaCmsCoreWeb.AuthController`);
+      whom `:sign_in` keeps out (`MishkaCmsCoreWeb.AuthController`, and the register page, which
+      makes the account itself: `handed_over/1`);
     * asking for a reset or a sign-in link — never refused, the answer is the same for every
       address, but the email goes only to an account the gate lets through.
 
@@ -194,13 +195,24 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
   end
 
   defp check_user(user, ok, actions, tenant) do
-    case check(actions, tenant, %{user: user}) do
-      :ok ->
-        {:cont, ok}
+    case checked(user, actions, tenant) do
+      :ok -> {:cont, ok}
+      refused -> {:halt, refused}
+    end
+  end
 
-      {:error, closed} ->
-        Token.revoke_minted(user)
-        {:halt, {:error, closed}}
+  @doc """
+  Whether `user`, whose account a page has just made, may be handed the sign-in token on its
+  metadata: `:ok`, or the refusal, the token then revoked. A page asks it before it goes on to
+  `sign_in_with_token`, so it can say that the account is made and that sign-in is closed.
+  """
+  @spec handed_over(struct()) :: :ok | {:error, Closed.t()}
+  def handed_over(user), do: checked(user, [:sign_in], user.site_id)
+
+  defp checked(user, actions, site_id) do
+    with {:error, closed} <- check(actions, site_id, %{user: user}) do
+      Token.revoke_minted(user)
+      {:error, closed}
     end
   end
 
@@ -235,10 +247,14 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
   @doc """
   The refusal anywhere inside `reason`, or `nil`: an error or error class, a form's `raw_errors`, or
   the JSON:API errors document written for one — the shape of
-  `MishkaCmsCore.Accounts.AuthRateLimit.limited/1`.
+  `MishkaCmsCore.Accounts.AuthRateLimit.limited/1`. AshAuthentication's `sign_in_with_token` keeps
+  only the text of the error its action answered, so there the refusal is read from its title.
   """
   @spec refusal(term()) :: %{action: action()} | nil
   def refusal(%Closed{action: action}), do: %{action: action}
+
+  def refusal(%{action: :sign_in_with_token, message: message}) when is_binary(message),
+    do: if(String.contains?(message, describe(:sign_in).title), do: %{action: :sign_in})
 
   def refusal(%{"code" => "auth_closed", "meta" => %{"action" => action}})
       when is_binary(action),

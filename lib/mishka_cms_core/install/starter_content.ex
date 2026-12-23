@@ -2523,7 +2523,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         events: ~w(register validate_register toggle_register_password),
         helpers:
           @navigation ++
-            ~w(password_strategy build_form register_form register_action token_path) ++
+            ~w(password_strategy build_form register_form register_action token_path registered) ++
             @rate_limit ++
             ~w(password_rules password_score password_typed) ++
             ~w(strength_label strength_text strength_bar) ++
@@ -3840,7 +3840,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       if password_strategy().sign_in_tokens_enabled? do
         case AshPhoenix.Form.submit(form, params: user, read_one?: true) do
           {:ok, registered} ->
-            {:noreply, redirect(socket, to: token_path(socket.assigns, registered))}
+            {:noreply, registered(socket, registered)}
 
           {:error, form} ->
             {:noreply,
@@ -4370,6 +4370,27 @@ defmodule MishkaCmsCore.Install.StarterContent do
     errors = AshPhoenix.Form.raw_errors(form, for_path: :all)
     socket = push_event(socket, "mishka:captcha:reset", %{})
 
+  # A NEW ACCOUNT ON A SITE THAT CLOSED SIGN-IN is made and opens no session: the sign-in page says
+  # both, as `MishkaCmsCoreWeb.AuthController` does for a registration posted to its route.
+  defp auth_helper("registered") do
+    helper("registered", "socket, user", ~S'''
+    case MishkaCmsCore.Accounts.AuthGate.handed_over(user) do
+      :ok ->
+        redirect(socket, to: token_path(socket.assigns, user))
+
+      {:error, _closed} ->
+        sign_in = site_path("/:lang/auth", socket.assigns.page.language)
+
+        socket
+        |> put_flash(
+          :info,
+          t("Your account has been made. Signing in is switched off on this site for now.")
+        )
+        |> push_navigate(to: returning(socket.assigns, sign_in))
+    end
+    ''')
+  end
+
     with nil <- MishkaCmsCore.Accounts.CaptchaCheck.refusal(errors),
          nil <- MishkaCmsCore.Accounts.AuthRateLimit.limited(errors),
          nil <- MishkaCmsCore.Accounts.AuthGate.refusal(errors) do
@@ -4680,6 +4701,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Support" => "الدعم",
       "All systems operational" => "جميع الأنظمة تعمل",
       "Everything your site needs, in one place." => "كل ما يحتاجه موقعك، في مكان واحد.",
+      "Your account has been made. Signing in is switched off on this site for now." =>
+        "أُنشئ حسابك. تسجيل الدخول متوقف حاليًا في هذا الموقع.",
       "Write pages, publish articles, sell files, gather form replies and manage your team — without touching code." =>
         "اكتب الصفحات، وانشر المقالات، وبع الملفات، واجمع ردود النماذج، وأدر فريقك — دون لمس أي شيفرة.",
       "Pages & layouts" => "الصفحات والتخطيطات",

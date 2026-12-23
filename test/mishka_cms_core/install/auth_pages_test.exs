@@ -22,7 +22,9 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
 
   import MishkaCmsCore.Test.AuthContent
 
-  alias MishkaCmsCore.Accounts.AuthRateLimit
+  require Ash.Query
+
+  alias MishkaCmsCore.Accounts.{AuthRateLimit, Token, User}
   alias MishkaCmsCore.Install.StarterContent
   alias MishkaCmsCore.Runtime.{Layout, Page, PageProvision}
   alias MishkaCmsCore.Runtime.Authoring.Tree
@@ -338,6 +340,68 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
 
       assert path == "/api/auth/user/password/sign_in_with_token"
       assert %{"return_to" => ^token} = URI.decode_query(query)
+    end
+
+    test "a registration on a site that closed sign-in is made, and says that sign-in is closed",
+         %{
+           site: site,
+           pages: pages
+         } do
+      module = pages["/:lang/auth/register"]
+      close_sign_in(site)
+      email = "closed#{System.unique_integer([:positive])}@example.com"
+      register = &module.handle_event("register", %{"user" => &1}, socket(site))
+
+      typed = %{
+        "email" => email,
+        "password" => "Abcdefg1!",
+        "password_confirmation" => "Abcdefg1!"
+      }
+
+      {:noreply, socket} = register.(typed)
+
+      assert {:live, :redirect, %{to: to}} = socket.redirected
+      assert URI.parse(to).path =~ ~r{/auth$}
+      assert socket.assigns.flash["info"] =~ "Your account has been made"
+      assert socket.assigns.flash["info"] =~ "switched off"
+
+      assert %User{} =
+               user =
+               User
+               |> Ash.Query.filter(email == ^email)
+               |> Ash.read_one!(tenant: site.id, authorize?: false)
+
+      # The sign-in token made with the account is revoked, as nobody is handed it.
+      subject = "user?id=#{user.id}"
+      tokens = Token |> Ash.Query.filter(subject == ^subject) |> Ash.read!(authorize?: false)
+      assert "revocation" in Enum.map(tokens, & &1.purpose)
+      refute "sign_in" in Enum.map(tokens, & &1.purpose)
+
+      # An address that has an account already is told what it always was, closed or not.
+      {:noreply, again} = register.(typed)
+      refute again.redirected
+      assert again.assigns.message.title == "Could not create your account"
+    end
+
+    test "a registration signs in whom a site that closed sign-in still allows", %{
+      site: site,
+      pages: pages
+    } do
+      email = "allowed#{System.unique_integer([:positive])}@example.com"
+      close_sign_in(site)
+      {:ok, _} = MishkaCmsCore.Settings.put("auth.allowed_emails", [email], site_id: site.id)
+
+      typed = %{
+        "email" => email,
+        "password" => "Abcdefg1!",
+        "password_confirmation" => "Abcdefg1!"
+      }
+
+      {:noreply, socket} =
+        pages["/:lang/auth/register"].handle_event("register", %{"user" => typed}, socket(site))
+
+      assert {:redirect, %{to: to}} = socket.redirected
+      assert to =~ "sign_in_with_token"
     end
 
     test "a sign-in refused for its rate says how long to wait while auth:live:rate_limited cannot run",
@@ -724,6 +788,13 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       refute html =~ "The passwords do not match."
       refute html =~ "Passwords don't match yet."
     end
+  end
+
+  # The module's one site is closed for this test alone: the cache outlives the test's rows.
+  defp close_sign_in(site) do
+    snapshot = SettingsState.snapshot()
+    on_exit(fn -> SettingsState.restore(snapshot) end)
+    {:ok, _} = MishkaCmsCore.Settings.put("auth.sign_in.closed", true, site_id: site.id)
   end
 
   # THE MASTER SIGN-IN LASTS FOR ITS OWN PAGE: a visitor who opened it and then opens the site's
