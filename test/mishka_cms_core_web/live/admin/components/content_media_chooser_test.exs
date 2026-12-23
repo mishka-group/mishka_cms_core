@@ -209,6 +209,31 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
     refute has_element?(view, "#chooser-file-#{own.id}")
   end
 
+  test "for a recording, lists the recordings and takes one", ctx do
+    video = create_media!(site_id: ctx.site.id, type: :videos, name: "clip-#{ctx.n}")
+    audio = create_media!(site_id: ctx.site.id, type: :audio, name: "planning-#{ctx.n}")
+
+    view = open(ctx, %{"accepts" => :audio})
+
+    assert render(view) =~ "Choose a recording"
+    assert has_element?(view, "#chooser-file-#{audio.id}")
+    refute has_element?(view, "#chooser-file-#{video.id}")
+
+    view
+    |> file_input("#chooser-upload", :file, [
+      %{name: "standup.m4a", content: Files.m4a(), type: "audio/x-m4a"}
+    ])
+    |> render_upload("standup.m4a")
+
+    render_async(view, @await)
+
+    assert [%{type: :audio, format: "m4a"}] =
+             MishkaCmsCore.Runtime.Media
+             |> Ash.Query.for_read(:read)
+             |> Ash.read!(tenant: ctx.site.id, authorize?: false)
+             |> Enum.filter(&(&1.name == "standup"))
+  end
+
   test "a master sees the files of the record's site", ctx do
     master = create_user_with_permissions!(["*"])
     own = picture!(ctx.site, "own-#{ctx.n}")

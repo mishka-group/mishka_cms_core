@@ -32,7 +32,7 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
   import Plug.Conn
 
   alias MishkaCmsCore.Runtime.Media.{CacheControl, Derivatives, Provider, Range, Storage}
-  alias MishkaCmsCore.Runtime.{ShareCard, SiteAvailability}
+  alias MishkaCmsCore.Runtime.{Media, ShareCard, SiteAvailability}
 
   @impl true
   def init(opts), do: opts
@@ -103,7 +103,9 @@ defmodule MishkaCmsCore.Runtime.Media.Delivery do
   end
 
   defp put_type(conn, filename) do
-    headers = Map.put(ShareCard.static_headers(conn), "content-type", MIME.from_path(filename))
+    headers =
+      Map.put(ShareCard.static_headers(conn), "content-type", Media.content_type(filename))
+
     merge_resp_headers(conn, headers)
   end
 

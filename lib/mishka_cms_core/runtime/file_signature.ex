@@ -24,8 +24,11 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
   | `:avif` | `avif` | an ISO `ftyp` box whose brands name `avif` or `avis` |
   | `:heif` | `heic`, `heif` | an ISO `ftyp` box whose brands name HEVC (`heic`, `heix`, `mif1`, ...) and no AV1 |
   | `:pdf` | `pdf` | `%PDF-` |
-  | `:iso_media` | `mp4`, `mov` | a box size under 16 MB, then an ISO base media box name (`ftyp`, `moov`, `mdat`, ...), and no picture brand |
+  | `:iso_media` | `mp4`, `mov`, `m4a` | a box size under 16 MB, then an ISO base media box name (`ftyp`, `moov`, `mdat`, ...), and no picture brand |
   | `:matroska` | `webm` | the EBML header `1A 45 DF A3` |
+  | `:mp3` | `mp3` | an ID3v2 header (`ID3`, its version 2 to 4), or the header of an MPEG layer 3 frame |
+  | `:wav` | `wav` | `RIFF`, four bytes, `WAVE` |
+  | `:ogg` | `ogg` | `OggS` and a zero byte |
   | `:ole2` | `doc`, `xls`, `ppt` | the OLE2 compound file header |
   | `:zip` | `docx`, `xlsx`, `pptx`, `odt`, `ods`, `zip` | `PK` and a local file header |
   | `:woff2` | `woff2` | `wOF2` |
@@ -50,7 +53,11 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
     "pdf" => :pdf,
     "mp4" => :iso_media,
     "mov" => :iso_media,
+    "m4a" => :iso_media,
     "webm" => :matroska,
+    "mp3" => :mp3,
+    "wav" => :wav,
+    "ogg" => :ogg,
     "doc" => :ole2,
     "xls" => :ole2,
     "ppt" => :ole2,
@@ -85,6 +92,9 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
           | :pdf
           | :iso_media
           | :matroska
+          | :mp3
+          | :wav
+          | :ogg
           | :ole2
           | :zip
           | :woff2
@@ -136,11 +146,23 @@ defmodule MishkaCmsCore.Runtime.FileSignature do
   defp classify(<<"GIF87a", _rest::binary>>), do: {:ok, :gif}
   defp classify(<<"GIF89a", _rest::binary>>), do: {:ok, :gif}
   defp classify(<<"RIFF", _size::binary-size(4), "WEBP", _rest::binary>>), do: {:ok, :webp}
+  defp classify(<<"RIFF", _size::binary-size(4), "WAVE", _rest::binary>>), do: {:ok, :wav}
+  defp classify(<<"OggS", 0, _rest::binary>>), do: {:ok, :ogg}
   defp classify(<<"%PDF-", _rest::binary>>), do: {:ok, :pdf}
   defp classify(<<0x1A, 0x45, 0xDF, 0xA3, _rest::binary>>), do: {:ok, :matroska}
 
   defp classify(<<0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, _rest::binary>>),
     do: {:ok, :ole2}
+
+  # The version is a control character, so a text that starts with "ID3" is still text.
+  defp classify(<<"ID3", version, _revision, _flags, _size::binary-size(4), _rest::binary>>)
+       when version in 2..4,
+       do: {:ok, :mp3}
+
+  # A layer 3 frame: eleven set bits, then a version, a bitrate and a sample rate that exist.
+  defp classify(<<0x7FF::11, version::2, 1::2, _crc::1, bitrate::4, rate::2, _rest::bitstring>>)
+       when version != 1 and bitrate != 15 and rate != 3,
+       do: {:ok, :mp3}
 
   defp classify(<<"PK", 0x03, 0x04, _rest::binary>>), do: {:ok, :zip}
   defp classify(<<"wOF2", _rest::binary>>), do: {:ok, :woff2}

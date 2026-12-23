@@ -125,7 +125,7 @@ defmodule MishkaCmsCore.Runtime.Resources.RestoreVersionPreviewTest do
 
       assert shown.description == "Original"
       assert shown.type == media.type
-      assert shown.type in [:images, :videos, :documents]
+      assert shown.type in [:images, :videos, :audio, :documents]
     end
   end
 end

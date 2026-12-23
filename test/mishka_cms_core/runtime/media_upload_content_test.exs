@@ -117,6 +117,10 @@ defmodule MishkaCmsCore.Runtime.MediaUploadContentTest do
             {"anim.gif", Files.gif()},
             {"hero.webp", Files.webp()},
             {"clip.mp4", Files.mp4()},
+            {"planning.mp3", Files.mp3()},
+            {"planning.M4A", Files.m4a()},
+            {"planning.wav", Files.wav()},
+            {"planning.ogg", Files.ogg()},
             {"guide.pdf", Files.pdf()},
             {"notes.txt", "notes\n"},
             {"guide.md", "# Guide\n\nA **Markdown** note.\n"},
@@ -144,7 +148,7 @@ defmodule MishkaCmsCore.Runtime.MediaUploadContentTest do
     end
 
     test "turns away a page, a script and an SVG saved under a picture's name" do
-      for name <- ~w(cover.png photo.jpg anim.gif hero.webp inter.woff2),
+      for name <- ~w(cover.png photo.jpg anim.gif hero.webp inter.woff2 a.mp3 a.m4a a.wav a.ogg),
           content <- [Files.html(), Files.svg(), Files.script()] do
         assert {:error, error} = check(name, content), "#{name} was taken"
         assert Exception.message(error) =~ "is not a", name
@@ -157,6 +161,33 @@ defmodule MishkaCmsCore.Runtime.MediaUploadContentTest do
       assert {:error, _error} = check("cover.png", Files.pdf())
       assert {:error, _error} = check("photo.jpg", Files.png())
       assert {:error, _error} = check("inter.woff2", Files.png())
+      assert {:error, _error} = check("planning.mp3", Files.wav())
+      assert {:error, _error} = check("planning.wav", Files.webp())
+      assert {:error, _error} = check("planning.m4a", Files.mp3())
+      assert {:error, _error} = check("planning.ogg", Files.pdf())
+    end
+
+    test "names a recording's type, which `:mime` knows for two of the four" do
+      assert Enum.map(~w(mp3 M4A wav ogg), &Media.content_type("/uploads/s/media/a.#{&1}")) ==
+               ~w(audio/mpeg audio/mp4 audio/wav audio/ogg)
+
+      assert Media.content_type("/uploads/s/media/a.PNG") == "image/png"
+      assert Media.content_type("/uploads/s/media/a.unknown") == "application/octet-stream"
+    end
+
+    test "every kind has an `accept` LiveView starts an upload with" do
+      assert ".mp3" in Media.accept(:audio)
+      assert "audio/*" in Media.accept(:audio)
+      assert Media.accept(:videos) == Media.extensions().videos
+
+      # LiveView takes an extension `:mime` knows, or one of the three groups.
+      refused =
+        for {type, _extensions} <- Media.extensions(),
+            "." <> format = accepted <- Media.accept(type),
+            not MIME.has_type?(format),
+            do: accepted
+
+      assert refused == []
     end
 
     test "names a font's content type" do
@@ -181,12 +212,53 @@ defmodule MishkaCmsCore.Runtime.MediaUploadContentTest do
       assert File.read!(stored) == Files.png()
     end
 
+    test "stores a recording as audio, and serves it as one", %{
+      dir: dir,
+      site: site,
+      admin: admin
+    } do
+      static =
+        Plug.Static.init(
+          at: "/",
+          from: dir,
+          only: ~w(uploads),
+          headers: {MishkaCmsCore.Runtime.ShareCard, :static_headers, []}
+        )
+
+      for {format, content, type} <- [
+            {"mp3", Files.mp3(), "audio/mpeg"},
+            {"m4a", Files.m4a(), "audio/mp4"},
+            {"wav", Files.wav(), "audio/wav"},
+            {"ogg", Files.ogg(), "audio/ogg"}
+          ] do
+        name = "planning-#{format}.#{format}"
+
+        assert {:ok, %Media{type: :audio, format: ^format} = media} =
+                 upload(site, admin, name, content)
+
+        served = :get |> Plug.Test.conn(media.relative_path) |> Plug.Static.call(static)
+
+        assert %{status: 200, resp_body: ^content} = served
+        assert Plug.Conn.get_resp_header(served, "content-type") == [type]
+        assert Plug.Conn.get_resp_header(served, "x-content-type-options") == ["nosniff"]
+      end
+
+      found =
+        Media
+        |> Ash.Query.for_read(:by_type, %{type: :audio})
+        |> Ash.read!(actor: admin, tenant: site.id)
+
+      assert found |> Enum.map(& &1.format) |> Enum.sort() == ~w(m4a mp3 ogg wav)
+    end
+
     test "refuses a script named as a picture, and stores nothing", %{
       dir: dir,
       site: site,
       admin: admin
     } do
       for {name, content} <- [
+            {"planning.mp3", Files.script()},
+            {"planning.ogg", Files.html()},
             {"cover.png", Files.svg()},
             {"cover.jpg", Files.html()},
             {"cover.gif", Files.script()}
@@ -212,6 +284,9 @@ defmodule MishkaCmsCore.Runtime.MediaUploadContentTest do
     test "stores a real picture", %{dir: dir, site: site, admin: admin} do
       assert {:ok, %Media{format: "png"}} = form_upload(site, admin, "cover.png", Files.png())
       assert [_stored] = on_disk(dir)
+
+      assert {:ok, %Media{type: :audio, format: "m4a"}} =
+               form_upload(site, admin, "planning.m4a", Files.m4a())
     end
 
     test "refuses a script named as a picture, and an SVG, and stores nothing", %{

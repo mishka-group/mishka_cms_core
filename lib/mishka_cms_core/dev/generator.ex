@@ -349,7 +349,7 @@ defmodule MishkaCmsCore.Dev.Generator do
       authorize?: false,
       defaults: [
         name: sequence(:name, &"Test Media #{&1}"),
-        type: StreamData.member_of([:images, :videos, :documents]),
+        type: StreamData.member_of([:images, :videos, :audio, :documents]),
         size: StreamData.integer(1..10_000_000),
         format: StreamData.member_of(["jpg", "png", "gif", "mp4", "pdf", "doc"]),
         featured: false,

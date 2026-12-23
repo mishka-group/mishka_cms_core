@@ -5,8 +5,8 @@
 defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   @moduledoc """
   Media Manager inside the content editor's settings
-  (`MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker`): the pictures, or the videos,
-  of the site the record is on, newest first, 48 at a time with Load more for the next, searchable
+  (`MishkaCmsCoreWeb.Live.Admin.Components.ContentComponentPicker`): the pictures, the videos or
+  the recordings (`accepts`) of the site the record is on, newest first, 48 at a time with Load more for the next, searchable
   by name, and an upload that adds a file to the site's media and picks it. At the top, All media,
   every folder's files are listed and the folders beside them; a folder opened lists only its own,
   and the folders inside it, with the way back up above.
@@ -41,10 +41,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
   alias MishkaCmsCoreWeb.Live.Admin.Components.{ContentComponentPicker, SearchPicker}
   alias Phoenix.LiveView.AsyncResult
 
-  @extensions %{
-    images: ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif),
-    videos: ~w(.mp4 .webm .mov)
-  }
   @shown 48
   @folders_shown 100
 
@@ -120,7 +116,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
 
   defp allow(socket) do
     allow_upload(socket, :file,
-      accept: Map.fetch!(@extensions, socket.assigns.accepts),
+      accept: Media.accept(socket.assigns.accepts),
       max_entries: 1,
       max_file_size: 50_000_000,
       auto_upload: true,
@@ -626,7 +622,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
           <.icon name="hero-chevron-left" class="size-4 rtl:rotate-180" />
         </button>
         <span class="text-[13.5px] font-bold text-[#1b1a18]">
-          {(@accepts == :videos && gettext("Choose a video")) || gettext("Choose a picture")}
+          {choose(@accepts)}
         </span>
       </div>
 
@@ -776,6 +772,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
               >
                 <.icon name="hero-play-mini" class="size-5" />
               </span>
+              <span
+                :if={@accepts == :audio}
+                class="grid aspect-square w-full place-items-center rounded-[7px] bg-[#fbf1df] text-[#a5691a]"
+              >
+                <.icon name="hero-musical-note" class="size-5" />
+              </span>
               <span dir="ltr" class="truncate px-0.5 text-[10.5px] font-medium text-[#5c5a54]">
                 {file.name}
               </span>
@@ -798,6 +800,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
     </div>
     """
   end
+
+  defp choose(:videos), do: gettext("Choose a video")
+  defp choose(:audio), do: gettext("Choose a recording")
+  defp choose(_images), do: gettext("Choose a picture")
 
   attr :id, :string, required: true
   attr :myself, :any, required: true

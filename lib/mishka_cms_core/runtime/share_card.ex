@@ -609,8 +609,9 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     * a file a visitor uploaded to a page (`/uploads/<site_id>/forms/<file>`) is saved rather than
       shown, never sniffed into another type, and sandboxed — see
       `MishkaCmsCore.Runtime.PageUpload.static_headers/0`;
-    * a media library file (`/uploads/<site_id>/media/…`) is never sniffed into another type, and an
-      `.svg` among them is sandboxed, so a script in it does not run when its address is opened,
+    * a media library file (`/uploads/<site_id>/media/…`) is never sniffed into another type, a
+      recording among them has its own type (`Media.content_type/1`; `Plug.Static` knows none for
+      `.m4a` and `.ogg`), and an `.svg` among them is sandboxed, so a script in it does not run when its address is opened,
       and neither is a variant of one (`/uploads/<site_id>/variants/…`,
       `MishkaCmsCore.Runtime.Media.Derivatives`);
     * any other file gets none.
@@ -629,9 +630,12 @@ defmodule MishkaCmsCore.Runtime.ShareCard do
     do: %{"x-content-type-options" => "nosniff"}
 
   def static_headers(%Plug.Conn{path_info: ["uploads", _site_id, "media" | [_ | _] = inner]}) do
-    case inner |> List.last() |> Path.extname() |> String.downcase() do
-      ".svg" -> %{"x-content-type-options" => "nosniff", "content-security-policy" => "sandbox"}
-      _other -> %{"x-content-type-options" => "nosniff"}
+    nosniff = %{"x-content-type-options" => "nosniff"}
+
+    case inner |> List.last() |> Media.content_type() do
+      "image/svg+xml" -> Map.put(nosniff, "content-security-policy", "sandbox")
+      "audio/" <> _format = type -> Map.put(nosniff, "content-type", type)
+      _other -> nosniff
     end
   end
 

@@ -7,7 +7,9 @@ SPDX-License-Identifier: Apache-2.0
 <div>
   <.header>
     {gettext("Media Library")}
-    <:subtitle>{gettext("Upload and organize images, videos, and documents.")}</:subtitle>
+    <:subtitle>
+      {gettext("Upload and organize images, videos, recordings, and documents.")}
+    </:subtitle>
   </.header>
 
   <%!-- Media Form Section (always visible, switches between create/edit). The Edit row action calls
@@ -431,7 +433,29 @@ SPDX-License-Identifier: Apache-2.0
       >
         <.icon name="hero-x-mark" class="size-8" />
       </button>
+      <%!-- A click on a player is the player's: the backdrop closes on the clicks around it. --%>
+      <audio
+        :if={@preview_media[:type] == :audio}
+        id="media-preview-audio"
+        src={@preview_media.data_url}
+        aria-label={@preview_media.name}
+        controls
+        preload="metadata"
+        phx-click={%JS{}}
+        class="w-[min(80vw,32rem)]"
+      ></audio>
+      <video
+        :if={@preview_media[:type] == :videos}
+        id="media-preview-video"
+        src={@preview_media.data_url}
+        aria-label={@preview_media.name}
+        controls
+        preload="metadata"
+        phx-click={%JS{}}
+        class="max-w-full max-h-[85vh] rounded-lg"
+      ></video>
       <img
+        :if={@preview_media[:type] not in [:audio, :videos]}
         src={@preview_media.data_url}
         alt={@preview_media.name}
         class="max-w-full max-h-[85vh] object-contain rounded-lg"

@@ -4,11 +4,11 @@
 
 defmodule MishkaCmsCore.Runtime.Media do
   @moduledoc """
-  Manages media files (images, videos, documents) in the MishkaCMS runtime system with full versioning support.
+  Manages media files (images, videos, audio, documents) in the MishkaCMS runtime system with full versioning support.
 
   This resource represents media files that can be uploaded and managed within the CMS.
   Each media file belongs to a specific site and can be categorized. The resource supports
-  various media types including images, videos, and documents with metadata tracking
+  various media types including images, videos, audio and documents with metadata tracking
   such as dimensions, file format, size, and featured status.
 
   Media files feature full version control through PaperTrail integration, tracking all changes
@@ -52,11 +52,13 @@ defmodule MishkaCmsCore.Runtime.Media do
   @type_badge %{
     colors: %{
       "videos" => "bg-[#f1edfb] text-[#7a5bd0]",
+      "audio" => "bg-[#fbf1df] text-[#a5691a]",
       "images" => "bg-[#eaf1fb] text-[#3a6cb5]",
       "documents" => "bg-[#eaf6ee] text-[#177a53]"
     },
     labels: %{
       "videos" => dgettext_noop("mishka_gervaz", "Video"),
+      "audio" => dgettext_noop("mishka_gervaz", "Audio"),
       "images" => dgettext_noop("mishka_gervaz", "Image"),
       "documents" => dgettext_noop("mishka_gervaz", "Document")
     },
@@ -329,7 +331,7 @@ defmodule MishkaCmsCore.Runtime.Media do
             icon_class =
               case format do
                 f when f in ~w(mp4 webm mov) -> "hero-video-camera"
-                f when f in ~w(mp3 wav ogg) -> "hero-musical-note"
+                f when f in ~w(mp3 m4a wav ogg) -> "hero-musical-note"
                 "pdf" -> "hero-document-text"
                 f when f in ~w(xls xlsx csv) -> "hero-table-cells"
                 f when f in ~w(zip rar 7z) -> "hero-archive-box"
@@ -514,6 +516,7 @@ defmodule MishkaCmsCore.Runtime.Media do
             [
               {dgettext("mishka_gervaz", "Images"), :images},
               {dgettext("mishka_gervaz", "Videos"), :videos},
+              {dgettext("mishka_gervaz", "Audio"), :audio},
               {dgettext("mishka_gervaz", "Documents"), :documents}
             ]
           end
@@ -837,6 +840,7 @@ defmodule MishkaCmsCore.Runtime.Media do
             [
               {dgettext("mishka_gervaz", "Images"), :images},
               {dgettext("mishka_gervaz", "Videos"), :videos},
+              {dgettext("mishka_gervaz", "Audio"), :audio},
               {dgettext("mishka_gervaz", "Documents"), :documents}
             ]
           end
@@ -896,8 +900,9 @@ defmodule MishkaCmsCore.Runtime.Media do
       end
 
       uploads do
+        # `audio/*` stands for `.m4a` and `.ogg`, see `accept/1`.
         upload :media_files do
-          accept ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif .mp4 .webm .mov .pdf .doc .docx .xls .xlsx .ppt .pptx .txt .md .markdown .csv .woff2)
+          accept ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif .mp4 .webm .mov .mp3 .wav audio/* .pdf .doc .docx .xls .xlsx .ppt .pptx .txt .md .markdown .csv .woff2)
           max_entries 1
           max_file_size 50_000_000
           style :dropzone
@@ -940,7 +945,7 @@ defmodule MishkaCmsCore.Runtime.Media do
     field :name, :string,
       derives: "sanitize(trim) validate(string, not_empty, min_len=1, max_len=255)"
 
-    field :type, :atom, derives: "validate(atom, enum=Atom[images::videos::documents])"
+    field :type, :atom, derives: "validate(atom, enum=Atom[images::videos::audio::documents])"
 
     field :size, :integer, derives: "validate(integer, min_len=1)"
 
@@ -1426,7 +1431,7 @@ defmodule MishkaCmsCore.Runtime.Media do
     end
 
     read :by_type do
-      description "Filters media by type (images, videos, documents)"
+      description "Filters media by type (images, videos, audio, documents)"
       argument :type, :atom, allow_nil?: false
       filter expr(type == ^arg(:type))
     end
@@ -1979,8 +1984,8 @@ defmodule MishkaCmsCore.Runtime.Media do
     attribute :type, :atom do
       allow_nil? false
       public? true
-      constraints one_of: [:images, :videos, :documents]
-      description "Type of media (images, videos, documents)"
+      constraints one_of: [:images, :videos, :audio, :documents]
+      description "Type of media (images, videos, audio, documents)"
     end
 
     attribute :size, :integer do
@@ -2259,18 +2264,47 @@ defmodule MishkaCmsCore.Runtime.Media do
   @allowed_extensions %{
     images: ~w(.jpg .jpeg .png .gif .webp .avif .heic .heif),
     videos: ~w(.mp4 .webm .mov),
+    audio: ~w(.mp3 .m4a .wav .ogg),
     documents: ~w(.pdf .doc .docx .xls .xlsx .ppt .pptx .txt .md .markdown .csv .woff2)
   }
 
   @max_file_size 50_000_000
 
   @doc """
+  The extensions an upload may have, by the type the file is stored as: `.mp3`, `.m4a`, `.wav` and
+  `.ogg` are `audio`.
+  """
+  @spec extensions() :: %{(:images | :videos | :audio | :documents) => [String.t()]}
+  def extensions, do: @allowed_extensions
+
+  @doc """
+  The `accept` of an `allow_upload/3` that takes files of `type`: its extensions, and the group of
+  types (`audio/*`) in place of one the host's `:mime` does not know, as LiveView refuses to start
+  with an extension it cannot name a type for. `.m4a` and `.ogg` are two such. The upload's own
+  check reads the name and the bytes either way.
+  """
+  @spec accept(:images | :videos | :audio | :documents) :: [String.t()]
+  def accept(type) do
+    @allowed_extensions
+    |> Map.fetch!(type)
+    |> Enum.map(&named_or_group/1)
+    |> Enum.uniq()
+  end
+
+  defp named_or_group("." <> format = extension) do
+    case MIME.has_type?(format) do
+      true -> extension
+      false -> format |> get_content_type() |> String.replace(~r{/.*}, "/*")
+    end
+  end
+
+  @doc """
   Checks an uploaded file before it is stored: its extension is one of the allowed ones, it is at most
   50 MB, and its first bytes are the kind the extension names — see
   `MishkaCmsCore.Runtime.FileSignature`. A picture is then opened once, in a peer BEAM
   (`MishkaCmsCore.Runtime.Media.Inspect.read/2` through `MishkaCmsCore.Isolated.run/4`), so the
-  server never decodes an upload; one libvips cannot open is refused. A document or a video starts
-  no peer.
+  server never decodes an upload; one libvips cannot open is refused. A document, a video or
+  a recording starts no peer.
 
   Pass `%{file: file, original_filename: filename}`, and `site_id:` for the site it is stored for.
   Answers `{:ok, info}` with the `name`, `format`, `type`, `size`, `extension` and `source_path` the
@@ -2639,6 +2673,7 @@ defmodule MishkaCmsCore.Runtime.Media do
     cond do
       ext in @allowed_extensions.images -> :images
       ext in @allowed_extensions.videos -> :videos
+      ext in @allowed_extensions.audio -> :audio
       ext in @allowed_extensions.documents -> :documents
       true -> :documents
     end
@@ -3037,6 +3072,10 @@ defmodule MishkaCmsCore.Runtime.Media do
     "mp4" => "video/mp4",
     "webm" => "video/webm",
     "mov" => "video/quicktime",
+    "mp3" => "audio/mpeg",
+    "m4a" => "audio/mp4",
+    "wav" => "audio/wav",
+    "ogg" => "audio/ogg",
     "pdf" => "application/pdf",
     "doc" => "application/msword",
     "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -3053,4 +3092,14 @@ defmodule MishkaCmsCore.Runtime.Media do
 
   def get_content_type(format),
     do: Map.get(@content_types, String.downcase(format), "application/octet-stream")
+
+  @doc """
+  The type the file at `path` is stored and served with: this library's own for a format it takes,
+  else the one `:mime` knows. `:mime` alone would serve `.m4a` and `.ogg` as a download.
+  """
+  @spec content_type(String.t()) :: String.t()
+  def content_type(path) do
+    format = path |> Path.extname() |> String.trim_leading(".") |> String.downcase()
+    Map.get_lazy(@content_types, format, fn -> MIME.from_path(path) end)
+  end
 end
