@@ -38,6 +38,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   and names that assign with `attach/2`'s `start_over:`; `discard/2` adds one to it, so the form is
   mounted again from what is saved.
 
+  Every panel of a page hears an Escape. Only one answers a press: the question over the windows,
+  else the window or drawer opened last. The ones under it stay open for the next press, and the
+  focus goes back one step, to what opened the one that closed.
+
   `open?/2` says whether a window is open: one opened with `open/2`, `show/3` or a button that runs
   `opened/2` is counted, and every close takes it off.
 
@@ -100,7 +104,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     |> assign(:window_start_over, Keyword.get(opts, :start_over))
     |> assign(:dirty_forms, MapSet.new())
     |> assign(:dirty_inline, MapSet.new())
-    |> assign(:open_windows, MapSet.new())
+    |> assign(:open_windows, [])
+    |> assign(:window_escape, nil)
     |> assign(:drawers, MapSet.new())
     |> attach_hook(:mishka_cms_windows, :handle_event, &window_event/3)
     |> attach_hook(:mishka_cms_windows, :handle_info, &window_info(&1, &2, prefixes))
@@ -136,7 +141,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
 
   @doc "Whether the window `id` is open on the page."
   @spec open?(map(), String.t()) :: boolean()
-  def open?(%{open_windows: open}, id), do: MapSet.member?(open, id)
+  def open?(%{open_windows: open}, id), do: id in open
   def open?(_assigns, _id), do: false
 
   @doc "Whether a form in a window of the page holds changes."
@@ -175,7 +180,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
           Phoenix.LiveView.Socket.t()
   def open(socket, id, kind \\ :window) do
     socket
-    |> track(&MapSet.put(&1, id))
+    |> track_open(id)
     |> remember_kind(id, kind)
     |> exec(id, show_js(kind, id))
   end
@@ -187,7 +192,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
 
     socket
     |> forget_dirty()
-    |> track(&MapSet.delete(&1, id))
+    |> track_closed(id)
     |> exec(id, hide_js(kind, id))
   end
 
@@ -265,15 +270,29 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     end
   end
 
-  defp track(%{assigns: %{open_windows: open}} = socket, change),
-    do: assign(socket, :open_windows, change.(open))
+  # The open windows, the one opened last first. An Escape heard from now on is a new press.
+  defp track_open(%{assigns: %{open_windows: open}} = socket, id),
+    do: assign(socket, open_windows: [id | List.delete(open, id)], window_escape: nil)
 
-  defp track(socket, _change), do: socket
+  defp track_open(socket, _id), do: socket
+
+  defp track_closed(%{assigns: %{open_windows: open}} = socket, id),
+    do: assign(socket, :open_windows, List.delete(open, id))
+
+  defp track_closed(socket, _id), do: socket
 
   defp forget_dirty(%{assigns: %{dirty_forms: _dirty}} = socket),
     do: assign(socket, :dirty_forms, MapSet.new())
 
   defp forget_dirty(socket), do: socket
+
+  defp window_event("close_window", %{"id" => id, "key" => "Escape"}, socket)
+       when is_binary(id) do
+    %{assigns: %{window_escape: %{top: top}}} = heard = hear_escape(socket, id)
+
+    if top in [nil, id], do: send(self(), {@close, id})
+    {:halt, heard}
+  end
 
   defp window_event("close_window", %{"id" => id}, socket) when is_binary(id) do
     send(self(), {@close, id})
@@ -281,7 +300,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   end
 
   defp window_event("window_opened", %{"id" => id}, socket) when is_binary(id),
-    do: {:halt, track(socket, &MapSet.put(&1, id))}
+    do: {:halt, track_open(socket, id)}
 
   defp window_event("change_tab", %{"to" => "/" <> rest = to}, socket) do
     case String.starts_with?(rest, ["/", "\\"]) do
@@ -291,6 +310,24 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   end
 
   defp window_event(_event, _params, socket), do: {:cont, socket}
+
+  # One press of Escape sends `close_window` once for every panel drawn, so an id heard again is the
+  # next press. What is on top is read as the press starts: once it closed, the panels under it
+  # still tell of the same press.
+  defp hear_escape(%{assigns: %{window_escape: press} = assigns} = socket, id) do
+    heard =
+      case press do
+        %{heard: ids} -> if id in ids, do: [id], else: [id | ids]
+        nil -> [id]
+      end
+
+    top = if heard == [id], do: on_top(assigns), else: press.top
+    assign(socket, :window_escape, %{top: top, heard: heard})
+  end
+
+  defp on_top(%{question: %{}}), do: :question
+  defp on_top(%{open_windows: [id | _under]}), do: id
+  defp on_top(_nothing_open), do: nil
 
   defp window_info({:form_dirty, form_id, dirty?}, socket, prefixes) do
     id = to_string(form_id)
