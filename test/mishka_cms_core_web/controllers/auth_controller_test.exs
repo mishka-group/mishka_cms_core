@@ -618,6 +618,93 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
     end
   end
 
+  describe "a confirmed email, a new password and a new account while sign-in is closed" do
+    # A link in the inbox before the site closed: a closed site sends no new one.
+    defp link(:confirm, email, site) do
+      User
+      |> Ash.Changeset.for_create(
+        :register_with_password,
+        %{email: email, password: @password, password_confirmation: @password},
+        tenant: site.id,
+        authorize?: false
+      )
+      |> Ash.create!()
+
+      assert_email_sent(fn sent ->
+        send(self(), {:link, Regex.run(~r{https?://\S+}, sent.text_body) |> hd()})
+      end)
+
+      assert_received {:link, link}
+      token = URI.parse(link).path |> String.trim_trailing("/") |> Path.basename()
+      {"confirm_new_user", %{"confirm" => token}}
+    end
+
+    defp link(:reset, email, site) do
+      user = register_user(email, site.id)
+      strategy = AshAuthentication.Info.strategy!(User, :password)
+      {:ok, token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+
+      {"password/reset",
+       %{
+         "reset_token" => token,
+         "password" => @password,
+         "password_confirmation" => @password
+       }}
+    end
+
+    defp link(:register, email, _site) do
+      {"password/register",
+       %{"email" => email, "password" => @password, "password_confirmation" => @password}}
+    end
+
+    defp followed({path, params}) do
+      build_conn() |> with_host() |> post("/api/auth/user/" <> path, %{"user" => params})
+    end
+
+    defp close_sign_in(site),
+      do: {:ok, _} = MishkaCmsCore.Settings.put("auth.sign_in.closed", true, site_id: site.id)
+
+    for {way, done} <- [confirm: "confirmed", reset: "password", register: "account"] do
+      test "#{way} is done, and opens no session", %{site: site} do
+        email = "closed-#{unquote(way)}@example.com"
+        link = link(unquote(way), email, site)
+        close_sign_in(site)
+        conn = followed(link)
+
+        assert redirected_to(conn) == "/auth"
+        refute conn.assigns[:current_user]
+        refute Enum.any?(Map.keys(get_session(conn)), &(&1 =~ "user"))
+
+        said = Phoenix.Flash.get(conn.assigns.flash, :info)
+        assert said =~ unquote(done)
+        assert said =~ "switched off"
+
+        assert {:ok, user} =
+                 User
+                 |> Ash.Query.filter(email == ^email)
+                 |> Ash.read_one(tenant: site.id, authorize?: false)
+
+        assert is_nil(user.confirmed_at) == unquote(way == :register)
+      end
+
+      test "#{way} signs in whom the site still allows", %{site: site} do
+        email = "listed-#{unquote(way)}@example.com"
+        link = link(unquote(way), email, site)
+        close_sign_in(site)
+
+        {:ok, _} =
+          MishkaCmsCore.Settings.put("auth.allowed_emails", [email], site_id: site.id)
+
+        assert followed(link).assigns.current_user
+      end
+
+      test "#{way} signs in on an open site", %{site: site} do
+        link = link(unquote(way), "open-#{unquote(way)}@example.com", site)
+        assert followed(link).assigns.current_user
+      end
+    end
+  end
+
   describe "signing out" do
     # The token is revoked through the token resource's own policies, which AshAuthentication
     # 5.0.0-rc.16 asks for the lookup it makes first.
@@ -1008,7 +1095,10 @@ defmodule MishkaCmsCoreWeb.Test.AuthControllerTest do
   describe "the sign-in page a visitor is sent back to" do
     setup %{site: site} do
       MishkaCmsCore.DataCase.forget_settings(~w(site.languages site.language_urls), [site.id])
-      {:ok, _} = MishkaCmsCore.Settings.put("site.languages", ["en", "ar"], site_id: site.id)
+
+      {:ok, _} =
+        MishkaCmsCore.Settings.put("site.languages", ["en", "ar"], site_id: site.id)
+
       :ok
     end
 

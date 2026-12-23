@@ -1140,7 +1140,7 @@ msgstr ""
 msgid "Back to Dashboard"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:438
+#: lib/mishka_cms_core_web/auth_controller.ex:466
 #, elixir-autogen, icu-format
 msgid "Back to sign in"
 msgstr ""
@@ -2661,7 +2661,7 @@ msgstr ""
 msgid "Inbox"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:605
+#: lib/mishka_cms_core_web/auth_controller.ex:633
 #, elixir-autogen, icu-format
 msgid "Incorrect email or password"
 msgstr ""
@@ -3936,7 +3936,7 @@ msgstr ""
 msgid "Part of the {$site} {$type} bundle."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:289
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:291
 #, elixir-autogen, icu-format
 msgid "Password"
 msgstr ""
@@ -5553,7 +5553,7 @@ msgstr ""
 msgid "This site is not available"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:283
+#: lib/mishka_cms_core_web/auth_controller.ex:311
 #, elixir-autogen, icu-format
 msgid "This site is offline. Only its administrators can sign in."
 msgstr ""
@@ -6248,12 +6248,12 @@ msgstr ""
 msgid "You are not allowed to update this site's pages."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:329
+#: lib/mishka_cms_core_web/auth_controller.ex:357
 #, elixir-autogen, icu-format
 msgid "You are now signed in"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:667
+#: lib/mishka_cms_core_web/auth_controller.ex:695
 #, elixir-autogen, icu-format
 msgid "You are now signed out"
 msgstr ""
@@ -6285,7 +6285,7 @@ msgstr ""
 msgid "You don't have permission to access this resource"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:547
+#: lib/mishka_cms_core_web/auth_controller.ex:575
 #, elixir-autogen, icu-format
 msgid "You have already signed in another way, but have not confirmed your account. You can confirm your account using the link we sent to you, or by resetting your password."
 msgstr ""
@@ -6300,7 +6300,7 @@ msgstr ""
 msgid "You're all caught up."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:318
+#: lib/mishka_cms_core_web/auth_controller.ex:346
 #, elixir-autogen, icu-format
 msgid "Your email address has now been confirmed"
 msgstr ""
@@ -6310,7 +6310,7 @@ msgstr ""
 msgid "Your login link"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:368
+#: lib/mishka_cms_core_web/auth_controller.ex:396
 #, elixir-autogen, icu-format
 msgid "Your password has successfully been reset"
 msgstr ""
@@ -7477,114 +7477,114 @@ msgstr ""
 msgid "Where a reply goes when it should not go to the from address. Optional."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:358
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:360
 #, elixir-autogen, icu-format
 msgid "Accounts that still get in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:334
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:336
 #, elixir-autogen, icu-format
 msgid "Close password reset"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:335
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:337
 #, elixir-autogen, icu-format
 msgid "Close password reset on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:328
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:330
 #, elixir-autogen, icu-format
 msgid "Close registration"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:329
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:331
 #, elixir-autogen, icu-format
 msgid "Close registration on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:307
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:309
 #, elixir-autogen, icu-format
 msgid "Close sign-in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:308
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:310
 #, elixir-autogen, icu-format
 msgid "Close sign-in on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:316
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:385
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:318
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:387
 #, elixir-autogen, icu-format
 msgid "Closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:330
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:332
 #, elixir-autogen, icu-format
 msgid "No new accounts, except for an address on the allowed list below."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:267
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:269
 #, elixir-autogen, icu-format
 msgid "Password reset is closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:346
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:348
 #, elixir-autogen, icu-format
 msgid "Permissions that still get in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:261
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:263
 #, elixir-autogen, icu-format
 msgid "Registration is closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:336
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:338
 #, elixir-autogen, icu-format
 msgid "Reset emails go only to the people allowed below, and a reset link already sent stops working for everyone else."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:268
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:270
 #, elixir-autogen, icu-format
 msgid "Resetting a password is switched off on this site for now."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:255
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:257
 #, elixir-autogen, icu-format
 msgid "Sign-in is closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:279
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:281
 #, elixir-autogen, icu-format
 msgid "Sign-in links are closed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:280
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:282
 #, elixir-autogen, icu-format
 msgid "Signing in by email link is switched off on this site for now."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:256
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:258
 #, elixir-autogen, icu-format
 msgid "Signing in is switched off on this site for now."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:344
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:356
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:346
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:358
 #, elixir-autogen, icu-format
 msgid "Still allowed"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:360
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:362
 #, elixir-autogen, icu-format
 msgid "These addresses pass whatever is closed above, separated by commas, and may register while registration is closed."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:262
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:264
 #, elixir-autogen, icu-format
 msgid "This site is not taking new accounts for now."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:348
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:350
 #, elixir-autogen, icu-format
 msgid "Whoever holds one of these passes whatever is closed above, separated by commas — *, admin:dashboard:*."
 msgstr ""
@@ -7599,22 +7599,22 @@ msgstr ""
 msgid "Sign-in limits, closing sign-in or registration, and who still gets in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:309
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:311
 #, elixir-autogen, icu-format
 msgid "Nobody signs in — by password, sign-in link or the API — but the people allowed below. Masters always can. Whoever is already signed in stays, unless the next switch is on."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:319
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:321
 #, elixir-autogen, icu-format
 msgid "Sign out who is signed in"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:320
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:322
 #, elixir-autogen, icu-format
 msgid "Sign out who is signed in on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:322
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:324
 #, elixir-autogen, icu-format
 msgid "While sign-in is closed, whoever could not sign in now is signed out on every device, at their next page, click or API call. Masters and the people allowed below stay."
 msgstr ""
@@ -7717,7 +7717,7 @@ msgstr ""
 msgid "Sign in with your password"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:252
+#: lib/mishka_cms_core_web/auth_controller.ex:253
 #, elixir-autogen, icu-format
 msgid "Sign in with your password and the code from your authenticator app."
 msgstr ""
@@ -9237,7 +9237,7 @@ msgstr ""
 msgid "The color of the browser's toolbar on phones for this page, as #rrggbb. The site's Theme color setting by default, when it has one."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:300
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:302
 #, elixir-autogen, icu-format
 msgid "A one-time link sent to the account's email. Off, links go only to the people allowed under Still allowed, and one already sent stops working for everyone else."
 msgstr ""
@@ -9282,12 +9282,12 @@ msgstr ""
 msgid "Only an existing master account can sign in here this way."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:290
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:292
 #, elixir-autogen, icu-format
 msgid "Password on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:273
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:275
 #, elixir-autogen, icu-format
 msgid "Password sign-in is off"
 msgstr ""
@@ -9297,12 +9297,12 @@ msgstr ""
 msgid "Sign in with an account there. Its keys appear below once it is on."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:298
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:300
 #, elixir-autogen, icu-format
 msgid "Sign-in links by email"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:299
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:301
 #, elixir-autogen, icu-format
 msgid "Sign-in links by email on every site"
 msgstr ""
@@ -9312,12 +9312,12 @@ msgstr ""
 msgid "Sign-in methods"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:291
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:293
 #, elixir-autogen, icu-format
 msgid "Signing in and registering with an email and a password. Off, only the people allowed under Still allowed use one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:595
+#: lib/mishka_cms_core_web/auth_controller.ex:623
 #, elixir-autogen, icu-format
 msgid "Signing in with that service did not finish. Try again."
 msgstr ""
@@ -9337,7 +9337,7 @@ msgstr ""
 msgid "This site does not make accounts this way. Create one first, or sign in another way."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:274
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:276
 #, elixir-autogen, icu-format
 msgid "This site does not take passwords for now. Sign in another way."
 msgstr ""
@@ -10299,23 +10299,23 @@ msgstr ""
 msgid "Seconds between sign-in link emails to one account"
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:363
-#: lib/mishka_cms_core_web/auth_controller.ex:367
+#: lib/mishka_cms_core_web/auth_controller.ex:391
+#: lib/mishka_cms_core_web/auth_controller.ex:395
 #, elixir-autogen, icu-format
 msgid "Your password is set."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:583
+#: lib/mishka_cms_core_web/auth_controller.ex:611
 #, elixir-autogen, icu-format
 msgid "This confirmation link was used already or has ended. Sign in, or ask for a sign-in link."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:572
+#: lib/mishka_cms_core_web/auth_controller.ex:600
 #, elixir-autogen, icu-format
 msgid "This link to set your password was used already or has ended. Ask for a new one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/auth_controller.ex:563
+#: lib/mishka_cms_core_web/auth_controller.ex:591
 #, elixir-autogen, icu-format
 msgid "This sign-in link was used already or has ended. Send yourself a new one."
 msgstr ""
@@ -10951,4 +10951,19 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:11
 #, elixir-autogen, icu-format
 msgid "Upload and organize images, videos, recordings, and documents."
+msgstr ""
+
+#: lib/mishka_cms_core_web/auth_controller.ex:283
+#, elixir-autogen, icu-format
+msgid "Your account has been made."
+msgstr ""
+
+#: lib/mishka_cms_core_web/auth_controller.ex:280
+#, elixir-autogen, icu-format
+msgid "Your email address has now been confirmed."
+msgstr ""
+
+#: lib/mishka_cms_core_web/auth_controller.ex:282
+#, elixir-autogen, icu-format
+msgid "Your password has been changed."
 msgstr ""

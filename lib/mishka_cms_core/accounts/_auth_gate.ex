@@ -30,6 +30,8 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
       checked (`prepare/3`), so only someone who knew it learns that sign-in is closed, and they
       read that rather than "Incorrect email or password"; the token AshAuthentication had just
       made for them is revoked;
+    * confirming an email, completing a reset and registering — done, but they open no session for
+      whom `:sign_in` keeps out (`MishkaCmsCoreWeb.AuthController`);
     * asking for a reset or a sign-in link — never refused, the answer is the same for every
       address, but the email goes only to an account the gate lets through.
 
