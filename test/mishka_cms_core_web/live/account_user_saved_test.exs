@@ -20,6 +20,8 @@ defmodule MishkaCmsCoreWeb.Test.AccountUserSavedTest do
   alias MishkaCmsCore.Accounts.User
   alias MishkaCmsCore.Settings
   alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Test.Plugins.AccountSaveGate
+  alias MishkaInstaller.Event.{Event, EventHandler}
 
   @users "/admin/dashboard/account/users"
 
@@ -128,6 +130,37 @@ defmodule MishkaCmsCoreWeb.Test.AccountUserSavedTest do
 
       assert html =~ "User updated successfully"
       assert signs_in_with?(user_by_email(to_string(writer.email)), password)
+    end
+
+    test "shows an extension's refusal at the field it is about, and keeps the window open", %{
+      conn: conn,
+      site_a: site_a
+    } do
+      event = "cms_core:user:before_save"
+
+      {:ok, _} =
+        Event.write(%{
+          name: AccountSaveGate,
+          event: event,
+          extension: :mishka_installer,
+          status: :started
+        })
+
+      :ok = EventHandler.do_compile(event, :start, false)
+
+      on_exit(fn ->
+        Event.unregister(:name, AccountSaveGate, false)
+        EventHandler.do_compile(event, :start, false)
+      end)
+
+      admin = create_user_with_permissions!(["*"], site_id: site_a.id)
+      view = open_users(conn, "site-a.test", admin)
+      html = add_user(view, "keyless@site-a.test", new_password())
+
+      refute html =~ "User created successfully"
+      refute user_by_email("keyless@site-a.test")
+      assert html =~ "This account never signs in with a password."
+      assert has_element?(view, "#user_form-form [data-invalid=true] [name='form[password]']")
     end
 
     test "opens the form empty after a user was edited", %{conn: conn, site_a: site_a} do

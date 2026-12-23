@@ -146,8 +146,8 @@ msgstr ""
 msgid "JS hook"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1665
-#: lib/mishka_cms_core/accounts/user.ex:1694
+#: lib/mishka_cms_core/accounts/user.ex:1689
+#: lib/mishka_cms_core/accounts/user.ex:1721
 #, elixir-autogen, icu-format
 msgid "account"
 msgstr ""
@@ -267,14 +267,14 @@ msgstr ""
 msgid "Cannot archive stylesheet from another site."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1594
+#: lib/mishka_cms_core/accounts/user.ex:1618
 #, elixir-autogen, icu-format
 msgid "Cannot delete users from other sites."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1597
-#: lib/mishka_cms_core/accounts/user.ex:1629
-#: lib/mishka_cms_core/accounts/user.ex:1758
+#: lib/mishka_cms_core/accounts/user.ex:1621
+#: lib/mishka_cms_core/accounts/user.ex:1653
+#: lib/mishka_cms_core/accounts/user.ex:1788
 #, elixir-autogen, icu-format
 msgid "Cannot delete yourself."
 msgstr ""
@@ -468,7 +468,7 @@ msgstr ""
 msgid "Cannot set archived site as master."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1447
+#: lib/mishka_cms_core/accounts/user.ex:1471
 #, elixir-autogen, icu-format
 msgid "Cannot update users from other sites."
 msgstr ""
@@ -756,7 +756,7 @@ msgstr ""
 msgid "cannot grant permissions you do not hold yourself: %{over}"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1835
+#: lib/mishka_cms_core/accounts/user.ex:1865
 #, elixir-autogen, icu-format
 msgid "is invalid or expired"
 msgstr ""
@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "This site already has an error page — open that one instead of making another."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2185
+#: lib/mishka_cms_core/accounts/user.ex:2215
 #, elixir-autogen, icu-format
 msgid "This site is offline and is not taking new accounts. Sign in if you have one."
 msgstr ""
@@ -1136,8 +1136,8 @@ msgstr ""
 msgid "Tenant required"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1089
-#: lib/mishka_cms_core/accounts/user.ex:2018
+#: lib/mishka_cms_core/accounts/user.ex:1098
+#: lib/mishka_cms_core/accounts/user.ex:2048
 #, elixir-autogen, icu-format
 msgid "is already confirmed"
 msgstr ""
@@ -1330,12 +1330,12 @@ msgstr ""
 msgid "The second step's token is invalid or expired."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1117
+#: lib/mishka_cms_core/accounts/user.ex:1126
 #, elixir-autogen, icu-format
 msgid "is already set"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:782
+#: lib/mishka_cms_core/accounts/user.ex:791
 #, elixir-autogen, icu-format
 msgid "is not set yet: set a first password instead"
 msgstr ""
@@ -1470,14 +1470,14 @@ msgstr ""
 msgid "Only a skipped item can be brought back."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:778
-#: lib/mishka_cms_core/accounts/user.ex:1026
-#: lib/mishka_cms_core/accounts/user.ex:1114
-#: lib/mishka_cms_core/accounts/user.ex:1293
-#: lib/mishka_cms_core/accounts/user.ex:1334
-#: lib/mishka_cms_core/accounts/user.ex:1431
-#: lib/mishka_cms_core/accounts/user.ex:1519
-#: lib/mishka_cms_core/accounts/user.ex:1875
+#: lib/mishka_cms_core/accounts/user.ex:787
+#: lib/mishka_cms_core/accounts/user.ex:1035
+#: lib/mishka_cms_core/accounts/user.ex:1123
+#: lib/mishka_cms_core/accounts/user.ex:1302
+#: lib/mishka_cms_core/accounts/user.ex:1346
+#: lib/mishka_cms_core/accounts/user.ex:1455
+#: lib/mishka_cms_core/accounts/user.ex:1543
+#: lib/mishka_cms_core/accounts/user.ex:1905
 #, elixir-autogen, icu-format
 msgid "The passwords do not match."
 msgstr ""
@@ -1867,12 +1867,12 @@ msgstr ""
 msgid "This is not a valid domain name."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:488
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:504
 #, elixir-autogen, icu-format
 msgid "%{address} is not accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:476
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:492
 #: lib/mishka_cms_core/mail.ex:557
 #, elixir-autogen, icu-format
 msgid "Write an address such as name@example.com."
@@ -1967,4 +1967,9 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/__actions/ui_kits.ex:41
 #, elixir-autogen, icu-format
 msgid "names a component no kit on this server has"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__changes/plugin_before_hook.ex:90
+#, elixir-autogen, icu-format
+msgid "This cannot be saved now: an extension that checks it is not running. Try again soon."
 msgstr ""

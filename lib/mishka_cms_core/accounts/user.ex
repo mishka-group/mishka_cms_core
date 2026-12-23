@@ -24,6 +24,15 @@ defmodule MishkaCmsCore.Accounts.User do
   custom senders for email notifications including confirmation emails, password
   reset instructions, and magic link delivery. Multi-tenancy support ensures users
   are properly isolated between sites while allowing authorized cross-site operations.
+
+  ## Plugins
+
+  `"cms_core:user:before_save"` hears an admin's create or update of an account before it is saved
+  (`tenant_create`, `master_create`, `invite`, `master_invite`, `tenant_update`, `master_form_update`,
+  and `update`, which `master_update` runs), and may refuse it with a sentence for a field: see
+  `MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook`. A password the admin typed is the
+  changeset's `:password` argument; `master_update` hands on only its hash, as a change of
+  `:hashed_password`.
   """
   use Ash.Resource,
     otp_app: :mishka_cms_core,
@@ -1294,6 +1303,9 @@ defmodule MishkaCmsCore.Accounts.User do
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
 
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
+
       change fn changeset, context ->
         Ash.Changeset.change_attribute(changeset, :site_id, context.tenant)
       end
@@ -1335,6 +1347,9 @@ defmodule MishkaCmsCore.Accounts.User do
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
 
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
+
       change set_context(%{strategy_name: :password})
       change AshAuthentication.Strategy.Password.HashPasswordChange
 
@@ -1358,6 +1373,9 @@ defmodule MishkaCmsCore.Accounts.User do
         before_action?: true
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
 
       change fn changeset, context ->
         Ash.Changeset.change_attribute(changeset, :site_id, context.tenant)
@@ -1383,6 +1401,9 @@ defmodule MishkaCmsCore.Accounts.User do
         before_action?: true
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
 
       change manage_relationship(:permission_ids, :permissions,
                type: :append_and_remove,
@@ -1415,6 +1436,9 @@ defmodule MishkaCmsCore.Accounts.User do
         before_action?: true
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
 
       # Validate password confirmation if password is provided
       validate fn changeset, _context ->
@@ -1664,6 +1688,9 @@ defmodule MishkaCmsCore.Accounts.User do
       validate {MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference,
                 moves: true, label: dgettext_noop("errors", "account")},
                before_action?: true
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
     end
 
     update :master_form_update do
@@ -1694,6 +1721,9 @@ defmodule MishkaCmsCore.Accounts.User do
                 moves: true, label: dgettext_noop("errors", "account")}
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
 
       validate fn changeset, _context ->
         password = Ash.Changeset.get_argument(changeset, :password)
