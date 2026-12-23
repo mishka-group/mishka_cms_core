@@ -9,8 +9,9 @@
 - An extension's first screen says what setting it up adds to the site and how much of it, in plain words, instead of always promising components and sample pages. The extension hands it its manifest: `ExtensionInstallerPanel.setup(socket, manifest: MyExtension.Provision.manifest(), ...)`
 - A dashboard card with two or more settings saves again from its gear: the marker LiveView's client sends for a field nobody touched was read as a setting and refused the whole save
 - A sidebar entry whose parent the viewer may not open is no longer lost: it moves up, in the parent's place, to the nearest entry that is shown (its section when the top row is refused too), in the sidebar, the phone's menu and the section sheet. Entries under a parent that a setting hides, or whose extension is switched off, stay hidden with it
-- The dashboard greets a person by their own name instead of "admin": without a name, "master" is said to a master, "admin" to who holds the site's full `admin:dashboard:*`, and "there" to the rest of the staff
+- The dashboard greets a person by their own name, and by what stands before the @ of their address when they have none, instead of by a role such as "admin"
 - A live admin page can keep the reads of its counts apart: `LivePage.follow(socket, topics, every: 5_000)` reads the first change at once and then at most once in that time, however many changes a busy site sends. Resume reads without waiting, and `[:mishka_cms, :live_page, :settled]` says how long a read was put off (`:wait`)
+- The live button of an admin page (`LivePage.live_toggle/1`) says "Live updates", and "Updates paused" while it is held: "Live" beside the state of a record read as the state of the record
 
 # Changelog for MishkaCmsCore 0.0.10
 

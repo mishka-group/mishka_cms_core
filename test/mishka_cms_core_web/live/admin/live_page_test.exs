@@ -214,7 +214,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
       live_isolated(conn, LivePageHostLive, session: %{"current_user" => admin})
 
     view |> element("[data-testid=live-toggle]") |> render_click()
-    assert has_element?(view, "[data-testid=live-toggle]", "Paused")
+    assert has_element?(view, "[data-testid=live-toggle]", "Updates paused")
 
     broadcast("rows:#{a.id}", :one)
     broadcast("rows:#{a.id}", :two)
@@ -230,7 +230,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePageTest do
     assert %{changes: 2, reads: 1} = settled()
     assert view |> element("#reads") |> render() =~ ">1<"
     refute has_element?(view, "[data-testid=live-band]")
-    assert has_element?(view, "[data-testid=live-toggle]", "Live")
+    assert has_element?(view, "[data-testid=live-toggle]", "Live updates")
   end
 
   test "a countdown is sent once with its end, and Copy dispatches the text", %{conn: conn} do

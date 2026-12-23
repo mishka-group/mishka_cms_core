@@ -63,9 +63,16 @@ defmodule MishkaCmsCoreWeb.Test.DashboardHomeTest do
       assert greeted(conn, staff) =~ ~r/Good (morning|afternoon|evening), Lena Moor$/
     end
 
-    test "calls nobody admin but who holds the whole dashboard", %{conn: conn, site: site} do
-      refute greeted(conn, staff(["admin:dashboard:runtime:page"], site)) =~ "admin"
-      assert greeted(conn, staff(["admin:dashboard:*"], site)) =~ ", admin"
+    test "is by the first part of the address of who has no name", %{conn: conn, site: site} do
+      for permission <- ["admin:dashboard:runtime:page", "admin:dashboard:*"] do
+        nameless = staff([permission], site, %{name: " "})
+        [first, _host] = nameless.email |> to_string() |> String.split("@")
+        assert String.ends_with?(greeted(conn, nameless), ", " <> first)
+      end
+    end
+
+    test "is by a master's address too", %{conn: conn} do
+      assert String.ends_with?(greeted(conn, create_admin("boss@example.com")), ", boss")
     end
 
     defp staff(permissions, site, facts \\ %{}) do

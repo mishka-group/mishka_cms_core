@@ -385,12 +385,12 @@ msgstr ""
 msgid "{$label} updated"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:984
+#: lib/mishka_cms_core/sidebar.ex:1010
 #, elixir-autogen, icu-format
 msgid "{$label} — position"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:994
+#: lib/mishka_cms_core/sidebar.ex:1020
 #, elixir-autogen, icu-format
 msgid "{$label} — shown"
 msgstr ""
@@ -827,7 +827,7 @@ msgid "Access Not Allowed"
 msgstr ""
 
 #: lib/mishka_cms_core/layouts.ex:1484
-#: lib/mishka_cms_core/sidebar.ex:376
+#: lib/mishka_cms_core/sidebar.ex:383
 #, elixir-autogen, icu-format
 msgid "Account"
 msgstr ""
@@ -882,7 +882,7 @@ msgstr ""
 msgid "Active site"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:531
+#: lib/mishka_cms_core/sidebar.ex:538
 #: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:163
 #, elixir-autogen, icu-format
 msgid "Activity"
@@ -1599,7 +1599,7 @@ msgstr ""
 msgid "Component updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:418
+#: lib/mishka_cms_core/sidebar.ex:425
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/component/index.html.heex:9
 #: lib/mishka_cms_core_web/ui_adapters/admin.ex:358
 #, elixir-autogen, icu-format
@@ -2160,7 +2160,7 @@ msgstr ""
 msgid "Error Page Draft"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:438
+#: lib/mishka_cms_core/sidebar.ex:445
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/error_page/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "Error Pages"
@@ -2552,7 +2552,7 @@ msgstr ""
 msgid "History"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:399
+#: lib/mishka_cms_core/sidebar.ex:406
 #, elixir-autogen, icu-format
 msgid "Home"
 msgstr ""
@@ -2769,7 +2769,7 @@ msgstr ""
 msgid "JS Hook"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:478
+#: lib/mishka_cms_core/sidebar.ex:485
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/js_hook/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "JS Hooks"
@@ -2929,7 +2929,7 @@ msgstr ""
 msgid "Layout wraps page content — previewed with placeholder content (add an Example to render real content)."
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:428
+#: lib/mishka_cms_core/sidebar.ex:435
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/layout/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "Layouts"
@@ -3035,7 +3035,6 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/runtime_status.ex:268
 #: lib/mishka_cms_core/runtime/runtime_status.ex:280
 #: lib/mishka_cms_core_web/live/admin/components/runtime_status_timeline.ex:251
-#: lib/mishka_cms_core_web/live/admin/live_page.ex:279
 #, elixir-autogen, icu-format
 msgid "Live"
 msgstr ""
@@ -3133,7 +3132,7 @@ msgstr ""
 msgid "Loop Detected"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:985
+#: lib/mishka_cms_core/sidebar.ex:1011
 #, elixir-autogen, icu-format
 msgid "Lower numbers sit higher in the sidebar."
 msgstr ""
@@ -3260,7 +3259,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:287
 #: lib/mishka_cms_core/runtime/content_components.ex:1130
 #: lib/mishka_cms_core/runtime/resources/__mixins/media_paper_trail_mixin.ex:33
-#: lib/mishka_cms_core/sidebar.ex:458
+#: lib/mishka_cms_core/sidebar.ex:465
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:98
 #, elixir-autogen, icu-format
 msgid "Media"
@@ -3673,7 +3672,7 @@ msgstr ""
 #: lib/mishka_cms_core/layouts.ex:1056
 #: lib/mishka_cms_core/notify.ex:151
 #: lib/mishka_cms_core/settings.ex:1026
-#: lib/mishka_cms_core/sidebar.ex:540
+#: lib/mishka_cms_core/sidebar.ex:547
 #: lib/mishka_cms_core_web/live/admin/dashboard/notification/index.ex:28
 #: lib/mishka_cms_core_web/live/admin/dashboard/notification/index.ex:50
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:93
@@ -3919,7 +3918,7 @@ msgstr ""
 msgid "Page updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:448
+#: lib/mishka_cms_core/sidebar.ex:455
 #: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:94
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/page/index.html.heex:9
 #, elixir-autogen, icu-format
@@ -4023,7 +4022,7 @@ msgstr ""
 msgid "Permission saved successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:518
+#: lib/mishka_cms_core/sidebar.ex:525
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:189
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/permission/index.html.heex:9
 #, elixir-autogen, icu-format
@@ -4071,7 +4070,7 @@ msgstr ""
 msgid "Please check the domain name and try again."
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:386
+#: lib/mishka_cms_core/sidebar.ex:393
 #, elixir-autogen, icu-format
 msgid "Plugins"
 msgstr ""
@@ -4469,7 +4468,7 @@ msgstr ""
 msgid "Running"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:369
+#: lib/mishka_cms_core/sidebar.ex:376
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.html.heex:12
 #, elixir-autogen, icu-format
 msgid "Runtime"
@@ -4592,7 +4591,7 @@ msgstr ""
 msgid "Section"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:787
+#: lib/mishka_cms_core/sidebar.ex:813
 #, elixir-autogen, icu-format
 msgid "Sections"
 msgstr ""
@@ -4696,7 +4695,7 @@ msgstr ""
 msgid "Set width to {$width}"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:549
+#: lib/mishka_cms_core/sidebar.ex:556
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:130
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:1015
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.html.heex:15
@@ -4949,7 +4948,7 @@ msgid "Sitemap"
 msgstr ""
 
 #: lib/mishka_cms_core/dashboard/widgets/overview_metrics.ex:74
-#: lib/mishka_cms_core/sidebar.ex:408
+#: lib/mishka_cms_core/sidebar.ex:415
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "Sites"
@@ -5087,7 +5086,7 @@ msgstr ""
 msgid "Stylesheet updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:468
+#: lib/mishka_cms_core/sidebar.ex:475
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/stylesheet/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "Stylesheets"
@@ -5638,7 +5637,7 @@ msgstr ""
 msgid "Too many sign-in link requests"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:790
+#: lib/mishka_cms_core/sidebar.ex:816
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:238
 #, elixir-autogen, icu-format
 msgid "Top level"
@@ -5675,7 +5674,7 @@ msgstr ""
 msgid "Translation saved"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:488
+#: lib/mishka_cms_core/sidebar.ex:495
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/translation/index.ex:37
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/translation/index.html.heex:9
 #, elixir-autogen, icu-format
@@ -5692,7 +5691,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{Try again in {$count} second.}}\n* {{Try again in {$count} seconds.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:996
+#: lib/mishka_cms_core/sidebar.ex:1022
 #, elixir-autogen, icu-format
 msgid "Turn off to hide this entry from the sidebar for everyone who can see it."
 msgstr ""
@@ -5884,7 +5883,7 @@ msgstr ""
 #: lib/mishka_cms_core/dashboard/widgets/overview_metrics.ex:75
 #: lib/mishka_cms_core/dashboard/widgets/users_summary.ex:46
 #: lib/mishka_cms_core/dashboard/widgets/users_summary.ex:79
-#: lib/mishka_cms_core/sidebar.ex:508
+#: lib/mishka_cms_core/sidebar.ex:515
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:49
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.html.heex:18
 #, elixir-autogen, icu-format
@@ -6281,7 +6280,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/live_user_auth.ex:88
 #: lib/mishka_cms_core/runtime/plugs/require_permission.ex:102
-#: lib/mishka_cms_core/sidebar.ex:1123
+#: lib/mishka_cms_core/sidebar.ex:1150
 #, elixir-autogen, icu-format
 msgid "You don't have permission to access this page"
 msgstr ""
@@ -6349,11 +6348,6 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/site_health_panel.ex:158
 #, elixir-autogen, icu-format
 msgid "active · inactive · archived"
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/dashboard/home/index.ex:50
-#, elixir-autogen, icu-format
-msgid "admin"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:382
@@ -6517,11 +6511,6 @@ msgstr ""
 msgid "lower"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/home/index.ex:49
-#, elixir-autogen, icu-format
-msgid "master"
-msgstr ""
-
 #: lib/mishka_cms_core_web/templates/version_history.ex:70
 #, elixir-autogen, icu-format
 msgid "master_create"
@@ -6678,7 +6667,7 @@ msgstr ""
 msgid "the template"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/home/index.ex:51
+#: lib/mishka_cms_core_web/live/admin/dashboard/home/index.ex:30
 #, elixir-autogen, icu-format
 msgid "there"
 msgstr ""
@@ -8326,7 +8315,7 @@ msgstr ""
 msgid "Redirect updated"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:498
+#: lib/mishka_cms_core/sidebar.ex:505
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.ex:42
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.html.heex:9
 #, elixir-autogen, icu-format
@@ -10550,19 +10539,14 @@ msgstr ""
 msgid "What you typed for this user is lost."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/live_page.ex:299
+#: lib/mishka_cms_core_web/live/admin/live_page.ex:353
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} change waits.}}\n* {{{$count} changes wait.}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/live_page.ex:123
+#: lib/mishka_cms_core_web/live/admin/live_page.ex:133
 #, elixir-autogen, icu-format
 msgid "Copied."
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/live_page.ex:298
-#, elixir-autogen, icu-format
-msgid "Live is paused."
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/panel.ex:107
@@ -10575,12 +10559,7 @@ msgstr ""
 msgid "More actions"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/live_page.ex:279
-#, elixir-autogen, icu-format
-msgid "Paused"
-msgstr ""
-
-#: lib/mishka_cms_core_web/live/admin/live_page.ex:310
+#: lib/mishka_cms_core_web/live/admin/live_page.ex:364
 #, elixir-autogen, icu-format
 msgid "Resume"
 msgstr ""
@@ -10952,4 +10931,19 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:633
 #, elixir-autogen, icu-format
 msgid "ready-made pages"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/live_page.ex:333
+#, elixir-autogen, icu-format
+msgid "Live updates"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/live_page.ex:352
+#, elixir-autogen, icu-format
+msgid "Live updates are paused."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/live_page.ex:333
+#, elixir-autogen, icu-format
+msgid "Updates paused"
 msgstr ""

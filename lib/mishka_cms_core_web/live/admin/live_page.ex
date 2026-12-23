@@ -308,7 +308,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
   defp just_read(socket), do: socket
 
   @doc """
-  The Live button: "Live" with a moving dot while the page follows, "Paused" while it is held.
+  The Live button: "Live updates" with a moving dot while the page follows, "Updates paused" while it is held. The words name
+  the updates, so on a page of one record nobody reads that the record is live.
   `held` is the page's `@live_held`.
   """
   attr(:held, :any, default: nil)
@@ -329,7 +330,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
         is_nil(@held) && "animate-pulse bg-[#2f8a5b]",
         @held && "bg-[#a5691a]"
       ]} />
-      {if @held, do: gettext("Paused"), else: gettext("Live")}
+      {if @held, do: gettext("Updates paused"), else: gettext("Live updates")}
     </button>
     """
   end
@@ -348,7 +349,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
       class="flex flex-wrap items-center justify-between gap-3 rounded-[13px] border border-[#f1e3c4] bg-[#fdf7ea] px-4 py-2.5 text-[12.5px] font-semibold text-[#7a5410]"
     >
       <span>
-        {gettext("Live is paused.")}
+        {gettext("Live updates are paused.")}
         {gettext(
           ".input {$count :number}\n.match $count\none {{{$count} change waits.}}\n* {{{$count} changes wait.}}",
           count: @held

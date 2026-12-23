@@ -15,11 +15,9 @@ defmodule MishkaCmsCoreWeb.Test.AdminIdentityFallbacksTest do
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index, as: Home
 
   describe "the dashboard greeting" do
-    test "calls only a site_id-nil user the master" do
-      assert Home.greeting(%{site_id: nil}) =~ "master"
-
+    test "calls nobody who is not a user by a role" do
+      assert Home.greeting(nil) =~ "there"
       refute Home.greeting(nil) =~ "master"
-      refute Home.greeting(%{email: "someone@example.com"}) =~ "master"
     end
   end
 end
