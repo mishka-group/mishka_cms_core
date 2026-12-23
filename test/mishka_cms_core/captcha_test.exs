@@ -23,6 +23,11 @@ defmodule MishkaCmsCore.CaptchaTest do
     snapshot = SettingsState.snapshot()
     Settings.load_definitions()
 
+    # The master site is asked for, and there is one on the node: a site another test left cached is
+    # not it.
+    sites = SiteState.snapshot()
+    SiteState.clear()
+
     host = "captcha-#{System.unique_integer([:positive])}.test"
     site = create_site!(name: host, host: host, active: true)
 
@@ -38,7 +43,7 @@ defmodule MishkaCmsCore.CaptchaTest do
 
     on_exit(fn ->
       SettingsState.restore(snapshot)
-      SiteState.delete(site.id)
+      SiteState.restore(sites)
     end)
 
     %{site: site}
