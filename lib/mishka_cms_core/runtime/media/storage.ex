@@ -108,7 +108,13 @@ defmodule MishkaCmsCore.Runtime.Media.Storage do
       storage_key: object && object.storage_key
     }
 
-    case Provider.put(provider, site_id, key(file), info.source_path, MIME.from_path(relative)) do
+    case Provider.put(
+           provider,
+           site_id,
+           key(file),
+           info.source_path,
+           Media.content_type(relative)
+         ) do
       :ok ->
         File.rm(info.source_path)
         {:ok, file}

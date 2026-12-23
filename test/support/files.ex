@@ -78,6 +78,22 @@ defmodule MishkaCmsCore.Test.Files do
   @spec mp4() :: binary()
   def mp4, do: <<0, 0, 0, 24, "ftypisom", 0, 0, 2, 0, "isomiso2">>
 
+  @doc "The start of an MP3 with a tag."
+  @spec mp3() :: binary()
+  def mp3, do: <<"ID3", 4, 0, 0, 0, 0, 0, 10, "TSSE", 0, 0, 0, 0, 0, 0>>
+
+  @doc "The start of an M4A, as a phone's recorder writes it."
+  @spec m4a() :: binary()
+  def m4a, do: <<0, 0, 0, 24, "ftypM4A ", 0, 0, 2, 0, "isomiso2">>
+
+  @doc "The start of a WAV."
+  @spec wav() :: binary()
+  def wav, do: <<"RIFF", 36, 0, 0, 0, "WAVEfmt ", 16, 0, 0, 0>>
+
+  @doc "The start of an Ogg file."
+  @spec ogg() :: binary()
+  def ogg, do: <<"OggS", 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0>>
+
   @doc "The start of a WOFF2 font."
   @spec woff2() :: binary()
   def woff2, do: <<"wOF2", 0, 1, 0, 0, 0, 0, 4, 0, 0, 12, 0, 0>>

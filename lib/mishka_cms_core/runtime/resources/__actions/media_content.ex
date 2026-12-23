@@ -32,8 +32,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.MediaContent do
   The download is `MishkaCmsCore.Runtime.SafeFetch.download/2`: https only, to a public address
   checked once and connected to as checked, each redirect checked the same way, at most 10 MB in
   15 seconds. The answer's `Content-Type` must be the one the file's name
-  says (`MIME.from_path/1`) or `application/octet-stream`, the type a server answers when it does
-  not know; the upload's check of the first bytes against the name follows either way.
+  says (`Media.content_type/1`), another name servers give the same recording (`audio/x-m4a`) or
+  `application/octet-stream`, the type a server answers when it does not know; the upload's check of the first bytes against the name follows either way.
   `:original_filename` defaults to the address's last part. A refused address or answer is an
   `Ash.Error.Changes.InvalidArgument` on `:url` whose message says why.
   """
@@ -41,12 +41,20 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.MediaContent do
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias Ash.Error.Changes.InvalidArgument
-  alias MishkaCmsCore.Runtime.SafeFetch
+  alias MishkaCmsCore.Runtime.{Media, SafeFetch}
 
   @not_base64 dgettext_noop("errors", "is not base64 text")
   @no_name dgettext_noop("errors", "names no file: give original_filename")
   @most_bytes 10_000_000
   @deadline 15_000
+
+  # What servers also call the types of a recording.
+  @also_named %{
+    "audio/mpeg" => ["audio/mp3"],
+    "audio/mp4" => ["audio/x-m4a", "audio/m4a"],
+    "audio/wav" => ["audio/x-wav", "audio/wave", "audio/vnd.wave"],
+    "audio/ogg" => ["application/ogg"]
+  }
 
   @impl true
   def run(%{arguments: %{content: content} = arguments} = input, opts, context) do
@@ -138,10 +146,12 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.MediaContent do
   end
 
   defp downloaded(url, name) do
+    type = Media.content_type(name)
+
     options = [
       max_bytes: @most_bytes,
       timeout: @deadline,
-      content_types: [MIME.from_path(name), "application/octet-stream"]
+      content_types: [type, "application/octet-stream" | Map.get(@also_named, type, [])]
     ]
 
     case SafeFetch.download(url, options) do

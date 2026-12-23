@@ -481,6 +481,28 @@ defmodule MishkaCmsCoreWeb.Test.MediaCategoriesTest do
   # The rail's other half. A tenant takes the tenant actions, which are the branches that carry a
   # tenant alongside `authorize?: true` — and both are bang calls, so a mismatch between the action
   # and the context it is handed arrives as a crash rather than as a flash.
+  test "previews a recording and a video in a player, and a picture as one", %{
+    conn: conn,
+    site: site
+  } do
+    conn = log_in(conn, create_admin("tenant@example.com", site.id))
+    {:ok, view, _html} = live(conn, @path)
+
+    for {type, tag} <- [audio: "audio", videos: "video", images: "img"] do
+      file = create_media!(site_id: site.id, type: type, name: "file-#{type}")
+      send(view.pid, {:row_action, "preview", %{"id" => file.id}})
+
+      assert has_element?(
+               view,
+               "[phx-click='close_preview'] #{tag}[src^='#{file.relative_path}']"
+             )
+
+      assert view |> render() |> String.contains?(file.name)
+      render_click(view, "close_preview", %{})
+      refute has_element?(view, "[phx-click='close_preview']")
+    end
+  end
+
   test "a tenant archives and permanently deletes on their own site", %{conn: conn, site: site} do
     tenant = create_admin("tenant@example.com", site.id)
     assert tenant.site_id == site.id, "a master here would take the other branch of every case"

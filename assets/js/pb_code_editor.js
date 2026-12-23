@@ -109,6 +109,15 @@ export const PbCodeEditor = {
     };
     textarea.addEventListener("keydown", this.enter);
 
+    // Leaving the editor is the textarea's `blur`: LiveView sends what `phx-debounce` still holds
+    // when the field itself loses the focus, and it is the editor that has it, never the textarea.
+    // Without it, text typed just before a click elsewhere is lost with the box.
+    this.leave = (event) => {
+      if (event.target === textarea || this.el.contains(event.relatedTarget)) return;
+      textarea.dispatchEvent(new Event("blur"));
+    };
+    this.el.addEventListener("focusout", this.leave);
+
     loadEditor()
       .then((editor) => this.attach(editor, textarea))
       // A textarea nobody upgraded is still a textarea somebody can type in.
@@ -307,6 +316,7 @@ export const PbCodeEditor = {
 
     if (textarea && this.watch) textarea.removeEventListener("input", this.watch);
     if (textarea && this.enter) textarea.removeEventListener("keydown", this.enter);
+    if (this.leave) this.el.removeEventListener("focusout", this.leave);
     if (this.view) this.view.destroy();
   },
 };

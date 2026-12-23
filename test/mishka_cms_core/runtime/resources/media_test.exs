@@ -321,7 +321,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
       site = create_site!()
 
       # Valid types
-      for type <- [:images, :videos, :documents] do
+      for type <- [:images, :videos, :audio, :documents] do
         media =
           Media
           |> Ash.Changeset.for_create(

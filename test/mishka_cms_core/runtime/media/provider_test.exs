@@ -377,6 +377,14 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
       assert [] == MediaStore.keys()
     end
 
+    test "a recording is served with its own type, never sniffed", ctx do
+      {:ok, %{type: :audio} = recording} = upload(ctx, "planning.m4a")
+
+      assert %{status: 200} = sent = request(:get, recording.relative_path)
+      assert Plug.Conn.get_resp_header(sent, "content-type") == ["audio/mp4"]
+      assert Plug.Conn.get_resp_header(sent, "x-content-type-options") == ["nosniff"]
+    end
+
     test "a video streams requested bytes and retains the upload headers", ctx do
       {:ok, video} = upload(ctx, "movie.mp4")
       assert video.type == :videos
@@ -800,7 +808,14 @@ defmodule MishkaCmsCore.Runtime.Media.ProviderTest do
 
   defp file(name) do
     path = Path.join(System.tmp_dir!(), "gervaz_#{Ash.UUID.generate()}_#{name}")
-    bytes = if String.contains?(name, ".mp4"), do: Files.mp4(), else: Files.png(name)
+
+    bytes =
+      cond do
+        String.contains?(name, ".mp4") -> Files.mp4()
+        String.ends_with?(name, ".m4a") -> Files.m4a()
+        true -> Files.png(name)
+      end
+
     File.write!(path, bytes)
     on_exit(fn -> File.rm(path) end)
     %{path: path, client_name: name}
