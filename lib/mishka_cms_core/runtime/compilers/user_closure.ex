@@ -36,7 +36,8 @@ defmodule MishkaCmsCore.Runtime.Compilers.UserClosure do
   named, and nothing of the page's. A component can therefore reach the visitor in exactly two ways,
   and this module reads both off the record's own source:
 
-    * the tag hands it something naming `current_user`, which is text in this record; or
+    * the tag hands it something naming `current_user` or `visitor_key`, which is text in this
+      record; or
     * the tag hands it the caller's WHOLE bag — `assigns`, or `@socket`, whose own `assigns` is the
       Phoenix.LiveView.Socket.AssignsNotInSocket struct holding that same map in `__assigns__`,
       and whose `private` holds the visitor's session besides.
@@ -74,7 +75,9 @@ defmodule MishkaCmsCore.Runtime.Compilers.UserClosure do
 
   alias MishkaCmsCore.Runtime.Authoring.Markup
 
-  @assign "current_user"
+  # `visitor_key` asks for the user too: what is kept under a guest's key is a guest's alone, so
+  # whoever reads it has to know whether somebody is signed in.
+  @assigns ["current_user", "visitor_key"]
 
   # THE TWO NAMES THAT STAND FOR THE CALLER'S WHOLE ASSIGNS. `assigns` is the map itself, in scope in
   # every template and every `~H`; `@socket` carries the same map in `assigns.__assigns__`, and the
@@ -100,7 +103,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.UserClosure do
     names_user?(sources) or hands_assigns?(sources)
   end
 
-  defp names_user?(sources), do: Enum.any?(sources, &String.contains?(&1, @assign))
+  defp names_user?(sources), do: Enum.any?(sources, &String.contains?(&1, @assigns))
 
   defp hands_assigns?(sources) do
     Enum.any?(sources, fn source ->

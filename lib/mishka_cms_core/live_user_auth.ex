@@ -18,6 +18,7 @@ defmodule MishkaCmsCore.LiveUserAuth do
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.Languages
   alias MishkaCmsCore.Runtime.Plugs.SiteLookupPlug
+  alias MishkaCmsCore.Runtime.VisitorKey
 
   # Where `:live_user_lazy` keeps the session for `load_current_user/1`. Private rather than an
   # assign because the socket's private is not change-tracked and is never part of a diff sent to
@@ -52,6 +53,7 @@ defmodule MishkaCmsCore.LiveUserAuth do
       socket
       |> Phoenix.LiveView.put_private(@lazy_session, session)
       |> assign_current_tenant(session)
+      |> assign(:visitor_key, VisitorKey.of(session))
 
     {:cont, socket}
   end

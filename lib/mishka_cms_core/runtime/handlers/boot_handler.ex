@@ -263,7 +263,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
       end
 
   The host's own entry wins over an extension's of the same name, so the host can change a limit
-  or pause a queue. A `:queues` of `false` or `nil` (a test that runs no queue) is kept as it is.
+  or pause a queue. Two extensions may declare the same queue: it runs once, as the one with the
+  larger limit declares it, options and all, and a warning names both when they differ. A `:queues`
+  of `false` or `nil` (a test that runs no queue) is kept as it is.
   `apps` are the applications read, every loaded one by default. The host wraps its config with it
   before `AshOban.config/2`, which refuses a trigger whose queue is not declared:
 
@@ -273,19 +275,45 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
        )}
   """
   @spec extension_queues(keyword(), [atom()]) :: keyword()
-  def extension_queues(config, apps \\ loaded_apps()) when is_list(config),
-    do: Keyword.update(config, :queues, declared(apps), &with_declared(&1, apps))
+  def extension_queues(config, apps \\ loaded_apps()) when is_list(config) do
+    case Keyword.get(config, :queues, []) do
+      queues when is_list(queues) ->
+        Keyword.put(config, :queues, declared(apps, Keyword.keys(queues)) ++ queues)
 
-  defp with_declared(queues, apps) when is_list(queues),
-    do: Keyword.merge(declared(apps), queues)
-
-  defp with_declared(queues, _apps), do: queues
-
-  defp declared(apps) do
-    apps
-    |> Enum.sort()
-    |> Enum.flat_map(&declared_by/1)
+      _no_queues ->
+        config
+    end
   end
+
+  # One entry per queue: Oban does not start with a queue named twice. The host's are left out.
+  defp declared(apps, hosts) do
+    entries =
+      for app <- Enum.sort(apps),
+          {name, entry} <- declared_by(app),
+          name not in hosts,
+          do: {name, {app, entry}}
+
+    for name <- entries |> Keyword.keys() |> Enum.uniq(),
+        do: {name, shared_queue(name, Keyword.get_values(entries, name))}
+  end
+
+  defp shared_queue(name, declarations) do
+    {app, kept} = Enum.max_by(declarations, fn {_app, entry} -> queue_limit(entry) end)
+
+    if Enum.any?(declarations, fn {_app, entry} -> entry != kept end) do
+      said = Enum.map_join(declarations, ", ", fn {app, entry} -> "#{app} #{inspect(entry)}" end)
+
+      Logger.warning(
+        "[BootHandler] The Oban queue #{inspect(name)} is declared differently by several extensions (#{said}). It runs as #{app} declares it, the larger limit. Name it in the host's own `queues:` to choose."
+      )
+    end
+
+    kept
+  end
+
+  defp queue_limit(limit) when is_integer(limit), do: limit
+  defp queue_limit(opts) when is_list(opts), do: opts |> Keyword.get(:limit) |> queue_limit()
+  defp queue_limit(_unlimited), do: 0
 
   defp declared_by(app) do
     case Application.get_env(app, :oban_queues, []) do

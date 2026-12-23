@@ -103,6 +103,41 @@ defmodule MishkaCmsCore.TestRouter do
     extension_routes(:public)
   end
 
+  # A public page behind the CMS's live session for runtime pages: no user is read at mount, and the
+  # cookie's session is the only one, since a key signed into the page would be in its markup.
+  scope "/_visitor" do
+    pipe_through [:browser]
+
+    live_session :test_visitor, on_mount: {MishkaCmsCore.LiveUserAuth, :live_user_lazy} do
+      live "/", MishkaCmsCore.Test.VisitorHostLive
+      live "/next", MishkaCmsCore.Test.VisitorHostLive
+    end
+  end
+
+  # An admin page with a board whose lens is in its address.
+  scope "/_board" do
+    pipe_through [:browser]
+
+    ash_authentication_live_session :test_board,
+      session: {MishkaCmsCore.Runtime.LocaleRouting, :admin_session, []},
+      on_mount: {MishkaCmsCore.LiveUserAuth, :live_user_required} do
+      live "/", MishkaCmsCore.Test.BoardLensHostLive
+    end
+  end
+
+  # Two admin pages under the core's hook: one hears that the languages changed, one
+  # hears nothing.
+  scope "/_languages" do
+    pipe_through [:browser]
+
+    ash_authentication_live_session :test_languages,
+      session: {MishkaCmsCore.Runtime.LocaleRouting, :admin_session, []},
+      on_mount: {MishkaCmsCore.LiveUserAuth, :live_user_required} do
+      live "/", MishkaCmsCore.Test.LanguagesHostLive
+      live "/still", MishkaCmsCore.Test.StillHostLive
+    end
+  end
+
   scope "/admin/dashboard" do
     pipe_through [:browser]
 

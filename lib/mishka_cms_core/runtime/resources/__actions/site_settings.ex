@@ -265,9 +265,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
 
   defp step(:put_widget_settings, %{arguments: %{widget: id, values: values}}, _site_id, actor) do
     with {:ok, widget} <- seen_widget(id, actor),
-         {:ok, coerced} <- widget_values(widget, values),
-         :ok <- widget_written(actor, widget, coerced) do
-      answered = %{widget: id, saved: Map.keys(coerced)}
+         {:ok, saved} <- widget_saved(actor, widget, values) do
+      answered = %{widget: id, saved: saved}
       {:ok, answered}
     end
   end
@@ -386,29 +385,17 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     end
   end
 
-  defp widget_values(widget, values) do
-    casts =
-      Map.new(values, fn {key, raw} ->
-        {to_string(key), Widget.cast_config(widget, to_string(key), raw)}
-      end)
+  defp widget_saved(actor, widget, values) do
+    named = Map.new(values, fn {key, raw} -> {to_string(key), raw} end)
 
-    case for({key, :error} <- casts, do: refusal(:values, key, @not_declared)) do
-      [] ->
-        coerced = Map.new(casts, fn {key, {:ok, value}} -> {key, value} end)
-        {:ok, coerced}
+    case Widget.put_config(actor, widget, named) do
+      {:ok, saved} ->
+        {:ok, saved}
 
-      errors ->
+      {:error, keys} ->
+        errors = Enum.map(keys, &refusal(:values, &1, @not_declared))
         {:error, Ash.Error.Invalid.exception(errors: errors)}
     end
-  end
-
-  defp widget_written(actor, widget, coerced) do
-    Enum.reduce_while(coerced, :ok, fn {key, value}, :ok ->
-      case Widget.set_config(actor, widget, key, value) do
-        {:ok, _stored} -> {:cont, :ok}
-        :error -> {:halt, {:error, refusal(:values, key, @not_declared)}}
-      end
-    end)
   end
 
   defp agent?(%{shared: %{hub: _hub}}), do: true

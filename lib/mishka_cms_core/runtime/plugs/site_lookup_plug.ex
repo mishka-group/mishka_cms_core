@@ -121,7 +121,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlug do
   import Plug.Conn
 
   alias MishkaCmsCore.Accounts.AuthGate
-  alias MishkaCmsCore.Runtime.{Languages, Redirects}
+  alias MishkaCmsCore.Runtime.{Languages, Redirects, VisitorKey}
   alias MishkaCmsWeb.Runtime.Plugs.SecurityHeaders
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaInstaller.Event.Hook
@@ -264,9 +264,17 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlug do
 
   A user the site's closed sign-in signs out (`MishkaCmsCore.Accounts.AuthGate.signs_out?/2`) is
   signed out everywhere, their session cleared, and sent to the front page with the reason.
+
+  Once the user is settled, the session's visitor key is kept for them, or made
+  (`MishkaCmsCore.Runtime.VisitorKey.settle/2`).
   """
   @spec confirm_tenant(Plug.Conn.t(), term()) :: Plug.Conn.t()
-  def confirm_tenant(%Plug.Conn{assigns: %{current_site: %{id: site_id} = site}} = conn, _opts) do
+  def confirm_tenant(%Plug.Conn{assigns: %{current_site: %{id: _id} = site}} = conn, _opts),
+    do: conn |> confirm_user(site) |> VisitorKey.settle(site)
+
+  def confirm_tenant(conn, _opts), do: conn
+
+  defp confirm_user(conn, %{id: site_id} = site) do
     case {Ash.PlugHelpers.get_tenant(conn), conn.assigns[:current_user]} do
       {nil, %{site_id: nil}} ->
         conn
@@ -284,8 +292,6 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlug do
         conn
     end
   end
-
-  def confirm_tenant(conn, _opts), do: conn
 
   @doc """
   Whether `segments` — a request path split into its segments, as `conn.path_info` holds it — is an
@@ -467,6 +473,7 @@ defmodule MishkaCmsCore.Runtime.Plugs.SiteLookupPlug do
   defp serve(conn, site) do
     conn
     |> put_session(:current_site, site)
+    |> VisitorKey.arrive()
     |> sign_in_pool(site)
     |> scope(site)
   end

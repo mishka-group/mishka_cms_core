@@ -51,7 +51,7 @@ defmodule MishkaCmsCore.Runtime.PageState do
   @reserved ~w(
     page private acl extra page_module current_site current_path query_params client_request
     runtime_page page_title page_seo page_languages page_editions site_language csp_nonce
-    current_user current_tenant uploads flash live_action socket myself streams assigns
+    current_user current_tenant visitor_key uploads flash live_action socket myself streams assigns
     inner_content
   )
 

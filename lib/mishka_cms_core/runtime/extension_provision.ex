@@ -313,6 +313,37 @@ defmodule MishkaCmsCore.Runtime.ExtensionProvision do
   @spec bundle_version(manifest()) :: String.t() | nil
   def bundle_version(manifest), do: bundle(manifest) |> Map.get("version")
 
+  @doc """
+  How much a site gets from `manifest`: how many permissions, components and sample pages it ships.
+
+  What a screen tells an admin before they press Set up, so it asks for nothing the extension did not
+  declare: a manifest with no `bundle_path` ships no components, and one with no `pages` ships none.
+  `site` is what the pages are asked with; without one they are `nil`, not counted.
+  """
+  @spec contents(map(), map() | nil) :: %{
+          permissions: non_neg_integer(),
+          components: non_neg_integer(),
+          pages: non_neg_integer() | nil
+        }
+  def contents(manifest, site) do
+    %{
+      permissions: length(Map.get(manifest, :permissions, [])),
+      components: component_count(manifest),
+      pages: page_count(manifest, site)
+    }
+  end
+
+  defp component_count(%{bundle_path: path} = manifest) when is_binary(path),
+    do: length(component_names(manifest))
+
+  defp component_count(_no_bundle), do: 0
+
+  defp page_count(%{pages: pages}, %{} = site) when is_function(pages, 1),
+    do: length(pages.(site))
+
+  defp page_count(%{pages: _pages}, _no_site), do: nil
+  defp page_count(_no_pages, _site), do: 0
+
   @doc "The paths of the sample pages, in the order they are created."
   @spec page_paths(manifest(), map() | String.t(), map() | nil) :: [String.t()]
   def page_paths(manifest, site, actor \\ nil),

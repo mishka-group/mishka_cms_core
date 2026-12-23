@@ -23,6 +23,10 @@ defmodule MishkaCmsCore.Layouts.Nav do
   `[:mishka_cms, :admin_languages, :refreshed]` from the page's own process, with the `count` of
   choices as its measurement and the page's `view` and the `languages` as its metadata.
 
+  The page hears `{:site_languages_changed, site_id}` too, after the menu, when its `handle_info/2` has a
+  clause for it; a page with no such clause, or none at all, stays as it is. The message is of any
+  site, or of every site when `site_id` is `nil`, so a page that shows one site's languages looks at it.
+
   The sidebar follows its settings live: the hook subscribes to `MishkaCmsCore.Sidebar.changed/1` for
   the menu its viewer is shown and raises `@sidebar_version`, which `MishkaCmsCore.Layouts.sidebar/1`
   redraws on. Changes that arrive together are drawn once. Each redraw emits
@@ -156,12 +160,33 @@ defmodule MishkaCmsCore.Layouts.Nav do
   defp languages_message({:site_languages_changed, changed}, socket) do
     site_id = socket.private[:admin_site_id]
 
-    if changed in [nil, site_id],
-      do: {:halt, reread_languages(socket, site_id)},
-      else: {:halt, socket}
+    new_socket =
+      if changed in [nil, site_id], do: reread_languages(socket, site_id), else: socket
+
+    {:halt, told(new_socket, {:site_languages_changed, changed})}
   end
 
   defp languages_message(_message, socket), do: {:cont, socket}
+
+  # `:cont` would hand the message to any page with a `handle_info/2`, and one whose clauses are all
+  # for its own messages would crash on it. So the page is asked here, and only its having no clause
+  # is let pass.
+  defp told(%{redirected: nil, view: view} = socket, message) do
+    if function_exported?(view, :handle_info, 2), do: heard(view, message, socket), else: socket
+  end
+
+  defp told(leaving, _message), do: leaving
+
+  defp heard(view, message, socket) do
+    {:noreply, new_socket} = view.handle_info(message, socket)
+    new_socket
+  rescue
+    error in FunctionClauseError ->
+      case error do
+        %{module: ^view, function: :handle_info, arity: 2} -> socket
+        _another -> reraise error, __STACKTRACE__
+      end
+  end
 
   defp reread_languages(socket, site_id) do
     choices =

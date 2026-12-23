@@ -22,6 +22,9 @@ defmodule MishkaCmsCore.Runtime.PageSource do
     * `page`, `section`, `record`, `extra`, `params`, `language`, `site_id`: as
       `MishkaCmsCore.Runtime.SiteLayout` hands them to its plugins. Read only.
     * `current_user`: the signed-in visitor, or `nil` for a guest. The rows are read as them.
+    * `visitor_key`: what tells this visitor from another, signed in or not
+      (`MishkaCmsCore.Runtime.VisitorKey`), or `nil`. A plugin that keeps something for a guest
+      reads it by the key's hash.
     * `held`: what this LiveView's previous address read, for the same visitor, or `nil`. A live
       patch that stays on the same record (another page of a list, another version) takes from it
       what the new address did not change, rather than reading it again.
@@ -72,7 +75,8 @@ defmodule MishkaCmsCore.Runtime.PageSource do
 
   `page_source` is handed only to a component that declares the attribute
   (`MishkaCmsCore.Runtime.LiveViewHelpers`): one an admin keeps on an older kit is drawn as if the
-  template did not name it, rather than with the rows in its global attributes.
+  template did not name it, rather than with the rows in its global attributes. What a plugin reads
+  by `visitor_key` is that guest's alone: it answers the rows, never the key.
   """
 
   alias MishkaCmsCore.Runtime.Seo
@@ -102,8 +106,8 @@ defmodule MishkaCmsCore.Runtime.PageSource do
   for each key.
 
   `page` is the `:page` section of the page module's `__page_information__/0`, with `language` the
-  language of this response. Options: `:site_id`, `:current_user`, `:extra` (the page's `extra`),
-  `:params` (`@query_params`) and `:held`.
+  language of this response. Options: `:site_id`, `:current_user`, `:visitor_key`, `:extra` (the
+  page's `extra`), `:params` (`@query_params`) and `:held`.
   """
   @spec given(map(), keyword()) :: map()
   def given(page, opts) do
@@ -118,6 +122,7 @@ defmodule MishkaCmsCore.Runtime.PageSource do
       language: Map.get(page, :language),
       site_id: Keyword.get(opts, :site_id),
       current_user: Keyword.get(opts, :current_user),
+      visitor_key: Keyword.get(opts, :visitor_key),
       held: Keyword.get(opts, :held),
       source: nil
     }
@@ -157,6 +162,7 @@ defmodule MishkaCmsCore.Runtime.PageSource do
       source(assigns.page,
         site_id: assigns |> Map.get(:private, %{}) |> Map.get(:site_id),
         current_user: Map.get(assigns, :current_user),
+        visitor_key: Map.get(assigns, :visitor_key),
         extra: Map.get(assigns, :extra),
         params: Map.get(assigns, :query_params),
         held: held(socket, visitor)

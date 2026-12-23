@@ -33,12 +33,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
       page a message of its own, behind every message already waiting, and each change heard before
       it is read joins it. A sale that is ten broadcasts arriving together is one read of the
       counts. `refresh` is the page's own named function (`&load_counts/1`), so it is held once.
+      `follow/3` with `every:` also keeps the reads apart: the first change is read at once, and what
+      changes within that many milliseconds after a read waits for the end of them and is one read.
+      So a page of costly counts reads them at most once in that time, however busy the site is.
 
   ## Pause live
 
   A person reading a list that moves under them can hold it: `hold/1` keeps every broadcast
   `heard_row/4` is handed from then on, counts it, and changes nothing on the page; `release/1`
-  applies the held ones once, as if they had just arrived, and the page reads its counts once.
+  applies the held ones once, as if they had just arrived, and the page reads its counts once,
+  without waiting for `every:`. A read that was waiting for it when the page was held waits too.
   `follow/3` puts the hook that answers the page's own buttons, `live_hold` and `live_release`
   (`live_toggle/1` and `live_band/1` draw them), so a page writes no handler. `held/1` is the
   number of changes waiting, nil while live.
@@ -61,8 +65,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
     * `[:mishka_cms, :live_page, :released]` when a held page is released, with the measurement
       `:changes` (the broadcasts it applied) and the metadata `:page`.
     * `[:mishka_cms, :live_page, :settled]` when the held reads ran, with the measurements
-      `:changes` (how many changes they were held for) and `:reads` (how many functions ran), and
-      the metadata `:page`.
+      `:changes` (how many changes they were held for), `:reads` (how many functions ran) and
+      `:wait` (the milliseconds `every:` put them off, 0 when they ran at once), and the metadata
+      `:page`.
   """
 
   use Phoenix.Component
@@ -76,6 +81,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
 
   @held :mishka_cms_live_page
   @hold :mishka_cms_live_hold
+  @every :mishka_cms_live_every
   @released [:mishka_cms, :live_page, :released]
   @handed [:mishka_cms, :live_page, :row_handed]
   @settled [:mishka_cms, :live_page, :settled]
@@ -98,7 +104,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
   @doc """
   Subscribes the page, once connected, to `topics.(site_id)` of the site it shows, or of every
   active site for a master on All sites (`:all_sites`). Nothing for a page with neither, nor before
-  the page is connected. `opts`: `pubsub:`, the PubSub server (`MishkaCmsCore.PubSub`).
+  the page is connected. `opts`:
+
+    * `pubsub:` - the PubSub server (`MishkaCmsCore.PubSub`)
+    * `every:` - the least time between two reads of `soon/2`, in milliseconds (`0`)
   """
   @spec follow(Phoenix.LiveView.Socket.t(), (String.t() -> [String.t()]), keyword()) ::
           Phoenix.LiveView.Socket.t()
@@ -112,6 +121,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
     |> Enum.each(&Phoenix.PubSub.subscribe(pubsub, &1))
 
     socket
+    |> put_private(@every, {Keyword.get(opts, :every, 0), nil})
     |> assign(:live_held, nil)
     |> attach_hook(@hold, :handle_event, &hold_event/3)
   end
@@ -146,6 +156,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
       socket
       |> put_private(@hold, nil)
       |> assign(:live_held, nil)
+      |> without_waiting()
 
     applied =
       messages
@@ -226,36 +237,79 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
   with the read held; the read runs when the page reads its own message.
   """
   @spec soon(Phoenix.LiveView.Socket.t(), refresh()) :: Phoenix.LiveView.Socket.t()
-  def soon(%{private: %{@held => {reads, changes}}} = socket, refresh)
-      when is_function(refresh, 1),
-      do: put_private(socket, @held, {Enum.uniq([refresh | reads]), changes + 1})
+  def soon(%{private: %{@held => %{reads: reads, changes: changes} = held}} = socket, refresh)
+      when is_function(refresh, 1) do
+    joined = %{held | reads: Enum.uniq([refresh | reads]), changes: changes + 1}
+    put_private(socket, @held, joined)
+  end
 
   def soon(socket, refresh) when is_function(refresh, 1) do
-    send(self(), @held)
+    wait = wait(socket)
+    held = %{reads: [refresh], changes: 1, wait: wait, timer: read_after(wait)}
 
     socket
     |> hear_settled()
-    |> put_private(@held, {[refresh], 1})
+    |> put_private(@held, held)
   end
+
+  defp wait(%{private: %{@every => {every, read_at}}}) when is_integer(read_at),
+    do: max(read_at + every - now(), 0)
+
+  defp wait(_never_read), do: 0
+
+  defp now, do: System.monotonic_time(:millisecond)
+
+  defp read_after(0) do
+    send(self(), @held)
+    nil
+  end
+
+  defp read_after(wait), do: Process.send_after(self(), @held, wait)
+
+  defp without_waiting(%{private: %{@every => {every, _read_at}}} = socket),
+    do: socket |> put_private(@every, {every, nil}) |> read_now()
+
+  defp without_waiting(socket), do: read_now(socket)
+
+  defp read_now(%{private: %{@held => %{timer: timer} = held}} = socket) do
+    if timer, do: Process.cancel_timer(timer)
+    put_private(socket, @held, %{held | timer: read_after(0)})
+  end
+
+  defp read_now(socket), do: socket
 
   defp hear_settled(%{private: %{@held => :quiet}} = socket), do: socket
   defp hear_settled(socket), do: attach_hook(socket, @held, :handle_info, &settled/2)
 
-  defp settled(@held, %{private: %{@held => {reads, changes}}} = socket) do
+  defp settled(@held, %{private: %{@hold => {_tables, _refresh, _messages}}} = socket),
+    do: {:halt, socket}
+
+  defp settled(@held, %{private: %{@held => %{reads: reads} = held}} = socket) do
     read =
       reads
       |> Enum.reverse()
       |> Enum.reduce(put_private(socket, @held, :quiet), & &1.(&2))
 
-    :telemetry.execute(@settled, %{changes: changes, reads: length(reads)}, %{page: socket.view})
-    {:halt, read}
+    :telemetry.execute(
+      @settled,
+      %{changes: held.changes, reads: length(reads), wait: held.wait},
+      %{page: socket.view}
+    )
+
+    {:halt, just_read(read)}
   end
 
   defp settled(@held, socket), do: {:halt, socket}
   defp settled(_message, socket), do: {:cont, socket}
 
+  defp just_read(%{private: %{@every => {every, _read_at}}} = socket),
+    do: put_private(socket, @every, {every, now()})
+
+  defp just_read(socket), do: socket
+
   @doc """
-  The Live button: "Live" with a moving dot while the page follows, "Paused" while it is held.
+  The Live button: "Live updates" with a moving dot while the page follows, "Updates paused" while it is held. The words name
+  the updates, so on a page of one record nobody reads that the record is live.
   `held` is the page's `@live_held`.
   """
   attr(:held, :any, default: nil)
@@ -276,7 +330,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
         is_nil(@held) && "animate-pulse bg-[#2f8a5b]",
         @held && "bg-[#a5691a]"
       ]} />
-      {if @held, do: gettext("Paused"), else: gettext("Live")}
+      {if @held, do: gettext("Updates paused"), else: gettext("Live updates")}
     </button>
     """
   end
@@ -295,7 +349,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LivePage do
       class="flex flex-wrap items-center justify-between gap-3 rounded-[13px] border border-[#f1e3c4] bg-[#fdf7ea] px-4 py-2.5 text-[12.5px] font-semibold text-[#7a5410]"
     >
       <span>
-        {gettext("Live is paused.")}
+        {gettext("Live updates are paused.")}
         {gettext(
           ".input {$count :number}\n.match $count\none {{{$count} change waits.}}\n* {{{$count} changes wait.}}",
           count: @held
