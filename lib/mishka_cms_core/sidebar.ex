@@ -294,6 +294,10 @@ defmodule MishkaCmsCore.Sidebar do
       )
 
       field(:icon, String.t(), default: "hero-squares-2x2")
+
+      # AN ICON OF THE EXTENSION'S OWN, the `d` of one path on a 24 by 24 board, stroked in the
+      # entry's colour in place of `icon`. Left blank, `icon` is drawn.
+      field(:icon_path, String.t())
       field(:group, String.t())
       field(:order, integer(), default: 100)
       field(:permissions, list(), default: [])
@@ -747,11 +751,13 @@ defmodule MishkaCmsCore.Sidebar do
   `eyebrow` is that entry's label, the section the page switches in (`section_menu/2`); `nil`
   otherwise. In such a section the page of one thing (its address is not its entry's own) has
   `back`, the `%{label: label, path: path}` of the entry it belongs to; every other page has none.
+  Its `here` is the key of the page's entry, the one the section's sheet marks.
 
       section("/admin/dashboard/runtime/pages") #=> %{eyebrow: "Runtime", title: "Pages", menu: nil}
   """
   @spec section(String.t() | nil) :: %{
           optional(:back) => %{label: String.t(), path: String.t()},
+          optional(:here) => String.t(),
           eyebrow: String.t() | nil,
           title: String.t() | nil,
           menu: String.t() | nil
@@ -772,11 +778,11 @@ defmodule MishkaCmsCore.Sidebar do
   end
 
   defp heading(%Item{phone_menu: true} = top, %{path: path} = entry, _above, path),
-    do: %{eyebrow: top.label, title: entry.label, menu: top.key}
+    do: %{eyebrow: top.label, title: entry.label, menu: top.key, here: entry.key}
 
   defp heading(%Item{phone_menu: true} = top, entry, _above, _path) do
     back = %{label: entry.label, path: entry.path}
-    %{eyebrow: top.label, title: entry.label, menu: top.key, back: back}
+    %{eyebrow: top.label, title: entry.label, menu: top.key, here: entry.key, back: back}
   end
 
   defp heading(_top, entry, above, _path), do: %{eyebrow: above, title: entry.label, menu: nil}

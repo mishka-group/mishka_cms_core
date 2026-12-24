@@ -372,20 +372,53 @@ defmodule MishkaCmsCoreWeb.Test.SidebarPermissionsTest do
       refute closed_html |> attr(shop_row, "class") |> hd() =~ "bg-[#f2f1fc]"
     end
 
-    test "every nested row leads with a dot, filled on the open page and above it", %{user: user} do
+    test "a row of the first level has a rail, one of the second a dot, and both say where the page is",
+         %{user: user} do
       html = sidebar(user, @shop <> "/orders-drafts")
       tree = "#admin-sidebar-tree"
 
-      nested_links = html |> LazyHTML.query("#{tree} #sbi-nested a") |> Enum.to_list()
-      assert length(nested_links) == 15
-      assert Enum.all?(nested_links, &(&1 |> LazyHTML.query("[data-dot]") |> Enum.count() == 1))
+      first = html |> LazyHTML.query("#{tree} #sbi-nested > div > div:first-child")
+      second = html |> LazyHTML.query("#{tree} #sbi-nested [id^='sbi-nested-'] > a")
+      assert {Enum.count(first), Enum.count(second)} == {9, 6}
 
+      assert Enum.all?(LazyHTML.attribute(first, "class"), &(&1 =~ "border-s-2"))
+      assert first |> LazyHTML.query("[data-dot]") |> Enum.empty?()
+      assert Enum.all?(second, &(&1 |> LazyHTML.query("[data-dot]") |> Enum.count() == 1))
+
+      # The rail is indigo on the entry above the open page, and its row is bold and not filled.
+      assert rail(html, "/orders") =~ "border-[#5b57d6]"
+      assert rail(html, "/inbox") =~ "border-[#e6e4de]"
+      assert html |> attr("#{tree} a[href='#{@shop}/orders']", "class") |> hd() =~ "font-bold"
       assert dot(html, "#{tree} a[href='#{@shop}/orders-drafts']") =~ "bg-[#5b57d6]"
-      assert dot(html, "#{tree} a[href='#{@shop}/orders']") =~ "bg-[#5b57d6]"
-      assert dot(html, "#{tree} a[href='#{@shop}/inbox']") =~ "bg-[#cfcdc6]"
 
-      # A top row keeps its icon and has no dot.
+      # On its own page the row of the first level is filled, its rail too.
+      open = sidebar(user, @shop <> "/inbox")
+      assert rail(open, "/inbox") =~ "border-[#5b57d6]"
+      assert lit?(open, "#{tree} a[href='#{@shop}/inbox']")
+
+      # A top row keeps its icon and has neither.
       assert html |> LazyHTML.query("#{tree} a[href='#{@shop}'] [data-dot]") |> Enum.empty?()
+    end
+
+    test "an arrow points down while its entries are open and to the side while they are closed",
+         %{
+           user: user
+         } do
+      html = sidebar(user, @shop <> "/orders-drafts")
+
+      for button <- ~w(sbi-nested sbi-nested-orders sbi-nested-reports sb-plugins) do
+        arrow = "#admin-sidebar-tree button[aria-controls='#{button}'] .hero-chevron-up-micro"
+        classes = html |> attr(arrow, "class") |> hd() |> String.split()
+        assert "rotate-90" in classes and "group-aria-expanded:rotate-180" in classes, button
+        assert "rtl:-rotate-90" in classes and "rtl:group-aria-expanded:-rotate-180" in classes
+      end
+    end
+
+    defp rail(html, page) do
+      html
+      |> LazyHTML.query("#sbi-nested > div > div:has(a[href='#{@shop <> page}'])")
+      |> LazyHTML.attribute("class")
+      |> hd()
     end
 
     defp lit?(html, link), do: html |> attr(link, "class") |> hd() =~ "bg-[#f2f1fc]"
@@ -413,7 +446,7 @@ defmodule MishkaCmsCoreWeb.Test.SidebarPermissionsTest do
       assert html
              |> LazyHTML.query("button[aria-controls='sb-plugins'] [data-folded-count]")
              |> LazyHTML.text()
-             |> String.trim() == "(1)"
+             |> String.trim() == "1"
     end
 
     test "a count chip shows the number in its tone, and zero hides it", %{user: user} do
@@ -421,14 +454,17 @@ defmodule MishkaCmsCoreWeb.Test.SidebarPermissionsTest do
         sidebar(user, "/admin/dashboard", %{
           "nested.inbox" => {5, :attention},
           "nested.orders" => {0, :plain},
-          "nested" => {12, :plain}
+          "nested" => {1012, :plain}
         })
 
       assert html
              |> LazyHTML.query("#admin-sidebar-tree [data-count='nested.inbox']")
              |> LazyHTML.text() =~ "5"
 
-      assert one(html, "#admin-sidebar-tree [data-count='nested']") != []
+      assert html
+             |> LazyHTML.query("#admin-sidebar-tree [data-count='nested']")
+             |> LazyHTML.text() =~ "1,012"
+
       assert one(html, "[data-count='nested.orders']") == []
     end
 

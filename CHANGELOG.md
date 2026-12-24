@@ -1,5 +1,8 @@
 # Changelog for MishkaCmsCore 0.0.11
 
+- The admin sidebar follows the admin design: an entry under an extension has a rail at its start and no dot, indigo on the open page and on the entry above it, and only the level under that has dots; an arrow points down while what is under it is open and to the side while it is closed, on the groups too, and a closed group shows its number of entries as a chip. A number of a thousand or more is written in the reader's language ("1,040")
+- A sidebar entry may bring an icon of its own: `icon_path`, the path of one SVG on a 24 by 24 board, drawn in the entry's colour in place of its heroicon
+- The phone's section sheet marks the entry the sidebar marks: a page that is no entry of the menu (`nav: false` with `mark`) was shown under the section's first page
 - A question that asks why gives the focus back as it closes: after Cancel or Escape a keyboard is on the button that asked, where it was on the page's body (`MishkaCmsCoreWeb.Live.Admin.Ask.window/1`)
 - A master's read of a record's versions called without its record says that the argument is required, with no warning in the log: it compared the id with nothing first (`:master_list_versions` of pages, components, layouts, error pages, JS hooks, media and media categories)
 - An admin page of an extension hears that the site's languages changed: `Layouts.Nav` kept `{:site_languages_changed, site_id}` for its own menu, so a `handle_info/2` for it never ran and the page went on showing the old languages. The page is asked after the menu; one with no clause for the message, or no `handle_info/2` at all, is as it was
