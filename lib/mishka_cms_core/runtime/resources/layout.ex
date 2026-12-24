@@ -915,6 +915,7 @@ defmodule MishkaCmsCore.Runtime.Layout do
       # ask for a template, so a layout can be created without anyone writing HEEx first, the way a
       # page and a component already could.
       change {MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty, starter: :layout}
+      allow_nil_input [:template]
 
       primary? true
       accept List.delete(@admin_fields, :site_id)
@@ -949,6 +950,7 @@ defmodule MishkaCmsCore.Runtime.Layout do
       # ask for a template, so a layout can be created without anyone writing HEEx first, the way a
       # page and a component already could.
       change {MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty, starter: :layout}
+      allow_nil_input [:template]
 
       validate present([:name, :path, :template])
 

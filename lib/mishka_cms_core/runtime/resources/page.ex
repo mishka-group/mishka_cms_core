@@ -1403,6 +1403,7 @@ defmodule MishkaCmsCore.Runtime.Page do
       # Blank means "I will build it in the editor" — filled in before the validations below
       # ask for a template, so a document can be created without anyone writing HEEx first.
       change MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty
+      allow_nil_input [:template]
 
       primary? true
 
@@ -1476,6 +1477,7 @@ defmodule MishkaCmsCore.Runtime.Page do
       # Blank means "I will build it in the editor" — filled in before the validations below
       # ask for a template, so a document can be created without anyone writing HEEx first.
       change MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty
+      allow_nil_input [:template]
 
       multitenancy :bypass
 

@@ -1141,6 +1141,7 @@ defmodule MishkaCmsCore.Runtime.Component do
       # Blank means "I will build it in the editor" — filled in before the validations below
       # ask for a template, so a document can be created without anyone writing HEEx first.
       change MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty
+      allow_nil_input [:template]
 
       primary? true
       accept List.delete(@admin_fields, :site_id)
@@ -1174,6 +1175,7 @@ defmodule MishkaCmsCore.Runtime.Component do
       # Blank means "I will build it in the editor" — filled in before the validations below
       # ask for a template, so a document can be created without anyone writing HEEx first.
       change MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty
+      allow_nil_input [:template]
 
       validate present([:name])
       validate present([:template])
