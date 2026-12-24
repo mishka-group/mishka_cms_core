@@ -3761,6 +3761,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       # A PROVIDER'S SIGN-IN, OR A SIGN-IN LINK'S, WAITING FOR ITS CODE holds only the token the page was handed, never an
       # email or a password; see `MishkaCmsCore.Accounts.SecondFactor.Pending`.
       second_step = (socket.assigns[:query_params] || %{})["second_step"]
+      wrong_code = if socket.assigns[:recovery?], do: :recovery, else: :invalid
 
       if is_binary(second_step) and second_step != "" do
         code = Map.take(params["user"] || %{}, ["totp_code", "recovery_code"])
@@ -3780,7 +3781,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
             cond do
               MishkaCmsCore.Accounts.SecondFactor.refusal(error) in [:invalid, :required] ->
-                {:noreply, assign(socket, :message, second_factor_message(:invalid))}
+                {:noreply, assign(socket, :message, second_factor_message(wrong_code))}
 
               limited ->
                 {:noreply, rate_limited(socket, limited)}
@@ -3823,7 +3824,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                    |> assign(:second_factor, Map.take(user, ["email", "password"]))}
 
                 :invalid ->
-                  {:noreply, assign(socket, :message, second_factor_message(:invalid))}
+                  {:noreply, assign(socket, :message, second_factor_message(wrong_code))}
 
                 _not_the_code ->
                   {:noreply,
@@ -4532,6 +4533,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
           text: t("Enter the current code from your authenticator app.")
         }
 
+      :recovery ->
+        %{
+          id: "auth-second-factor-invalid",
+          title: t("That recovery code did not match"),
+          text: t("It was mistyped or used already. Each code works once.")
+        }
+
       :expired ->
         %{
           id: "auth-second-factor-expired",
@@ -4807,6 +4815,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "That code did not match" => "الرمز غير مطابق",
       "Enter the current code from your authenticator app." =>
         "أدخل الرمز الحالي من تطبيق المصادقة.",
+      "That recovery code did not match" => "رمز الاسترداد غير مطابق",
+      "It was mistyped or used already. Each code works once." =>
+        "كُتب الرمز خطأً أو استُخدم من قبل. كل رمز يعمل مرة واحدة فقط.",
       "Sign in with your password" => "سجّل الدخول بكلمة المرور",
       "This account signs in with its password and a code from its authenticator app." =>
         "يسجّل هذا الحساب الدخول بكلمة مروره ورمز من تطبيق المصادقة.",

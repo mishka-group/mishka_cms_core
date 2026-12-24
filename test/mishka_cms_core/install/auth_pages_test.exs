@@ -425,26 +425,36 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       pages: pages
     } do
       user = site |> user!() |> with_authenticator!()
-      {:ok, pending} = MishkaCmsCore.Accounts.SecondFactor.Pending.token(user)
-      typed = %{"email" => to_string(user.email), "password" => "Password123!"}
+      steps = code_steps(site, user)
       one_try!()
 
-      after_password = Phoenix.Component.assign(socket(site), :second_factor, typed)
-      after_link = socket(site, %{"second_step" => pending})
-
       # The code that turned the authenticator on is the one try.
-      for socket <- [after_password, after_link] do
-        {:noreply, refused} =
-          pages["/:lang/auth"].handle_event(
-            "sign_in",
-            %{"user" => %{"totp_code" => "000000"}},
-            socket
-          )
+      for socket <- steps do
+        message = refused_code(pages, socket, %{"totp_code" => "000000"})
+        assert %{id: "auth-rate-limited", title: "Too many authenticator codes"} = message
+        assert message.text =~ "Try again in"
+      end
+    end
 
-        assert %{id: "auth-rate-limited", title: "Too many authenticator codes", text: text} =
-                 refused.assigns.message
+    test "a wrong recovery code is not told to use the authenticator app", %{
+      site: site,
+      pages: pages
+    } do
+      user = site |> user!() |> with_authenticator!()
 
-        assert text =~ "Try again in"
+      for socket <- code_steps(site, user) do
+        assert %{title: "That code did not match"} =
+                 refused_code(pages, socket, %{"totp_code" => "000000"})
+
+        assert refused_code(
+                 pages,
+                 Phoenix.Component.assign(socket, :recovery?, true),
+                 %{"recovery_code" => "AAAAA-AAAAA"}
+               ) == %{
+                 id: "auth-second-factor-invalid",
+                 title: "That recovery code did not match",
+                 text: "It was mistyped or used already. Each code works once."
+               }
       end
     end
 
@@ -960,6 +970,29 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
         :error -> Application.delete_env(:mishka_cms_core, AuthRateLimit)
       end
     end)
+  end
+
+  # The sign-in page waiting for the code of `user`, after the password and after a sign-in link, each
+  # opened by a visitor of its own: the limit of an address is not shared with the other tests.
+  defp code_steps(site, user) do
+    {:ok, pending} = MishkaCmsCore.Accounts.SecondFactor.Pending.token(user)
+    typed = %{"email" => to_string(user.email), "password" => "Password123!"}
+
+    for {query, second_factor} <- [{%{}, typed}, {%{"second_step" => pending}, nil}] do
+      visitor = "visitor-#{System.unique_integer([:positive])}"
+
+      Phoenix.Component.assign(socket(site, query),
+        second_factor: second_factor,
+        client_request: %{remote_ip: visitor}
+      )
+    end
+  end
+
+  defp refused_code(pages, socket, typed) do
+    {:noreply, refused} =
+      pages["/:lang/auth"].handle_event("sign_in", %{"user" => typed}, socket)
+
+    refused.assigns.message
   end
 
   defp with_authenticator!(user) do
