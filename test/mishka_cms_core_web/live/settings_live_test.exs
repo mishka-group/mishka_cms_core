@@ -1635,8 +1635,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn: conn,
       site: site
     } do
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
-      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+      view = security_tab_of(conn, site)
 
       assert has_element?(view, ~s(#set-security-captcha-provider option[value="none"]))
       assert has_element?(view, ~s(#set-security-captcha-provider option[value="turnstile"]))
@@ -1671,8 +1670,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
         "value" => "sealed-under-an-older-key"
       })
 
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
-      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+      view = security_tab_of(conn, site)
 
       assert has_element?(view, "#unreadable-security-captcha-turnstile-secret_key")
       assert has_element?(view, "#tab-security span.bg-\\[\\#e5484d\\]")
@@ -1705,8 +1703,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       site: site
     } do
       {:ok, _} = Settings.put("security.captcha.turnstile.site_key", "kept", site_id: site.id)
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
-      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+      view = security_tab_of(conn, site)
 
       choose!(view, "security.captcha.provider", "recaptcha")
 
@@ -1726,8 +1723,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     end
 
     test "has nothing to test while the site asks none, and says why", %{conn: conn, site: site} do
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
-      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+      view = security_tab_of(conn, site)
 
       assert view |> element("#captcha-test-none") |> render() =~ "No captcha is chosen"
       assert has_element?(view, "#captcha-test-run[disabled]")
@@ -1746,8 +1742,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
         {:ok, _} = Settings.put(key, value, site_id: site.id)
       end
 
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
-      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+      view = security_tab_of(conn, site)
 
       assert has_element?(view, "#captcha-test-form [phx-hook=Captcha][data-provider=turnstile]")
 
@@ -1766,6 +1761,14 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     end
   end
 
+  # The Security tab as a master sees it with `site` picked.
+  defp security_tab_of(conn, site) do
+    conn = log_in(conn, create_admin("boss@example.com", nil))
+    {:ok, view, _html} = live(conn, @path <> "?tab=security")
+    pick_scope(view, site.id)
+    view
+  end
+
   # What the select does in a browser: the form's change event, with the chosen value.
   defp choose!(view, key, value),
     do: view |> element("#settings-form") |> render_change(%{"settings" => %{key => value}})
@@ -1781,8 +1784,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn: conn,
       site: site
     } do
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
-      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+      view = security_tab_of(conn, site)
 
       assert has_element?(view, ~s([data-role="settings-table"] #row-auth-password-closed))
 
@@ -1799,8 +1801,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn: conn,
       site: site
     } do
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
-      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+      view = security_tab_of(conn, site)
 
       refute has_element?(view, "#set-auth-providers-google-client_id")
 
@@ -1844,8 +1845,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     end
 
     test "switching password off stores it closed", %{conn: conn, site: site} do
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
-      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+      view = security_tab_of(conn, site)
 
       # The switch off sends the hidden field, which says closed.
       view
@@ -1854,6 +1854,160 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       assert Settings.get_own("auth.password.closed", false, site.id) == true
       refute has_element?(view, "#set-auth-password-closed[checked]")
+    end
+  end
+
+  describe "the Security tab of the master site" do
+    @read_only ~w(#set-auth-providers-google-enabled #set-auth-providers-google-client_id
+                  #set-auth-providers-google-client_secret #set-security-two_step
+                  #set-security-captcha-provider #set-security-captcha-turnstile-site_key
+                  #set-security-captcha-turnstile-secret_key)
+
+    setup do
+      MishkaCmsCore.Test.SignInProviders.start()
+      Settings.load_definitions()
+      :ok
+    end
+
+    defp sign_in_settings!(site) do
+      for {key, value} <- [
+            {"auth.providers.google.enabled", true},
+            {"auth.providers.google.client_id", "an-id"},
+            {"auth.providers.google.client_secret", "a-secret-7x7x"},
+            {"security.captcha.provider", "turnstile"},
+            {"security.captcha.turnstile.site_key", "a-site-key"},
+            {"security.captcha.turnstile.secret_key", "a-secret-8y8y"}
+          ],
+          do: {:ok, _} = Settings.put(key, value, site_id: site.id)
+    end
+
+    test "its admin reads what only a master changes, why, and saves the rest", %{
+      conn: conn,
+      site: site
+    } do
+      sign_in_settings!(site)
+      conn = log_in(conn, create_admin("editor@example.com", site.id))
+      {:ok, view, html} = live(conn, @path <> "?tab=security")
+
+      assert has_element?(
+               view,
+               "#security-master-only",
+               "Masters sign in on this site too, so only a master can change its sign-in providers, its two-step sign-in and its captcha."
+             )
+
+      for field <- @read_only, do: assert(has_element?(view, field <> "[disabled]"), field)
+      for hint <- ["7x7x", "8y8y"], do: refute(html =~ hint)
+
+      assert has_element?(view, "#row-auth-providers-google-enabled", "Set by a master")
+      assert has_element?(view, "label[for=set-security-two_step]", "Set by a master")
+      assert has_element?(view, "label[for=set-security-captcha-provider]", "Set by a master")
+      refute has_element?(view, "#row-auth-magic_link-closed", "Set by a master")
+
+      for gone <-
+            ~w(#clear-auth-providers-google-client_secret #clear-security-captcha-turnstile-secret_key #security-note),
+          do: refute(has_element?(view, gone), gone)
+
+      # A change elsewhere on the tab, as the browser sends it, leaves them as they are.
+      view
+      |> form("#settings-form", settings: %{"auth.allowed_emails" => "editor"})
+      |> render_change()
+
+      assert has_element?(view, "#set-auth-providers-google-enabled[checked]")
+      assert has_element?(view, "#set-auth-providers-google-client_id[value=an-id]")
+
+      # So does a save that is refused.
+      view |> form("#settings-form") |> render_submit()
+      assert has_element?(view, "#error-auth-allowed_emails")
+
+      assert has_element?(
+               view,
+               ~s(#set-security-captcha-provider option[value="turnstile"][selected])
+             )
+
+      view
+      |> form("#settings-form",
+        settings: %{"auth.allowed_emails" => "", "auth.magic_link.closed" => "true"}
+      )
+      |> render_submit()
+
+      assert Settings.get_own("auth.magic_link.closed", false, site.id) == true
+      assert Settings.get_own("auth.providers.google.enabled", false, site.id) == true
+      assert Settings.get_own("security.captcha.provider", nil, site.id) == "turnstile"
+    end
+
+    test "nothing its admin sends past the page changes them", %{conn: conn, site: site} do
+      sign_in_settings!(site)
+      conn = log_in(conn, create_admin("editor@example.com", site.id))
+      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+
+      render_submit(view, "save", %{
+        "settings" => %{
+          "auth.providers.google.enabled" => "false",
+          "auth.providers.google.client_id" => "another-id",
+          "security.captcha.provider" => "none",
+          "security.two_step" => "off"
+        }
+      })
+
+      render_click(view, "clear_secret", %{"key" => "auth.providers.google.client_secret"})
+      render_click(view, "reset", %{})
+
+      assert Settings.get_own("auth.providers.google.enabled", false, site.id) == true
+      assert Settings.get_own("auth.providers.google.client_id", nil, site.id) == "an-id"
+      assert Settings.secret("auth.providers.google.client_secret", site.id) == "a-secret-7x7x"
+      assert Settings.get_own("security.captcha.provider", nil, site.id) == "turnstile"
+      assert Settings.get_own("security.two_step", nil, site.id) == nil
+    end
+
+    test "a master changes them there and reads that masters sign in with them", %{
+      conn: conn,
+      site: site
+    } do
+      view = security_tab_of(conn, site)
+
+      assert has_element?(view, "#security-note", "Masters sign in with this site's providers")
+      refute has_element?(view, "#security-master-only")
+      refute render(view) =~ "Set by a master"
+
+      view
+      |> form("#settings-form", settings: %{"security.two_step" => "required"})
+      |> render_submit()
+
+      assert Settings.get_own("security.two_step", nil, site.id) == "required"
+    end
+
+    test "another site's admin changes their own, with no note", %{conn: conn} do
+      other = create_site!(name: "elsewhere", host: "elsewhere.test", active: true)
+      cache_site(other)
+
+      conn =
+        conn
+        |> Map.put(:host, "elsewhere.test")
+        |> Map.update!(
+          :req_headers,
+          &[{"host", "elsewhere.test"} | List.keydelete(&1, "host", 0)]
+        )
+        |> log_in(create_admin("editor@example.com", other.id))
+
+      {:ok, view, _html} = live(conn, @path <> "?tab=security")
+
+      for gone <- ~w(#security-note #security-master-only),
+          do: refute(has_element?(view, gone), gone)
+
+      choose!(view, "security.captcha.provider", "turnstile")
+
+      view
+      |> form("#settings-form",
+        settings: %{
+          "security.captcha.turnstile.site_key" => "their-key",
+          "security.two_step" => "required"
+        }
+      )
+      |> render_submit()
+
+      assert Settings.get_own("security.captcha.provider", nil, other.id) == "turnstile"
+      assert Settings.get_own("security.captcha.turnstile.site_key", nil, other.id) == "their-key"
+      assert Settings.get_own("security.two_step", nil, other.id) == "required"
     end
   end
 

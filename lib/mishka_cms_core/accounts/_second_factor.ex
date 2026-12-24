@@ -32,7 +32,8 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
   sign-in (`MishkaCmsCore.Accounts.User.Notices.TwoStepReminder`) and on the dashboard;
   `:required` — an admin without one sets one up before using the dashboard
   (`MishkaCmsCore.Accounts.TwoStepGuard`). Read from the master's `security.two_step.every_site`, or
-  each site's own `security.two_step` while the master leaves it to them.
+  each site's own `security.two_step` while the master leaves it to them. The master site's own holds
+  for masters too, so there a master alone sets it (`MishkaCmsCore.Settings.master_writes?/2`).
 
   ## Where it is asked
 

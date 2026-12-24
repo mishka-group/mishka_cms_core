@@ -343,7 +343,8 @@ defmodule MishkaCmsCore.Mail do
 
   defp provider_setting(definition, provider_id) do
     definition
-    |> Map.merge(%{scope: :site, resolve: :own, written_by: :master_on_master_site})
+    |> Map.merge(%{scope: :site, resolve: :own})
+    |> Settings.by_master()
     |> Settings.shown_when(@provider_key, provider_id)
   end
 

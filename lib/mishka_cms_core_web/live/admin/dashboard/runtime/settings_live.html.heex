@@ -172,7 +172,7 @@ SPDX-License-Identifier: Apache-2.0
       </nav>
 
       <div class="flex min-w-0 flex-col gap-[22px]">
-        <.mail_note_box :if={@mail_note} note={@mail_note} />
+        <.note_box :if={@note} note={@note} />
 
         <div
           :if={@mail_none}
@@ -188,7 +188,7 @@ SPDX-License-Identifier: Apache-2.0
             {@mail_none} {gettext(
               "The people of this site get no sign-in link, password reset or confirmation email."
             )}
-            {if @mail_note, do: gettext("Masters get none either.")}
+            {if @note, do: gettext("Masters get none either.")}
           </p>
         </div>
 
@@ -244,12 +244,11 @@ SPDX-License-Identifier: Apache-2.0
                               <span class="text-[13.5px] font-semibold text-[#1b1a18]">
                                 {field_label(definition, @active_scope)}
                               </span>
-                              <span class={[
-                                badge_class(),
-                                scope_badge_class(definition, @active_scope)
-                              ]}>
-                                {scope_badge_label(definition, @active_scope)}
-                              </span>
+                              <.scope_badge
+                                definition={definition}
+                                active_scope={@active_scope}
+                                editable={editable}
+                              />
                             </div>
                             <div
                               :if={definition.description}
@@ -301,12 +300,11 @@ SPDX-License-Identifier: Apache-2.0
                               <span class="text-[13.5px] font-semibold text-[#1b1a18]">
                                 {field_label(definition, @active_scope)}
                               </span>
-                              <span class={[
-                                badge_class(),
-                                scope_badge_class(definition, @active_scope)
-                              ]}>
-                                {scope_badge_label(definition, @active_scope)}
-                              </span>
+                              <.scope_badge
+                                definition={definition}
+                                active_scope={@active_scope}
+                                editable={editable}
+                              />
                             </div>
                             <div
                               :if={definition.description}
@@ -396,7 +394,7 @@ SPDX-License-Identifier: Apache-2.0
           class="flex min-w-0 flex-col gap-[22px]"
         >
           <form
-            :if={@mail_note not in [:per_site, :master_only]}
+            :if={@note not in [{:mail, :per_site}, {:mail, :master_only}]}
             id="mail-test-form"
             phx-submit="send_test_email"
             class="rounded-[18px] border border-[#ecebe6] bg-white px-[26px] py-[22px] shadow-[0_1px_2px_rgba(30,28,24,0.04)]"

@@ -59,7 +59,10 @@ defmodule MishkaCmsCore.Captcha.Provider do
   ## Settings
 
   `settings/0` declares the provider's own fields, shown on the Security tab under its label. Each
-  scope sets its own (`resolve: :own`): a site never checks with another site's keys. The secret is a
+  scope sets its own (`resolve: :own`): a site never checks with another site's keys. On the master
+  site, whose captcha the masters' sign-in asks, a master alone sets them, whatever the definitions
+  say (`MishkaCmsCore.Settings.by_master/1`). Name them under `security.captcha.<id>.`, so the same
+  holds while the provider's plugin is stopped. The secret is a
   `:secret` setting; read it with `MishkaCmsCore.Settings.secret/2`, never `get/3`.
 
   ## The browser

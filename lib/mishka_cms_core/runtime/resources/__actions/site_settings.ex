@@ -51,12 +51,13 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   saying a person sets it in the admin, and so does its `:clear_secret`. A person's save from the
   settings page writes them as before, and no answer ever holds a secret's value.
 
-  ## The master site's email
+  ## What the masters' sign-in reads
 
-  The masters' sign-in and reset emails go out with the master site's email settings, so there a
-  master alone changes them and sends the test email (`MishkaCmsCore.Settings.master_writes?/2`):
-  a site admin's `:put`, `:reset` and `:clear_secret` of one are refused, saying a master sets it,
-  and so is their `:send_test_email`. Global has no email settings, so a test email names a site.
+  Masters sign in with the master site's sign-in providers, captcha and two-step rule, and their
+  emails go out with its email settings, so there a master alone changes these
+  (`MishkaCmsCore.Settings.master_writes?/2`): a site admin's `:put`, `:reset` and `:clear_secret`
+  of one are refused, saying a master sets it, and so is their `:send_test_email`. Global has no
+  email settings, so a test email names a site.
 
   ## Settings an extension owns
 

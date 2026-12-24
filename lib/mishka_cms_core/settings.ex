@@ -476,7 +476,7 @@ defmodule MishkaCmsCore.Settings do
   def write_permission(%{}), do: ["admin:dashboard:setting"]
 
   def write_permission(key) when is_binary(key) do
-    case definition(key) || prefix_definition(key) do
+    case definition(key) || covering_definition(key) do
       nil -> write_permission(%{})
       definition -> write_permission(definition)
     end
@@ -498,17 +498,26 @@ defmodule MishkaCmsCore.Settings do
     do: SiteState.master_site?(site_id)
 
   def master_writes?(key, site_id) when is_binary(key),
-    do: master_writes?(definition(key) || prefix_definition(key), site_id)
+    do: master_writes?(definition(key) || covering_definition(key), site_id)
 
   def master_writes?(_definition, _site_id), do: false
 
-  # A PREFIX REGISTERED SINCE THE LAST LOAD. Definitions are loaded at boot, and a plugin can finish
-  # registering after that (the settings page loads them again on every mount for the same reason),
-  # so a key no stored prefix covers asks the sources once more before it falls back to the setting
-  # area. Only a write the stored prefixes would refuse pays for that.
-  defp prefix_definition(key) do
+  @doc """
+  `definition`, a master's alone to write on the master site (`master_writes?/2`) whatever it
+  declares. For settings somebody else declares and the masters' sign-in reads: every sign-in
+  provider's, captcha's and email provider's own fields pass through it, so none has to say so and
+  none can say otherwise.
+  """
+  @spec by_master(definition()) :: definition()
+  def by_master(definition), do: Map.put(definition, :written_by, :master_on_master_site)
+
+  # A DEFINITION REGISTERED SINCE THE LAST LOAD. Definitions are loaded at boot, and a plugin can
+  # finish registering after that (the settings page loads them again on every mount for the same
+  # reason), so a key no stored definition covers asks the sources once more before it falls back to
+  # the setting area. Only a write the stored ones would refuse pays for that.
+  defp covering_definition(key) do
     case covering(prefixes(), key) do
-      nil -> covering(refresh_prefixes(), key)
+      nil -> declared_since(key)
       definition -> definition
     end
   end
@@ -516,11 +525,15 @@ defmodule MishkaCmsCore.Settings do
   # Longest first, so the first that matches is the longest.
   defp covering(prefixes, key), do: Enum.find(prefixes, &String.starts_with?(key, &1.key))
 
-  defp refresh_prefixes do
-    {_exact, prefixes} = split(declared())
+  defp declared_since(key) do
+    {exact, prefixes} = split(declared())
     {index, ordered, stored} = store()
     if prefixes != stored, do: :persistent_term.put(@definitions_key, {index, ordered, prefixes})
-    prefixes
+
+    exact
+    |> Enum.reverse()
+    |> Enum.find(&(&1.key == key))
+    |> Kernel.||(covering(prefixes, key))
   end
 
   @doc """
@@ -686,7 +699,8 @@ defmodule MishkaCmsCore.Settings do
   as usual on every other site. It is for a setting the masters' own sign-in reads from the master
   site, as its email provider and key are: a master sets it there, that site's admins see it
   read-only, and the `MishkaCmsCore.Runtime.Setting` policies refuse any other write
-  (`master_writes?/2`).
+  (`master_writes?/2`). Once one definition of a key says so, or of a prefix it starts with, every
+  other definition of that key says it too, so declaring the key again never hands it back.
 
   `:trim` (default `false`) strips the whitespace around a `:string` or `:text` before it is checked
   and stored.
@@ -783,7 +797,25 @@ defmodule MishkaCmsCore.Settings do
     ordered
   end
 
-  defp declared, do: core_definitions() ++ provider_definitions() ++ plugin_definitions()
+  defp declared,
+    do: held_to_master(core_definitions() ++ provider_definitions() ++ plugin_definitions())
+
+  # A KEY A MASTER WRITES STAYS A MASTER'S, whichever definition of it wins.
+  defp held_to_master(definitions) do
+    {prefixes, exact} =
+      definitions
+      |> Enum.filter(&match?(%{written_by: :master_on_master_site}, &1))
+      |> Enum.split_with(&(Map.get(&1, :match) == :prefix))
+
+    prefixes = Enum.map(prefixes, & &1.key)
+    keys = MapSet.new(exact, & &1.key)
+
+    Enum.map(definitions, fn %{key: key} = definition ->
+      if key in keys or String.starts_with?(key, prefixes),
+        do: by_master(definition),
+        else: definition
+    end)
+  end
 
   # THE PREFIX DEFINITIONS APART, longest key first and one per key, the later declaration winning
   # as an exact one does. Stored beside the index and never in it, so nothing that lists, seeds or
@@ -1248,6 +1280,7 @@ defmodule MishkaCmsCore.Settings do
         category: "security",
         group: gettext_noop("Two-step sign-in"),
         scope: :site,
+        written_by: :master_on_master_site,
         options: [
           {gettext_noop("Off"), "off"},
           {gettext_noop("Optional"), "optional"},

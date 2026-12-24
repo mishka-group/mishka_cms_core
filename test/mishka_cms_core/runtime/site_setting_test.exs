@@ -2,6 +2,25 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+defmodule MishkaCmsCore.Runtime.SiteSettingTest.DeclaredAgain do
+  @moduledoc "Keys a master writes on the master site, declared again as any admin's."
+  alias MishkaCmsCore.Settings
+
+  def definitions do
+    [
+      Settings.define("security.captcha.provider", :string, scope: :site, category: "security"),
+      Settings.define("security.two_step", :string, scope: :site, category: "security"),
+      Settings.define("auth.providers.google.enabled", :boolean,
+        default: false,
+        scope: :site,
+        category: "security"
+      ),
+      Settings.define("auth.providers.google.", :string, match: :prefix),
+      Settings.define("mailer.from", :string, scope: :site, category: "email")
+    ]
+  end
+end
+
 defmodule MishkaCmsCore.Runtime.SiteSettingTest do
   @moduledoc """
   The settings page's work as `MishkaCmsCore.Runtime.SiteSetting` actions, the ones the page and an
@@ -14,6 +33,9 @@ defmodule MishkaCmsCore.Runtime.SiteSettingTest do
   alias MishkaCmsCore.Runtime
   alias MishkaCmsCore.Runtime.States.SettingsState
   alias MishkaCmsCore.Settings
+  alias MishkaCmsCore.Test.{Installer, SignInProviders}
+  alias MishkaCmsCore.Test.Plugins.{LooseCaptcha, LooseSignIn}
+  alias MishkaInstaller.Event.Event
 
   @secret_key "mailer.resend.api_key"
 
@@ -34,6 +56,14 @@ defmodule MishkaCmsCore.Runtime.SiteSettingTest do
         create_user_with_permissions!(["admin:dashboard:runtime:page"], site_id: site.id),
       nobody: create_user_with_permissions!([], site_id: site.id)
     }
+  end
+
+  # Two providers an extension registers, taken off their events again with the test.
+  defp start_loose! do
+    loose = [LooseSignIn, LooseCaptcha]
+    Enum.each(loose, &start_supervised!/1)
+    Installer.await(loose)
+    on_exit(fn -> Enum.each(loose, &Event.unregister(:name, &1, false)) end)
   end
 
   defp setting(%{settings: settings}, key), do: Enum.find(settings, &(&1.key == key))
@@ -368,6 +398,171 @@ defmodule MishkaCmsCore.Runtime.SiteSettingTest do
       assert Settings.master_writes?(@provider, ctx.head.id)
       refute Settings.master_writes?("site.title", ctx.head.id)
       refute Settings.master_writes?(@provider, nil)
+    end
+  end
+
+  describe "what the masters' sign-in reads on the master site" do
+    @values %{
+      "auth.providers.google.enabled" => true,
+      "auth.providers.google.client_id" => "an-id",
+      "auth.providers.google.client_secret" => "a-secret",
+      "auth.providers.loose.enabled" => true,
+      "auth.providers.loose.base_url" => "https://id.example.com",
+      "loose_extension.client_secret" => "a-loose-secret",
+      "security.captcha.provider" => "turnstile",
+      "security.captcha.check_domain" => false,
+      "security.captcha.turnstile.site_key" => "a-site-key",
+      "security.captcha.turnstile.secret_key" => "a-captcha-secret",
+      "security.captcha.recaptcha.min_score" => 70,
+      "security.captcha.loose.site_key" => "a-loose-key",
+      "loose_extension.captcha_secret" => "a-loose-captcha-secret",
+      "security.two_step" => "off"
+    }
+
+    setup do
+      SignInProviders.start()
+      start_loose!()
+      Settings.load_definitions()
+
+      head = create_site!(master: true)
+      head_admin = create_user_with_permissions!(["admin:dashboard:setting"], site_id: head.id)
+      %{head: head, head_admin: head_admin}
+    end
+
+    defp value(key, site_id) do
+      case Settings.definition(key) do
+        %{type: :secret} -> Settings.secret(key, site_id)
+        _definition -> Settings.get_own(key, nil, site_id)
+      end
+    end
+
+    test "is refused to its site admin on every write, an agent's and a reset among them", ctx do
+      opts = [actor: ctx.head_admin, tenant: ctx.head.id]
+      agent = [context: %{shared: %{hub: true}}] ++ opts
+
+      for {key, value} <- @values do
+        assert {:error, %Ash.Error.Invalid{errors: [%{message: message}]}} =
+                 Runtime.put_site_settings(%{key => value}, opts)
+
+        assert message == "is set by a master", key
+
+        assert {:error, %Ash.Error.Invalid{}} =
+                 Runtime.put_site_settings(%{key => value}, agent),
+               key
+
+        assert {:error, %Ash.Error.Invalid{}} = Runtime.reset_site_settings([key], opts), key
+
+        assert {:error, %Ash.Error.Forbidden{}} =
+                 Settings.put_as(ctx.head_admin, key, value, site_id: ctx.head.id),
+               key
+
+        assert value(key, ctx.head.id) == nil, key
+      end
+    end
+
+    test "a stored key is neither cleared nor deleted by its site admin, nor read by them", ctx do
+      secrets =
+        for {key, value} <- @values, Settings.definition(key).type == :secret, do: {key, value}
+
+      assert secrets != []
+
+      for {key, value} <- secrets do
+        {:ok, _} = Settings.put(key, value, site_id: ctx.head.id)
+
+        assert {:error, %Ash.Error.Invalid{}} =
+                 Runtime.clear_site_secret(key, actor: ctx.head_admin, tenant: ctx.head.id)
+
+        assert {:error, %Ash.Error.Forbidden{}} =
+                 Settings.delete_as(ctx.head_admin, key, ctx.head.id)
+
+        assert Settings.secret(key, ctx.head.id) == value
+      end
+
+      {:ok, answer} =
+        Runtime.read_site_settings(%{category: "security"},
+          actor: ctx.head_admin,
+          tenant: ctx.head.id
+        )
+
+      for {key, value} <- secrets do
+        assert %{value: nil, stored: :set, editable: false} = setting(answer, key)
+        refute inspect(answer) =~ value
+      end
+
+      for {key, _value} <- @values, do: refute(setting(answer, key).editable, key)
+      assert setting(answer, "auth.password.closed").editable
+    end
+
+    test "is a master's there, and every other site's its own admin's", ctx do
+      count = map_size(@values)
+
+      assert {:ok, %{saved: saved}} =
+               Runtime.master_put_site_settings(ctx.head.id, @values, actor: ctx.master)
+
+      assert length(saved) == count
+
+      assert {:ok, %{saved: saved}} =
+               Runtime.put_site_settings(@values, actor: ctx.admin, tenant: ctx.site.id)
+
+      assert length(saved) == count
+
+      for {key, value} <- @values,
+          site <- [ctx.head, ctx.site],
+          do: assert(value(key, site.id) == value, key)
+    end
+
+    test "leaves its site admin what decides how the site's own people sign in", ctx do
+      own = %{
+        "auth.social.register" => false,
+        "auth.magic_link.closed" => true,
+        "auth.register.closed" => true
+      }
+
+      assert {:ok, %{saved: saved}} =
+               Runtime.put_site_settings(own, actor: ctx.head_admin, tenant: ctx.head.id)
+
+      assert length(saved) == map_size(own)
+    end
+
+    test "stays a master's when a key is declared again, and when no definition names it", ctx do
+      providers = Application.get_env(:mishka_cms_core, :settings_providers, [])
+      again = providers ++ [__MODULE__.DeclaredAgain]
+      Application.put_env(:mishka_cms_core, :settings_providers, again)
+      on_exit(fn -> Application.put_env(:mishka_cms_core, :settings_providers, providers) end)
+      Settings.load_definitions()
+
+      assert Settings.definition("security.two_step").type == :string
+
+      for key <- [
+            "security.captcha.provider",
+            "security.two_step",
+            "auth.providers.google.enabled",
+            "auth.providers.google.scope",
+            "auth.providers.stopped.client_secret",
+            "security.captcha.stopped.secret_key",
+            "mailer.from"
+          ] do
+        assert Settings.master_writes?(key, ctx.head.id), key
+        refute Settings.master_writes?(key, ctx.site.id), key
+
+        assert {:error, %Ash.Error.Forbidden{}} =
+                 Settings.put_as(ctx.head_admin, key, "x", site_id: ctx.head.id),
+               key
+      end
+    end
+  end
+
+  describe "a provider registered after the settings were loaded" do
+    test "has its keys held to a master at once, wherever it keeps them", ctx do
+      head = create_site!(master: true)
+      Settings.load_definitions()
+      start_loose!()
+
+      for key <- LooseSignIn.keys() ++ LooseCaptcha.keys() do
+        assert Settings.definition(key) == nil
+        assert Settings.master_writes?(key, head.id), key
+        refute Settings.master_writes?(key, ctx.site.id), key
+      end
     end
   end
 
