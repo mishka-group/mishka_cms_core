@@ -118,6 +118,22 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
       end
     end
 
+    test "every IPv6 form that carries an inner IPv4 address, up to the end of its range" do
+      for host <- ~w(::ffff:0:127.0.0.1 ::ffff:0:10.0.0.1 ::ffff:0:169.254.169.254
+                     ::ffff:0:255.255.255.255 ::10.0.0.1 64:ff9b::10.0.0.1 64:ff9b:1::10.0.0.1
+                     64:ff9b:1:a00:1:: 2002:a00:1:: 2001:0:a00:1::1) do
+        assert {:error, "The address points inside a private network."} =
+                 SafeFetch.check("https://[#{host}]/a.png"),
+               "#{host} was allowed"
+      end
+    end
+
+    test "but not the public addresses beside those ranges" do
+      for host <- ~w(::fffe:0:0:1 ::1:ffff:0:0:1 64:ff9c::1 2003::1 2606:4700::1111) do
+        assert {:ok, _target} = SafeFetch.check("https://[#{host}]/a.png"), "#{host} was refused"
+      end
+    end
+
     test "a name resolving to a private address, to a mix of public and private, or to none" do
       for host <- ~w(inside.example mixed.example metadata.example) do
         assert {:error, "The address points inside a private network."} =
