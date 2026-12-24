@@ -126,6 +126,15 @@ defmodule MishkaCmsCore.Activity.RecordStoryTest do
       refute Enum.any?(record.facts, fn {_label, value} -> value =~ "<p>" end)
     end
 
+    test "a master's email names the master site, and is not read by that site's admins" do
+      head = create_site!(name: "head", host: "head.test", master: true)
+      delivery!(nil, %{status: :sent, recipient: "boss@example.com"})
+
+      assert [%{site_id: nil, site_label: label}] = mails(%{site_id: nil})
+      assert String.replace(label, ["\u2068", "\u2069"], "") == "head (masters)"
+      assert [] = mails(%{site_id: head.id})
+    end
+
     test "another site's email is not read by a site", %{site: site} do
       other = create_site!(name: "other", host: "other.test")
       delivery!(other.id, %{status: :sent})

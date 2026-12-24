@@ -267,6 +267,110 @@ defmodule MishkaCmsCore.Runtime.SiteSettingTest do
     end
   end
 
+  describe "the master site's email settings" do
+    @provider "mailer.provider"
+    @secret "mailer.resend.api_key"
+
+    setup do
+      head = create_site!(master: true)
+      head_admin = create_user_with_permissions!(["admin:dashboard:setting"], site_id: head.id)
+      {:ok, _} = Settings.put(@provider, "resend", site_id: head.id)
+      {:ok, _} = Settings.put(@secret, "re_head_key_0001", site_id: head.id)
+
+      %{head: head, head_admin: head_admin}
+    end
+
+    test "are read by its site admin, not editable, and never the key", ctx do
+      assert {:ok, answer} =
+               Runtime.read_site_settings(%{category: "email"},
+                 actor: ctx.head_admin,
+                 tenant: ctx.head.id
+               )
+
+      assert %{value: "resend", editable: false} = setting(answer, @provider)
+      assert %{value: nil, stored: :set, editable: false} = setting(answer, @secret)
+      refute inspect(answer) =~ "0001"
+    end
+
+    test "are refused to its site admin on every write: put, reset, clear, test email", ctx do
+      opts = [actor: ctx.head_admin, tenant: ctx.head.id]
+
+      for refused <- [
+            Runtime.put_site_settings(%{@provider => "none"}, opts),
+            Runtime.put_site_settings(%{"mailer.from" => "me@example.com"}, opts),
+            Runtime.reset_site_settings([@provider], opts),
+            Runtime.clear_site_secret(@secret, opts)
+          ] do
+        assert {:error, %Ash.Error.Invalid{errors: [%{message: "is set by a master"}]}} = refused
+      end
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Runtime.send_test_email("someone@example.com", opts)
+
+      assert Settings.get_own(@provider, nil, ctx.head.id) == "resend"
+      assert Settings.secret(@secret, ctx.head.id) == "re_head_key_0001"
+    end
+
+    test "are refused to its site admin by the row's own policies, a stopped provider's too",
+         ctx do
+      opts = [site_id: ctx.head.id, category: "email"]
+
+      for key <- [@provider, @secret, "mailer.reply_to", "mailer.stopped_provider.token"] do
+        assert {:error, %Ash.Error.Forbidden{}} =
+                 Settings.put_as(ctx.head_admin, key, "none", opts)
+      end
+
+      for key <- [@provider, @secret] do
+        assert {:error, %Ash.Error.Forbidden{}} =
+                 Settings.delete_as(ctx.head_admin, key, ctx.head.id)
+      end
+
+      MishkaCmsCore.Runtime.Setting
+      |> Ash.Query.for_read(:read, %{}, actor: ctx.head_admin, tenant: ctx.head.id)
+      |> Ash.read!()
+      |> Ash.bulk_destroy(:destroy, %{},
+        actor: ctx.head_admin,
+        tenant: ctx.head.id,
+        strategy: :stream
+      )
+
+      SettingsState.refresh()
+      assert Settings.secret(@secret, ctx.head.id) == "re_head_key_0001"
+      assert Settings.get_own(@provider, nil, ctx.head.id) == "resend"
+    end
+
+    test "are a master's, as every other site's are its own admin's", ctx do
+      assert {:ok, %{saved: [@provider]}} =
+               Runtime.master_put_site_settings(ctx.head.id, %{@provider => "none"},
+                 actor: ctx.master
+               )
+
+      acting = MishkaCmsCore.Accounts.AdminSite.acting(ctx.master, ctx.head.id)
+
+      assert {:ok, %{saved: [@provider]}} =
+               Runtime.put_site_settings(%{@provider => "resend"},
+                 actor: acting,
+                 tenant: ctx.head.id
+               )
+
+      assert {:ok, %{saved: [@provider]}} =
+               Runtime.put_site_settings(%{@provider => "none"},
+                 actor: ctx.admin,
+                 tenant: ctx.site.id
+               )
+
+      assert {:error, %Ash.Error.Invalid{}} =
+               Runtime.master_put_site_settings(nil, %{@provider => "none"}, actor: ctx.master)
+    end
+
+    test "are its admin's own again once another site is the master", ctx do
+      refute Settings.master_writes?(@provider, ctx.site.id)
+      assert Settings.master_writes?(@provider, ctx.head.id)
+      refute Settings.master_writes?("site.title", ctx.head.id)
+      refute Settings.master_writes?(@provider, nil)
+    end
+  end
+
   describe "the tests" do
     test "a test email is refused to a user without the email settings, and on another site",
          ctx do
@@ -294,6 +398,13 @@ defmodule MishkaCmsCore.Runtime.SiteSettingTest do
                Runtime.master_send_test_email(ctx.other.id, "someone@example.com",
                  actor: ctx.master
                )
+    end
+
+    test "a test email names the site whose settings it goes out with", ctx do
+      assert {:error, %Ash.Error.Invalid{errors: [%{field: :to, message: message}]}} =
+               Runtime.master_send_test_email(nil, "someone@example.com", actor: ctx.master)
+
+      assert message =~ "pick the site first"
     end
 
     test "a test email to what is not an address is refused with the reason", ctx do

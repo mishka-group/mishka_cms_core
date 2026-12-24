@@ -33,7 +33,10 @@ defmodule MishkaCmsCore.Mail.Provider do
   ## Settings
 
   `settings/0` declares the provider's own fields, shown on the settings page's Email tab under its
-  label. Each scope sets its own (`resolve: :own`): a site never sends with the installation's key.
+  label. Each site sets its own: a site never sends with another's key, and Global has none. A
+  master's email comes to `ready?/1` and `deliver/3` with the master site's id, where a master alone
+  writes these settings (`MishkaCmsCore.Mail`, "The masters' email"). Name them
+  `mailer.<id>.<name>`: the ones below `mailer.` stay a master's there while the plugin is stopped.
   A key is a `:secret` setting; read it with `MishkaCmsCore.Settings.secret/2`, never `get/3`.
 
   ## Delivering
@@ -67,7 +70,7 @@ defmodule MishkaCmsCore.Mail.Provider do
   @doc "The provider's own setting definitions (`MishkaCmsCore.Settings.define/3`)."
   @callback settings() :: [Settings.definition()]
 
-  @doc "Whether `site_id` has everything this provider needs to send."
+  @doc "Whether `site_id` has everything this provider needs to send. `nil` while there is no master site."
   @callback ready?(site_id()) :: boolean()
 
   @doc "Sends `email` for `site_id`."
@@ -127,7 +130,7 @@ defmodule MishkaCmsCore.Mail.Provider do
 
   @doc """
   A provider's secret field: a `:secret` setting on the Email tab, under the provider's label, that
-  each scope sets for itself. `opts` are `MishkaCmsCore.Settings.define/3`'s.
+  each site sets for itself. `opts` are `MishkaCmsCore.Settings.define/3`'s.
   """
   @spec secret(String.t(), String.t(), keyword()) :: Settings.definition()
   def secret(key, label, opts \\ []) do
@@ -138,8 +141,9 @@ defmodule MishkaCmsCore.Mail.Provider do
         [
           label: label,
           category: "email",
-          scope: :both,
+          scope: :site,
           resolve: :own,
+          written_by: :master_on_master_site,
           source: :plugin
         ],
         opts

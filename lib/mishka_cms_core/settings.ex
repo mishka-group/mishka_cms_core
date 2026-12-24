@@ -54,8 +54,9 @@ defmodule MishkaCmsCore.Settings do
        (`Hook.call("settings:register", %{definitions: [...]})`).
 
   A definition declared with `match: :prefix` names no key of its own: it covers every key that
-  starts with its `key` and that no definition names exactly, and only its `:permission` is read —
-  what writing such a key takes (`write_permission/1`). It is how an extension gates the keys it
+  starts with its `key` and that no definition names exactly, and only its `:permission` and
+  `:written_by` are read — what writing such a key takes (`write_permission/1`) and whether a master
+  alone writes it (`master_writes?/2`). It is how an extension gates the keys it
   writes for itself, a switch or a saved preset per site, without declaring each one. It is never
   seeded, listed or drawn on the settings page.
 
@@ -75,7 +76,7 @@ defmodule MishkaCmsCore.Settings do
 
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.Setting
-  alias MishkaCmsCore.Runtime.States.SettingsState
+  alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
 
   require Ash.Query
 
@@ -105,7 +106,8 @@ defmodule MishkaCmsCore.Settings do
     under: nil,
     trim: false,
     match: :exact,
-    reset: true
+    reset: true,
+    written_by: :admin
   }
 
   @type input_type :: :string | :text | :boolean | :integer | :select | :list | :secret | :image
@@ -136,7 +138,8 @@ defmodule MishkaCmsCore.Settings do
           under: String.t() | nil,
           trim: boolean(),
           match: :exact | :prefix,
-          reset: boolean()
+          reset: boolean(),
+          written_by: :admin | :master_on_master_site
         }
 
   @doc """
@@ -481,6 +484,24 @@ defmodule MishkaCmsCore.Settings do
 
   def write_permission(_no_key), do: write_permission(%{})
 
+  @doc """
+  Whether a master alone writes the setting on `site_id`: one declared
+  `written_by: :master_on_master_site`, on the master site. Takes a definition, or a key, which is
+  looked up as `write_permission/1` does: by its own definition, else by the longest
+  `match: :prefix` one it starts with.
+
+      Settings.master_writes?("mailer.provider", master_site_id)  #=> true
+      Settings.master_writes?("mailer.provider", another_site_id) #=> false
+  """
+  @spec master_writes?(definition() | map() | String.t() | nil, String.t() | nil) :: boolean()
+  def master_writes?(%{written_by: :master_on_master_site}, site_id),
+    do: SiteState.master_site?(site_id)
+
+  def master_writes?(key, site_id) when is_binary(key),
+    do: master_writes?(definition(key) || prefix_definition(key), site_id)
+
+  def master_writes?(_definition, _site_id), do: false
+
   # A PREFIX REGISTERED SINCE THE LAST LOAD. Definitions are loaded at boot, and a plugin can finish
   # registering after that (the settings page loads them again on every mount for the same reason),
   # so a key no stored prefix covers asks the sources once more before it falls back to the setting
@@ -660,6 +681,13 @@ defmodule MishkaCmsCore.Settings do
   something beside another one's choice: a provider's keys while that provider is chosen. The
   settings page draws and saves it only while it holds; see `visible?/2` and `shown_when/3`.
 
+  `:written_by` (default `:admin`, whoever holds the setting's `:permission`) set to
+  `:master_on_master_site` makes the setting a master's alone on the master site, and a site admin's
+  as usual on every other site. It is for a setting the masters' own sign-in reads from the master
+  site, as its email provider and key are: a master sets it there, that site's admins see it
+  read-only, and the `MishkaCmsCore.Runtime.Setting` policies refuse any other write
+  (`master_writes?/2`).
+
   `:trim` (default `false`) strips the whitespace around a `:string` or `:text` before it is checked
   and stored.
 
@@ -692,7 +720,8 @@ defmodule MishkaCmsCore.Settings do
 
   `:match` (default `:exact`) set to `:prefix` makes the definition cover every key that starts
   with `key` and that no exact definition names, the longest such prefix winning. Only its
-  `:permission` is read, as what writing one of those keys takes; it is never seeded, never listed
+  `:permission` and `:written_by` are read, as what writing one of those keys takes; it is never
+  seeded, never listed
   by `definitions/0`, `definitions/1` or `definition/1`, and never drawn:
 
       Settings.define("acme.", :string, match: :prefix, permission: ["admin:dashboard:acme"])
@@ -750,8 +779,36 @@ defmodule MishkaCmsCore.Settings do
       |> Enum.map(&Map.fetch!(index, &1))
 
     :persistent_term.put(@definitions_key, {index, ordered, prefixes})
+    drop_global(ordered)
     seed_defaults(ordered)
     ordered
+  end
+
+  # A setting the masters read from the master site has no Global value. One stored while it had
+  # (an email provider's key among them) is read by nothing, so it is not kept.
+  defp drop_global(definitions) do
+    global = all_global()
+
+    case for(
+           %{written_by: :master_on_master_site, scope: :site, key: key} <- definitions,
+           is_map_key(global, key),
+           do: key
+         ) do
+      [] ->
+        :ok
+
+      keys ->
+        Setting
+        |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
+        |> Ash.Query.filter(is_nil(site_id) and key in ^keys)
+        |> Ash.bulk_destroy!(:master_destroy, %{},
+          authorize?: false,
+          strategy: :stream,
+          allow_stream_with: :full_read
+        )
+
+        Enum.each(keys, &SettingsState.refresh_key(nil, &1))
+    end
   end
 
   defp declared, do: core_definitions() ++ provider_definitions() ++ plugin_definitions()
@@ -1292,21 +1349,25 @@ defmodule MishkaCmsCore.Settings do
   defp mail_address(""), do: {:ok, ""}
   defp mail_address(value), do: MishkaCmsCore.Mail.address(value)
 
-  # THE EMAIL TAB. Which provider a scope sends through and that provider's own fields come from
+  # THE EMAIL TAB. Which provider a site sends through and that provider's own fields come from
   # `MishkaCmsCore.Mail.settings/0` — the registered provider plugins — and the sender is the
-  # scope's own, like the provider: a site never sends as another one.
+  # site's own, like the provider: a site never sends as another one. The masters' email goes with
+  # the master site's, so there a master alone writes them, under whatever key a provider keeps
+  # below `mailer.`, one whose plugin is stopped included.
   defp email_definitions do
     [provider | provider_fields] = MishkaCmsCore.Mail.settings()
 
     [
+      define("mailer.", :string, match: :prefix, written_by: :master_on_master_site),
       provider,
       define("mailer.from", :string,
         default: "",
         validate: &mail_address/1,
         category: "email",
         group: gettext_noop("Sender"),
-        scope: :both,
+        scope: :site,
         resolve: :own,
+        written_by: :master_on_master_site,
         label: gettext_noop("Outgoing email \"from\" address"),
         description:
           gettext_noop(
@@ -1318,8 +1379,9 @@ defmodule MishkaCmsCore.Settings do
         default: "",
         category: "email",
         group: gettext_noop("Sender"),
-        scope: :both,
+        scope: :site,
         resolve: :own,
+        written_by: :master_on_master_site,
         label: gettext_noop("Sender name"),
         description:
           gettext_noop("The name shown beside the address. Empty means the site's title.")
@@ -1329,8 +1391,9 @@ defmodule MishkaCmsCore.Settings do
         validate: &mail_address/1,
         category: "email",
         group: gettext_noop("Sender"),
-        scope: :both,
+        scope: :site,
         resolve: :own,
+        written_by: :master_on_master_site,
         label: gettext_noop("Reply-to address"),
         description:
           gettext_noop("Where a reply goes when it should not go to the from address. Optional.")

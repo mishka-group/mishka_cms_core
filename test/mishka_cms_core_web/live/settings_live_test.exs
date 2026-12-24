@@ -327,13 +327,13 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     conn = log_in(conn, create_admin("boss@example.com", nil))
     {:ok, view, _html} = live(conn, @path)
 
-    # General has cms.offline; Email has mailer.from.
+    # General has cms.offline; Email in Global has the history's own.
     assert has_element?(view, "#set-cms-offline")
-    refute has_element?(view, "#set-mailer-from")
+    refute has_element?(view, "#set-mailer-history_days")
 
     view |> element("#tab-email") |> render_click()
 
-    assert has_element?(view, "#set-mailer-from")
+    assert has_element?(view, "#set-mailer-history_days")
     refute has_element?(view, "#set-cms-offline")
   end
 
@@ -797,13 +797,16 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
   describe "attention dot" do
     test "flags the tab whose setting still holds a placeholder default, and clears once set", %{
-      conn: conn
+      conn: conn,
+      site: site
     } do
       conn = log_in(conn, create_admin("boss@example.com", nil))
 
       # `mailer.from` ships empty (attention_on_default: true) and lives under
-      # Email, so that tab is flagged while nobody has set a real address.
+      # Email on a site, so that tab is flagged there while nobody has set a real address.
       {:ok, view, _html} = live(conn, @path)
+      refute has_element?(view, "#tab-email span.bg-\\[\\#e5484d\\]")
+      pick_scope(view, site.id)
 
       assert has_element?(view, "#tab-email span.bg-\\[\\#e5484d\\]")
       refute has_element?(view, "#tab-general span.bg-\\[\\#e5484d\\]")
@@ -827,7 +830,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     end
   end
 
-  test "each rendered field shows its definition's description", %{conn: conn} do
+  test "each rendered field shows its definition's description", %{conn: conn, site: site} do
     conn = log_in(conn, create_admin("boss@example.com", nil))
     {:ok, view, _html} = live(conn, @path)
 
@@ -837,6 +840,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
     assert render(view) =~ "Sends an email to all administrators on any grant or revoke."
 
+    pick_scope(view, site.id)
     view |> element("#tab-email") |> render_click()
 
     assert render(view) =~ "Every email this site sends comes from this address"
@@ -1413,10 +1417,12 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     @key "mailer.resend.api_key"
 
     test "offers the registered providers, each one's fields while it is the one chosen", %{
-      conn: conn
+      conn: conn,
+      site: site
     } do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=email")
+      pick_scope(view, site.id)
       # The history is a Gervaz table, which draws once its rows are read.
       _loaded = render_async(view)
 
@@ -1463,9 +1469,13 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       refute has_element?(view, "#clear-mailer-resend-api_key")
     end
 
-    test "a test email goes to the typed address and lands in the history", %{conn: conn} do
+    test "a test email goes to the typed address and lands in the history", %{
+      conn: conn,
+      site: site
+    } do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=email")
+      pick_scope(view, site.id)
 
       view
       |> form("#mail-test-form", %{"to" => "someone@example.org"})
@@ -1475,52 +1485,100 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert unmarked(render(view)) =~ "Test email sent to someone@example.org."
     end
 
-    test "says at its top that Global can't send, though a site can, until it can", %{
-      conn: conn,
-      site: site
-    } do
-      {:ok, _} = Settings.put("mailer.provider", "gone_from_here")
+    test "Global has none: it says each site sends its own, and keeps the history", %{conn: conn} do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=email")
 
-      for said <- [
-            "can't send email",
-            "Global",
-            "The chosen email provider is not installed or was stopped.",
-            "Masters get no sign-in link or password reset."
-          ],
-          do: assert(has_element?(view, "#mail-not-sending[role=status]", said))
+      assert has_element?(view, "#mail-note", "Pick a site to change them.")
+      assert view |> element("#mail-note") |> render() |> unmarked() =~ "settings of localhost."
 
-      assert has_element?(view, "#tab-email .bg-\\[\\#e5484d\\]")
+      for gone <- ~w(#set-mailer-provider #set-mailer-from #mail-test-form #mail-not-sending),
+          do: refute(has_element?(view, gone))
 
+      assert has_element?(view, "#set-mailer-history_days")
+      assert has_element?(view, "#settings-save")
+      assert has_element?(view, "#mail-deliveries")
+    end
+
+    test "a master on the master site changes them, and reads that masters' emails use them", %{
+      conn: conn,
+      site: site
+    } do
+      {:ok, _} = Settings.put("mailer.provider", "none", site_id: site.id)
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=email")
       pick_scope(view, site.id)
-      refute has_element?(view, "#mail-not-sending")
 
-      view |> element("#scope-picker-button") |> render_click()
-      render_async(view)
-      view |> element("#scope-picker-pinned-global") |> render_click()
-      assert has_element?(view, "#mail-not-sending")
+      assert has_element?(view, "#mail-note", "go out with these settings too")
+      refute has_element?(view, "#mail-master-only")
+      assert has_element?(view, "#mail-not-sending", "Masters get none either.")
+      assert has_element?(view, "#tab-email .bg-\\[\\#e5484d\\]")
 
       choose!(view, "mailer.provider", "dev_mailbox")
       view |> form("#settings-form") |> render_submit()
       refute has_element?(view, "#mail-not-sending")
+      assert Settings.get_own("mailer.provider", nil, site.id) == "dev_mailbox"
     end
 
-    test "says at its top why a site can't send: no provider, or one without its key", %{
-      conn: conn,
-      site: site
+    test "the master site's admin reads why a master alone changes them, and finds nothing to press",
+         %{conn: conn, site: site} do
+      {:ok, _} = Settings.put("mailer.provider", "resend", site_id: site.id)
+      {:ok, _} = Settings.put(@key, "re_secret_key_9z9z", site_id: site.id)
+      conn = log_in(conn, create_admin("editor@example.com", site.id))
+      {:ok, view, _html} = live(conn, @path <> "?tab=email")
+      html = render_async(view)
+
+      assert has_element?(
+               view,
+               "#mail-master-only",
+               "This site also sends the masters' sign-in emails, so only a master can change its email settings."
+             )
+
+      for field <- ~w(#set-mailer-provider #set-mailer-from #set-mailer-resend-api_key),
+          do: assert(has_element?(view, field <> "[disabled]"))
+
+      assert has_element?(view, "#set-mailer-resend-api_key[placeholder=Saved]")
+      refute html =~ "9z9z"
+
+      for gone <-
+            ~w(#settings-save #settings-reset #mail-test-form #clear-mailer-resend-api_key #mail-note),
+          do: refute(has_element?(view, gone))
+
+      assert has_element?(view, "#mail-deliveries")
+
+      render_submit(view, "save", %{"settings" => %{"mailer.provider" => "none"}})
+      render_click(view, "reset", %{})
+      render_click(view, "clear_secret", %{"key" => @key})
+      render_submit(view, "send_test_email", %{"to" => "someone@example.org"})
+
+      refute_received {:email, %Swoosh.Email{to: [{_name, "someone@example.org"}]}}
+      assert Settings.get_own("mailer.provider", nil, site.id) == "resend"
+      assert Settings.secret(@key, site.id) == "re_secret_key_9z9z"
+
+      view |> element("#tab-general") |> render_click()
+      assert has_element?(view, "#settings-save")
+      refute has_element?(view, "#mail-master-only")
+    end
+
+    test "says at its top why another site can't send: no provider, or one without its key", %{
+      conn: conn
     } do
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
+      other = create_site!(name: "elsewhere", host: "elsewhere.test", active: true)
+      cache_site(other)
+      conn = log_in(conn, create_admin("boss@example.com", nil))
 
       for {provider, why} <- [
             {"none", "No email provider is chosen."},
             {"resend", "The email provider is missing its key or settings."}
           ] do
-        {:ok, _} = Settings.put("mailer.provider", provider, site_id: site.id)
+        {:ok, _} = Settings.put("mailer.provider", provider, site_id: other.id)
         {:ok, view, _html} = live(conn, @path <> "?tab=email")
+        pick_scope(view, other.id)
 
         assert has_element?(view, "#mail-not-sending", why)
         assert has_element?(view, "#mail-not-sending", "The people of this site get no sign-in")
+        refute has_element?(view, "#mail-not-sending", "Masters get none either.")
+        refute has_element?(view, "#mail-note")
 
         view |> element("#tab-general") |> render_click()
         refute has_element?(view, "#mail-not-sending")
@@ -1529,8 +1587,9 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
     test "a site that picked no provider is told so by the test email", %{conn: conn, site: site} do
       {:ok, _} = Settings.put("mailer.provider", "none", site_id: site.id)
-      conn = log_in(conn, create_admin("boss@example.com", site.id))
+      conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=email")
+      pick_scope(view, site.id)
 
       view |> form("#mail-test-form", %{"to" => "someone@example.org"}) |> render_submit()
 
@@ -1792,7 +1851,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert badge(view, "site-title") == "Global"
 
       view |> element("#tab-email") |> render_click()
-      assert badge(view, "mailer-provider") == "Global"
+      assert badge(view, "mailer-history_days") == "Global"
 
       pick_scope(view, site.id)
       assert badge(view, "mailer-provider") == "This site"
@@ -1807,9 +1866,13 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
   # Closing the way in behind yourself — signed out at once, or unable to sign in again — is refused
   # whole, judged on the tab as it will stand, so the same save that adds you to Still allowed passes.
   describe "a refused value says why under its field" do
-    test "a master's bad from and reply-to show the address's own sentence", %{conn: conn} do
+    test "a master's bad from and reply-to show the address's own sentence", %{
+      conn: conn,
+      site: site
+    } do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=email")
+      pick_scope(view, site.id)
 
       view
       |> form("#settings-form",
@@ -1821,7 +1884,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert has_text?(view, "#error-mailer-from", "The part after xn-- is not valid Punycode.")
       assert has_text?(view, "#error-mailer-reply_to", "An email address needs an @.")
       refute has_text?(view, "#error-mailer-from", "This value is not accepted")
-      assert Settings.get("mailer.from") == ""
+      assert Settings.get_own("mailer.from", nil, site.id) == nil
     end
 
     test "a site admin's bad allowed account names the address and says why", %{

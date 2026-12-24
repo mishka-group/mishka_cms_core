@@ -113,7 +113,7 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
   def policy(site_id) do
     case Map.fetch(@policies, Settings.get("security.two_step.every_site", "sites")) do
       {:ok, policy} -> policy
-      :error -> site_policy(site_id || master_site_id())
+      :error -> site_id |> SiteState.or_master() |> site_policy()
     end
   end
 
@@ -121,13 +121,6 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
 
   defp site_policy(site_id),
     do: Map.get(@policies, Settings.get_own("security.two_step", "optional", site_id), :optional)
-
-  defp master_site_id do
-    case SiteState.get_by_master() do
-      {:ok, %{id: id}} -> id
-      _none -> nil
-    end
-  end
 
   @doc "Whether signing in asks `user` for a code: it has an authenticator, and its site's policy is not `:off`."
   @spec asked?(map()) :: boolean()

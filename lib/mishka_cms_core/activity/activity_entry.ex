@@ -846,7 +846,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
     Enum.map(entries, fn entry ->
       entry
       |> Map.put(:actor_label, Helpers.actor_label(actors, entry.user_id))
-      |> Map.put(:site_label, site_label(entry.site_id, sites))
+      |> Map.put(:site_label, entry[:site_label] || site_label(entry.site_id, sites))
     end)
   end
 

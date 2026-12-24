@@ -121,14 +121,7 @@ defmodule MishkaCmsCore.Captcha do
   none.
   """
   @spec site(site_id()) :: site_id()
-  def site(nil) do
-    case SiteState.get_by_master() do
-      {:ok, %{id: site_id}} -> site_id
-      _none -> nil
-    end
-  end
-
-  def site(site_id), do: site_id
+  def site(site_id), do: SiteState.or_master(site_id)
 
   @doc """
   Why `site_id`'s forms ask no captcha, in a sentence for the settings page; `nil` while they ask

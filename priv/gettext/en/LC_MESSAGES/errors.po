@@ -146,8 +146,8 @@ msgstr ""
 msgid "JS hook"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1665
-#: lib/mishka_cms_core/accounts/user.ex:1694
+#: lib/mishka_cms_core/accounts/user.ex:1689
+#: lib/mishka_cms_core/accounts/user.ex:1721
 #, elixir-autogen, icu-format
 msgid "account"
 msgstr ""
@@ -267,14 +267,14 @@ msgstr ""
 msgid "Cannot archive stylesheet from another site."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1594
+#: lib/mishka_cms_core/accounts/user.ex:1618
 #, elixir-autogen, icu-format
 msgid "Cannot delete users from other sites."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1597
-#: lib/mishka_cms_core/accounts/user.ex:1629
-#: lib/mishka_cms_core/accounts/user.ex:1758
+#: lib/mishka_cms_core/accounts/user.ex:1621
+#: lib/mishka_cms_core/accounts/user.ex:1653
+#: lib/mishka_cms_core/accounts/user.ex:1788
 #, elixir-autogen, icu-format
 msgid "Cannot delete yourself."
 msgstr ""
@@ -303,8 +303,8 @@ msgstr ""
 msgid "Cannot edit archived layout. Please unarchive it first."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:1336
-#: lib/mishka_cms_core/runtime/resources/media.ex:1361
+#: lib/mishka_cms_core/runtime/resources/media.ex:1341
+#: lib/mishka_cms_core/runtime/resources/media.ex:1366
 #, elixir-autogen, icu-format
 msgid "Cannot edit archived media. Please unarchive it first."
 msgstr ""
@@ -434,9 +434,9 @@ msgstr ""
 msgid "Cannot restore version of archived layout. Please unarchive it first."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:1729
-#: lib/mishka_cms_core/runtime/resources/media.ex:1760
-#: lib/mishka_cms_core/runtime/resources/media.ex:1781
+#: lib/mishka_cms_core/runtime/resources/media.ex:1734
+#: lib/mishka_cms_core/runtime/resources/media.ex:1765
+#: lib/mishka_cms_core/runtime/resources/media.ex:1786
 #, elixir-autogen, icu-format
 msgid "Cannot restore version of archived media. Please unarchive it first."
 msgstr ""
@@ -468,7 +468,7 @@ msgstr ""
 msgid "Cannot set archived site as master."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1447
+#: lib/mishka_cms_core/accounts/user.ex:1471
 #, elixir-autogen, icu-format
 msgid "Cannot update users from other sites."
 msgstr ""
@@ -524,12 +524,12 @@ msgstr ""
 msgid "Layout is not archived."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:1472
+#: lib/mishka_cms_core/runtime/resources/media.ex:1477
 #, elixir-autogen, icu-format
 msgid "Media is already archived."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:1544
+#: lib/mishka_cms_core/runtime/resources/media.ex:1549
 #, elixir-autogen, icu-format
 msgid "Media is not archived."
 msgstr ""
@@ -560,13 +560,13 @@ msgstr ""
 msgid "Name and template cannot be empty."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:117
+#: lib/mishka_cms_core/runtime/resources/media.ex:119
 #: lib/mishka_cms_core/runtime/resources/media_category.ex:81
 #, elixir-autogen, icu-format
 msgid "Name cannot be empty."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:109
+#: lib/mishka_cms_core/runtime/resources/media.ex:111
 #, elixir-autogen, icu-format
 msgid "Name must be between 1 and 255 characters."
 msgstr ""
@@ -632,7 +632,7 @@ msgstr ""
 msgid "Priority must be between 0 and 100."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:113
+#: lib/mishka_cms_core/runtime/resources/media.ex:115
 #, elixir-autogen, icu-format
 msgid "Size must be greater than 0."
 msgstr ""
@@ -720,10 +720,10 @@ msgstr ""
 msgid "Version does not belong to this layout."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:1764
-#: lib/mishka_cms_core/runtime/resources/media.ex:1785
-#: lib/mishka_cms_core/runtime/resources/media.ex:1832
-#: lib/mishka_cms_core/runtime/resources/media.ex:1885
+#: lib/mishka_cms_core/runtime/resources/media.ex:1769
+#: lib/mishka_cms_core/runtime/resources/media.ex:1790
+#: lib/mishka_cms_core/runtime/resources/media.ex:1837
+#: lib/mishka_cms_core/runtime/resources/media.ex:1890
 #, elixir-autogen, icu-format
 msgid "Version does not belong to this media."
 msgstr ""
@@ -756,7 +756,7 @@ msgstr ""
 msgid "cannot grant permissions you do not hold yourself: %{over}"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1835
+#: lib/mishka_cms_core/accounts/user.ex:1865
 #, elixir-autogen, icu-format
 msgid "is invalid or expired"
 msgstr ""
@@ -806,12 +806,12 @@ msgstr ""
 msgid "only a signed-in user can grant permissions"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2597
+#: lib/mishka_cms_core/runtime/resources/media.ex:2631
 #, elixir-autogen, icu-format
 msgid "File size exceeds the maximum of %{max} MB."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2552
+#: lib/mishka_cms_core/runtime/resources/media.ex:2586
 #, elixir-autogen, icu-format
 msgid "File type %{extension} is not allowed. Allowed: %{allowed}."
 msgstr ""
@@ -910,7 +910,7 @@ msgstr ""
 msgid "An error page"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2632
+#: lib/mishka_cms_core/runtime/resources/media.ex:2666
 #, elixir-autogen, icu-format
 msgid "Cannot read file: %{reason}"
 msgstr ""
@@ -930,12 +930,12 @@ msgstr ""
 msgid "Error page name must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2863
+#: lib/mishka_cms_core/runtime/resources/media.ex:2898
 #, elixir-autogen, icu-format
 msgid "Failed to replace file: %{reason}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2621
+#: lib/mishka_cms_core/runtime/resources/media.ex:2655
 #, elixir-autogen, icu-format
 msgid "File source not supported"
 msgstr ""
@@ -970,12 +970,12 @@ msgstr ""
 msgid "Layout path must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2217
+#: lib/mishka_cms_core/runtime/resources/media.ex:2222
 #, elixir-autogen, icu-format
 msgid "Media name must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2224
+#: lib/mishka_cms_core/runtime/resources/media.ex:2229
 #, elixir-autogen, icu-format
 msgid "Media path must be unique within a site."
 msgstr ""
@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "This site already has an error page — open that one instead of making another."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2185
+#: lib/mishka_cms_core/accounts/user.ex:2223
 #, elixir-autogen, icu-format
 msgid "This site is offline and is not taking new accounts. Sign in if you have one."
 msgstr ""
@@ -1136,8 +1136,8 @@ msgstr ""
 msgid "Tenant required"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1089
-#: lib/mishka_cms_core/accounts/user.ex:2018
+#: lib/mishka_cms_core/accounts/user.ex:1098
+#: lib/mishka_cms_core/accounts/user.ex:2048
 #, elixir-autogen, icu-format
 msgid "is already confirmed"
 msgstr ""
@@ -1284,13 +1284,13 @@ msgstr ""
 msgid "This folder still holds other folders, archived ones included. Move them out or delete them for good first."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:997
-#: lib/mishka_cms_core/runtime/resources/media.ex:1032
-#: lib/mishka_cms_core/runtime/resources/media.ex:1290
-#: lib/mishka_cms_core/runtime/resources/media.ex:1309
-#: lib/mishka_cms_core/runtime/resources/media.ex:1333
-#: lib/mishka_cms_core/runtime/resources/media.ex:1358
-#: lib/mishka_cms_core/runtime/resources/media.ex:1742
+#: lib/mishka_cms_core/runtime/resources/media.ex:1002
+#: lib/mishka_cms_core/runtime/resources/media.ex:1037
+#: lib/mishka_cms_core/runtime/resources/media.ex:1295
+#: lib/mishka_cms_core/runtime/resources/media.ex:1314
+#: lib/mishka_cms_core/runtime/resources/media.ex:1338
+#: lib/mishka_cms_core/runtime/resources/media.ex:1363
+#: lib/mishka_cms_core/runtime/resources/media.ex:1747
 #: lib/mishka_cms_core/runtime/resources/media_category.ex:247
 #: lib/mishka_cms_core/runtime/resources/media_category.ex:263
 #: lib/mishka_cms_core/runtime/resources/media_category.ex:293
@@ -1310,7 +1310,7 @@ msgstr ""
 msgid "The page “%{page}” at %{path} already answers at %{address}."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2578
+#: lib/mishka_cms_core/runtime/resources/media.ex:2612
 #, elixir-autogen, icu-format
 msgid "The content of this file is not a %{extension} file."
 msgstr ""
@@ -1325,17 +1325,17 @@ msgstr ""
 msgid "The upload %{name} needs Accepted Types, such as image/*, .pdf. Choose from: %{types}."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor_pending.ex:92
+#: lib/mishka_cms_core/accounts/_second_factor_pending.ex:113
 #, elixir-autogen, icu-format
 msgid "The second step's token is invalid or expired."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:1117
+#: lib/mishka_cms_core/accounts/user.ex:1126
 #, elixir-autogen, icu-format
 msgid "is already set"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:782
+#: lib/mishka_cms_core/accounts/user.ex:791
 #, elixir-autogen, icu-format
 msgid "is not set yet: set a first password instead"
 msgstr ""
@@ -1470,14 +1470,14 @@ msgstr ""
 msgid "Only a skipped item can be brought back."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:778
-#: lib/mishka_cms_core/accounts/user.ex:1026
-#: lib/mishka_cms_core/accounts/user.ex:1114
-#: lib/mishka_cms_core/accounts/user.ex:1293
-#: lib/mishka_cms_core/accounts/user.ex:1334
-#: lib/mishka_cms_core/accounts/user.ex:1431
-#: lib/mishka_cms_core/accounts/user.ex:1519
-#: lib/mishka_cms_core/accounts/user.ex:1875
+#: lib/mishka_cms_core/accounts/user.ex:787
+#: lib/mishka_cms_core/accounts/user.ex:1035
+#: lib/mishka_cms_core/accounts/user.ex:1123
+#: lib/mishka_cms_core/accounts/user.ex:1302
+#: lib/mishka_cms_core/accounts/user.ex:1346
+#: lib/mishka_cms_core/accounts/user.ex:1455
+#: lib/mishka_cms_core/accounts/user.ex:1543
+#: lib/mishka_cms_core/accounts/user.ex:1905
 #, elixir-autogen, icu-format
 msgid "The passwords do not match."
 msgstr ""
@@ -1487,72 +1487,72 @@ msgstr ""
 msgid "A file named %{name} is already in this library. Rename it and upload again."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2389
+#: lib/mishka_cms_core/runtime/resources/media.ex:2423
 #, elixir-autogen, icu-format
 msgid "AVIF pictures cannot be read by this site yet. Save the picture as JPEG, PNG or WebP and upload it again."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2495
+#: lib/mishka_cms_core/runtime/resources/media.ex:2529
 #, elixir-autogen, icu-format
 msgid "All metadata was removed from this picture before it was stored."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2379
+#: lib/mishka_cms_core/runtime/resources/media.ex:2413
 #, elixir-autogen, icu-format
 msgid "HEIC photos cannot be read by this site yet. Save the photo as JPEG and upload it again: on an iPhone, Settings, Camera, Formats, Most Compatible."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2517
+#: lib/mishka_cms_core/runtime/resources/media.ex:2551
 #, elixir-autogen, icu-format
 msgid "Removed from this picture before it was stored: %{list}."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2369
+#: lib/mishka_cms_core/runtime/resources/media.ex:2403
 #, elixir-autogen, icu-format
 msgid "This animation is %{width} x %{height} pixels in %{frames} frames (%{pixels} in all). The most a picture may have is %{max} pixels."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2408
+#: lib/mishka_cms_core/runtime/resources/media.ex:2442
 #, elixir-autogen, icu-format
 msgid "This file is not a picture the site can read."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2399
+#: lib/mishka_cms_core/runtime/resources/media.ex:2433
 #, elixir-autogen, icu-format
 msgid "This picture carries its location, camera serial numbers or other hidden data, and they could not be removed, so it was not stored."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2359
+#: lib/mishka_cms_core/runtime/resources/media.ex:2393
 #, elixir-autogen, icu-format
 msgid "This picture is %{width} x %{height} pixels (%{pixels}). The most a picture may have is %{max} pixels."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2503
+#: lib/mishka_cms_core/runtime/resources/media.ex:2537
 #, elixir-autogen, icu-format
 msgid "This picture still carries %{list}. Anyone who downloads it can read them."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2533
+#: lib/mishka_cms_core/runtime/resources/media.ex:2567
 #, elixir-autogen, icu-format
 msgid "hidden data such as a small copy of the uncropped picture"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2529
+#: lib/mishka_cms_core/runtime/resources/media.ex:2563
 #, elixir-autogen, icu-format
 msgid "the camera's serial numbers"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2535
+#: lib/mishka_cms_core/runtime/resources/media.ex:2569
 #, elixir-autogen, icu-format
 msgid "the name of a person"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2528
+#: lib/mishka_cms_core/runtime/resources/media.ex:2562
 #, elixir-autogen, icu-format
 msgid "the place it was taken"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2530
+#: lib/mishka_cms_core/runtime/resources/media.ex:2564
 #, elixir-autogen, icu-format
 msgid "tracking identifiers"
 msgstr ""
@@ -1684,7 +1684,7 @@ msgstr ""
 msgid "This value is too large."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:118
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:125
 #, elixir-autogen, icu-format
 msgid "cannot be changed here"
 msgstr ""
@@ -1694,18 +1694,18 @@ msgstr ""
 msgid "has nothing to compile: only an active page, layout, component or error page compiles"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:128
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:137
 #, elixir-autogen, icu-format
 msgid "holds more settings than one save takes"
 msgstr ""
 
 #: lib/mishka_cms_core/agent/core_prechecks.ex:83
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:124
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:133
 #, elixir-autogen, icu-format
 msgid "is a secret an agent never sets: ask a person to set it in the admin"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:123
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:132
 #, elixir-autogen, icu-format
 msgid "is a secret, cleared with clear_secret"
 msgstr ""
@@ -1715,7 +1715,7 @@ msgstr ""
 msgid "is not a UI kit there is"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:129
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:138
 #, elixir-autogen, icu-format
 msgid "is not a dashboard widget you can see"
 msgstr ""
@@ -1725,23 +1725,23 @@ msgstr ""
 msgid "is not a language code, try en, de or pt-BR"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:122
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:131
 #, elixir-autogen, icu-format
 msgid "is not a secret"
 msgstr ""
 
 #: lib/mishka_cms_core/agent/core_prechecks.ex:75
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:116
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:123
 #, elixir-autogen, icu-format
 msgid "is not a setting"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:130
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:139
 #, elixir-autogen, icu-format
 msgid "is not a setting of this widget, or not a value it takes"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:121
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:130
 #, elixir-autogen, icu-format
 msgid "is not a value this setting takes"
 msgstr ""
@@ -1756,7 +1756,7 @@ msgstr ""
 msgid "is not one of the languages a site may publish"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:117
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:124
 #, elixir-autogen, icu-format
 msgid "is not yours to change"
 msgstr ""
@@ -1771,7 +1771,7 @@ msgstr ""
 msgid "says no version, so nothing can be compared with it"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:141
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:150
 #, elixir-autogen, icu-format
 msgid "would shut you out too: add your permission or email to Still allowed first"
 msgstr ""
@@ -1867,19 +1867,19 @@ msgstr ""
 msgid "This is not a valid domain name."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:486
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:522
 #, elixir-autogen, icu-format
 msgid "%{address} is not accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:474
-#: lib/mishka_cms_core/mail.ex:557
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:510
+#: lib/mishka_cms_core/mail.ex:613
 #, elixir-autogen, icu-format
 msgid "Write an address such as name@example.com."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/__changes/process_file_upload.ex:320
-#: lib/mishka_cms_core/runtime/resources/media.ex:2815
+#: lib/mishka_cms_core/runtime/resources/media.ex:2850
 #, elixir-autogen, icu-format
 msgid "Could not store the uploaded file."
 msgstr ""
@@ -1894,7 +1894,7 @@ msgstr ""
 msgid "Please select a file to upload. An empty file cannot be uploaded."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:2610
+#: lib/mishka_cms_core/runtime/resources/media.ex:2644
 #, elixir-autogen, icu-format
 msgid "This file is empty."
 msgstr ""
@@ -1904,7 +1904,7 @@ msgstr ""
 msgid "Use a public https:// address."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:119
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:128
 #, elixir-autogen, icu-format
 msgid "is kept by Reset: change it on its own"
 msgstr ""
@@ -1924,12 +1924,12 @@ msgstr ""
 msgid "This job is not skipped."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:135
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:144
 #, elixir-autogen, icu-format
 msgid "cannot be saved until the extension that owns it has loaded: try again in a moment"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:139
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:148
 #, elixir-autogen, icu-format
 msgid "changes only through the extension that owns it"
 msgstr ""
@@ -1967,4 +1967,19 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/__actions/ui_kits.ex:41
 #, elixir-autogen, icu-format
 msgid "names a component no kit on this server has"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__changes/plugin_before_hook.ex:90
+#, elixir-autogen, icu-format
+msgid "This cannot be saved now: an extension that checks it is not running. Try again soon."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:127
+#, elixir-autogen, icu-format
+msgid "goes out with a site's settings: pick the site first"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/__actions/site_settings.ex:126
+#, elixir-autogen, icu-format
+msgid "is set by a master"
 msgstr ""

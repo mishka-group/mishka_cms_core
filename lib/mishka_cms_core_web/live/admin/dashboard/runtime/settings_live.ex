@@ -14,7 +14,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   admin is locked to their own site. Each setting declares a `scope`: `:global` settings are editable only in
   the Global view (shown read-only to a site), `:master` settings are Global-only and hidden from a
   site entirely, `:site` settings only in a site view, and `:both` (a global default a site may
-  override) in either, and one declared `editable?: false` is read-only to everyone. A setting is
+  override) in either, and one declared `editable?: false` is read-only to everyone. On the master
+  site a setting declared `written_by: :master_on_master_site` is a master's to change
+  (`MishkaCmsCore.Settings.master_writes?/2`): its admins see it read-only. A setting is
   shown to whoever may write it (`MishkaCmsCore.Settings.writable?/2`): its declared `permission`, or
   `admin:dashboard:setting` when it declares none. A tab left with nothing to show is not drawn, so a
   dashboard admin without the setting area sees their own Preferences alone.
@@ -45,11 +47,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   A `:secret` setting (a provider's API key) is never drawn back: its field is empty, says the
   last four characters of what is stored, and a save that leaves it empty keeps the stored one. The
-  Email tab adds a test email to any address, through the scope's provider, and the email history
+  Email tab adds a test email to any address, through the site's provider, and the email history
   (`MishkaCmsCore.Mail.Delivery`), whose rows come in and change as emails go out and providers
-  answer (the table's `realtime`, handed on by `MishkaGervaz.Table.Realtime.attach/1`). A scope that
+  answer (the table's `realtime`, handed on by `MishkaGervaz.Table.Realtime.attach/1`). A site that
   can send no email says so above its settings, with the reason (`MishkaCmsCore.Mail.not_sending/1`)
-  and whose sign-in links are not sent, and its tab is flagged.
+  and whose sign-in links are not sent, and its tab is flagged. Masters' emails go out with the
+  master site's settings (`MishkaCmsCore.Mail`), and the tab says so: to a master there and in
+  Global, which has none of its own, and to the master site's admins, who see why they may read the
+  settings and not change them, with no key, no Save and no test.
 
   The SEO tab adds the Redraw share cards buttons (`MishkaCmsCoreWeb.Live.Admin.Components.ShareCardRedraw`)
   for whoever may change the site's logo: every share card of the scope — every active site in
@@ -183,8 +188,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   # A tenant's scope is its own site for good, so what no site sees is out of its reach; a master
   # (`site_id` nil) may switch to any scope; anybody else reaches nothing.
-  defp in_reach?(definition, %{site_id: site_id}) when is_binary(site_id),
-    do: SiteSettings.reach(definition, site_id) != :hidden
+  defp in_reach?(definition, %{site_id: site_id} = user) when is_binary(site_id),
+    do: SiteSettings.reach(definition, site_id, user) != :hidden
 
   defp in_reach?(_definition, %{site_id: nil}), do: true
   defp in_reach?(_definition, _nobody), do: false
@@ -319,6 +324,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       captcha_test_id: nil,
       captcha_none: nil,
       mail_none: nil,
+      mail_note: nil,
       share_card_producers: []
     )
   end
@@ -345,6 +351,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       captcha_test_id: captcha_test_id(socket, tab),
       captcha_none: captcha_none(socket, tab),
       mail_none: mail_none(socket, tab),
+      mail_note: mail_note(socket, tab),
       share_card_producers: share_card_producers(socket, tab)
     )
   end
@@ -387,17 +394,37 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   defp captcha_none(_socket, _tab), do: nil
 
-  # WHY THE SCOPE CAN SEND NO EMAIL, as saved: no provider chosen, one that is gone, a key missing.
-  defp mail_none(%{assigns: %{active_scope: scope}}, "email"), do: Mail.not_sending(scope)
+  # WHY THE SITE CAN SEND NO EMAIL, as saved: no provider chosen, one that is gone, a key missing.
+  defp mail_none(%{assigns: %{active_scope: site_id}}, "email") when is_binary(site_id),
+    do: Mail.not_sending(site_id)
+
   defp mail_none(_socket, _tab), do: nil
 
-  # What the page may say about a stored secret: its last four characters, never more — or that it
-  # can no longer be read (`MishkaCmsCore.Settings.secret_hint/2`).
-  defp secret_hints(socket, fields) do
-    for {%{type: :secret} = definition, _editable} <- fields,
-        into: %{},
-        do: {definition.key, Settings.secret_hint(definition.key, socket.assigns.active_scope)}
+  # WHOSE EMAIL SETTINGS THE MASTERS' OWN EMAILS USE, where the admin would wonder: `:per_site` in
+  # Global, `:masters_too` for a master on the master site, `:master_only` for that site's admins.
+  defp mail_note(%{assigns: %{active_scope: nil}}, "email"), do: :per_site
+
+  defp mail_note(%{assigns: %{active_scope: site_id, master?: master?}}, "email") do
+    case {Settings.master_writes?("mailer.provider", site_id), master?} do
+      {true, true} -> :masters_too
+      {true, false} -> :master_only
+      {false, _master?} -> nil
+    end
   end
+
+  defp mail_note(_socket, _tab), do: nil
+
+  # What the page may say about a stored secret: its last four characters, never more — or that it
+  # can no longer be read (`MishkaCmsCore.Settings.secret_hint/2`). Whoever may not change it is
+  # told only that there is one.
+  defp secret_hints(socket, fields) do
+    for {%{type: :secret} = definition, editable} <- fields,
+        into: %{},
+        do: {definition.key, secret_hint(definition.key, socket.assigns.active_scope, editable)}
+  end
+
+  defp secret_hint(key, scope, true), do: Settings.secret_hint(key, scope)
+  defp secret_hint(key, scope, false), do: Settings.secret_hint(key, scope) && :kept
 
   # Redrawing the share cards is the card settings' own: whoever may change the site's logo may.
   defp can_redraw_cards?(user) do
@@ -416,7 +443,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   # A tab is flagged while any setting it shows still holds a placeholder default the admin is
   # expected to replace (`attention_on_default` — see `MishkaCmsCore.Settings.define/3`), or a key
-  # the server can no longer read, and Email while the scope can send none.
+  # the server can no longer read, and Email while the site can send none. A setting the admin may
+  # only read flags nothing: it is not theirs to put right.
   defp attention_map(socket) do
     Map.new(socket.assigns.categories, &{&1, attention?(socket, &1)})
   end
@@ -427,7 +455,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       socket |> visible_fields(category) |> Enum.any?(&flagged?(socket, &1))
   end
 
-  defp flagged?(socket, {definition, _editable}) do
+  defp flagged?(_socket, {_definition, false}), do: false
+
+  defp flagged?(socket, {definition, true}) do
     (definition.attention_on_default and read_value(socket, definition) == definition.default) or
       (definition.type == :secret and
          Settings.secret_hint(definition.key, socket.assigns.active_scope) == :unreadable)
@@ -439,6 +469,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp secret_placeholder(:unreadable),
     do: gettext("Saved with an older server key — type it again")
 
+  defp secret_placeholder(:kept), do: gettext("Saved")
   defp secret_placeholder(nil), do: gettext("Not set")
 
   # The value the scope in view holds, as the save action compares it (`SiteSettings.current/3`): the
@@ -549,13 +580,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp group_name(msgid), do: msgid
 
   # What this viewer may see in `tab`: whether they may write the setting gates it entirely, then the
-  # active scope decides editable vs read-only vs gone (`SiteSettings.reach/2`).
+  # active scope and the viewer decide editable vs read-only vs gone (`SiteSettings.reach/3`).
   defp visible_fields(socket, tab) do
     tab
     |> Settings.definitions()
     |> Enum.filter(&permitted?(&1, socket.assigns.current_user))
     |> Enum.flat_map(fn definition ->
-      case SiteSettings.reach(definition, socket.assigns.active_scope) do
+      case SiteSettings.reach(
+             definition,
+             socket.assigns.active_scope,
+             socket.assigns.current_user
+           ) do
         :hidden -> []
         reach -> [{definition, reach == :editable}]
       end
@@ -647,6 +682,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
 
   defp field_error(_refused),
     do: gettext("This value is not accepted. See the description below.")
+
+  defp editable_any?(fields), do: Enum.any?(fields, fn {_definition, editable} -> editable end)
 
   defp raw(params, %{type: :boolean, key: key}), do: {:ok, Map.get(params, key)}
   defp raw(params, %{key: key}), do: Map.fetch(params, key)
@@ -962,6 +999,62 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       <span class="flex h-[29px] w-[50px] items-center rounded-[20px] bg-[#d9d7d0] p-[3px] transition-colors after:size-[23px] after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgba(0,0,0,0.25)] after:transition-transform peer-checked:bg-[#5b57d6] peer-checked:after:translate-x-[21px] rtl:peer-checked:after:-translate-x-[21px]"></span>
     </label>
     """
+  end
+
+  attr :note, :atom, required: true
+
+  # What the Email tab says at its top about the masters' own emails (`mail_note/2`): a reason, in
+  # the page's amber, to somebody it keeps from changing the settings; a line to a master.
+  defp mail_note_box(%{note: :master_only} = assigns) do
+    ~H"""
+    <div
+      id="mail-master-only"
+      role="note"
+      class="rounded-[15px] border border-[#f3e3c3] bg-[#fdf8ee] px-[18px] py-[14px]"
+    >
+      <p class="m-0 flex items-center gap-2 text-[13.5px] font-bold text-[#8a5514]">
+        <.icon name="hero-lock-closed" class="size-[16px] shrink-0" />
+        {gettext("Only a master can change these settings")}
+      </p>
+      <p class="mb-0 mt-1 text-[12.5px] font-medium text-[#8a5a12]">
+        {gettext(
+          "This site also sends the masters' sign-in emails, so only a master can change its email settings."
+        )}
+      </p>
+    </div>
+    """
+  end
+
+  defp mail_note_box(assigns) do
+    ~H"""
+    <p
+      id="mail-note"
+      role="note"
+      class="m-0 flex items-start gap-2 rounded-[15px] border border-[#dcdbf5] bg-[#f2f1fc] px-[18px] py-[14px] text-[12.5px] font-medium text-[#4f4bcc]"
+    >
+      <.icon name="hero-information-circle" class="mt-px size-[16px] shrink-0" />
+      <span>{mail_note_text(@note)}</span>
+    </p>
+    """
+  end
+
+  defp mail_note_text(:masters_too),
+    do:
+      gettext(
+        "Masters' sign-in and password reset emails go out with these settings too. Only a master can change them here."
+      )
+
+  defp mail_note_text(:per_site) do
+    case SiteState.get_by_master!() do
+      nil ->
+        gettext("Each site sends email with its own settings. Pick a site to change them.")
+
+      site ->
+        gettext(
+          "Each site sends email with its own settings. Pick a site to change them. Masters' own emails go out with the settings of {$site}.",
+          site: site_label(site)
+        )
+    end
   end
 
   attr :id, :string, required: true

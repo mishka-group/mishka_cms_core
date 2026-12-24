@@ -30,7 +30,7 @@ defmodule MishkaCmsCore.Activity.Behaviours.Source do
   template a map `entry.that_key` raises on — `MishkaCmsCore.Activity.Helpers.complete_entry/1` fills
   the gap at both seams, and `entry_contract_test.exs` fails the source that left it. The optional
   tail is the pipeline's own: `:actor_label` and `:site_label` are resolved downstream by
-  `MishkaCmsCore.Activity.ActivityEntry`, `:host` by the dashboard's Recent activity widget. A source
+  `MishkaCmsCore.Activity.ActivityEntry` (a `:site_label` the source set stays), `:host` by the dashboard's Recent activity widget. A source
   may also set `:link`, a path of the same site its record's page is at, which the log draws the
   message as a link to (`MishkaCmsCore.Activity.Helpers.local_path/1` keeps only a local path).
   """

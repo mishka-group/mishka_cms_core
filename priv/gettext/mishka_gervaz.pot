@@ -665,7 +665,7 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:96
+#: lib/mishka_cms_core/mail/delivery.ex:98
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:175
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:223
 #, elixir-autogen, icu-format
@@ -707,7 +707,7 @@ msgstr ""
 msgid "Live component"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:189
+#: lib/mishka_cms_core/mail/delivery.ex:191
 #, elixir-autogen, icu-format
 msgid "Load more"
 msgstr ""
@@ -1004,7 +1004,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:352
 #: lib/mishka_cms_core/activity/activity_entry.ex:240
-#: lib/mishka_cms_core/mail/delivery.ex:139
+#: lib/mishka_cms_core/mail/delivery.ex:141
 #: lib/mishka_cms_core/runtime/resources/component.ex:455
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:498
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:271
@@ -1049,7 +1049,7 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:110
+#: lib/mishka_cms_core/mail/delivery.ex:112
 #: lib/mishka_cms_core/notify/notification.ex:209
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:786
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:159
@@ -2275,7 +2275,7 @@ msgstr ""
 msgid "Shown by search engines and link previews."
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:86
+#: lib/mishka_cms_core/mail/delivery.ex:88
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:501
 #: lib/mishka_cms_core_web/templates/activity_timeline.ex:236
 #, elixir-autogen, icu-format
@@ -2287,32 +2287,27 @@ msgstr ""
 msgid "A title replaces the page's title; meta and link tags each replace the default with the same name. A value may name a variable such as \\{\\{page.title\\}\\}."
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:176
+#: lib/mishka_cms_core/mail/delivery.ex:178
 #, elixir-autogen, icu-format
 msgid "All statuses"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:147
-#, elixir-autogen, icu-format
-msgid "Installation"
-msgstr ""
-
-#: lib/mishka_cms_core/mail/delivery.ex:203
+#: lib/mishka_cms_core/mail/delivery.ex:205
 #, elixir-autogen, icu-format
 msgid "No email has been sent yet."
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:159
+#: lib/mishka_cms_core/mail/delivery.ex:161
 #, elixir-autogen, icu-format
 msgid "Sent"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:190
+#: lib/mishka_cms_core/mail/delivery.ex:192
 #, elixir-autogen, icu-format
 msgid "Showing %{count} emails"
 msgstr ""
 
-#: lib/mishka_cms_core/mail/delivery.ex:90
+#: lib/mishka_cms_core/mail/delivery.ex:92
 #, elixir-autogen, icu-format
 msgid "Subject"
 msgstr ""

@@ -12,7 +12,8 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
   "Receipt"), else as the mail log does (`MishkaCmsCore.Mail.purpose_label/1`). Its severity is how
   it went: sent or still sending is info, no provider a warning, failed an error. Its user is the
   one whose action sent it (`MishkaCmsCore.Mail.deliver/2` `actor:`), System when the system sent it
-  on its own. Its drawer's facts
+  on its own. A master's email, which has no site, names the master site as the masters'
+  (`MishkaCmsCore.Mail.masters_label/0`). Its drawer's facts
   are all the mail log keeps of it (`facts/1`), never the body, which the CMS does not keep: a
   sign-in email carries a token.
   """
@@ -50,11 +51,15 @@ defmodule MishkaCmsCore.Activity.Sources.Mail do
       inserted_at: Helpers.to_datetime(row["inserted_at"]),
       source_id: row["source_id"],
       site_id: row["site_id"],
+      site_label: site_label(row["site_id"]),
       user_id: row["user_id"],
       message: message(status, purpose, recipient),
       facts: facts(payload)
     }
   end
+
+  defp site_label(nil), do: MishkaCmsCore.Mail.masters_label()
+  defp site_label(_site_id), do: nil
 
   @doc """
   The drawer of an email's entry, as `MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer` draws

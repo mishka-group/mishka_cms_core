@@ -5,7 +5,7 @@
 defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   @moduledoc """
   The body of `MishkaCmsCore.Runtime.SiteSetting`'s actions, and the rules the settings page draws
-  its fields by, so the page and the actions read a setting the same way: `reach/2` (editable,
+  its fields by, so the page and the actions read a setting the same way: `reach/3` (editable,
   read-only or hidden in a scope) and `current/3` (the value a scope holds now).
 
   ## Answers
@@ -50,6 +50,13 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   `shared.hub`, as the CMS hub's door sets it) refuses every key whose definition is `:secret`,
   saying a person sets it in the admin, and so does its `:clear_secret`. A person's save from the
   settings page writes them as before, and no answer ever holds a secret's value.
+
+  ## The master site's email
+
+  The masters' sign-in and reset emails go out with the master site's email settings, so there a
+  master alone changes them and sends the test email (`MishkaCmsCore.Settings.master_writes?/2`):
+  a site admin's `:put`, `:reset` and `:clear_secret` of one are refused, saying a master sets it,
+  and so is their `:send_test_email`. Global has no email settings, so a test email names a site.
 
   ## Settings an extension owns
 
@@ -105,7 +112,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias Ash.Error.Changes.InvalidArgument
-  alias MishkaCmsCore.Accounts.AuthGate
+  alias MishkaCmsCore.Accounts.{AdminSite, AuthGate}
   alias MishkaCmsCore.Dashboard.Widget
   alias MishkaCmsCore.Runtime.{Languages, ShareCard}
   alias MishkaCmsCore.{Captcha, Mail, Settings}
@@ -116,6 +123,8 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   @unknown dgettext_noop("errors", "is not a setting")
   @not_yours dgettext_noop("errors", "is not yours to change")
   @read_only dgettext_noop("errors", "cannot be changed here")
+  @master_only dgettext_noop("errors", "is set by a master")
+  @pick_site dgettext_noop("errors", "goes out with a site's settings: pick the site first")
   @kept dgettext_noop("errors", "is kept by Reset: change it on its own")
   @unset :__mishka_setting_unset__
   @refused dgettext_noop("errors", "is not a value this setting takes")
@@ -157,18 +166,25 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   defp scope(arguments, _no_tenant), do: Map.get(arguments, :site_id)
 
   @doc """
-  Whether `definition` is `:editable`, `:readonly` or `:hidden` where `site_id` is in view (`nil`
-  for Global): a `:master` setting lives in Global alone, a `:site` one on a site alone, a `:global`
-  one is read on a site and written in Global, and one declared `editable?: false` is read-only
-  everywhere.
+  Whether `definition` is `:editable`, `:readonly` or `:hidden` to `actor` where `site_id` is in
+  view (`nil` for Global): a `:master` setting lives in Global alone, a `:site` one on a site alone,
+  a `:global` one is read on a site and written in Global, one declared `editable?: false` is
+  read-only everywhere, and one a master alone writes on `site_id`
+  (`MishkaCmsCore.Settings.master_writes?/2`) is read-only to anybody else.
   """
-  @spec reach(Settings.definition(), String.t() | nil) :: :editable | :readonly | :hidden
-  def reach(definition, site_id) do
-    case {scoped(definition.scope, site_id), definition.editable?} do
+  @spec reach(Settings.definition(), String.t() | nil, map() | nil) ::
+          :editable | :readonly | :hidden
+  def reach(definition, site_id, actor) do
+    case {scoped(definition.scope, site_id), editable?(definition, site_id, actor)} do
       {:editable, false} -> :readonly
       {reach, _editable} -> reach
     end
   end
+
+  defp editable?(%{editable?: false}, _site_id, _actor), do: false
+
+  defp editable?(definition, site_id, actor),
+    do: AdminSite.master?(actor) or not Settings.master_writes?(definition, site_id)
 
   defp scoped(:master, nil), do: :editable
   defp scoped(:master, _site_id), do: :hidden
@@ -290,7 +306,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   end
 
   defp step(:send_test_email, %{arguments: %{to: to}} = input, site_id, actor) do
-    with :ok <- may(input, "mailer.provider", actor) do
+    with :ok <- may(input, "mailer.provider", actor),
+         :ok <- on_a_site(site_id, to),
+         :ok <- sends_here(input, site_id, actor) do
       case Mail.send_test(site_id, to, actor: actor) do
         {:ok, message_id} ->
           answered = %{to: to, message_id: message_id}
@@ -328,7 +346,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   defp definitions(category), do: Settings.definitions(category)
 
   defp shown(definition, site_id, actor) do
-    case reach(definition, site_id) do
+    case reach(definition, site_id, actor) do
       :hidden -> []
       reach -> [entry(definition, reach, site_id, actor)]
     end
@@ -416,7 +434,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
   defp planned(key, raw, site_id, actor, how) do
     with {:ok, definition} <- defined(key),
          :ok <- writable(definition, actor),
-         :ok <- editable(definition, site_id),
+         :ok <- editable(definition, site_id, actor),
          :ok <- resettable(definition, how) do
       definition
       |> valued(raw, how, site_id)
@@ -469,9 +487,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     end
   end
 
-  defp editable(definition, site_id) do
-    case reach(definition, site_id) do
-      :editable -> :ok
+  defp editable(definition, site_id, actor) do
+    case {reach(definition, site_id, actor), Settings.master_writes?(definition, site_id)} do
+      {:editable, _master_writes} -> :ok
+      {:readonly, true} -> {:error, @master_only}
       _not_here -> {:error, @read_only}
     end
   end
@@ -679,7 +698,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
     with {:ok, definition} <- defined(key),
          :ok <- secret_type(definition),
          :ok <- writable(definition, actor),
-         :ok <- editable(definition, site_id) do
+         :ok <- editable(definition, site_id, actor) do
       {:ok, definition}
     else
       {:error, message} -> {:error, refusal(:key, key, message)}
@@ -696,6 +715,18 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.SiteSettings do
 
       _none ->
         forbidden(input)
+    end
+  end
+
+  defp on_a_site(nil, to),
+    do: {:error, InvalidArgument.exception(field: :to, value: to, message: @pick_site)}
+
+  defp on_a_site(_site_id, _to), do: :ok
+
+  defp sends_here(input, site_id, actor) do
+    case AdminSite.master?(actor) or not Settings.master_writes?("mailer.provider", site_id) do
+      true -> :ok
+      false -> forbidden(input)
     end
   end
 
