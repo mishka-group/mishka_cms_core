@@ -1500,6 +1500,31 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert has_element?(view, "#mail-deliveries")
     end
 
+    test "a master site with none says why it can't send, and nothing of what Global still stores",
+         %{conn: conn, site: site} do
+      default = Application.get_env(:mishka_cms_core, :mail_default_provider)
+      Application.put_env(:mishka_cms_core, :mail_default_provider, "none")
+      on_exit(fn -> Application.put_env(:mishka_cms_core, :mail_default_provider, default) end)
+
+      {:ok, _} = Settings.put("mailer.provider", "dev_mailbox", site_id: nil)
+      {:ok, _} = Settings.put("mailer.from", "owner@global.test", site_id: nil)
+
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path <> "?tab=email")
+      refute render(view) =~ "owner@global.test"
+      refute has_element?(view, "#set-mailer-provider")
+
+      pick_scope(view, site.id)
+
+      assert has_element?(view, "#mail-not-sending[role=status]", "localhost")
+      assert has_element?(view, "#mail-not-sending", "No email provider is chosen.")
+      assert has_element?(view, "#mail-not-sending", "Masters get none either.")
+      refute has_element?(view, "#mail-not-sending", "Global")
+      refute has_element?(view, "#mail-note", "Global")
+      refute render(view) =~ "owner@global.test"
+      assert has_element?(view, ~s(#set-mailer-provider option[value="none"][selected]))
+    end
+
     test "a master on the master site changes them, and reads that masters' emails use them", %{
       conn: conn,
       site: site

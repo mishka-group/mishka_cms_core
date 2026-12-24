@@ -144,22 +144,6 @@ defmodule MishkaCmsCore.MailTest do
       assert Settings.secret(@key, master_site.id) == "re_master_site_key_0001"
       assert Settings.secret(@key, site.id) == nil
     end
-
-    test "left in Global from an earlier version is removed when the settings load" do
-      {:ok, _} = Settings.put(@key, "re_global_key_0001", site_id: nil)
-      {:ok, _} = Settings.put("mailer.provider", "resend", site_id: nil)
-      {:ok, _} = Settings.put("mailer.history_days", 45, site_id: nil)
-
-      Settings.load_definitions()
-
-      assert Settings.get(@key) == nil
-      assert Settings.get("mailer.provider") == nil
-      assert Settings.get("mailer.history_days") == 45
-
-      refute Setting
-             |> Ash.Query.filter(is_nil(site_id) and key in ["mailer.provider", ^@key])
-             |> Ash.exists?(authorize?: false)
-    end
   end
 
   describe "the registry" do
@@ -330,6 +314,37 @@ defmodule MishkaCmsCore.MailTest do
                  )
                  |> Ash.read!(authorize?: false)
       end
+    end
+
+    test "reads nothing an earlier version stored in Global, which loading the settings keeps", %{
+      site: site
+    } do
+      stored = %{
+        "mailer.provider" => "resend",
+        "mailer.from" => "owner@global.test",
+        "mailer.from_name" => "Global sender",
+        "mailer.reply_to" => "reply@global.test",
+        @key => "re_global_key_0001"
+      }
+
+      for {key, value} <- stored, do: {:ok, _} = Settings.put(key, value, site_id: nil)
+      Settings.load_definitions()
+
+      for site_id <- [nil, site.id] do
+        sent = email(site_id)
+        assert {:ok, delivery} = Mail.deliver(sent, site_id: site_id, purpose: "welcome")
+
+        assert %{provider: "dev_mailbox"} = delivery!(delivery.id, site_id)
+        refute inspect({sent.from, sent.reply_to}) =~ ~r/global/i
+      end
+
+      kept =
+        Setting
+        |> Ash.Query.filter(is_nil(site_id) and key in ^Map.keys(stored))
+        |> Ash.read!(authorize?: false)
+
+      assert Enum.sort(Enum.map(kept, & &1.key)) == stored |> Map.keys() |> Enum.sort()
+      assert Settings.open(Enum.find(kept, &(&1.key == @key)).value["value"]) == stored[@key]
     end
 
     test "is not sent while the master site has no provider, and its row says why", %{head: head} do

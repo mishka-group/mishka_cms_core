@@ -779,36 +779,8 @@ defmodule MishkaCmsCore.Settings do
       |> Enum.map(&Map.fetch!(index, &1))
 
     :persistent_term.put(@definitions_key, {index, ordered, prefixes})
-    drop_global(ordered)
     seed_defaults(ordered)
     ordered
-  end
-
-  # A setting the masters read from the master site has no Global value. One stored while it had
-  # (an email provider's key among them) is read by nothing, so it is not kept.
-  defp drop_global(definitions) do
-    global = all_global()
-
-    case for(
-           %{written_by: :master_on_master_site, scope: :site, key: key} <- definitions,
-           is_map_key(global, key),
-           do: key
-         ) do
-      [] ->
-        :ok
-
-      keys ->
-        Setting
-        |> Ash.Query.for_read(:read_any, %{}, authorize?: false)
-        |> Ash.Query.filter(is_nil(site_id) and key in ^keys)
-        |> Ash.bulk_destroy!(:master_destroy, %{},
-          authorize?: false,
-          strategy: :stream,
-          allow_stream_with: :full_read
-        )
-
-        Enum.each(keys, &SettingsState.refresh_key(nil, &1))
-    end
   end
 
   defp declared, do: core_definitions() ++ provider_definitions() ++ plugin_definitions()
