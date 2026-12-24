@@ -588,7 +588,10 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
       {:error, error}
   end
 
+  # A site's pages answer once it is in `SiteState`, so its kept stylesheet is there before it.
   defp save_sites(sites) do
+    Enum.each(sites, &TailwindCompiler.restore_kept(&1.name))
+
     sites
     |> Enum.map(
       &Map.take(&1, [
