@@ -596,7 +596,8 @@ defmodule MishkaCmsCore.Runtime.Workers.RuntimeCompilerWorker do
           language:
             MishkaCmsCore.Runtime.PageProvision.routing_language(%{
               extra: data["extra"],
-              language: data["language"]
+              language: data["language"],
+              path: data["path"]
             }),
           record: MishkaCmsCore.Runtime.Seo.record_of(data["extra"])
         })

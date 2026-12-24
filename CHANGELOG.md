@@ -41,6 +41,7 @@
 - An extension can refuse a change to an account before it is saved: `cms_core:user:before_save` hears every admin create and update of an account, and a plugin answers with a sentence for a field, which the form shows there. It is `PluginBeforeHook` with `event: :save`, the before of `after_save`, for any resource
 - On a phone, the page of one thing in a section with a phone menu (`phone_menu: true`) has a back arrow in the menu button's place: it goes to the entry the page belongs to, the heading names that entry over the page's own title and opens no sheet. A page that belongs somewhere else, a run to its workflow, assigns `:topbar_back` (`%{label: name, path: path}`). `Sidebar.section/1` gives the entry as `back`
 - The phone's section sheet marks the open page alone: a section's first page, whose address every other page's begins with, was marked on all of them
+- A page of an extension with no `:lang` in its path (a shop's `/store`, `/account/orders`) can be moved, switched off and taken by a new version of its extension again: every boot marked it as answering all languages, which a page refuses on such a path, so each of these changes ended in "Only a path with :lang in it can answer every language". The boot marks only the pages that capture the language, and takes the mark from the others (`PageLanguageBackfill.unmark_single_language_pages/0`). Nothing is to be done on an installed site: its next start puts the pages right, and they answer and are linked in every language as before
 
 # Changelog for MishkaCmsCore 0.0.10
 

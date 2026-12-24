@@ -212,6 +212,53 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfillTest do
     assert editions == [%{id: ar.id, language: "ar"}]
   end
 
+  describe "the mark of a page that answers every language" do
+    # What a page stored before the rule holds: no action writes the mark on a path without :lang.
+    defp page_with_extra!(site, name, path, extra) do
+      page = create_page!(site_id: site.id, name: name, path: path)
+
+      Ecto.Adapters.SQL.query!(@repo, "UPDATE pages SET extra = $1 WHERE id = $2", [
+        extra,
+        Ecto.UUID.dump!(page.id)
+      ])
+
+      page
+    end
+
+    defp extra_of(page), do: Ash.get!(Page, page.id, action: :master_get, authorize?: false).extra
+
+    test "goes to an extension's page only where its path captures the language", %{site: site} do
+      shop = %{"provisioned_by" => "mishka_file_seller"}
+      store = page_with_extra!(site, "store", "/store", shop)
+      blog = page_with_extra!(site, "blog", "/:lang/blog", %{"provisioned_by" => "mishka_blog"})
+
+      assert {:ok, _changed} = PageLanguageBackfill.mark_extension_pages()
+      assert extra_of(blog)["serves_all_languages"] == true
+      assert extra_of(store) == shop
+    end
+
+    test "is taken from a page with no language in its path, which can then be changed", %{
+      site: site
+    } do
+      marked = %{"provisioned_by" => "mishka_file_seller", "serves_all_languages" => true}
+      store = page_with_extra!(site, "store", "/store", marked)
+      blog = page_with_extra!(site, "blog", "/:lang/blog", marked)
+
+      assert {:ok, _changed} = PageLanguageBackfill.unmark_single_language_pages()
+      assert extra_of(store) == %{"provisioned_by" => "mishka_file_seller"}
+      assert extra_of(blog) == marked
+
+      moved =
+        Page
+        |> Ash.get!(store.id, action: :master_get, authorize?: false)
+        |> Ash.Changeset.for_update(:update, %{path: "/shop"}, tenant: site.id)
+        |> Ash.update!(authorize?: false)
+
+      assert moved.path == "/shop"
+      assert PageLanguageBackfill.unmark_single_language_pages() == {:ok, 0}
+    end
+  end
+
   # A LIVE PAGE THE BOOT DID NOT GROUP — its backfill failed, or the row was written outside Ash.
   describe "a live page with no group" do
     setup %{old: [page | _] = old} do

@@ -9,6 +9,7 @@ defmodule MishkaCmsCore.Runtime.States.PageAddressTest do
   """
   use MishkaCmsCore.DataCase, async: false
 
+  alias MishkaCmsCore.Runtime.Handlers.BootHandler
   alias MishkaCmsCore.Runtime.States.{SiteState, WebRunTimeMetaDataState}
   alias MishkaCmsCore.Settings
 
@@ -245,5 +246,27 @@ defmodule MishkaCmsCore.Runtime.States.PageAddressTest do
       assert {:error, :not_found} =
                WebRunTimeMetaDataState.path_for_record(site.name, "blog:post")
     end
+  end
+
+  # As a shop's extension writes it: one address with no language in it, for every buyer.
+  test "an extension's page at one address is found for a reader of any language", %{site: site} do
+    page =
+      create_page!(
+        site_id: site.id,
+        name: "orders",
+        path: "/account/orders",
+        extra: %{"provisioned_by" => "mishka_file_seller", "record" => "file_seller:orders"}
+      )
+
+    row = page |> Ash.load!(:site, authorize?: false) |> BootHandler.web_metadata_row("Page")
+    :ok = WebRunTimeMetaDataState.save(row)
+
+    for language <- ["en", "ar", nil] do
+      assert WebRunTimeMetaDataState.path_for_record(site.name, "file_seller:orders", language) ==
+               {:ok, "/account/orders"}
+    end
+
+    assert {:ok, %{id: id}, %{}} = WebRunTimeMetaDataState.resolve("/account/orders", site.name)
+    assert id == page.id
   end
 end
