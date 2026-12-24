@@ -16,7 +16,11 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
     * a JSON Web Token (`eyJ…​.…`);
     * a lead a service puts on its keys: `sk_`, `rk_`, `pk_` and `sk-` (Stripe, and the `sk-` of
       other AI and payment services), `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` and `github_pat_`
-      (GitHub), `xoxa-`, `xoxb-`, `xoxp-` and `xoxs-` (Slack).
+      (GitHub), `xapp-`, `xoxa-`, `xoxb-`, `xoxc-`, `xoxd-`, `xoxe-`, `xoxe.`, `xoxp-`, `xoxr-` and
+      `xoxs-` (Slack), `whsec_` (a webhook's signing secret);
+    * an access key id of AWS (`AKIA` or `ASIA` and sixteen capitals or digits, nothing after);
+    * an API key of Google (`AIza` and thirty-five letters, digits, `_` or `-`);
+    * the first line of a private key's PEM block (`-----BEGIN … PRIVATE KEY`).
 
   A value that starts with one of these is refused whole, whatever follows. The core names no
   extension's keys.
@@ -56,10 +60,19 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
   @event "agent:secret_shapes"
   @kept {__MODULE__, :leads}
 
-  @built_in ~w(sk_ rk_ pk_ sk- ghp_ gho_ ghu_ ghs_ ghr_ github_pat_ xoxa- xoxb- xoxp- xoxs-)
+  @built_in ~w(sk_ rk_ pk_ sk- ghp_ gho_ ghu_ ghs_ ghr_ github_pat_ xapp- xoxa- xoxb- xoxc- xoxd- xoxe- xoxe.
+              xoxp- xoxr- xoxs- whsec_)
 
-  # A header value (`Bearer abc`, `basic abc`) or a JSON Web Token (`eyJ<header>.<payload>`).
-  @shapes ~S/(?i:bearer|basic)\s|eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]/
+  # A header value (`Bearer abc`, `basic abc`), a JSON Web Token (`eyJ<header>.<payload>`), an AWS
+  # access key id, a Google API key, or a PEM block of a private key.
+  @shapes [
+            ~S/(?i:bearer|basic)\s/,
+            ~S/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]/,
+            ~S/(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])/,
+            ~S/AIza[A-Za-z0-9_-]{35}/,
+            ~S/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY/
+          ]
+          |> Enum.join("|")
 
   @doc "The event a plugin adds its own key leads on."
   @spec event() :: String.t()

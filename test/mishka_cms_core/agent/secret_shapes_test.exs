@@ -65,6 +65,56 @@ defmodule MishkaCmsCore.Agent.SecretShapesTest do
     assert Enum.all?(SecretShapes.leads(), &(is_binary(&1) and &1 != ""))
   end
 
+  # Each value is put together from parts, so no scanner takes it for a real key.
+  describe "a service's keys" do
+    test "have the shape of a secret" do
+      letters = &String.duplicate("a1B2", &1)
+
+      for value <- [
+            "AK" <> "IA" <> String.duplicate("A1B2", 4),
+            "AS" <> "IA" <> String.duplicate("Z9Y8", 4),
+            "AI" <> "za" <> String.duplicate("aB3_-", 7),
+            "gh" <> "p_" <> letters.(9),
+            "github_" <> "pat_" <> letters.(6),
+            "xox" <> "b-" <> letters.(6),
+            "xox" <> "e.xoxp-" <> letters.(6),
+            "xa" <> "pp-1-" <> letters.(6),
+            "sk_" <> "live_" <> letters.(6),
+            "sk_" <> "test_" <> letters.(6),
+            "rk_" <> "live_" <> letters.(6),
+            "wh" <> "sec_" <> letters.(6),
+            "-----BEGIN " <> "PRIVATE KEY-----\nMIIB",
+            "-----BEGIN RSA " <> "PRIVATE KEY-----\nMIIB",
+            "-----BEGIN PGP " <> "PRIVATE KEY BLOCK-----\nlQOY"
+          ] do
+        assert SecretShapes.secret_shaped?(value), String.slice(value, 0, 6)
+      end
+    end
+
+    test "are not seen in ordinary words, codes and public keys" do
+      for text <- [
+            "ASIA",
+            "ASIAN FOOD FESTIVAL 2026",
+            "ASIAPACIFICREGIONALOFFICE",
+            "AKIA and ASIA are two leads",
+            "AIzawl is a city in India",
+            "AIza",
+            "github.com/mishka-group",
+            "ghost_writer",
+            "skate park",
+            "xoxo, your team",
+            "application",
+            "-----BEGIN CERTIFICATE-----",
+            "-----BEGIN PUBLIC KEY-----",
+            "PRIVATE KEY",
+            "blog:blog_post:read",
+            "01a2a7ae-1652-73ba-a6d5-c2c80aeba21a"
+          ] do
+        refute SecretShapes.secret_shaped?(text), text
+      end
+    end
+  end
+
   test "secret_shaped?/1 answers false for anything but a string" do
     refute SecretShapes.secret_shaped?(nil)
     refute SecretShapes.secret_shaped?(:sk_live)
