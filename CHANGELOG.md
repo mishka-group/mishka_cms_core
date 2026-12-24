@@ -39,6 +39,8 @@
 - The email history and the Activity page name a master's email for the master site, "Acme (masters)", where they said "Installation" and "Global" (`Mail.masters_label/0`)
 - The installer writes a setting each site sets for itself, such as the address it sends from, on the new site (`Install.Bootstrap`); any other stays in Global
 - An extension can refuse a change to an account before it is saved: `cms_core:user:before_save` hears every admin create and update of an account, and a plugin answers with a sentence for a field, which the form shows there. It is `PluginBeforeHook` with `event: :save`, the before of `after_save`, for any resource
+- On a phone, the page of one thing in a section with a phone menu (`phone_menu: true`) has a back arrow in the menu button's place: it goes to the entry the page belongs to, the heading names that entry over the page's own title and opens no sheet. A page that belongs somewhere else, a run to its workflow, assigns `:topbar_back` (`%{label: name, path: path}`). `Sidebar.section/1` gives the entry as `back`
+- The phone's section sheet marks the open page alone: a section's first page, whose address every other page's begins with, was marked on all of them
 
 # Changelog for MishkaCmsCore 0.0.10
 

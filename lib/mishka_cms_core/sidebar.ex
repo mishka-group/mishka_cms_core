@@ -264,7 +264,9 @@ defmodule MishkaCmsCore.Sidebar do
     `phone_menu: true` on a top-row entry gives its pages the phone's section switch: below 640px
     the top bar names the entry over the page's title with a chevron, and pressing it opens the
     entry's own pages as a sheet (`MishkaCmsCore.Layouts.topbar/1`), as a section with many pages
-    and a bar of its own wants. Other pages keep the plain heading.
+    and a bar of its own wants. The page of one thing, a page under an entry's address that is no
+    entry itself, has a back arrow to that entry there instead of the menu button. Other pages keep
+    the plain heading.
 
     `parent` is the key of another item, and makes this one an entry under it (see "Nested entries"
     in `MishkaCmsCore.Sidebar`). A child takes its `group` and `position` from the top of its chain,
@@ -743,11 +745,13 @@ defmodule MishkaCmsCore.Sidebar do
 
   `menu` is the key of the page's top-row entry when that entry sets `phone_menu: true`, and then
   `eyebrow` is that entry's label, the section the page switches in (`section_menu/2`); `nil`
-  otherwise.
+  otherwise. In such a section the page of one thing (its address is not its entry's own) has
+  `back`, the `%{label: label, path: path}` of the entry it belongs to; every other page has none.
 
       section("/admin/dashboard/runtime/pages") #=> %{eyebrow: "Runtime", title: "Pages", menu: nil}
   """
   @spec section(String.t() | nil) :: %{
+          optional(:back) => %{label: String.t(), path: String.t()},
           eyebrow: String.t() | nil,
           title: String.t() | nil,
           menu: String.t() | nil
@@ -763,14 +767,19 @@ defmodule MishkaCmsCore.Sidebar do
       [top_key | _rest] = keys ->
         entry = by_key[List.last(keys)]
         above = keys |> Enum.drop(-1) |> List.last()
-        heading(by_key[top_key], entry, above_label(by_key[above], entry, groups))
+        heading(by_key[top_key], entry, above_label(by_key[above], entry, groups), current_path)
     end
   end
 
-  defp heading(%Item{phone_menu: true} = top, entry, _above),
+  defp heading(%Item{phone_menu: true} = top, %{path: path} = entry, _above, path),
     do: %{eyebrow: top.label, title: entry.label, menu: top.key}
 
-  defp heading(_top, entry, above), do: %{eyebrow: above, title: entry.label, menu: nil}
+  defp heading(%Item{phone_menu: true} = top, entry, _above, _path) do
+    back = %{label: entry.label, path: entry.path}
+    %{eyebrow: top.label, title: entry.label, menu: top.key, back: back}
+  end
+
+  defp heading(_top, entry, above, _path), do: %{eyebrow: above, title: entry.label, menu: nil}
 
   @doc """
   The pages of the top-row entry `key` that `user` may see, for the phone's section sheet: its

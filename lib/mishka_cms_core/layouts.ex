@@ -779,6 +779,11 @@ defmodule MishkaCmsCore.Layouts do
   "Subscriptions" keeps its row beside them; a longer one takes its second line and the bar grows
   by it.
 
+  On the page of one thing in a section with a phone menu (`section.back`) a back arrow stands in
+  the menu button's place on a phone. The heading names where it goes over the page's own title
+  (`page_title`) and opens no sheet. A page that belongs somewhere else than its list, a run to its
+  workflow, assigns `:topbar_back` itself: `%{label: name, path: path}`.
+
   On a touch screen wider than 560px (a tablet, `pointer-coarse:`) every button of the bar is 44px, the
   size a finger needs, and the rows of the bell's panel and the status panel keep their 44px rows.
   The search box gives way to the phone's search button once it has less than 12rem of the bar
@@ -805,6 +810,11 @@ defmodule MishkaCmsCore.Layouts do
     doc:
       "`@topbar_menu`, the pages of the section's sheet, `MishkaCmsCore.Sidebar.section_menu/2`"
 
+  attr :back, :map,
+    default: nil,
+    doc: "the page's own `@topbar_back` (`%{label: name, path: path}`), before the section's"
+
+  attr :page_title, :string, default: nil, doc: "the title of the page of one thing, on a phone"
   attr :counts, :map, default: %{}, doc: "`@sidebar_counts`, the numbers the sheet's pages show"
   attr :placeholder, :string, default: nil
   attr :notification_count, :integer, default: 0
@@ -834,7 +844,8 @@ defmodule MishkaCmsCore.Layouts do
         bell_count: assigns.notification_count + TopbarNeeds.total(assigns.needs),
         status_level: TopbarStatus.level(assigns.status),
         section: assigns.section || %{eyebrow: nil, title: nil},
-        sheet?: assigns.menu != []
+        sheet?: assigns.menu != [],
+        up: assigns.section[:back] && (assigns.back || assigns.section.back)
       )
 
     ~H"""
@@ -850,18 +861,36 @@ defmodule MishkaCmsCore.Layouts do
         title={gettext("Open menu")}
         class={[
           "hidden size-[39px] shrink-0 items-center justify-center rounded-[11px] border border-[#ecebe6] bg-white text-[#5c5a54] pointer-coarse:size-11 max-[980px]:flex!",
+          @up && "max-[640px]:hidden!",
           phone_button()
         ]}
       >
         <.icon name="hero-bars-3" class="size-[18px]" />
       </button>
 
+      <.link
+        :if={@up}
+        id="admin-phone-back"
+        navigate={@up.path}
+        aria-label={gettext("Back to {$label}", label: label(@up.label))}
+        class={[
+          "hidden shrink-0 items-center justify-center text-[#5c5a54] max-[640px]:flex!",
+          phone_button()
+        ]}
+      >
+        <.icon name="hero-chevron-left" class="size-[18px] rtl:rotate-180" />
+      </.link>
+
       <div
         id="admin-phone-section"
         class="hidden min-w-0 flex-1 max-[640px]:block!"
       >
+        <.phone_heading
+          :if={@up}
+          section={%{eyebrow: @up.label, title: @page_title || @section.title}}
+        />
         <button
-          :if={@sheet?}
+          :if={@sheet? && !@up}
           type="button"
           id="admin-section-switch"
           aria-haspopup="dialog"
@@ -872,7 +901,7 @@ defmodule MishkaCmsCore.Layouts do
         >
           <.phone_heading section={@section} chevron />
         </button>
-        <.phone_heading :if={!@sheet?} section={@section} />
+        <.phone_heading :if={!@sheet? && !@up} section={@section} />
       </div>
 
       <div class={["contents", @sheet? && "max-[640px]:hidden!"]}>
@@ -1398,6 +1427,7 @@ defmodule MishkaCmsCore.Layouts do
     assigns =
       assign(assigns,
         hide: hide,
+        here: here(assigns.menu, assigns.current_path),
         search:
           hide
           |> JS.show(to: "#admin-topbar-search-sheet", display: "flex")
@@ -1441,7 +1471,8 @@ defmodule MishkaCmsCore.Layouts do
               data-key={entry.key}
               class={[
                 "rounded-[14px] border p-1",
-                (here?(entry, @current_path) && "border-[#c3c1f0] bg-[#f2f1fc]") ||
+                (Enum.any?([entry | entry.children], &(&1.key == @here)) &&
+                   "border-[#c3c1f0] bg-[#f2f1fc]") ||
                   "border-[#ecebe6] bg-white"
               ]}
             >
@@ -1468,10 +1499,10 @@ defmodule MishkaCmsCore.Layouts do
                   navigate={kid.path}
                   phx-click={@hide}
                   data-key={kid.key}
-                  aria-current={on?(kid, @current_path) && "page"}
+                  aria-current={kid.key == @here && "page"}
                   class={[
                     "inline-flex min-h-10 items-center rounded-[9px] border px-2.5 text-[11.5px] font-bold",
-                    (on?(kid, @current_path) && "border-[#5b57d6] bg-white text-[#4f4bcc]") ||
+                    (kid.key == @here && "border-[#5b57d6] bg-white text-[#4f4bcc]") ||
                       "border-[#ecebe6] bg-[#faf9f6] text-[#3a382f]"
                   ]}
                 >
@@ -1508,12 +1539,18 @@ defmodule MishkaCmsCore.Layouts do
     """
   end
 
-  defp here?(_entry, nil), do: false
+  # The key of the open page among a sheet's pages: the address that matches most of it, as the
+  # sidebar marks one, so a section's first page, whose address every other begins with, is not
+  # marked on all of them.
+  defp here(_menu, nil), do: nil
 
-  defp here?(entry, path), do: Enum.any?([entry | entry.children], &on?(&1, path))
-
-  defp on?(_item, nil), do: false
-  defp on?(item, path), do: path == item.path or String.starts_with?(path, item.path <> "/")
+  defp here(menu, path) do
+    menu
+    |> Enum.flat_map(&[&1 | &1.children])
+    |> Enum.filter(&(path == &1.path or String.starts_with?(path, &1.path <> "/")))
+    |> Enum.max_by(&String.length(&1.path), fn -> %{key: nil} end)
+    |> Map.fetch!(:key)
+  end
 
   defp phone_button,
     do:
