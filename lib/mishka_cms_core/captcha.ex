@@ -10,7 +10,9 @@ defmodule MishkaCmsCore.Captcha do
   Each site picks a provider on the settings page's Security tab (`security.captcha.provider`) and
   sets that provider's keys there, for itself alone (`resolve: :own`); Global has none. A master
   signs in on the master site's address only (`MishkaCmsCore.Runtime.Plugs.SiteLookupPlug`), so a
-  form with no site, the masters' own sign-in, asks the master site's captcha (`site/1`). Providers are `mishka_installer` plugins (`MishkaCmsCore.Captcha.Provider`), the core's
+  form with no site, the masters' own sign-in, asks the master site's captcha (`site/1`), and a
+  master alone changes that site's captcha settings
+  (`MishkaCmsCore.Settings.master_writes?/2`). Providers are `mishka_installer` plugins (`MishkaCmsCore.Captcha.Provider`), the core's
   own — Cloudflare Turnstile, Google reCAPTCHA and hCaptcha — included. A scope with no provider
   (None) or with one missing a key asks nothing. A scope whose chosen provider does not answer — its
   plugin is gone, raised, or cannot run (`MishkaCmsCore.ProviderRegistry`) — refuses every check
@@ -72,12 +74,17 @@ defmodule MishkaCmsCore.Captcha do
     group = gettext_noop("Captcha")
 
     [
+      Settings.define("security.captcha.", :string,
+        match: :prefix,
+        written_by: :master_on_master_site
+      ),
       Settings.define(@provider_key, :select,
         default: "none",
         category: "security",
         group: group,
         scope: :site,
         resolve: :own,
+        written_by: :master_on_master_site,
         label: gettext_noop("Captcha"),
         description:
           gettext_noop(
@@ -93,6 +100,7 @@ defmodule MishkaCmsCore.Captcha do
         group: group,
         scope: :site,
         resolve: :own,
+        written_by: :master_on_master_site,
         label: gettext_noop("Refuse a check solved on another address"),
         description:
           gettext_noop(
@@ -102,8 +110,14 @@ defmodule MishkaCmsCore.Captcha do
       )
     ] ++
       Enum.flat_map(providers, fn provider ->
-        Enum.map(provider.settings(), &Settings.shown_when(&1, @provider_key, provider.id()))
+        Enum.map(provider.settings(), &provider_setting(&1, provider.id()))
       end)
+  end
+
+  defp provider_setting(definition, provider_id) do
+    definition
+    |> Settings.by_master()
+    |> Settings.shown_when(@provider_key, provider_id)
   end
 
   @doc """
@@ -121,14 +135,7 @@ defmodule MishkaCmsCore.Captcha do
   none.
   """
   @spec site(site_id()) :: site_id()
-  def site(nil) do
-    case SiteState.get_by_master() do
-      {:ok, %{id: site_id}} -> site_id
-      _none -> nil
-    end
-  end
-
-  def site(site_id), do: site_id
+  def site(site_id), do: SiteState.or_master(site_id)
 
   @doc """
   Why `site_id`'s forms ask no captcha, in a sentence for the settings page; `nil` while they ask

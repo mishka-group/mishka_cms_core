@@ -109,7 +109,7 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
       assert text(html, "#admin-section-switch [data-role=eyebrow]") == "Desk"
       assert text(html, "#admin-section-switch [data-role=title]") == "Rules"
 
-      assert classes(html, "#topbar-user-button") =~ "#{@phone}:hidden!"
+      assert classes(html, "#topbar-user-trigger") =~ "#{@phone}:hidden!"
 
       # The sheet is drawn in the portals, out of the bar.
       sheet =
@@ -155,7 +155,7 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
 
       assert html |> LazyHTML.query("#admin-section-switch") |> Enum.empty?()
       assert html |> LazyHTML.query("#admin-section-sheet-portal") |> Enum.empty?()
-      refute classes(html, "#topbar-user-button") =~ "#{@phone}:hidden!"
+      refute classes(html, "#topbar-user-trigger") =~ "#{@phone}:hidden!"
     end
   end
 
@@ -210,7 +210,7 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
 
     test "keeps the account button a 44px tap target on a narrow phone" do
       html = topbar(section: %{eyebrow: nil, title: "Subscriptions"})
-      button = classes(html, "#topbar-user-button")
+      button = classes(html, "#topbar-user-trigger")
 
       assert button =~ "max-[560px]:min-h-11!"
       assert button =~ "max-[560px]:min-w-11!"
@@ -253,7 +253,7 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
             ~w(#admin-menu-button #topbar-bell button[data-phx-theme=dark] button[data-phx-theme=light]),
           do: assert(classes(html, selector) =~ "#{@touch}:size-11")
 
-      assert classes(html, "#topbar-user-button") =~ "#{@touch}:min-h-11"
+      assert classes(html, "#topbar-user-trigger") =~ "#{@touch}:min-h-11"
       assert attr(html, "button[data-phx-theme=dark]", "aria-label") == "Switch to dark"
 
       assert classes(html, "#admin-topbar-search") =~ "@container"

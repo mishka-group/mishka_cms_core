@@ -24,7 +24,9 @@ defmodule MishkaCmsCore.Mail.Delivery do
   none and reads as System.
 
   Read by whoever may change the site's settings (`admin:dashboard:setting`): a site's admins see
-  their own site's rows, a master (`site_id` nil) every site's and the installation's own. The
+  their own site's rows, a master (`site_id` nil) every site's. A master's own email (`site_id`
+  nil, sent with the master site's settings) is a master's to read, the master site's admins
+  excluded. The
   settings page's Email tab lists them, live: a row is broadcast as it is written and as the
   provider answers (`mail_delivery:created|updated`, and `mail_delivery:<site_id>:...` for a site's).
   """
@@ -144,7 +146,7 @@ defmodule MishkaCmsCore.Mail.Delivery do
               site:
                 case Map.get(record, :site) do
                   %{name: name} -> name
-                  _installation -> dgettext("mishka_gervaz", "Installation")
+                  _masters -> MishkaCmsCore.Mail.masters_label()
                 end
             }
 
@@ -385,7 +387,7 @@ defmodule MishkaCmsCore.Mail.Delivery do
   end
 
   relationships do
-    # The `site_id` tenant attribute: the site the email was sent for, nil for the installation's own.
+    # The `site_id` tenant attribute: the site the email was sent for, nil for a master's.
     belongs_to :site, MishkaCmsCore.Runtime.Site do
       read_action :read_any
       attribute_writable? true

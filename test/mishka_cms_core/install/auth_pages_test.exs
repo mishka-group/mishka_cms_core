@@ -21,8 +21,11 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
   use MishkaCmsCore.DataCase, async: false
 
   import MishkaCmsCore.Test.AuthContent
+  import MishkaCmsCoreWeb.Test.AuthTestHelpers, only: [emailed_link: 2, link_token: 1]
 
-  alias MishkaCmsCore.Accounts.AuthRateLimit
+  require Ash.Query
+
+  alias MishkaCmsCore.Accounts.{AuthRateLimit, Token, User}
   alias MishkaCmsCore.Install.StarterContent
   alias MishkaCmsCore.Runtime.{Layout, Page, PageProvision}
   alias MishkaCmsCore.Runtime.Authoring.Tree
@@ -73,7 +76,7 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
         assert page.extra["auth_role"] == role, page.path
 
         assert Map.get(page.extra, "visitors_only") ==
-                 if(role == "sign_out", do: nil, else: true),
+                 if(role in ~w(sign_out confirm_new_user), do: nil, else: true),
                page.path
 
         assert Map.get(page.extra, "signed_in_only") == if(role == "sign_out", do: true),
@@ -340,18 +343,71 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       assert %{"return_to" => ^token} = URI.decode_query(query)
     end
 
+    test "a registration on a site that closed sign-in is made, and says that sign-in is closed",
+         %{
+           site: site,
+           pages: pages
+         } do
+      module = pages["/:lang/auth/register"]
+      close_sign_in(site)
+      email = "closed#{System.unique_integer([:positive])}@example.com"
+      register = &module.handle_event("register", %{"user" => &1}, socket(site))
+
+      typed = %{
+        "email" => email,
+        "password" => "Abcdefg1!",
+        "password_confirmation" => "Abcdefg1!"
+      }
+
+      {:noreply, socket} = register.(typed)
+
+      assert {:live, :redirect, %{to: to}} = socket.redirected
+      assert URI.parse(to).path =~ ~r{/auth$}
+      assert socket.assigns.flash["info"] =~ "Your account has been made"
+      assert socket.assigns.flash["info"] =~ "switched off"
+
+      assert %User{} =
+               user =
+               User
+               |> Ash.Query.filter(email == ^email)
+               |> Ash.read_one!(tenant: site.id, authorize?: false)
+
+      # The sign-in token made with the account is revoked, as nobody is handed it.
+      subject = "user?id=#{user.id}"
+      tokens = Token |> Ash.Query.filter(subject == ^subject) |> Ash.read!(authorize?: false)
+      assert "revocation" in Enum.map(tokens, & &1.purpose)
+      refute "sign_in" in Enum.map(tokens, & &1.purpose)
+
+      # An address that has an account already is told what it always was, closed or not.
+      {:noreply, again} = register.(typed)
+      refute again.redirected
+      assert again.assigns.message.title == "Could not create your account"
+    end
+
+    test "a registration signs in whom a site that closed sign-in still allows", %{
+      site: site,
+      pages: pages
+    } do
+      email = "allowed#{System.unique_integer([:positive])}@example.com"
+      close_sign_in(site)
+      {:ok, _} = MishkaCmsCore.Settings.put("auth.allowed_emails", [email], site_id: site.id)
+
+      typed = %{
+        "email" => email,
+        "password" => "Abcdefg1!",
+        "password_confirmation" => "Abcdefg1!"
+      }
+
+      {:noreply, socket} =
+        pages["/:lang/auth/register"].handle_event("register", %{"user" => typed}, socket(site))
+
+      assert {:redirect, %{to: to}} = socket.redirected
+      assert to =~ "sign_in_with_token"
+    end
+
     test "a sign-in refused for its rate says how long to wait while auth:live:rate_limited cannot run",
          %{site: site, pages: pages} do
-      previous = Application.fetch_env(:mishka_cms_core, AuthRateLimit)
-      Application.put_env(:mishka_cms_core, AuthRateLimit, limit: 1)
-
-      on_exit(fn ->
-        case previous do
-          {:ok, env} -> Application.put_env(:mishka_cms_core, AuthRateLimit, env)
-          :error -> Application.delete_env(:mishka_cms_core, AuthRateLimit)
-        end
-      end)
-
+      one_try!()
       EventCannotRun.stub!("auth:live:rate_limited")
       user = user!(site)
       module = pages["/:lang/auth"]
@@ -362,6 +418,44 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
 
       assert socket.assigns.message.id == "auth-rate-limited"
       refute socket.redirected
+    end
+
+    test "too many codes say how long to wait after a sign-in link as after the password", %{
+      site: site,
+      pages: pages
+    } do
+      user = site |> user!() |> with_authenticator!()
+      steps = code_steps(site, user)
+      one_try!()
+
+      # The code that turned the authenticator on is the one try.
+      for socket <- steps do
+        message = refused_code(pages, socket, %{"totp_code" => "000000"})
+        assert %{id: "auth-rate-limited", title: "Too many authenticator codes"} = message
+        assert message.text =~ "Try again in"
+      end
+    end
+
+    test "a wrong recovery code is not told to use the authenticator app", %{
+      site: site,
+      pages: pages
+    } do
+      user = site |> user!() |> with_authenticator!()
+
+      for socket <- code_steps(site, user) do
+        assert %{title: "That code did not match"} =
+                 refused_code(pages, socket, %{"totp_code" => "000000"})
+
+        assert refused_code(
+                 pages,
+                 Phoenix.Component.assign(socket, :recovery?, true),
+                 %{"recovery_code" => "AAAAA-AAAAA"}
+               ) == %{
+                 id: "auth-second-factor-invalid",
+                 title: "That recovery code did not match",
+                 text: "It was mistyped or used already. Each code works once."
+               }
+      end
     end
 
     test "a rate refusal says how long to wait in AuthRateLimit's own words", %{
@@ -548,6 +642,51 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       end
     end
 
+    # ONLY WHERE THE FLAG PICKED THE MASTERS' ACCOUNTS, which leaves the page without a tenant: a
+    # page of any other site has one, and never sends the flag on.
+    test "the token pages and the way back to sign in stay with the masters' accounts", %{
+      site: site,
+      pages: pages
+    } do
+      query = %{"token" => "emailed", "master_user" => "true"}
+
+      for {path, route} <- [
+            {"/:lang/auth/magic-link/:token", "/api/auth/user/magic_link"},
+            {"/:lang/auth/confirm-new-user/:token", "/api/auth/user/confirm_new_user"},
+            {"/:lang/auth/password-reset/:token", "/api/auth/user/password/reset"}
+          ] do
+        masters = page_html(pages[path], site, "en", query, %{current_tenant: nil})
+        assert masters =~ ~s(action="#{route}?master_user=true"), path
+        assert masters =~ ~s(href="/auth?master_user=true"), path
+
+        refute page_html(pages[path], site, "en", query) =~ "master_user", path
+      end
+    end
+
+    test "a sign-in link's code step signs a master in as a master", %{site: site, pages: pages} do
+      master = create_user!(email: "coded#{System.unique_integer([:positive])}@example.com")
+      {:ok, pending} = MishkaCmsCore.Accounts.SecondFactor.Pending.token(master)
+      query = %{"second_step" => pending, "master_user" => "true"}
+
+      html = page_html(pages["/:lang/auth"], site, "en", query, %{current_tenant: nil})
+      assert html =~ ~s(id="auth-second-factor-form")
+      assert html =~ ~s(href="/auth?master_user=true")
+
+      {:noreply, socket} =
+        pages["/:lang/auth"].handle_event(
+          "sign_in",
+          %{"user" => %{"totp_code" => "123456"}},
+          socket(site, query, nil)
+        )
+
+      {:redirect, %{to: to}} = socket.redirected
+
+      assert %URI{path: "/api/auth/user/password/sign_in_with_token", query: carried} =
+               URI.parse(to)
+
+      assert %{"master_user" => "true", "token" => _token} = URI.decode_query(carried)
+    end
+
     # A REQUEST'S EMAIL LINKS BACK: the form a request is sent with carries the verified path in its
     # context, where the sender reads it (`MishkaCmsCore.Accounts.Helper.requested_return_to/1`).
     test "a request form carries the verified return_to's path, and nothing else", %{
@@ -574,9 +713,7 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       site: site,
       pages: pages
     } do
-      user = user!(site)
-      strategy = AshAuthentication.Info.strategy!(MishkaCmsCore.Accounts.User, :password)
-      {:ok, reset_token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+      reset_token = site |> user!() |> emailed_link(:password_reset) |> link_token()
       module = pages["/:lang/auth/password-reset/:token"]
       typed = %{"reset_token" => reset_token, "password" => "Abcdefg1!"}
 
@@ -726,6 +863,13 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
     end
   end
 
+  # The module's one site is closed for this test alone: the cache outlives the test's rows.
+  defp close_sign_in(site) do
+    snapshot = SettingsState.snapshot()
+    on_exit(fn -> SettingsState.restore(snapshot) end)
+    {:ok, _} = MishkaCmsCore.Settings.put("auth.sign_in.closed", true, site_id: site.id)
+  end
+
   # THE MASTER SIGN-IN LASTS FOR ITS OWN PAGE: a visitor who opened it and then opens the site's
   # sign-in link page asks the site's accounts, and the link is mailed to the site's account.
   describe "the sign-in link page after the master sign-in" do
@@ -813,6 +957,57 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
         site_id: site.id,
         email: "pages#{System.unique_integer([:positive])}@example.com"
       )
+
+  # The suite holds every limit out of reach (`config/test.exs`); one try is let through until the
+  # test ends.
+  defp one_try! do
+    previous = Application.fetch_env(:mishka_cms_core, AuthRateLimit)
+    Application.put_env(:mishka_cms_core, AuthRateLimit, limit: 1)
+
+    on_exit(fn ->
+      case previous do
+        {:ok, env} -> Application.put_env(:mishka_cms_core, AuthRateLimit, env)
+        :error -> Application.delete_env(:mishka_cms_core, AuthRateLimit)
+      end
+    end)
+  end
+
+  # The sign-in page waiting for the code of `user`, after the password and after a sign-in link, each
+  # opened by a visitor of its own: the limit of an address is not shared with the other tests.
+  defp code_steps(site, user) do
+    {:ok, pending} = MishkaCmsCore.Accounts.SecondFactor.Pending.token(user)
+    typed = %{"email" => to_string(user.email), "password" => "Password123!"}
+
+    for {query, second_factor} <- [{%{}, typed}, {%{"second_step" => pending}, nil}] do
+      visitor = "visitor-#{System.unique_integer([:positive])}"
+
+      Phoenix.Component.assign(socket(site, query),
+        second_factor: second_factor,
+        client_request: %{remote_ip: visitor}
+      )
+    end
+  end
+
+  defp refused_code(pages, socket, typed) do
+    {:noreply, refused} =
+      pages["/:lang/auth"].handle_event("sign_in", %{"user" => typed}, socket)
+
+    refused.assigns.message
+  end
+
+  defp with_authenticator!(user) do
+    opts = [actor: user, tenant: user.site_id]
+
+    %{__metadata__: %{totp_url: url, setup_token: token}} =
+      user |> Ash.Changeset.for_update(:setup_with_totp, %{}, opts) |> Ash.update!()
+
+    %{"secret" => secret} = url |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    code = secret |> Base.decode32!(padding: false) |> NimbleTOTP.verification_code()
+
+    user
+    |> Ash.Changeset.for_update(:confirm_setup_with_totp, %{setup_token: token, code: code}, opts)
+    |> Ash.update!()
+  end
 
   defp rule_states(document),
     do: document |> LazyHTML.query("[data-rule]") |> LazyHTML.attribute("data-rule")

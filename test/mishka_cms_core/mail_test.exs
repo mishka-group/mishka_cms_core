@@ -5,7 +5,8 @@
 defmodule MishkaCmsCore.MailTest do
   @moduledoc """
   `MishkaCmsCore.Mail`: one email, from the site it is for, through that site's own provider —
-  the key sealed in Settings, no borrowing between scopes, the plugin seams, the queue, and Resend
+  the key sealed in Settings, no borrowing between sites, a master's email with the master site's
+  settings, the plugin seams, the queue, and Resend
   answered by a `Req.Test` stub instead of the network.
   """
   use MishkaCmsCore.DataCase, async: false
@@ -18,6 +19,7 @@ defmodule MishkaCmsCore.MailTest do
 
   require Ash.Query
 
+  alias MishkaCmsCore.Accounts.User.Senders.{SendMagicLinkEmail, SendPasswordResetEmail}
   alias MishkaCmsCore.Mail
   alias MishkaCmsCore.Mail.{Delivery, Provider}
   alias MishkaCmsCore.Mail.Workers.DeliverWorker
@@ -98,6 +100,13 @@ defmodule MishkaCmsCore.MailTest do
     {:ok, _} = Settings.put(@key, key, site_id: site_id)
   end
 
+  # The master site, `head.test`, in the table and the sites' cache.
+  defp master_site! do
+    site = create_site!(name: "head", host: "head.test", active: true, master: true)
+    :ok = site |> Map.take([:id, :name, :host, :priority, :active, :master]) |> SiteState.save()
+    site
+  end
+
   defp email(site_id, to \\ "ada@example.com"),
     do: Mail.email(site_id, to: to, subject: "Hello", html: "<p>Hi</p>", text: "Hi")
 
@@ -127,13 +136,12 @@ defmodule MishkaCmsCore.MailTest do
                Phoenix.Logger.filter_values(params)
     end
 
-    test "is never borrowed: a site without its own reads none, whatever the installation holds",
-         %{
-           site: site
-         } do
-      {:ok, _} = Settings.put(@key, "re_installation_key_0001", site_id: nil)
+    test "is never borrowed: a site without its own reads none, whatever the master site holds",
+         %{site: site} do
+      master_site = master_site!()
+      {:ok, _} = Settings.put(@key, "re_master_site_key_0001", site_id: master_site.id)
 
-      assert Settings.secret(@key, nil) == "re_installation_key_0001"
+      assert Settings.secret(@key, master_site.id) == "re_master_site_key_0001"
       assert Settings.secret(@key, site.id) == nil
     end
   end
@@ -187,22 +195,21 @@ defmodule MishkaCmsCore.MailTest do
       assert written.from == {"Acme Bcc: x@evil.test", "hello@acme.test"}
     end
 
-    test "a site that set no address sends from its own domain, not the installation's", %{
+    test "a site that set no address sends from its own domain, not the master site's", %{
       site: site
     } do
-      {:ok, _} = Settings.put("mailer.from", "owner@installation.test", site_id: nil)
+      {:ok, _} = Settings.put("mailer.from", "owner@head.test", site_id: master_site!().id)
 
       Mail.deliver(email(site.id), site_id: site.id, purpose: "welcome")
 
       assert_email_sent(fn email -> assert elem(email.from, 1) == "noreply@acme.test" end)
     end
 
-    test "an unset sender shows empty, and Global sends from the master site's domain" do
-      {:ok, _} = Settings.put("mailer.from", "", site_id: nil)
-
+    test "an unset sender shows empty, and a master's email comes from the master site's domain" do
       assert Settings.definition("mailer.from").default == ""
-      assert "noreply@" <> _domain = Mail.from_address(nil)
-      refute Mail.from_address(nil) == "noreply@example.com"
+
+      master_site!()
+      assert Mail.from_address(nil) == "noreply@head.test"
     end
 
     test "a site that chose no provider sends nothing, and says why", %{site: site} do
@@ -235,12 +242,12 @@ defmodule MishkaCmsCore.MailTest do
       assert error =~ "plugins are not loaded"
     end
 
-    test "a site on Resend without its own key sends nothing, though the installation has one", %{
+    test "a site on Resend without its own key sends nothing, though the master site has one", %{
       site: site
     } do
       use_req_client()
       register(ResendStub, "mail:deliver:before")
-      resend!(nil, "re_installation_key_0001")
+      resend!(master_site!().id, "re_master_site_key_0001")
       {:ok, _} = Settings.put("mailer.provider", "resend", site_id: site.id)
 
       Req.Test.stub(ResendStub, fn _conn -> flunk("Resend was called without the site's key") end)
@@ -262,6 +269,148 @@ defmodule MishkaCmsCore.MailTest do
 
       refute_email_sent()
       assert [] = Ash.read!(Delivery, authorize?: false, tenant: site.id)
+    end
+  end
+
+  describe "a master's email" do
+    setup do
+      %{head: master_site!()}
+    end
+
+    test "a sign-in link, a reset and a test go out with the master site's provider, key and sender",
+         %{head: head} do
+      master = create_user!()
+      use_req_client()
+      register(ResendStub, "mail:deliver:before")
+      resend!(head.id, "re_master_site_key_0001")
+      {:ok, _} = Settings.put("mailer.from", "hello@head.test", site_id: head.id)
+      {:ok, _} = Settings.put("mailer.from_name", "Head", site_id: head.id)
+      {:ok, _} = Settings.put("mailer.reply_to", "help@head.test", site_id: head.id)
+      test = self()
+
+      Req.Test.stub(ResendStub, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+
+        send(test, {:sent, Plug.Conn.get_req_header(conn, "authorization"), JSON.decode!(body)})
+        Req.Test.json(conn, %{"id" => "msg_master"})
+      end)
+
+      for {purpose, sent} <- [
+            {"magic_link", fn -> SendMagicLinkEmail.send(master, "link-token", []) end},
+            {"password_reset", fn -> SendPasswordResetEmail.send(master, "reset-token", []) end},
+            {"test", fn -> Mail.send_test(head.id, to_string(master.email), actor: master) end}
+          ] do
+        sent.()
+
+        assert_received {:sent, ["Bearer re_master_site_key_0001"], email}, purpose
+        assert email["from"] =~ "hello@head.test"
+        assert email["from"] =~ "Head"
+        assert email |> Map.get("reply_to") |> List.wrap() == ["help@head.test"]
+
+        assert [%{status: :sent, provider: "resend", site_id: nil}] =
+                 Delivery
+                 |> Ash.Query.filter(
+                   purpose == ^purpose and recipient == ^to_string(master.email)
+                 )
+                 |> Ash.read!(authorize?: false)
+      end
+    end
+
+    test "reads nothing an earlier version stored in Global, which loading the settings keeps", %{
+      site: site
+    } do
+      stored = %{
+        "mailer.provider" => "resend",
+        "mailer.from" => "owner@global.test",
+        "mailer.from_name" => "Global sender",
+        "mailer.reply_to" => "reply@global.test",
+        @key => "re_global_key_0001"
+      }
+
+      for {key, value} <- stored, do: {:ok, _} = Settings.put(key, value, site_id: nil)
+      Settings.load_definitions()
+
+      for site_id <- [nil, site.id] do
+        sent = email(site_id)
+        assert {:ok, delivery} = Mail.deliver(sent, site_id: site_id, purpose: "welcome")
+
+        assert %{provider: "dev_mailbox"} = delivery!(delivery.id, site_id)
+        refute inspect({sent.from, sent.reply_to}) =~ ~r/global/i
+      end
+
+      kept =
+        Setting
+        |> Ash.Query.filter(is_nil(site_id) and key in ^Map.keys(stored))
+        |> Ash.read!(authorize?: false)
+
+      assert Enum.sort(Enum.map(kept, & &1.key)) == stored |> Map.keys() |> Enum.sort()
+      assert Settings.open(Enum.find(kept, &(&1.key == @key)).value["value"]) == stored[@key]
+    end
+
+    test "is not sent while the master site has no provider, and its row says why", %{head: head} do
+      {:ok, _} = Settings.put("mailer.provider", "none", site_id: head.id)
+
+      assert {:error, :not_configured} =
+               Mail.deliver(email(nil), site_id: nil, purpose: "password_reset")
+
+      refute_email_sent()
+      refute Mail.configured?(nil)
+      assert Mail.not_sending(nil) == "No email provider is chosen."
+
+      assert [%{status: :not_configured, error: error}] =
+               Delivery |> Ash.Query.filter(is_nil(site_id)) |> Ash.read!(authorize?: false)
+
+      assert error =~ "No email provider"
+    end
+
+    test "is a master's to read: the master site's admins see neither it nor a test sent there",
+         %{head: head} do
+      admin = create_user_with_permissions!(["admin:dashboard:setting"], site_id: head.id)
+      master = create_user_with_permissions!(["admin:dashboard:setting"])
+
+      {:ok, link} = Mail.deliver(email(nil), site_id: nil, purpose: "magic_link")
+      {:ok, _id} = Mail.send_test(head.id, "boss@example.com", actor: master)
+      {:ok, own} = Mail.deliver(email(head.id), site_id: head.id, purpose: "welcome")
+
+      for tenant <- [head.id, nil] do
+        theirs = Ash.read!(Delivery, action: :history, actor: admin, tenant: tenant)
+        assert own.id in Enum.map(theirs, & &1.id)
+        assert Enum.all?(theirs, &(&1.site_id == head.id))
+        refute Enum.any?(theirs, &(&1.recipient == "boss@example.com"))
+      end
+
+      every = Ash.read!(Delivery, action: :history, actor: master)
+      assert link.id in Enum.map(every, & &1.id)
+      assert Enum.any?(every, &(&1.purpose == "test" and &1.recipient == "boss@example.com"))
+    end
+
+    test "is named for the master site in the history, marked as the masters'", %{head: head} do
+      {:ok, link} = Mail.deliver(email(nil), site_id: nil, purpose: "magic_link")
+      {:ok, own} = Mail.deliver(email(head.id), site_id: head.id, purpose: "welcome")
+
+      site =
+        MishkaGervaz.Table.Web.State.init("mail-history", Delivery, %{
+          id: "mail-history",
+          site_id: nil,
+          role: :admin
+        })
+        |> Map.fetch!(:static)
+        |> Map.fetch!(:columns)
+        |> Enum.find(&(Map.get(&1, :name) == :site))
+
+      drawn = fn row ->
+        row
+        |> Ash.load!(:site, authorize?: false)
+        |> site.render.()
+        |> Phoenix.LiveViewTest.rendered_to_string()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.text()
+        |> String.replace(["\u2068", "\u2069"], "")
+        |> String.trim()
+      end
+
+      assert drawn.(link) == "head (masters)"
+      assert drawn.(own) == "head"
     end
   end
 

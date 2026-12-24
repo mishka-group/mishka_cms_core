@@ -12,6 +12,8 @@ defmodule MishkaCmsCore.Accounts.AuthGateTest do
   """
   use MishkaCmsCore.DataCase, async: false
 
+  import MishkaCmsCoreWeb.Test.AuthTestHelpers, only: [emailed_link: 2, link_token: 1]
+
   alias AshAuthentication.Errors.AuthenticationFailed
   alias MishkaCmsCore.Accounts.{AuthGate, User}
   alias MishkaCmsCore.Accounts.AuthGate.Closed
@@ -341,15 +343,10 @@ defmodule MishkaCmsCore.Accounts.AuthGateTest do
   end
 
   describe "completing a reset" do
-    defp reset_token!(user) do
-      strategy = AshAuthentication.Info.strategy!(User, :password)
-      {:ok, token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
-      token
-    end
-
-    defp reset_params(token),
+    # From a link that was in the inbox before the site closed: a closed site sends no new one.
+    defp reset_params(user),
       do: %{
-        reset_token: token,
+        reset_token: user |> emailed_link(:password_reset) |> link_token(),
         password: "NewPassword123!",
         password_confirmation: "NewPassword123!"
       }
@@ -359,28 +356,27 @@ defmodule MishkaCmsCore.Accounts.AuthGateTest do
     } do
       plain = create_user!(site_id: site.id, email: email!())
       listed = create_user!(site_id: site.id, email: email!())
+      [plain_params, listed_params] = Enum.map([plain, listed], &reset_params/1)
       close!(:reset, site.id)
       {:ok, _} = Settings.put("auth.allowed_emails", [to_string(listed.email)], site_id: site.id)
 
-      reset = fn user ->
+      reset = fn user, params ->
         user
-        |> Ash.Changeset.for_update(:reset_password_with_token, reset_params(reset_token!(user)),
-          tenant: site.id
-        )
+        |> Ash.Changeset.for_update(:reset_password_with_token, params, tenant: site.id)
         |> Ash.update()
       end
 
-      assert closed?(reset.(plain), :reset)
-      assert {:ok, %User{}} = reset.(listed)
+      assert closed?(reset.(plain, plain_params), :reset)
+      assert {:ok, %User{}} = reset.(listed, listed_params)
     end
 
     test "through the API is refused the same way", %{site: site} do
-      user = create_user!(site_id: site.id, email: email!())
+      params = [site_id: site.id, email: email!()] |> create_user!() |> reset_params()
       close!(:reset, site.id)
 
       answer =
         User
-        |> Ash.ActionInput.for_action(:reset_password_api, reset_params(reset_token!(user)),
+        |> Ash.ActionInput.for_action(:reset_password_api, params,
           tenant: site.id,
           context: context()
         )

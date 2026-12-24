@@ -18,6 +18,7 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
   alias MishkaCmsCore.Notify
   alias MishkaCmsCore.Notify.Notification
   alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaGervaz.UIAdapters.Tailwind
 
   @password "Password123!"
 
@@ -103,9 +104,39 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
       assert LazyHTML.attribute(node, "phx-key") == ["Escape"]
 
       assert [close] = LazyHTML.attribute(node, "phx-window-keydown")
-      assert [["hide", %{"to" => ^panel}]] = JSON.decode!(close)
+      assert ["hide", %{"to" => ^panel}] = close |> JSON.decode!() |> List.last()
       assert LazyHTML.attribute(node, "phx-click-away") == [close]
     end
+  end
+
+  test "the account menu opens with the focus on its first item, and Escape gives it back", %{
+    conn: conn
+  } do
+    conn = log_in(conn, create_admin("boss@example.com"))
+    {:ok, view, _html} = live(conn, "/admin/dashboard")
+    page = view |> render_async() |> LazyHTML.from_fragment()
+
+    ops = fn selector, name ->
+      [js] = page |> LazyHTML.query(selector) |> LazyHTML.attribute(name)
+      JSON.decode!(js)
+    end
+
+    assert [["toggle", %{"to" => "#topbar-user"}], ["focus_first", %{"to" => "#topbar-user"}]] =
+             ops.("#topbar-user-trigger", "phx-click")
+
+    # Only from inside the menu: an Escape pressed while it is shut moves nothing.
+    assert [["focus", %{"to" => "#topbar-user-trigger:has(" <> inside}] | _hide] =
+             ops.("#topbar-user", "phx-window-keydown")
+
+    assert inside =~ "#topbar-user:focus-within"
+
+    # The keys of gervaz's menus, from the gervaz that has them.
+    keys =
+      if function_exported?(Tailwind, :menu_hook, 0),
+        do: [Function.capture(Tailwind, :menu_hook, 0).()],
+        else: []
+
+    assert page |> LazyHTML.query("#topbar-user") |> LazyHTML.attribute("phx-hook") == keys
   end
 
   test "'Mark all read' in the dropdown clears the unread badge and count", %{conn: conn} do

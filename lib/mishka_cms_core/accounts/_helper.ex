@@ -374,8 +374,8 @@ defmodule MishkaCmsCore.Accounts.Helper do
     do: if(opts[:setup], do: MishkaCmsCoreWeb.ReturnTo.sign(endpoint, "/", opts))
 
   @doc """
-  Sends one of the sign-in emails through `MishkaCmsCore.Mail`, from the scope the tenant names —
-  the installation's for a master — with that scope's provider and sender. `email` holds `:purpose`,
+  Sends one of the sign-in emails through `MishkaCmsCore.Mail`, from the site the tenant names —
+  the master site's for a master — with that site's provider and sender. `email` holds `:purpose`,
   `:token`, `:subject`, `:html` and `:text`. The token names the delivery, hashed, so a retry is
   never sent twice and the token itself goes nowhere but the body. Always `:ok`:
   AshAuthentication ignores a sender's answer, and an email is never worth failing the sign-in.

@@ -172,7 +172,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
 
     * `"auth_role"` — which flow the page is: `sign_in`, `register`, `forgot_password`,
       `magic_link`, `password_reset`, `confirm_new_user`, `magic_link_sign_in` or `sign_out`
-    * `"visitors_only"` — `true` on every page but `sign_out`, so a signed-in visitor is sent away
+    * `"visitors_only"` — `true` on every page but `sign_out` and `confirm_new_user`, so a signed-in
+      visitor is sent away. Registering signs in at once, so the confirmation link is mostly opened
+      by somebody signed in: its page opens for them too, and their session stays as it is
     * `"signed_in_only"` — `true` on `sign_out` alone, so a visitor who is not signed in is sent to
       the sign-in page
 
@@ -190,7 +192,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
   The pages read these assigns besides the ones every runtime page has: `current_tenant` (the site
   a form signs into, `nil` for a master), `client_request` (`%{remote_ip: String.t() | nil}`, what
   the rate limits count), `query_params["token"]` on the token pages and
-  `query_params["return_to"]`, carried on when `MishkaCmsCoreWeb.ReturnTo.verify/2` accepts it.
+  `query_params["return_to"]`, carried on when `MishkaCmsCoreWeb.ReturnTo.verify/2` accepts it, and
+  `query_params["master_user"]`, carried on while `current_tenant` is `nil`.
 
   Every word goes through `t/1`, so a page answers in any language the site publishes in. A language
   with built-in words (Arabic today) gets a row for each of them; any other reads the English until
@@ -2390,13 +2393,18 @@ defmodule MishkaCmsCore.Install.StarterContent do
     end)
   end
 
-  # SIGNING OUT IS FOR SOMEBODY SIGNED IN; every other flow is for a visitor.
+  # SIGNING OUT IS FOR SOMEBODY SIGNED IN, confirming an address for anybody who holds its link; every
+  # other flow ends in a session of its own, so it is for a visitor.
   defp auth_extra("sign_out" = role), do: %{"auth_role" => role, "signed_in_only" => true}
+  defp auth_extra("confirm_new_user" = role), do: %{"auth_role" => role}
   defp auth_extra(role), do: %{"auth_role" => role, "visitors_only" => true}
 
   # The fields a rewrite replaces: what the starter writes, never the row's name or address.
   @rewritten_layout [:template, :helpers, :seo_tags, :description]
   @rewritten_page [:template, :events, :infos, :helpers, :seo_tags, :layout_id, :description]
+
+  # The marks a rewrite sets over, one the current starter no longer gives a page taken away.
+  @auth_marks ~w(auth_role visitors_only signed_in_only)
 
   # WHAT THIS CALL WROTE IS ALREADY CURRENT, so only the rows that were there before it are written
   # over: the layout when it was found, and the pages it did not just create.
@@ -2421,7 +2429,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
         changes =
           attrs
           |> Map.take(@rewritten_page)
-          |> Map.put(:extra, Map.merge(page.extra || %{}, attrs.extra))
+          |> Map.put(
+            :extra,
+            (page.extra || %{}) |> Map.drop(@auth_marks) |> Map.merge(attrs.extra)
+          )
 
         rewrite_row!(page, changes, site_id)
         page.path
@@ -2523,7 +2534,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
         events: ~w(register validate_register toggle_register_password),
         helpers:
           @navigation ++
-            ~w(password_strategy build_form register_form register_action token_path) ++
+            ~w(password_strategy build_form register_form register_action token_path registered) ++
             @rate_limit ++
             ~w(password_rules password_score password_typed) ++
             ~w(strength_label strength_text strength_bar) ++
@@ -3747,9 +3758,10 @@ defmodule MishkaCmsCore.Install.StarterContent do
     %{
       name: "sign_in",
       code: ~S"""
-      # A PROVIDER'S SIGN-IN WAITING FOR ITS CODE holds only the token the page was handed, never an
+      # A PROVIDER'S SIGN-IN, OR A SIGN-IN LINK'S, WAITING FOR ITS CODE holds only the token the page was handed, never an
       # email or a password; see `MishkaCmsCore.Accounts.SecondFactor.Pending`.
       second_step = (socket.assigns[:query_params] || %{})["second_step"]
+      wrong_code = if socket.assigns[:recovery?], do: :recovery, else: :invalid
 
       if is_binary(second_step) and second_step != "" do
         code = Map.take(params["user"] || %{}, ["totp_code", "recovery_code"])
@@ -3765,9 +3777,18 @@ defmodule MishkaCmsCore.Install.StarterContent do
             {:noreply, redirect(socket, to: token_path(socket.assigns, signed_in))}
 
           {:error, error} when not is_nil(error) ->
-            if MishkaCmsCore.Accounts.SecondFactor.refusal(error) in [:invalid, :required],
-              do: {:noreply, assign(socket, :message, second_factor_message(:invalid))},
-              else: {:noreply, assign(socket, :message, second_factor_message(:expired))}
+            limited = MishkaCmsCore.Accounts.AuthRateLimit.limited(error)
+
+            cond do
+              MishkaCmsCore.Accounts.SecondFactor.refusal(error) in [:invalid, :required] ->
+                {:noreply, assign(socket, :message, second_factor_message(wrong_code))}
+
+              limited ->
+                {:noreply, rate_limited(socket, limited)}
+
+              true ->
+                {:noreply, assign(socket, :message, second_factor_message(:expired))}
+            end
 
           _nobody ->
             {:noreply, assign(socket, :message, second_factor_message(:expired))}
@@ -3803,7 +3824,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
                    |> assign(:second_factor, Map.take(user, ["email", "password"]))}
 
                 :invalid ->
-                  {:noreply, assign(socket, :message, second_factor_message(:invalid))}
+                  {:noreply, assign(socket, :message, second_factor_message(wrong_code))}
 
                 _not_the_code ->
                   {:noreply,
@@ -3840,7 +3861,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
       if password_strategy().sign_in_tokens_enabled? do
         case AshPhoenix.Form.submit(form, params: user, read_one?: true) do
           {:ok, registered} ->
-            {:noreply, redirect(socket, to: token_path(socket.assigns, registered))}
+            {:noreply, registered(socket, registered)}
 
           {:error, form} ->
             {:noreply,
@@ -4148,7 +4169,7 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
-  # A SIGN-IN PAGE'S ADDRESS, with the verified `return_to` carried on to it.
+  # A SIGN-IN PAGE'S ADDRESS, with the verified `return_to` and the masters' accounts carried on.
   defp auth_helper("returning") do
     helper("returning", "assigns, path", ~S'''
     case return_params(assigns) do
@@ -4171,15 +4192,25 @@ defmodule MishkaCmsCore.Install.StarterContent do
   end
 
   # ONLY A TOKEN THIS APPLICATION SIGNED; a stranger's string never reaches a form action.
+  #
+  # AND WHICH ACCOUNTS THE PAGE SIGNS IN: the master site forgets the masters' when a sign-in page is
+  # opened without `?master_user=true` (`MishkaCmsCore.Runtime.Plugs.SiteLookupPlug`). A page the
+  # flag did not open that way has the site as its tenant, and carries none.
   defp auth_helper("return_params") do
     helper("return_params", "assigns", ~S'''
     endpoint = Application.fetch_env!(:mishka_cms_core, :endpoint)
+    query = assigns[:query_params] || %{}
 
-    with %{"return_to" => token} when is_binary(token) <- assigns[:query_params] || %{},
+    accounts =
+      if is_nil(assigns[:current_tenant]) and query["master_user"] == "true",
+        do: %{"master_user" => "true"},
+        else: %{}
+
+    with %{"return_to" => token} when is_binary(token) <- query,
          true <- is_binary(MishkaCmsCoreWeb.ReturnTo.verify(endpoint, token)) do
-      %{"return_to" => token}
+      Map.put(accounts, "return_to", token)
     else
-      _unverified -> %{}
+      _unverified -> accounts
     end
     ''')
   end
@@ -4360,6 +4391,27 @@ defmodule MishkaCmsCore.Install.StarterContent do
     ''')
   end
 
+  # A NEW ACCOUNT ON A SITE THAT CLOSED SIGN-IN is made and opens no session: the sign-in page says
+  # both, as `MishkaCmsCoreWeb.AuthController` does for a registration posted to its route.
+  defp auth_helper("registered") do
+    helper("registered", "socket, user", ~S'''
+    case MishkaCmsCore.Accounts.AuthGate.handed_over(user) do
+      :ok ->
+        redirect(socket, to: token_path(socket.assigns, user))
+
+      {:error, _closed} ->
+        sign_in = site_path("/:lang/auth", socket.assigns.page.language)
+
+        socket
+        |> put_flash(
+          :info,
+          t("Your account has been made. Signing in is switched off on this site for now.")
+        )
+        |> push_navigate(to: returning(socket.assigns, sign_in))
+    end
+    ''')
+  end
+
   # WHAT THE CAPTCHA SAID when it refused the form (`MishkaCmsCore.Accounts.CaptchaCheck`), HOW LONG
   # TO WAIT when the rate refused it, WHAT IS CLOSED when the site closed this way in
   # (`MishkaCmsCore.Accounts.AuthGate`), else whatever `otherwise` makes of it.
@@ -4479,6 +4531,13 @@ defmodule MishkaCmsCore.Install.StarterContent do
           id: "auth-second-factor-invalid",
           title: t("That code did not match"),
           text: t("Enter the current code from your authenticator app.")
+        }
+
+      :recovery ->
+        %{
+          id: "auth-second-factor-invalid",
+          title: t("That recovery code did not match"),
+          text: t("It was mistyped or used already. Each code works once.")
         }
 
       :expired ->
@@ -4670,6 +4729,8 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "Password reset is closed" => "إعادة تعيين كلمة المرور مغلقة",
       "Sign-in links are closed" => "روابط تسجيل الدخول مغلقة",
       "This site has switched it off for now." => "أوقف هذا الموقع هذه الخاصية حاليًا.",
+      "Your account has been made. Signing in is switched off on this site for now." =>
+        "أُنشئ حسابك. تسجيل الدخول متوقف حاليًا في هذا الموقع.",
       "Password reset is closed on this site. If your account may still use it, a reset link is on its way." =>
         "إعادة تعيين كلمة المرور مغلقة في هذا الموقع. إذا كان حسابك لا يزال يستطيع استخدامها، فرابط إعادة التعيين في الطريق إليك.",
       "Sign-in links are closed on this site. If your account may still use them, a link is on its way." =>
@@ -4754,6 +4815,9 @@ defmodule MishkaCmsCore.Install.StarterContent do
       "That code did not match" => "الرمز غير مطابق",
       "Enter the current code from your authenticator app." =>
         "أدخل الرمز الحالي من تطبيق المصادقة.",
+      "That recovery code did not match" => "رمز الاسترداد غير مطابق",
+      "It was mistyped or used already. Each code works once." =>
+        "كُتب الرمز خطأً أو استُخدم من قبل. كل رمز يعمل مرة واحدة فقط.",
       "Sign in with your password" => "سجّل الدخول بكلمة المرور",
       "This account signs in with its password and a code from its authenticator app." =>
         "يسجّل هذا الحساب الدخول بكلمة مروره ورمز من تطبيق المصادقة.",

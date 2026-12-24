@@ -17,6 +17,7 @@ defmodule MishkaCmsCore.Accounts.PasswordChangeLogOutTest do
   """
   use MishkaCmsCore.DataCase, async: true
   import MishkaCmsCore.Test.Factory
+  import MishkaCmsCoreWeb.Test.AuthTestHelpers, only: [emailed_link: 2, link_token: 1]
 
   alias AshAuthentication.{Info, Jwt, Strategy}
   alias AshAuthentication.TokenResource.Actions, as: Tokens
@@ -255,11 +256,7 @@ defmodule MishkaCmsCore.Accounts.PasswordChangeLogOutTest do
     signed_in.__metadata__.token
   end
 
-  # The library's own reset link, stored as every token is (`store_all_tokens? true`).
-  defp reset_token!(user) do
-    {:ok, token} = User |> Info.strategy!(:password) |> Strategy.Password.reset_token_for(user)
-    token
-  end
+  defp reset_token!(user), do: user |> emailed_link(:password_reset) |> link_token()
 
   defp reset(user, token, password) do
     User

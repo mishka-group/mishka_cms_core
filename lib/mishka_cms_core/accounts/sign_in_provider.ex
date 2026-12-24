@@ -25,8 +25,10 @@ defmodule MishkaCmsCore.Accounts.SignInProvider do
   The Security tab's "Sign-in methods" table: each provider switched on per site
   (`auth.providers.<id>.enabled`) with its keys in its row, and `auth.social.register`, whether a
   first sign-in makes an account. A master signs in on the master site's address with the master
-  site's providers. The address each provider sends the visitor back to is `callback_url/1`, which
-  its console has to list.
+  site's providers, so there a master alone switches a provider and sets its keys, whatever its
+  definitions say (`MishkaCmsCore.Settings.by_master/1`); name them under `auth.providers.<id>.`, so
+  the same holds while its plugin is stopped. The address each provider sends the visitor back to is
+  `callback_url/1`, which its console has to list.
 
       use MishkaCmsCore.Accounts.SignInProvider,
         id: "github", label: gettext_noop("GitHub"), priority: 20
@@ -62,7 +64,7 @@ defmodule MishkaCmsCore.Accounts.SignInProvider do
   @doc "The button's mark: an SVG path in a 24×24 box, and its Tailwind text colour."
   @callback icon() :: %{path: String.t(), color: String.t()}
 
-  @doc "The provider's own key fields (`MishkaCmsCore.Settings.define/3`)."
+  @doc "The provider's own key fields (`MishkaCmsCore.Settings.define/3`), under `auth.providers.<id>.`."
   @callback settings() :: [Settings.definition()]
 
   @doc "Whether `site_id` holds every key the provider needs."
@@ -158,7 +160,13 @@ defmodule MishkaCmsCore.Accounts.SignInProvider do
   def settings do
     providers = offered()
 
-    Enum.map(providers, &switch/1) ++
+    [
+      Settings.define("auth.providers.", :string,
+        match: :prefix,
+        written_by: :master_on_master_site
+      )
+    ] ++
+      Enum.map(providers, &switch/1) ++
       [
         Settings.define(@register_key, :boolean,
           default: true,
@@ -183,6 +191,7 @@ defmodule MishkaCmsCore.Accounts.SignInProvider do
   defp under_switch(definition, provider) do
     definition
     |> Map.merge(%{group: methods_group(), under: enabled_key(provider)})
+    |> Settings.by_master()
     |> Settings.shown_when(enabled_key(provider), true)
   end
 
@@ -194,6 +203,7 @@ defmodule MishkaCmsCore.Accounts.SignInProvider do
       collapsed: true,
       layout: :table,
       scope: :site,
+      written_by: :master_on_master_site,
       source: :plugin,
       label: provider.label(),
       description:

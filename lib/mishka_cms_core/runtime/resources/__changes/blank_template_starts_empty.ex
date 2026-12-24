@@ -10,9 +10,13 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty do
 
       create :create do
         change MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty
+        allow_nil_input [:template]
         validate present([:template])
         ...
       end
+
+  `allow_nil_input` says the same to whoever reads the action's inputs before calling it, such as a
+  form or a tool's schema: the template may be left out.
 
   A layout wraps a page, so it takes the starter that already has `@inner_content` in it:
 
