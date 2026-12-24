@@ -18,8 +18,9 @@ defmodule MishkaCmsCoreWeb.DownloadController do
         ]
       end
 
-  On a request the record is read with `Ash.get/3` as `conn.assigns.current_user` (tenant: the
-  user's site, `nil` for a master), so the resource's read policy alone decides who may have it.
+  On a request the record is read with `Ash.get/3` as `conn.assigns.current_user`, so the resource's
+  read policy alone decides who may have it. The tenant is the user's site. A master has none, so a
+  record that always belongs to a site (a resource with `global? false`) is read in its own.
   The file function is given the record and answers
   `{:ok, %{body: binary, filename: String.t(), content_type: String.t()}}`, or anything else when
   the record has no file to give (not made yet, failed, swept).
@@ -38,9 +39,11 @@ defmodule MishkaCmsCoreWeb.DownloadController do
 
   use Phoenix.Controller, formats: [:html]
 
+  alias Ash.Resource.Info
   alias MishkaCmsCore.ErrorsExceptions.NotFoundError
 
   @served [:mishka_cms, :download, :served]
+  @every_site %{shared: %{private: %{multitenancy: :allow_global}}}
 
   @doc """
   The route of a file held by a record of `resource`: a `GET` on `path` (with an `:id` capture)
@@ -59,7 +62,8 @@ defmodule MishkaCmsCoreWeb.DownloadController do
 
     with %{id: user_id} = user <- conn.assigns[:current_user],
          {:ok, id} <- Ecto.UUID.cast(id),
-         {:ok, record} <- Ash.get(resource, id, actor: user, tenant: user.site_id),
+         {:ok, tenant} <- tenant(resource, id, user),
+         {:ok, record} <- Ash.get(resource, id, actor: user, tenant: tenant),
          {:ok, %{body: body, filename: filename, content_type: type}} when is_binary(body) <-
            apply(module, function, [record]) do
       :telemetry.execute(@served, %{bytes: byte_size(body)}, %{
@@ -71,5 +75,22 @@ defmodule MishkaCmsCoreWeb.DownloadController do
     else
       _not_here -> raise NotFoundError, message: "File not found"
     end
+  end
+
+  # The site the record is read in. For a master only the record's site is taken from a read past
+  # the policy; the read that follows, in that site and as the master, decides whether they have it.
+  defp tenant(resource, id, %{site_id: nil} = master) do
+    if Info.multitenancy_strategy(resource) == :attribute and
+         not Info.multitenancy_global?(resource),
+       do: site_of(resource, id, master),
+       else: {:ok, nil}
+  end
+
+  defp tenant(_resource, _id, %{site_id: site_id}), do: {:ok, site_id}
+
+  defp site_of(resource, id, master) do
+    with {:ok, record} <-
+           Ash.get(resource, id, actor: master, authorize?: false, context: @every_site),
+         do: Map.fetch(record, Info.multitenancy_attribute(resource))
   end
 end
