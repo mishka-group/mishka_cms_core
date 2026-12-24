@@ -471,7 +471,11 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
                  countable: true,
                  required?: false
 
-      argument :gervaz_filters, :map, allow_nil?: true, default: %{}
+      argument :gervaz_filters, :map,
+        allow_nil?: true,
+        default: %{},
+        description:
+          "Which entries: severity (info, warn, error or skipped), kind (content, job or email), finished (show, to have the jobs that ended well too), owner, resource (a resource's module name) and search (words). The action counts has the totals."
     end
 
     action :skip_job, :map do
