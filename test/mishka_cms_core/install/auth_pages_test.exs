@@ -407,16 +407,7 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
 
     test "a sign-in refused for its rate says how long to wait while auth:live:rate_limited cannot run",
          %{site: site, pages: pages} do
-      previous = Application.fetch_env(:mishka_cms_core, AuthRateLimit)
-      Application.put_env(:mishka_cms_core, AuthRateLimit, limit: 1)
-
-      on_exit(fn ->
-        case previous do
-          {:ok, env} -> Application.put_env(:mishka_cms_core, AuthRateLimit, env)
-          :error -> Application.delete_env(:mishka_cms_core, AuthRateLimit)
-        end
-      end)
-
+      one_try!()
       EventCannotRun.stub!("auth:live:rate_limited")
       user = user!(site)
       module = pages["/:lang/auth"]
@@ -427,6 +418,34 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
 
       assert socket.assigns.message.id == "auth-rate-limited"
       refute socket.redirected
+    end
+
+    test "too many codes say how long to wait after a sign-in link as after the password", %{
+      site: site,
+      pages: pages
+    } do
+      user = site |> user!() |> with_authenticator!()
+      {:ok, pending} = MishkaCmsCore.Accounts.SecondFactor.Pending.token(user)
+      typed = %{"email" => to_string(user.email), "password" => "Password123!"}
+      one_try!()
+
+      after_password = Phoenix.Component.assign(socket(site), :second_factor, typed)
+      after_link = socket(site, %{"second_step" => pending})
+
+      # The code that turned the authenticator on is the one try.
+      for socket <- [after_password, after_link] do
+        {:noreply, refused} =
+          pages["/:lang/auth"].handle_event(
+            "sign_in",
+            %{"user" => %{"totp_code" => "000000"}},
+            socket
+          )
+
+        assert %{id: "auth-rate-limited", title: "Too many authenticator codes", text: text} =
+                 refused.assigns.message
+
+        assert text =~ "Try again in"
+      end
     end
 
     test "a rate refusal says how long to wait in AuthRateLimit's own words", %{
@@ -928,6 +947,34 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
         site_id: site.id,
         email: "pages#{System.unique_integer([:positive])}@example.com"
       )
+
+  # The suite holds every limit out of reach (`config/test.exs`); one try is let through until the
+  # test ends.
+  defp one_try! do
+    previous = Application.fetch_env(:mishka_cms_core, AuthRateLimit)
+    Application.put_env(:mishka_cms_core, AuthRateLimit, limit: 1)
+
+    on_exit(fn ->
+      case previous do
+        {:ok, env} -> Application.put_env(:mishka_cms_core, AuthRateLimit, env)
+        :error -> Application.delete_env(:mishka_cms_core, AuthRateLimit)
+      end
+    end)
+  end
+
+  defp with_authenticator!(user) do
+    opts = [actor: user, tenant: user.site_id]
+
+    %{__metadata__: %{totp_url: url, setup_token: token}} =
+      user |> Ash.Changeset.for_update(:setup_with_totp, %{}, opts) |> Ash.update!()
+
+    %{"secret" => secret} = url |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+    code = secret |> Base.decode32!(padding: false) |> NimbleTOTP.verification_code()
+
+    user
+    |> Ash.Changeset.for_update(:confirm_setup_with_totp, %{setup_token: token, code: code}, opts)
+    |> Ash.update!()
+  end
 
   defp rule_states(document),
     do: document |> LazyHTML.query("[data-rule]") |> LazyHTML.attribute("data-rule")

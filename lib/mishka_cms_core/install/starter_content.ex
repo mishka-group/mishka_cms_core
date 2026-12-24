@@ -3776,9 +3776,18 @@ defmodule MishkaCmsCore.Install.StarterContent do
             {:noreply, redirect(socket, to: token_path(socket.assigns, signed_in))}
 
           {:error, error} when not is_nil(error) ->
-            if MishkaCmsCore.Accounts.SecondFactor.refusal(error) in [:invalid, :required],
-              do: {:noreply, assign(socket, :message, second_factor_message(:invalid))},
-              else: {:noreply, assign(socket, :message, second_factor_message(:expired))}
+            limited = MishkaCmsCore.Accounts.AuthRateLimit.limited(error)
+
+            cond do
+              MishkaCmsCore.Accounts.SecondFactor.refusal(error) in [:invalid, :required] ->
+                {:noreply, assign(socket, :message, second_factor_message(:invalid))}
+
+              limited ->
+                {:noreply, rate_limited(socket, limited)}
+
+              true ->
+                {:noreply, assign(socket, :message, second_factor_message(:expired))}
+            end
 
           _nobody ->
             {:noreply, assign(socket, :message, second_factor_message(:expired))}
