@@ -662,6 +662,17 @@ defmodule MishkaCmsCore.Runtime.PageProvisionTest do
       assert PageProvision.routing_language(%{extra: %{}}) == nil
     end
 
+    test "is none for an extension's page at one address, and its own on a path with :lang" do
+      page = %{language: "en", path: "/store", extra: %{"provisioned_by" => "mishka_file_seller"}}
+
+      assert PageProvision.routing_language(page) == nil
+      assert PageProvision.routing_language(%{page | path: "/:lang/store"}) == "en"
+      assert PageProvision.routing_language(%{page | extra: %{}}) == "en"
+
+      core = %{page | extra: %{"provisioned_by" => "mishka_cms_core"}}
+      assert PageProvision.routing_language(core) == "en"
+    end
+
     # A COMPILED PAGE'S `extra` has its keys atomized wherever the atom exists, and it is that
     # `extra` `MishkaCmsWeb.RuntimeLive` hands `PageEditions` to decide the languages it offers.
     test "is none for a compiled page whose mark is keyed by an atom" do

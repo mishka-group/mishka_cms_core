@@ -201,13 +201,24 @@ defmodule MishkaCmsCore.Runtime.PageProvision do
   its own. `MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState` reads `nil` as "answers whichever
   language the URL captured".
 
+  None too for an extension's page whose path captures no `lang`, such as a shop's `/account/orders`:
+  it is the one address of what it shows, so a link to it is found for a reader of any language
+  (`MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState.path_for_record/3`).
+
   The boot pass and the worker that runs after every save both ask this. Decided in each of them,
   the two disagreed: `/ar/blog` answered after a restart and 404ed after the page was edited.
   """
   @spec routing_language(map()) :: String.t() | nil
   def routing_language(page) do
-    if serves_all_languages?(page), do: nil, else: Map.get(page, :language)
+    if serves_all_languages?(page) or only_address?(page), do: nil, else: Map.get(page, :language)
   end
+
+  defp only_address?(%{path: path} = page) when is_binary(path),
+    do:
+      provisioned_by(page) not in [nil, "mishka_cms_core"] and
+        not Languages.captures?(path)
+
+  defp only_address?(_page), do: false
 
   @doc """
   Marks `attrs` as a page that answers every language — see `serves_all_languages?/1` — when its

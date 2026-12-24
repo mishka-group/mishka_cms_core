@@ -16,7 +16,11 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
     * a JSON Web Token (`eyJ…​.…`);
     * a lead a service puts on its keys: `sk_`, `rk_`, `pk_` and `sk-` (Stripe, and the `sk-` of
       other AI and payment services), `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` and `github_pat_`
-      (GitHub), `xoxa-`, `xoxb-`, `xoxp-` and `xoxs-` (Slack).
+      (GitHub), `xapp-`, `xoxa-`, `xoxb-`, `xoxc-`, `xoxd-`, `xoxe-`, `xoxe.`, `xoxp-`, `xoxr-` and
+      `xoxs-` (Slack), `whsec_` (a webhook's signing secret);
+    * an access key id of AWS (`AKIA` or `ASIA` and sixteen capitals or digits, nothing after);
+    * an API key of Google (`AIza` and thirty-five letters, digits, `_` or `-`);
+    * the first line of a private key's PEM block (`-----BEGIN … PRIVATE KEY`).
 
   A value that starts with one of these is refused whole, whatever follows. The core names no
   extension's keys.
@@ -43,12 +47,12 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
 
   `secret_shaped?/1` runs on every string a receipt or a call log would keep, so it reads no
   process and queries nothing: the leads (the built-in ones and the plugins') are one list kept in
-  `:persistent_term`, with the one anchored regular expression built from them, beside a stamp of
-  the plugins that built it: the module the event runs now and its plugins as the installer
-  compiled them. Each call compares the stamp (two term reads) and runs that one expression, which
-  fails on the value's first byte for an ordinary identifier. Nothing is compiled per call: a
-  plugin started, stopped or recompiled changes the stamp, so the next call builds the list and the
-  expression again, once.
+  `:persistent_term`, with the one anchored regular expression of the other shapes, beside a stamp
+  of the plugins that built it: the module the event runs now and its plugins as the installer
+  compiled them. Each call compares the stamp (two term reads), then the start of the value with
+  the leads and with that one expression, which fails on the value's first byte for an ordinary
+  identifier. Nothing is compiled per call: a plugin started, stopped or recompiled changes the
+  stamp, so the next call builds the list again, once.
   """
 
   alias MishkaInstaller.Event.{Hook, ModuleStateCompiler}
@@ -56,10 +60,8 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
   @event "agent:secret_shapes"
   @kept {__MODULE__, :leads}
 
-  @built_in ~w(sk_ rk_ pk_ sk- ghp_ gho_ ghu_ ghs_ ghr_ github_pat_ xoxa- xoxb- xoxp- xoxs-)
-
-  # A header value (`Bearer abc`, `basic abc`) or a JSON Web Token (`eyJ<header>.<payload>`).
-  @shapes ~S/(?i:bearer|basic)\s|eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]/
+  @built_in ~w(sk_ rk_ pk_ sk- ghp_ gho_ ghu_ ghs_ ghr_ github_pat_ xapp- xoxa- xoxb- xoxc- xoxd- xoxe- xoxe.
+              xoxp- xoxr- xoxs- whsec_)
 
   @doc "The event a plugin adds its own key leads on."
   @spec event() :: String.t()
@@ -80,7 +82,10 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
       false
   """
   @spec secret_shaped?(term()) :: boolean()
-  def secret_shaped?(value) when is_binary(value), do: Regex.match?(elem(kept(), 2), value)
+  def secret_shaped?(value) when is_binary(value) do
+    {_stamp, leads, shapes} = kept()
+    String.starts_with?(value, leads) or Regex.match?(shapes, value)
+  end
 
   def secret_shaped?(_other), do: false
 
@@ -98,7 +103,7 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
     stamp = stamp()
 
     case :persistent_term.get(@kept, nil) do
-      {^stamp, _leads, _regex} = kept -> kept
+      {^stamp, _leads, _shapes} = kept -> kept
       _stale -> built(stamp)
     end
   end
@@ -114,17 +119,22 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
 
   defp built(stamp) do
     leads = @built_in ++ plugged(stamp)
-    kept = {stamp, leads, expression(leads)}
+    kept = {stamp, leads, shapes()}
     :persistent_term.put(@kept, kept)
     kept
   end
 
-  # One anchored expression for every lead and shape: a value that starts with none of them fails
-  # on its first byte.
-  defp expression(leads) do
-    leads
-    |> Enum.map_join("|", &Regex.escape/1)
-    |> then(&Regex.compile!("\\A(?:#{&1}|#{@shapes})"))
+  # A header value (`Bearer abc`, `basic abc`), a JSON Web Token (`eyJ<header>.<payload>`), an AWS
+  # access key id, a Google API key, or a PEM block of a private key: a value that starts with none
+  # of them fails on its first byte.
+  defp shapes do
+    ~r/\A(?:
+      (?i:bearer|basic)\s
+      | eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]
+      | (?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])
+      | AIza[A-Za-z0-9_-]{35}
+      | -----BEGIN\ (?:[A-Z0-9]+\ )*PRIVATE\ KEY
+    )/x
   end
 
   defp plugged(nil), do: []

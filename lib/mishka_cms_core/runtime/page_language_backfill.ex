@@ -55,6 +55,15 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfill do
     AND extra->>'provisioned_by' IS NOT NULL
     AND extra->>'provisioned_by' <> 'mishka_cms_core'
     AND coalesce(extra->>'serves_all_languages', '') <> 'true'
+    AND path ~ '(^|/)[:*]lang(/|$)'
+  """
+
+  @mismarked """
+  UPDATE pages
+  SET extra = extra - 'serves_all_languages'
+  WHERE archived_at IS NULL
+    AND extra->>'serves_all_languages' = 'true'
+    AND path !~ '(^|/)[:*]lang(/|$)'
   """
 
   @doc "Gives each live page with no language group its own id as one. Returns how many it changed."
@@ -69,8 +78,8 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfill do
   def run(page_id), do: query(@ungrouped <> " AND id = $1", [Ecto.UUID.dump!(page_id)])
 
   @doc """
-  Marks every live extension-provisioned page as answering all languages, and says how many it
-  changed.
+  Marks every live extension-provisioned page whose path captures `lang` as answering all
+  languages, and says how many it changed.
 
   A `/:lang/...` page answers only the language it was written in — see
   `MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState`'s `edition?/2`, which is what stops
@@ -89,6 +98,18 @@ defmodule MishkaCmsCore.Runtime.PageLanguageBackfill do
   """
   @spec mark_extension_pages() :: {:ok, non_neg_integer()} | {:error, term()}
   def mark_extension_pages, do: query(@unmarked, [])
+
+  @doc """
+  Takes the mark from every live page whose path captures no `lang`, and says how many it changed.
+
+  Such a page answers one address in one language, and
+  `MishkaCmsCore.Runtime.Resources.Validations.PublicAddress` refuses the mark on it: a page that
+  carries it, such as an extension's `/store`, refuses every change of its path, its `extra` or
+  whether it is active. No action writes the mark there, so none of them holds it on purpose. It is
+  served and linked as before (`MishkaCmsCore.Runtime.PageProvision.routing_language/1`).
+  """
+  @spec unmark_single_language_pages() :: {:ok, non_neg_integer()} | {:error, term()}
+  def unmark_single_language_pages, do: query(@mismarked, [])
 
   # Only a table name or this module's own SQL is interpolated; values are bound parameters.
   # sobelow_skip ["SQL.Query"]

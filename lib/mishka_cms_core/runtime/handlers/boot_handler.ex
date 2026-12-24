@@ -722,16 +722,15 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
     # site provisioned before extensions carried the mark would otherwise boot with `/ar/blog`
     # answering nothing until it was provisioned again. It is a no-op on the second boot and every
     # boot after it.
-    case MishkaCmsCore.Runtime.PageLanguageBackfill.mark_extension_pages() do
-      {:ok, 0} ->
-        :ok
+    said_backfill(
+      MishkaCmsCore.Runtime.PageLanguageBackfill.mark_extension_pages(),
+      "extension pages marked all-language"
+    )
 
-      {:ok, marked} ->
-        Logger.info("[BootHandler] #{marked} extension pages marked all-language")
-
-      {:error, reason} ->
-        Logger.error("[BootHandler] language scope backfill: #{inspect(reason)}")
-    end
+    said_backfill(
+      MishkaCmsCore.Runtime.PageLanguageBackfill.unmark_single_language_pages(),
+      "pages with no :lang in their path no longer marked all-language"
+    )
 
     stream_metadata(MishkaCmsCore.Runtime.Page, "Page")
     stream_metadata(MishkaCmsCore.Runtime.Layout, "Layout")
@@ -769,6 +768,12 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
       :ok
     end
   end
+
+  defp said_backfill({:ok, 0}, _what), do: :ok
+  defp said_backfill({:ok, count}, what), do: Logger.info("[BootHandler] #{count} #{what}")
+
+  defp said_backfill({:error, reason}, _what),
+    do: Logger.error("[BootHandler] language scope backfill: #{inspect(reason)}")
 
   @doc """
   Maps one `Task.async_stream` element from a boot compile pass to a compile outcome.

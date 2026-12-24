@@ -1,4 +1,3 @@
-DOS.Regex: Potential Resource Risk in Dynamic Regex Compilation,lib/mishka_cms_core/agent/secret_shapes.ex:127,7BA1373
 Traversal.FileModule: Directory Traversal in `File.mkdir_p`,lib/mishka_cms_core/runtime/media/inspect.ex:375,BE76D0
 Traversal.FileModule: Directory Traversal in `File.open`,lib/mishka_cms_core/runtime/safe_fetch.ex:278,43624D
 Traversal.FileModule: Directory Traversal in `File.read!`,lib/mishka_cms_core/test/pictures.ex:142,6904154

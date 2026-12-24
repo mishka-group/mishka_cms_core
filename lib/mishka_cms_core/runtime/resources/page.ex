@@ -1969,15 +1969,11 @@ defmodule MishkaCmsCore.Runtime.Page do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      prepare fn query, _context ->
-        page_id = Ash.Query.get_argument(query, :page_id)
+      filter expr(id == ^arg(:page_id))
 
-        query
-        |> Ash.Query.filter(id == ^page_id)
-        |> Ash.Query.load(
-          sorted_versions:
-            MishkaCmsCore.Runtime.Page.Version
-            |> Ash.Query.for_read(:read_any)
+      prepare fn query, _context ->
+        Ash.Query.load(query,
+          sorted_versions: Ash.Query.for_read(MishkaCmsCore.Runtime.Page.Version, :read_any)
         )
       end
     end

@@ -22,6 +22,11 @@ defmodule MishkaCmsCore.Runtime.Setting do
   `MishkaCmsCore.Settings.put_as/4` to get that; `put/3` is the trusted infra path for boot seeding
   and passes `authorize?: false`, which skips all of it.
 
+  A row that holds a declared default nobody changed has `created_at == updated_at`; every other
+  write leaves `updated_at` later, also the one that makes the row
+  (`MishkaCmsCore.Runtime.Resources.Changes.SettingStamp`). That is how a default whose declaration
+  changed follows it at the next start, and a value somebody saved stays.
+
   PubSub topics: a nil `site_id` publishes to `"setting:updated"` only; a uuid `site_id` publishes to
   both `"setting:updated"` AND `"setting:{uuid}:updated"`, so a master watching the global topic sees
   every change while a tenant watches only its own.
@@ -94,6 +99,14 @@ defmodule MishkaCmsCore.Runtime.Setting do
       description "Lists all settings system-wide (globals + every site) for cache loading."
     end
 
+    read :untouched_defaults do
+      multitenancy :bypass
+      argument :keys, {:array, :string}, allow_nil?: false
+      filter expr(is_nil(site_id) and key in ^arg(:keys) and created_at == updated_at)
+
+      description "The global rows of these keys that still hold the default they were seeded with."
+    end
+
     read :master_read do
       multitenancy :bypass
       validate {TenantContext, require_master: true}
@@ -116,13 +129,14 @@ defmodule MishkaCmsCore.Runtime.Setting do
     create :set do
       upsert? true
       upsert_identity :unique_key
-      upsert_fields [:value, :category, :source, :description, :editable?]
+      upsert_fields [:value, :category, :source, :description, :editable?, :updated_at]
 
       accept [:key, :value, :category, :source, :description, :editable?]
 
       validate {TenantContext, require_master: false}
 
       change MishkaCmsCore.Runtime.Resources.Changes.SiteFromTenant
+      change {MishkaCmsCore.Runtime.Resources.Changes.SettingStamp, as: :written}
 
       description "Create-or-update a setting for the current tenant (auto-stamps site_id)."
     end
@@ -132,13 +146,40 @@ defmodule MishkaCmsCore.Runtime.Setting do
 
       upsert? true
       upsert_identity :unique_key
-      upsert_fields [:value, :category, :source, :description, :editable?]
+      upsert_fields [:value, :category, :source, :description, :editable?, :updated_at]
 
       accept [:key, :value, :category, :source, :description, :editable?, :site_id]
 
       validate {TenantContext, require_master: true}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SettingStamp, as: :written}
 
       description "Create-or-update a global (nil site_id) or site-specific setting (master only)."
+    end
+
+    create :master_seed do
+      multitenancy :bypass
+
+      upsert? true
+      upsert_identity :unique_key
+
+      upsert_fields [
+        :value,
+        :category,
+        :source,
+        :description,
+        :editable?,
+        :created_at,
+        :updated_at
+      ]
+
+      upsert_condition expr(created_at == updated_at)
+
+      accept [:key, :value, :category, :source, :description, :editable?]
+
+      validate {TenantContext, require_master: true}
+      change {MishkaCmsCore.Runtime.Resources.Changes.SettingStamp, as: :seeded}
+
+      description "Stores a declared default as the global row, and leaves a row somebody wrote as it is (system only)."
     end
 
     destroy :destroy do
@@ -167,7 +208,7 @@ defmodule MishkaCmsCore.Runtime.Setting do
       authorize_if expr(site_id == ^actor(:site_id))
     end
 
-    policy action([:master_set, :master_destroy]) do
+    policy action([:master_set, :master_seed, :master_destroy]) do
       authorize_if actor_attribute_equals(:site_id, nil)
     end
 
@@ -188,6 +229,7 @@ defmodule MishkaCmsCore.Runtime.Setting do
 
     publish :set, [[nil, :site_id], "updated"]
     publish :master_set, [[nil, :site_id], "updated"]
+    publish :master_seed, [[nil, :site_id], "updated"]
     publish :destroy, [[nil, :site_id], "destroyed"]
     publish :master_destroy, [[nil, :site_id], "destroyed"]
   end

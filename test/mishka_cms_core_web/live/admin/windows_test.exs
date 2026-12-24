@@ -94,6 +94,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsTest do
       render_click(view, "archive")
       assert has_element?(view, "[data-role=admin-question-reason]")
 
+      # The hook gives the focus back to what asked, as the window closes.
+      assert has_element?(
+               view,
+               "[data-role=admin-question][phx-hook$=QuestionFocus][data-focus='#admin-question-reason']"
+             )
+
       render_submit(view, "question_confirm", %{"reason" => "  "})
       assert render(view) =~ "Please say why, in a few words."
       assert state(view) =~ "left=0"

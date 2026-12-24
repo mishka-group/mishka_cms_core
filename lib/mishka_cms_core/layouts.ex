@@ -170,8 +170,10 @@ defmodule MishkaCmsCore.Layouts do
   ago" is counted to.
 
   While a page under an entry is open, the entry's top row is drawn in the open page's colours, its
-  arrow included, and the rows between it and the page are bold. Every nested row leads with a dot,
-  filled for the open page and the rows above it.
+  arrow included. A row of the first level has a rail at its start and no dot: the rail is indigo on
+  the open page and on the bold row above it. A row of the second level leads with a dot, filled for
+  the open page. The arrow of a group or a branch points down while it is open and to the side while
+  it is closed.
 
   A group and a branch fold with `Phoenix.LiveView.JS`; the `SidebarScroll` hook keeps what was
   folded by hand. The branch of the open page is open, and so is the group holding it. Under 980px
@@ -259,22 +261,19 @@ defmodule MishkaCmsCore.Layouts do
                 aria-expanded="true"
                 aria-controls={dom_id("sb", entry.key)}
                 phx-click={fold(dom_id("sb", entry.key))}
-                class="group mb-1 mt-4 flex w-full items-center gap-2.5 px-[10px] py-1.5"
+                class="group mb-1 mt-3.5 flex w-full items-center gap-2.5 px-[10px] py-1.5"
               >
-                <span class="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#a8a5a0]">
+                <span class="text-[10.5px] font-bold uppercase leading-[1.35] tracking-[0.1em] text-[#6f6d68]">
                   {label(entry.label)}
                 </span>
-                <span class="h-px flex-1 bg-[#e6e4de]"></span>
                 <span
                   data-folded-count
-                  class="text-[10.5px] font-bold text-[#a8a5a0] group-aria-expanded:hidden"
+                  class="rounded-full bg-[#eceae4] px-1.5 text-[9.5px] font-extrabold leading-[1.45] text-[#5c5a54] group-aria-expanded:hidden"
                 >
-                  ({length(entry.items)})
+                  {length(entry.items)}
                 </span>
-                <.icon
-                  name="hero-chevron-down"
-                  class="size-[13px] text-[#c2bfb6] transition-transform group-aria-expanded:rotate-180"
-                />
+                <span class="h-px flex-1 bg-[#e6e4de]"></span>
+                <.fold_arrow class="size-[13px] text-[#8a877f]" />
               </button>
               <div
                 id={dom_id("sb", entry.key)}
@@ -292,7 +291,7 @@ defmodule MishkaCmsCore.Layouts do
             <%= for entry <- @main_entries do %>
               <div
                 :if={group?(entry)}
-                class="mb-1 mt-4 px-[10px] text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#a8a5a0]"
+                class="mb-1 mt-3.5 px-[10px] text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#6f6d68]"
               >
                 {label(entry.label)}
               </div>
@@ -581,20 +580,30 @@ defmodule MishkaCmsCore.Layouts do
   attr :item, :map, required: true
   attr :trail, :list, default: []
   attr :counts, :map, default: %{}
-  attr :nested, :boolean, default: false
+  attr :level, :integer, default: 0, doc: "0 for a top row, 1 and 2 for the entries under it"
 
   defp nav_link(assigns) do
+    mark = mark(assigns.item, assigns.trail)
+
     assigns =
       assign(assigns,
         panel: dom_id("sbi", assigns.item.key),
-        lit: lit?(mark(assigns.item, assigns.trail), assigns.nested)
+        mark: mark,
+        lit: lit?(mark, assigns.level)
       )
 
     ~H"""
-    <div :if={@item.children != []}>
-      <div class={["flex items-center gap-0.5 rounded-[10px]", @lit && "bg-[#f2f1fc]"]}>
-        <.entry_link item={@item} trail={@trail} counts={@counts} nested={@nested} fold={@panel} />
+    <div :if={@item.children != [] or @level == 1}>
+      <div class={row_class(@level, @mark, @lit)}>
+        <.entry_link
+          item={@item}
+          trail={@trail}
+          counts={@counts}
+          level={@level}
+          fold={@item.children != [] && @panel}
+        />
         <button
+          :if={@item.children != []}
           type="button"
           data-fold
           aria-controls={@panel}
@@ -602,32 +611,60 @@ defmodule MishkaCmsCore.Layouts do
           aria-label={gettext("Show or hide the entries under {$label}", label: label(@item.label))}
           phx-click={fold(@panel)}
           class={[
-            "group flex size-[30px] shrink-0 items-center justify-center rounded-[8px] hover:bg-[#f6f5f2] hover:text-[#1b1a18]",
-            (@lit && "text-[#4f4bcc]") || "text-[#a8a5a0]"
+            "group flex shrink-0 items-center justify-center hover:bg-[#f7f6f3] hover:text-[#1b1a18]",
+            (@level == 0 && "size-[30px] rounded-[8px]") || "me-1 size-6 rounded-[7px]",
+            (@lit && "text-[#4f4bcc]") || "text-[#8a877f]"
           ]}
         >
-          <.icon
-            name="hero-chevron-down"
-            class="size-[13px] transition-transform group-aria-expanded:rotate-180"
-          />
+          <.fold_arrow class={(@level == 0 && "size-[13px]") || "size-3"} />
         </button>
       </div>
       <div
+        :if={@item.children != []}
         id={@panel}
-        class={[
-          "ms-[22px] mt-0.5 flex flex-col gap-0.5 border-s border-[#e6e4de] ps-2",
-          @item.key not in @trail && "hidden"
-        ]}
+        class={["mt-0.5 flex flex-col gap-0.5", @item.key not in @trail && "hidden"]}
       >
-        <.nav_link :for={child <- @item.children} item={child} trail={@trail} counts={@counts} nested />
+        <.nav_link
+          :for={child <- @item.children}
+          item={child}
+          trail={@trail}
+          counts={@counts}
+          level={@level + 1}
+        />
       </div>
     </div>
     <.entry_link
-      :if={@item.children == []}
+      :if={@item.children == [] and @level != 1}
       item={@item}
       trail={@trail}
       counts={@counts}
-      nested={@nested}
+      level={@level}
+    />
+    """
+  end
+
+  # A row of the first level carries the rail at its start: indigo on the open page and on the entry
+  # above it, pale on every other.
+  defp row_class(0, _mark, lit),
+    do: ["flex items-center gap-0.5 rounded-[10px]", lit && "bg-[#f2f1fc]"]
+
+  defp row_class(_level, mark, lit) do
+    [
+      "ms-[22px] flex items-center rounded-e-[9px] border-s-2",
+      (mark && "border-[#5b57d6]") || "border-[#e6e4de]",
+      lit && "bg-[#f2f1fc]"
+    ]
+  end
+
+  attr :class, :string, required: true
+
+  # The arrow of a button that folds what is under it: down while that is open, and pointing the way
+  # the page reads while it is closed.
+  defp fold_arrow(assigns) do
+    ~H"""
+    <.icon
+      name="hero-chevron-up-micro"
+      class={"#{@class} rotate-90 transition-transform group-aria-expanded:rotate-180 rtl:-rotate-90 rtl:group-aria-expanded:-rotate-180"}
     />
     """
   end
@@ -635,13 +672,13 @@ defmodule MishkaCmsCore.Layouts do
   attr :item, :map, required: true
   attr :trail, :list, default: []
   attr :counts, :map, default: %{}
-  attr :nested, :boolean, default: false
-  attr :fold, :string, default: nil
-  attr :class, :string, default: "py-[9px] text-[13px] max-[980px]:min-h-12"
+  attr :level, :integer, default: 0
+  attr :fold, :any, default: nil, doc: "the id of the panel its press folds"
+  attr :class, :string, default: "py-2 text-[13px] max-[980px]:min-h-12"
 
   defp entry_link(assigns) do
     mark = mark(assigns.item, assigns.trail)
-    assigns = assign(assigns, mark: mark, lit: lit?(mark, assigns.nested))
+    assigns = assign(assigns, mark: mark, lit: lit?(mark, assigns.level))
 
     ~H"""
     <.link
@@ -649,24 +686,28 @@ defmodule MishkaCmsCore.Layouts do
       aria-current={@mark}
       phx-click={@fold && fold_parent(@fold)}
       class={[
-        "flex min-w-0 flex-1 items-center gap-3 rounded-[10px] px-[10px] transition-colors",
-        @class,
-        @lit && "bg-[#f2f1fc] font-bold text-[#4f4bcc]",
-        @mark == "true" && @nested && "font-bold text-[#1b1a18] hover:bg-[#f6f5f2]",
-        !@mark && "font-semibold text-[#5c5a54] hover:bg-[#f6f5f2] hover:text-[#1b1a18]"
+        "flex min-w-0 flex-1 items-center transition-colors",
+        link_class(@level, @class),
+        @lit && ["bg-[#f2f1fc] text-[#4f4bcc]", (@level == 0 && "font-bold") || "font-extrabold"],
+        @mark && !@lit && "font-bold text-[#17161a] hover:bg-[#f7f6f3]",
+        !@mark &&
+          [
+            "font-semibold hover:bg-[#f7f6f3] hover:text-[#1b1a18]",
+            (@level == 2 && "text-[#6f6d68]") || "text-[#5c5a54]"
+          ]
       ]}
     >
       <span
-        :if={!@nested}
+        :if={@level == 0}
         class={[
           "flex size-[26px] shrink-0 items-center justify-center rounded-[8px]",
           @lit && "bg-[#e4e2f7] text-[#5b57d6]"
         ]}
       >
-        <.icon name={@item.icon} class="size-4" />
+        <.entry_icon item={@item} class="size-4" />
       </span>
       <span
-        :if={@nested}
+        :if={@level == 2}
         data-dot
         class={[
           "size-[5px] shrink-0 rounded-full",
@@ -682,6 +723,38 @@ defmodule MishkaCmsCore.Layouts do
     </.link>
     """
   end
+
+  defp link_class(0, class), do: ["gap-3 rounded-[10px] px-[10px]", class]
+
+  defp link_class(1, _class),
+    do: "gap-2 rounded-e-[9px] py-1.5 ps-[14px] pe-2 text-[12.5px] leading-[1.45]"
+
+  defp link_class(2, _class),
+    do: "ms-10 gap-[9px] rounded-[9px] px-[10px] py-[5px] text-[12px] leading-[1.45]"
+
+  attr :item, :map, required: true
+  attr :class, :string, required: true
+
+  # An entry's `icon_path` is its extension's own drawing; without one its heroicon stands there.
+  defp entry_icon(%{item: %{icon_path: path}} = assigns) when is_binary(path) do
+    ~H"""
+    <svg
+      data-icon-path
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class={@class}
+    >
+      <path d={@item.icon_path} />
+    </svg>
+    """
+  end
+
+  defp entry_icon(assigns), do: ~H"<.icon name={@item.icon} class={@class} />"
 
   # An entry showing a number opens where that number is listed (`count_path`), else its page.
   defp entry_path(%{count_path: count_path, key: key} = item, counts)
@@ -729,11 +802,11 @@ defmodule MishkaCmsCore.Layouts do
       title={@label && "#{@number} #{@label}"}
       aria-label={@label && "#{@number} #{@label}"}
       class={[
-        "shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-bold leading-[16px]",
-        (@tone == :attention && "bg-[#fbf1df] text-[#cf8a24]") || "bg-[#eeedfb] text-[#5b57d6]"
+        "shrink-0 rounded-full px-[7px] py-px text-[10px] font-extrabold leading-[1.45]",
+        (@tone == :attention && "bg-[#fdf3dc] text-[#8a5a00]") || "bg-[#eceae4] text-[#3a382f]"
       ]}
     >
-      {@number}
+      {Localized.number(@number)}
     </span>
     """
   end
@@ -779,6 +852,11 @@ defmodule MishkaCmsCore.Layouts do
   "Subscriptions" keeps its row beside them; a longer one takes its second line and the bar grows
   by it.
 
+  On the page of one thing in a section with a phone menu (`section.back`) a back arrow stands in
+  the menu button's place on a phone. The heading names where it goes over the page's own title
+  (`page_title`) and opens no sheet. A page that belongs somewhere else than its list, a run to its
+  workflow, assigns `:topbar_back` itself: `%{label: name, path: path}`.
+
   On a touch screen wider than 560px (a tablet, `pointer-coarse:`) every button of the bar is 44px, the
   size a finger needs, and the rows of the bell's panel and the status panel keep their 44px rows.
   The search box gives way to the phone's search button once it has less than 12rem of the bar
@@ -805,6 +883,11 @@ defmodule MishkaCmsCore.Layouts do
     doc:
       "`@topbar_menu`, the pages of the section's sheet, `MishkaCmsCore.Sidebar.section_menu/2`"
 
+  attr :back, :map,
+    default: nil,
+    doc: "the page's own `@topbar_back` (`%{label: name, path: path}`), before the section's"
+
+  attr :page_title, :string, default: nil, doc: "the title of the page of one thing, on a phone"
   attr :counts, :map, default: %{}, doc: "`@sidebar_counts`, the numbers the sheet's pages show"
   attr :placeholder, :string, default: nil
   attr :notification_count, :integer, default: 0
@@ -834,7 +917,8 @@ defmodule MishkaCmsCore.Layouts do
         bell_count: assigns.notification_count + TopbarNeeds.total(assigns.needs),
         status_level: TopbarStatus.level(assigns.status),
         section: assigns.section || %{eyebrow: nil, title: nil},
-        sheet?: assigns.menu != []
+        sheet?: assigns.menu != [],
+        up: assigns.section[:back] && (assigns.back || assigns.section.back)
       )
 
     ~H"""
@@ -850,18 +934,36 @@ defmodule MishkaCmsCore.Layouts do
         title={gettext("Open menu")}
         class={[
           "hidden size-[39px] shrink-0 items-center justify-center rounded-[11px] border border-[#ecebe6] bg-white text-[#5c5a54] pointer-coarse:size-11 max-[980px]:flex!",
+          @up && "max-[640px]:hidden!",
           phone_button()
         ]}
       >
         <.icon name="hero-bars-3" class="size-[18px]" />
       </button>
 
+      <.link
+        :if={@up}
+        id="admin-phone-back"
+        navigate={@up.path}
+        aria-label={gettext("Back to {$label}", label: label(@up.label))}
+        class={[
+          "hidden shrink-0 items-center justify-center text-[#5c5a54] max-[640px]:flex!",
+          phone_button()
+        ]}
+      >
+        <.icon name="hero-chevron-left" class="size-[18px] rtl:rotate-180" />
+      </.link>
+
       <div
         id="admin-phone-section"
         class="hidden min-w-0 flex-1 max-[640px]:block!"
       >
+        <.phone_heading
+          :if={@up}
+          section={%{eyebrow: @up.label, title: @page_title || @section.title}}
+        />
         <button
-          :if={@sheet?}
+          :if={@sheet? && !@up}
           type="button"
           id="admin-section-switch"
           aria-haspopup="dialog"
@@ -872,7 +974,7 @@ defmodule MishkaCmsCore.Layouts do
         >
           <.phone_heading section={@section} chevron />
         </button>
-        <.phone_heading :if={!@sheet?} section={@section} />
+        <.phone_heading :if={!@sheet? && !@up} section={@section} />
       </div>
 
       <div class={["contents", @sheet? && "max-[640px]:hidden!"]}>
@@ -892,7 +994,6 @@ defmodule MishkaCmsCore.Layouts do
         section={@section}
         menu={@menu}
         counts={@counts}
-        current_path={@current_path}
         current_user={@current_user}
       />
 
@@ -1384,7 +1485,6 @@ defmodule MishkaCmsCore.Layouts do
   attr :section, :map, required: true
   attr :menu, :list, required: true
   attr :counts, :map, default: %{}
-  attr :current_path, :string, default: nil
   attr :current_user, :any, default: nil
 
   # The phone's sheet of a section that sets `phone_menu`: its pages as tiles, the pages under one
@@ -1398,6 +1498,7 @@ defmodule MishkaCmsCore.Layouts do
     assigns =
       assign(assigns,
         hide: hide,
+        here: assigns.section[:here],
         search:
           hide
           |> JS.show(to: "#admin-topbar-search-sheet", display: "flex")
@@ -1441,7 +1542,8 @@ defmodule MishkaCmsCore.Layouts do
               data-key={entry.key}
               class={[
                 "rounded-[14px] border p-1",
-                (here?(entry, @current_path) && "border-[#c3c1f0] bg-[#f2f1fc]") ||
+                (Enum.any?([entry | entry.children], &(&1.key == @here)) &&
+                   "border-[#c3c1f0] bg-[#f2f1fc]") ||
                   "border-[#ecebe6] bg-white"
               ]}
             >
@@ -1451,7 +1553,7 @@ defmodule MishkaCmsCore.Layouts do
                 class="flex min-h-[46px] w-full items-center gap-[9px] px-2 text-start"
               >
                 <span class="flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-[#f2f1fc] text-[#4f4bcc]">
-                  <.icon name={entry.icon} class="size-[15px]" />
+                  <.entry_icon item={entry} class="size-[15px]" />
                 </span>
                 <span class="min-w-0 flex-1 text-[13px] font-bold text-[#17161a]">
                   {label(entry.label)}
@@ -1468,10 +1570,10 @@ defmodule MishkaCmsCore.Layouts do
                   navigate={kid.path}
                   phx-click={@hide}
                   data-key={kid.key}
-                  aria-current={on?(kid, @current_path) && "page"}
+                  aria-current={kid.key == @here && "page"}
                   class={[
                     "inline-flex min-h-10 items-center rounded-[9px] border px-2.5 text-[11.5px] font-bold",
-                    (on?(kid, @current_path) && "border-[#5b57d6] bg-white text-[#4f4bcc]") ||
+                    (kid.key == @here && "border-[#5b57d6] bg-white text-[#4f4bcc]") ||
                       "border-[#ecebe6] bg-[#faf9f6] text-[#3a382f]"
                   ]}
                 >
@@ -1507,13 +1609,6 @@ defmodule MishkaCmsCore.Layouts do
     </.portal>
     """
   end
-
-  defp here?(_entry, nil), do: false
-
-  defp here?(entry, path), do: Enum.any?([entry | entry.children], &on?(&1, path))
-
-  defp on?(_item, nil), do: false
-  defp on?(item, path), do: path == item.path or String.starts_with?(path, item.path <> "/")
 
   defp phone_button,
     do:
@@ -1672,9 +1767,9 @@ defmodule MishkaCmsCore.Layouts do
 
   # The row drawn in the open page's colours: the entry of the page, and the top row holding it, as
   # the design highlights the parent while one of its children is open.
-  defp lit?("page", _nested), do: true
-  defp lit?("true", false), do: true
-  defp lit?(_mark, _nested), do: false
+  defp lit?("page", _level), do: true
+  defp lit?("true", 0), do: true
+  defp lit?(_mark, _level), do: false
 
   defp fold(id) do
     JS.toggle_class("hidden", to: "#" <> id)

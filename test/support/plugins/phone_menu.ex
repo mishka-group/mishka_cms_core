@@ -6,7 +6,8 @@ defmodule MishkaCmsCore.Test.Plugins.PhoneMenu do
   @moduledoc """
   Test plugin: one `sidebar:menus` entry under Plugins, "Desk", that sets `phone_menu`, with two
   pages under it ("Board" with "Live" under it, and "Rules") and a third, "Vault", that asks for a
-  permission of its own.
+  permission of its own. A rule's log (`/log`) is no entry and keeps "Rules" marked. "Rules" has an
+  icon of its own.
   """
   use MishkaInstaller.Event.Hook, event: "sidebar:menus"
 
@@ -46,6 +47,15 @@ defmodule MishkaCmsCore.Test.Plugins.PhoneMenu do
              path: @root <> "/rules",
              parent: "desk",
              order: 20,
+             icon_path: "M4 6h16",
+             permissions: [@desk]
+           },
+           %{
+             key: "desk.log",
+             label: "Log",
+             path: @root <> "/log",
+             nav: false,
+             mark: "desk.rules",
              permissions: [@desk]
            },
            %{

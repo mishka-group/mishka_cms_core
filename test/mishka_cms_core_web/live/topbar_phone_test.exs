@@ -13,6 +13,7 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
 
   import Phoenix.LiveViewTest
   import MishkaCmsCore.Test.Factory
+  import MishkaCmsCore.Test.Text, only: [unmarked: 1]
 
   alias MishkaCmsCore.Layouts
   alias MishkaCmsCore.Sidebar
@@ -72,12 +73,13 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
 
     test "names its top entry over every page of it, at any depth" do
       assert Sidebar.section(@desk <> "/board/live") ==
-               %{eyebrow: "Desk", title: "Live", menu: "desk"}
+               %{eyebrow: "Desk", title: "Live", menu: "desk", here: "desk.board.live"}
 
       assert Sidebar.section(@desk <> "/rules") == %{
                eyebrow: "Desk",
                title: "Rules",
-               menu: "desk"
+               menu: "desk",
+               here: "desk.rules"
              }
     end
 
@@ -148,6 +150,82 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
       assert attr(sheet, "[data-key='desk.board.live']", "aria-current") == "page"
       assert classes(sheet, "[data-key='desk.board.live']") =~ "border-[#5b57d6]"
       assert sheet |> LazyHTML.query("[data-key='desk.rules'][aria-current]") |> Enum.empty?()
+    end
+
+    test "the sheet marks the entry the sidebar does, also for a page that is no entry" do
+      user = create_user_with_permissions!(["admin:dashboard:probe_desk"])
+      menu = Sidebar.section_menu(user, "desk")
+
+      marked = fn path ->
+        assert %{trail: trail} = Sidebar.menu(user, path)
+        assert List.last(trail) == Sidebar.section(path).here
+
+        [section: Sidebar.section(path), menu: menu, current_path: path]
+        |> topbar()
+        |> LazyHTML.query("template#admin-section-sheet-portal")
+        |> LazyHTML.to_html()
+        |> String.replace(~r{\A<template[^>]*>|</template>\z}, "")
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.query("div[data-key][class*='bg-[#f2f1fc]']")
+        |> LazyHTML.attribute("data-key")
+      end
+
+      assert marked.(@desk) == []
+      assert marked.(@desk <> "/rules") == ["desk.rules"]
+      assert marked.(@desk <> "/log/7") == ["desk.rules"]
+      assert marked.(@desk <> "/board/live") == ["desk.board"]
+    end
+
+    test "an entry's own icon is drawn in place of its heroicon" do
+      user = create_user_with_permissions!(["admin:dashboard:probe_desk"])
+
+      sheet =
+        [section: Sidebar.section(@desk <> "/rules"), menu: Sidebar.section_menu(user, "desk")]
+        |> topbar()
+        |> LazyHTML.query("template#admin-section-sheet-portal")
+        |> LazyHTML.to_html()
+        |> String.replace(~r{\A<template[^>]*>|</template>\z}, "")
+        |> LazyHTML.from_fragment()
+
+      assert attr(sheet, "[data-key='desk.rules'] svg[data-icon-path] path", "d") == "M4 6h16"
+      assert sheet |> LazyHTML.query("[data-key='desk.rules'] .hero-squares-2x2") |> Enum.empty?()
+      refute sheet |> LazyHTML.query("[data-key='desk.board'] .hero-squares-2x2") |> Enum.empty?()
+    end
+
+    test "the page of one thing has a back arrow in the menu button's place, and no sheet to open" do
+      user = create_user_with_permissions!(["admin:dashboard:probe_desk"])
+      one = @desk <> "/rules/42"
+      section = Sidebar.section(one)
+      assert section.back == %{label: "Rules", path: @desk <> "/rules"}
+
+      bar =
+        &topbar(
+          [section: section, menu: Sidebar.section_menu(user, "desk"), current_path: one] ++ &1
+        )
+
+      html = bar.(page_title: "Refunds")
+      assert attr(html, "#admin-phone-back", "href") == @desk <> "/rules"
+      assert html |> attr("#admin-phone-back", "aria-label") |> unmarked() == "Back to Rules"
+      assert classes(html, "#admin-phone-back") =~ "#{@phone}:flex!"
+      assert classes(html, "#admin-menu-button") =~ "#{@phone}:hidden!"
+      assert text(html, "#admin-phone-section [data-role=eyebrow]") == "Rules"
+      assert text(html, "#admin-phone-section [data-role=title]") == "Refunds"
+      assert html |> LazyHTML.query("#admin-section-switch") |> Enum.empty?()
+      refute html |> LazyHTML.query("#admin-section-sheet-portal") |> Enum.empty?()
+
+      # A page that belongs somewhere else than its list says where.
+      html = bar.(back: %{label: "Nightly", path: "/admin/elsewhere/7"})
+      assert attr(html, "#admin-phone-back", "href") == "/admin/elsewhere/7"
+      assert text(html, "#admin-phone-section [data-role=eyebrow]") == "Nightly"
+      assert text(html, "#admin-phone-section [data-role=title]") == "Rules"
+    end
+
+    test "a page of the menu keeps the menu button, also when it names a way back" do
+      html =
+        topbar(section: Sidebar.section(@desk <> "/rules"), back: %{label: "X", path: "/x"})
+
+      assert html |> LazyHTML.query("#admin-phone-back") |> Enum.empty?()
+      refute classes(html, "#admin-menu-button") =~ "#{@phone}:hidden!"
     end
 
     test "a page of a section without it keeps the plain heading, the search and the account" do
