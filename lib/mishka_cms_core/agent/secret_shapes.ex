@@ -47,12 +47,12 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
 
   `secret_shaped?/1` runs on every string a receipt or a call log would keep, so it reads no
   process and queries nothing: the leads (the built-in ones and the plugins') are one list kept in
-  `:persistent_term`, with the one anchored regular expression built from them, beside a stamp of
-  the plugins that built it: the module the event runs now and its plugins as the installer
-  compiled them. Each call compares the stamp (two term reads) and runs that one expression, which
-  fails on the value's first byte for an ordinary identifier. Nothing is compiled per call: a
-  plugin started, stopped or recompiled changes the stamp, so the next call builds the list and the
-  expression again, once.
+  `:persistent_term`, with the one anchored regular expression of the other shapes, beside a stamp
+  of the plugins that built it: the module the event runs now and its plugins as the installer
+  compiled them. Each call compares the stamp (two term reads), then the start of the value with
+  the leads and with that one expression, which fails on the value's first byte for an ordinary
+  identifier. Nothing is compiled per call: a plugin started, stopped or recompiled changes the
+  stamp, so the next call builds the list again, once.
   """
 
   alias MishkaInstaller.Event.{Hook, ModuleStateCompiler}
@@ -62,17 +62,6 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
 
   @built_in ~w(sk_ rk_ pk_ sk- ghp_ gho_ ghu_ ghs_ ghr_ github_pat_ xapp- xoxa- xoxb- xoxc- xoxd- xoxe- xoxe.
               xoxp- xoxr- xoxs- whsec_)
-
-  # A header value (`Bearer abc`, `basic abc`), a JSON Web Token (`eyJ<header>.<payload>`), an AWS
-  # access key id, a Google API key, or a PEM block of a private key.
-  @shapes [
-            ~S/(?i:bearer|basic)\s/,
-            ~S/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]/,
-            ~S/(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])/,
-            ~S/AIza[A-Za-z0-9_-]{35}/,
-            ~S/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY/
-          ]
-          |> Enum.join("|")
 
   @doc "The event a plugin adds its own key leads on."
   @spec event() :: String.t()
@@ -93,7 +82,10 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
       false
   """
   @spec secret_shaped?(term()) :: boolean()
-  def secret_shaped?(value) when is_binary(value), do: Regex.match?(elem(kept(), 2), value)
+  def secret_shaped?(value) when is_binary(value) do
+    {_stamp, leads, shapes} = kept()
+    String.starts_with?(value, leads) or Regex.match?(shapes, value)
+  end
 
   def secret_shaped?(_other), do: false
 
@@ -111,7 +103,7 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
     stamp = stamp()
 
     case :persistent_term.get(@kept, nil) do
-      {^stamp, _leads, _regex} = kept -> kept
+      {^stamp, _leads, _shapes} = kept -> kept
       _stale -> built(stamp)
     end
   end
@@ -127,17 +119,22 @@ defmodule MishkaCmsCore.Agent.SecretShapes do
 
   defp built(stamp) do
     leads = @built_in ++ plugged(stamp)
-    kept = {stamp, leads, expression(leads)}
+    kept = {stamp, leads, shapes()}
     :persistent_term.put(@kept, kept)
     kept
   end
 
-  # One anchored expression for every lead and shape: a value that starts with none of them fails
-  # on its first byte.
-  defp expression(leads) do
-    leads
-    |> Enum.map_join("|", &Regex.escape/1)
-    |> then(&Regex.compile!("\\A(?:#{&1}|#{@shapes})"))
+  # A header value (`Bearer abc`, `basic abc`), a JSON Web Token (`eyJ<header>.<payload>`), an AWS
+  # access key id, a Google API key, or a PEM block of a private key: a value that starts with none
+  # of them fails on its first byte.
+  defp shapes do
+    ~r/\A(?:
+      (?i:bearer|basic)\s
+      | eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]
+      | (?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])
+      | AIza[A-Za-z0-9_-]{35}
+      | -----BEGIN\ (?:[A-Z0-9]+\ )*PRIVATE\ KEY
+    )/x
   end
 
   defp plugged(nil), do: []
