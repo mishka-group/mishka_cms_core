@@ -1236,15 +1236,12 @@ defmodule MishkaCmsCore.Runtime.JsHook do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      prepare fn query, _context ->
-        js_hook_id = Ash.Query.get_argument(query, :js_hook_id)
+      filter expr(id == ^arg(:js_hook_id))
 
-        query
-        |> Ash.Query.filter(id == ^js_hook_id)
-        |> Ash.Query.load(
+      prepare fn query, _context ->
+        Ash.Query.load(query,
           sorted_versions:
-            MishkaCmsCore.Runtime.JsHook.Version
-            |> Ash.Query.for_read(:sorted_versions)
+            Ash.Query.for_read(MishkaCmsCore.Runtime.JsHook.Version, :sorted_versions)
         )
       end
     end

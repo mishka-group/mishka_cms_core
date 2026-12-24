@@ -1384,15 +1384,12 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      prepare fn query, _context ->
-        error_page_id = Ash.Query.get_argument(query, :error_page_id)
+      filter expr(id == ^arg(:error_page_id))
 
-        query
-        |> Ash.Query.filter(id == ^error_page_id)
-        |> Ash.Query.load(
+      prepare fn query, _context ->
+        Ash.Query.load(query,
           sorted_versions:
-            MishkaCmsCore.Runtime.ErrorPage.Version
-            |> Ash.Query.for_read(:sorted_versions)
+            Ash.Query.for_read(MishkaCmsCore.Runtime.ErrorPage.Version, :sorted_versions)
         )
       end
     end

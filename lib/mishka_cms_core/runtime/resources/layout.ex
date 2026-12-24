@@ -1527,15 +1527,12 @@ defmodule MishkaCmsCore.Runtime.Layout do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      prepare fn query, _context ->
-        layout_id = Ash.Query.get_argument(query, :layout_id)
+      filter expr(id == ^arg(:layout_id))
 
-        query
-        |> Ash.Query.filter(id == ^layout_id)
-        |> Ash.Query.load(
+      prepare fn query, _context ->
+        Ash.Query.load(query,
           sorted_versions:
-            MishkaCmsCore.Runtime.Layout.Version
-            |> Ash.Query.for_read(:sorted_versions)
+            Ash.Query.for_read(MishkaCmsCore.Runtime.Layout.Version, :sorted_versions)
         )
       end
     end

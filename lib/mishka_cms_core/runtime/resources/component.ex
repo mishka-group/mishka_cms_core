@@ -1868,15 +1868,12 @@ defmodule MishkaCmsCore.Runtime.Component do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      prepare fn query, _context ->
-        component_id = Ash.Query.get_argument(query, :component_id)
+      filter expr(id == ^arg(:component_id))
 
-        query
-        |> Ash.Query.filter(id == ^component_id)
-        |> Ash.Query.load(
+      prepare fn query, _context ->
+        Ash.Query.load(query,
           sorted_versions:
-            MishkaCmsCore.Runtime.Component.Version
-            |> Ash.Query.for_read(:sorted_versions)
+            Ash.Query.for_read(MishkaCmsCore.Runtime.Component.Version, :sorted_versions)
         )
       end
     end

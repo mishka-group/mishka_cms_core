@@ -603,15 +603,12 @@ defmodule MishkaCmsCore.Runtime.MediaCategory do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      prepare fn query, _context ->
-        category_id = Ash.Query.get_argument(query, :category_id)
+      filter expr(id == ^arg(:category_id))
 
-        query
-        |> Ash.Query.filter(id == ^category_id)
-        |> Ash.Query.load(
+      prepare fn query, _context ->
+        Ash.Query.load(query,
           sorted_versions:
-            MishkaCmsCore.Runtime.MediaCategory.Version
-            |> Ash.Query.for_read(:read_any)
+            Ash.Query.for_read(MishkaCmsCore.Runtime.MediaCategory.Version, :read_any)
         )
       end
     end

@@ -1708,15 +1708,11 @@ defmodule MishkaCmsCore.Runtime.Media do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
-      prepare fn query, _context ->
-        media_id = Ash.Query.get_argument(query, :media_id)
+      filter expr(id == ^arg(:media_id))
 
-        query
-        |> Ash.Query.filter(id == ^media_id)
-        |> Ash.Query.load(
-          sorted_versions:
-            MishkaCmsCore.Runtime.Media.Version
-            |> Ash.Query.for_read(:read_any)
+      prepare fn query, _context ->
+        Ash.Query.load(query,
+          sorted_versions: Ash.Query.for_read(MishkaCmsCore.Runtime.Media.Version, :read_any)
         )
       end
     end
