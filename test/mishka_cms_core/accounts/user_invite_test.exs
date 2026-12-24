@@ -12,6 +12,8 @@ defmodule MishkaCmsCore.Accounts.UserInviteTest do
   """
   use MishkaCmsCore.DataCase, async: false
 
+  import MishkaCmsCoreWeb.Test.AuthTestHelpers, only: [link_token: 1, received_link: 2]
+
   alias MishkaCmsCore.Accounts.User
   alias MishkaCmsCore.Agent.{Actions, CoreActions}
   alias MishkaCmsCore.Mail.Delivery
@@ -69,8 +71,7 @@ defmodule MishkaCmsCore.Accounts.UserInviteTest do
 
   test "the link sets the account's first password and confirms its address", ctx do
     {:ok, user} = invite(%{email: unique_email("linked")}, actor: ctx.admin, tenant: ctx.site.id)
-    strategy = AshAuthentication.Info.strategy!(User, :password)
-    {:ok, token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+    token = user.email |> received_link(:password_reset) |> link_token()
 
     assert {:ok, reset} =
              user

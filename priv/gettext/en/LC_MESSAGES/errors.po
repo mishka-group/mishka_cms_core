@@ -1325,7 +1325,7 @@ msgstr ""
 msgid "The upload %{name} needs Accepted Types, such as image/*, .pdf. Choose from: %{types}."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor_pending.ex:113
+#: lib/mishka_cms_core/accounts/_second_factor_pending.ex:128
 #, elixir-autogen, icu-format
 msgid "The second step's token is invalid or expired."
 msgstr ""

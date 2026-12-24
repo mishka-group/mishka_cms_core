@@ -22,13 +22,14 @@ defmodule MishkaCmsCore.Accounts.SecondFactor.Pending do
   require Ash.Query
 
   alias Ash.Query
-  alias AshAuthentication.{Errors.AuthenticationFailed, Jwt, TokenResource}
+  alias AshAuthentication.{Errors.AuthenticationFailed, Info, Jwt, TokenResource}
   alias MishkaCmsCore.Accounts.{Token, User}
 
   @purpose "second_factor"
   @lifetime {5, :minutes}
   @sign_in_lifetime {60, :seconds}
   @link_action "sign_in_with_magic_link"
+  @subject to_string(Info.authentication_subject_name!(User))
 
   @doc "A token that names `user` as waiting for its code, for five minutes."
   @spec token(User.t()) :: {:ok, String.t()} | {:error, term()}
@@ -45,15 +46,15 @@ defmodule MishkaCmsCore.Accounts.SecondFactor.Pending do
 
   @doc """
   The account `link`, the token of an emailed sign-in link, names among those of `tenant` (`nil`
-  for the masters), while the link still works; `:error` for anything else. It only reads: whoever
-  goes on with it revokes the link first.
+  for the masters), while the link still works; `:error` for anything else. An emailed link names
+  its account by the address it was sent to, looked up with the strategy's own action; one a caller
+  made with `AshAuthentication.Strategy.MagicLink.request_token_for/4` names it by its id. It only
+  reads: whoever goes on with it revokes the link first.
   """
   @spec linked(term(), String.t() | nil) :: {:ok, User.t()} | :error
   def linked(link, tenant) when is_binary(link) do
-    with {:ok, %{"act" => @link_action, "sub" => subject}, User} <-
-           Jwt.verify(link, User, tenant: tenant),
-         {:ok, %User{site_id: ^tenant} = user} <-
-           AshAuthentication.subject_to_user(subject, User, tenant: tenant) do
+    with {:ok, %{"act" => @link_action} = claims, User} <- Jwt.verify(link, User, tenant: tenant),
+         {:ok, %User{site_id: ^tenant} = user} <- account(claims, tenant) do
       {:ok, user}
     else
       _not_a_live_link_of_theirs -> :error
@@ -61,6 +62,20 @@ defmodule MishkaCmsCore.Accounts.SecondFactor.Pending do
   end
 
   def linked(_no_link, _tenant), do: :error
+
+  defp account(%{"sub" => @subject, "identity" => address}, tenant) do
+    strategy = Info.strategy!(User, :magic_link)
+
+    User
+    |> Query.set_context(%{private: %{ash_authentication?: true}})
+    |> Query.for_read(strategy.lookup_action_name, %{strategy.identity_field => address},
+      tenant: tenant
+    )
+    |> Ash.read_one()
+  end
+
+  defp account(%{"sub" => subject}, tenant),
+    do: AshAuthentication.subject_to_user(subject, User, tenant: tenant)
 
   @doc """
   The preparation of `sign_in_with_second_factor`, before the code is asked: only the account the

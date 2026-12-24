@@ -16,11 +16,13 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
   require Ash.Query
 
   import MishkaCmsCore.Test.Factory
+  import MishkaCmsCoreWeb.Test.AuthTestHelpers, only: [emailed_link: 2, link_token: 1]
 
   alias MishkaCmsCore.Accounts.SecondFactor
   alias MishkaCmsCore.Accounts.SecondFactor.{Needed, Pending}
   alias MishkaCmsCore.Accounts.{Token, User}
   alias MishkaCmsCore.Accounts.User.Notices.{RecoveryCodeUsed, SecondFactorTurnedOff}
+  alias MishkaCmsCore.Runtime.States.SiteState
 
   @password "Password123!"
 
@@ -180,7 +182,7 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
       user: user
     } do
       enable!(user)
-      {:ok, token} = magic_token(user)
+      token = magic_token(user)
       before = valid_tokens(user)
 
       for opts <- [
@@ -206,7 +208,7 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
     end
 
     test "names its account among its own site's only, and only while it works", %{user: user} do
-      {:ok, token} = magic_token(user)
+      token = magic_token(user)
       {:ok, pending} = Pending.token(user)
 
       assert {:ok, %User{id: id}} = Pending.linked(token, user.site_id)
@@ -221,6 +223,27 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
       assert Pending.linked(token, user.site_id) == :error
     end
 
+    test "names a master among the masters only", %{site: site} do
+      home = create_site!(active: true, master: true)
+      :ok = SiteState.save(Map.take(home, [:id, :name, :host, :priority, :active, :master]))
+      master = create_user_with_permissions!(["*"])
+      token = magic_token(master)
+
+      assert {:ok, %User{id: id}} = Pending.linked(token, nil)
+      assert id == master.id
+      assert Pending.linked(token, site.id) == :error
+    end
+
+    # The library's other shape of link, for a host or an extension that writes its own email.
+    test "names its account by its id when it was made for one", %{user: user} do
+      strategy = AshAuthentication.Info.strategy!(User, :magic_link)
+      {:ok, token} = AshAuthentication.Strategy.MagicLink.request_token_for(strategy, user)
+
+      assert {:ok, %User{id: id}} = Pending.linked(token, user.site_id)
+      assert id == user.id
+      assert Pending.linked(token, nil) == :error
+    end
+
     test "and its code step are no routes of the JSON:API" do
       actions =
         MishkaCmsCore.Accounts |> AshJsonApi.Domain.Info.routes() |> Enum.map(& &1.action)
@@ -231,7 +254,7 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
     end
 
     test "still signs in an account without one", %{user: user} do
-      {:ok, token} = magic_token(user)
+      token = magic_token(user)
 
       assert {:ok, %User{}} =
                User
@@ -588,10 +611,7 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
   defp find_needed(%{caused_by: cause}), do: find_needed(cause)
   defp find_needed(_other), do: nil
 
-  defp magic_token(user) do
-    strategy = AshAuthentication.Info.strategy!(User, :magic_link)
-    AshAuthentication.Strategy.MagicLink.request_token_for(strategy, user)
-  end
+  defp magic_token(user), do: user |> emailed_link(:magic_link) |> link_token()
 
   defp disable(user, code) do
     user

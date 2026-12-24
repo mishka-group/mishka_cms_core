@@ -21,6 +21,7 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
   use MishkaCmsCore.DataCase, async: false
 
   import MishkaCmsCore.Test.AuthContent
+  import MishkaCmsCoreWeb.Test.AuthTestHelpers, only: [emailed_link: 2, link_token: 1]
 
   require Ash.Query
 
@@ -683,9 +684,7 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
       site: site,
       pages: pages
     } do
-      user = user!(site)
-      strategy = AshAuthentication.Info.strategy!(MishkaCmsCore.Accounts.User, :password)
-      {:ok, reset_token} = AshAuthentication.Strategy.Password.reset_token_for(strategy, user)
+      reset_token = site |> user!() |> emailed_link(:password_reset) |> link_token()
       module = pages["/:lang/auth/password-reset/:token"]
       typed = %{"reset_token" => reset_token, "password" => "Abcdefg1!"}
 
