@@ -124,6 +124,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
       id={@id}
       data-role="admin-question"
       data-tone={@question.tone}
+      phx-hook="MishkaGervaz.UIAdapters.Tailwind.QuestionFocus"
+      data-focus={"#" <> @id <> "-reason"}
       phx-window-keydown="question_cancel"
       phx-key="escape"
       class="fixed inset-0 z-[60] flex items-center justify-center px-6 py-8 max-[640px]:items-end max-[640px]:p-0"
