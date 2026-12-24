@@ -14,6 +14,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.LayoutTest do
   import MishkaCmsCore.Test.VersionHelpers
   import MishkaCmsCoreWeb.Test.AuthTestHelpers
 
+  alias MishkaCmsCore.Runtime.Authoring.PageStarter
   alias MishkaCmsCoreWeb.Test.AreaApi
 
   @moduletag :unit
@@ -242,7 +243,6 @@ defmodule MishkaCmsCoreWeb.Api.Json.LayoutTest do
           %{
             "type" => "layout",
             "attributes" => %{
-              "name" => "Missing Template",
               "path" => "/test",
               "site_id" => site.id
             }
@@ -256,6 +256,36 @@ defmodule MishkaCmsCoreWeb.Api.Json.LayoutTest do
         )
 
       assert response.status in [400, 422]
+    end
+
+    test "master create without a template takes the empty starter", %{
+      master_user: master_user,
+      site: site
+    } do
+      token = sign_in_master(master_user)
+
+      response =
+        make_api_request(
+          @master_path,
+          %{
+            "type" => "layout",
+            "attributes" => %{
+              "name" => "Blank Master Layout",
+              "path" => "/blank",
+              "site_id" => site.id
+            }
+          },
+          method: :post,
+          headers: [
+            {"authorization", "Bearer #{token}"},
+            {"x-no-tenant", "true"},
+            {"content-type", "application/vnd.api+json"}
+          ]
+        )
+
+      assert response.status == 201
+      %{"data" => %{"attributes" => attributes}} = JSON.decode!(response.resp_body)
+      assert attributes["template"] == PageStarter.blank(:layout)
     end
 
     test "master create validates path must start with /", %{master_user: master_user, site: site} do
@@ -720,7 +750,6 @@ defmodule MishkaCmsCoreWeb.Api.Json.LayoutTest do
           %{
             "type" => "layout",
             "attributes" => %{
-              "name" => "Missing Template Layout",
               "path" => "/test"
             }
           },
@@ -732,6 +761,31 @@ defmodule MishkaCmsCoreWeb.Api.Json.LayoutTest do
         )
 
       assert response.status in [400, 422]
+    end
+
+    test "tenant create without a template takes the empty starter", %{tenant_admin: tenant_admin} do
+      token = sign_in_tenant(tenant_admin)
+
+      response =
+        make_api_request(
+          @tenant_path,
+          %{
+            "type" => "layout",
+            "attributes" => %{
+              "name" => "Blank Tenant Layout",
+              "path" => "/test"
+            }
+          },
+          method: :post,
+          headers: [
+            {"authorization", "Bearer #{token}"},
+            {"content-type", "application/vnd.api+json"}
+          ]
+        )
+
+      assert response.status == 201
+      %{"data" => %{"attributes" => attributes}} = JSON.decode!(response.resp_body)
+      assert attributes["template"] == PageStarter.blank(:layout)
     end
 
     test "tenant cannot create layout with another site_id", %{
