@@ -457,7 +457,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed do
 
                 <span class="inline-flex items-center gap-1 rounded-[20px] bg-[#eeedfb] px-[9px] py-[3px] text-[10.5px] font-semibold text-[#4f4bcc]">
                   <.icon name="hero-globe-alt" class="size-[11px]" />
-                  {site_name(@site_names, entry.site_id)}
+                  {entry[:site_label] || site_name(@site_names, entry.site_id)}
                 </span>
               </div>
 

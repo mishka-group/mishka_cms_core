@@ -392,6 +392,28 @@ defmodule MishkaCmsCore.Runtime.TranslationsTest do
                )
     end
 
+    # A word two parts of an extension both say comes twice in its list, and one repeated row in an
+    # insert makes Postgres refuse them all.
+    test "a key given twice is registered once, and the others with it", %{site: site} do
+      [hello, bye] = [unique("Hello"), unique("Bye")]
+
+      assert Translations.register(site.id, [hello, bye, hello]) == :ok
+
+      assert length(rows([hello, bye])) == 4
+    end
+
+    test "a key that cannot be stored is logged, and the others are registered", %{site: site} do
+      {key, long} = {unique("Hello"), String.duplicate("a", 501)}
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          assert Translations.register(site.id, [long, key]) == :ok
+        end)
+
+      assert length(rows([key])) == 2
+      assert log =~ "not every word was registered"
+    end
+
     test "adds nothing the second time", %{site: site} do
       key = unique("Hello")
       :ok = Translations.register(site.id, [key])

@@ -44,7 +44,7 @@ SPDX-License-Identifier: Apache-2.0
         </span>
 
         <button
-          :if={is_nil(@active_panel) and @fields != []}
+          :if={is_nil(@active_panel) and editable_any?(@fields)}
           type="button"
           id="settings-reset"
           phx-click="reset"
@@ -58,7 +58,7 @@ SPDX-License-Identifier: Apache-2.0
         </button>
 
         <button
-          :if={is_nil(@active_panel) and @fields != []}
+          :if={is_nil(@active_panel) and editable_any?(@fields)}
           id="settings-save"
           type="submit"
           form="settings-form"
@@ -172,6 +172,26 @@ SPDX-License-Identifier: Apache-2.0
       </nav>
 
       <div class="flex min-w-0 flex-col gap-[22px]">
+        <.note_box :if={@note} note={@note} />
+
+        <div
+          :if={@mail_none}
+          id="mail-not-sending"
+          role="status"
+          class="rounded-[15px] border border-[#f3e3c3] bg-[#fdf8ee] px-[18px] py-[14px]"
+        >
+          <p class="m-0 flex items-center gap-2 text-[13.5px] font-bold text-[#8a5514]">
+            <.icon name="hero-exclamation-triangle" class="size-[16px] shrink-0" />
+            {gettext("{$scope} can't send email", scope: scope_label(@active_scope))}
+          </p>
+          <p class="mb-0 mt-1 text-[12.5px] font-medium text-[#8a5a12]">
+            {@mail_none} {gettext(
+              "The people of this site get no sign-in link, password reset or confirmation email."
+            )}
+            {if @note, do: gettext("Masters get none either.")}
+          </p>
+        </div>
+
         <.form
           :if={is_nil(@active_panel)}
           for={@form}
@@ -224,12 +244,11 @@ SPDX-License-Identifier: Apache-2.0
                               <span class="text-[13.5px] font-semibold text-[#1b1a18]">
                                 {field_label(definition, @active_scope)}
                               </span>
-                              <span class={[
-                                badge_class(),
-                                scope_badge_class(definition, @active_scope)
-                              ]}>
-                                {scope_badge_label(definition, @active_scope)}
-                              </span>
+                              <.scope_badge
+                                definition={definition}
+                                active_scope={@active_scope}
+                                editable={editable}
+                              />
                             </div>
                             <div
                               :if={definition.description}
@@ -281,12 +300,11 @@ SPDX-License-Identifier: Apache-2.0
                               <span class="text-[13.5px] font-semibold text-[#1b1a18]">
                                 {field_label(definition, @active_scope)}
                               </span>
-                              <span class={[
-                                badge_class(),
-                                scope_badge_class(definition, @active_scope)
-                              ]}>
-                                {scope_badge_label(definition, @active_scope)}
-                              </span>
+                              <.scope_badge
+                                definition={definition}
+                                active_scope={@active_scope}
+                                editable={editable}
+                              />
                             </div>
                             <div
                               :if={definition.description}
@@ -368,14 +386,15 @@ SPDX-License-Identifier: Apache-2.0
             do: render.(%{id: @active_panel.id, current_user: @current_user})}
         </div>
 
-        <%!-- THE EMAIL TAB'S OWN: a test email through the scope's provider, and what was sent. Outside
-              the settings form, which a form inside it would break. --%>
+        <%!-- THE EMAIL TAB'S OWN: a test email through the site's provider, for whoever may change
+              it, and what was sent. Outside the settings form, which a form inside it would break. --%>
         <div
           :if={@active_tab == "email"}
           id="mail-panel"
           class="flex min-w-0 flex-col gap-[22px]"
         >
           <form
+            :if={@note not in [{:mail, :per_site}, {:mail, :master_only}]}
             id="mail-test-form"
             phx-submit="send_test_email"
             class="rounded-[18px] border border-[#ecebe6] bg-white px-[26px] py-[22px] shadow-[0_1px_2px_rgba(30,28,24,0.04)]"
@@ -385,7 +404,7 @@ SPDX-License-Identifier: Apache-2.0
             </h2>
             <p class="mt-1 text-[12.5px] font-medium text-[#8a877f]">
               {gettext(
-                "Sent now through this scope's saved provider and sender — save your changes first. The answer appears here and in the history below."
+                "Sent now through this site's saved provider and sender — save your changes first. The answer appears here and in the history below."
               )}
             </p>
             <div class="mt-4 flex flex-wrap items-center gap-2.5">

@@ -48,7 +48,9 @@ defmodule MishkaCmsCore.Settings.RegistryTest do
 
     # Defaults were written through to the durable store + RAM cache.
     assert Settings.get("cms.offline") == false
-    assert Settings.get("mailer.from") == ""
+    assert Settings.get("mailer.history_days") == 30
+    # A setting each site sets for itself has no Global value to seed.
+    assert Settings.get("mailer.from") == nil
   end
 
   test "by_category/1 and categories/0 group the definitions for the settings page" do

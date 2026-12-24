@@ -17,6 +17,8 @@ defmodule MishkaCmsCore.Install.BootstrapRunTest do
   use MishkaCmsCore.DataCase, async: false
 
   alias MishkaCmsCore.Install.{Bootstrap, Seeds}
+  alias MishkaCmsCore.Runtime.States.SettingsState
+  alias MishkaCmsCore.Settings
   alias MishkaCmsCore.Test.Installer
   alias MishkaCmsCore.Test.Plugins.SeedProbe
 
@@ -37,12 +39,16 @@ defmodule MishkaCmsCore.Install.BootstrapRunTest do
   setup_all do
     context = module_sandbox()
 
+    # The registry a boot loads before the installer runs: which settings a site sets for itself.
+    snapshot = SettingsState.snapshot()
+    Settings.load_definitions()
     :persistent_term.erase(:mishka_installed)
     dir = Path.join(System.tmp_dir!(), "bootstrap_media_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
     Application.put_env(:mishka_cms_core, :media_static_dir, dir)
 
     on_exit(fn ->
+      SettingsState.restore(snapshot)
       :persistent_term.erase(:mishka_installed)
       Application.delete_env(:mishka_cms_core, :media_static_dir)
       File.rm_rf(dir)
@@ -61,6 +67,7 @@ defmodule MishkaCmsCore.Install.BootstrapRunTest do
       password: @password,
       site_name: "My CMS",
       host: "example.com",
+      settings: %{"site.title" => "My CMS", "mailer.from" => "hello@example.com"},
       parts: %{"mishka_seed_probe" => ["pages", "samples"]},
       answers: %{"mishka_seed_probe" => %{"answer" => "42"}}
     }
@@ -74,6 +81,14 @@ defmodule MishkaCmsCore.Install.BootstrapRunTest do
       payloads: seeds(),
       phases: phases()
     })
+  end
+
+  test "a setting each site sets for itself is written on the new site, any other in Global", %{
+    install: %{site: site}
+  } do
+    assert Settings.get_own("mailer.from", nil, site.id) == "hello@example.com"
+    assert Settings.get("mailer.from") == nil
+    assert Settings.get("site.title") == "My CMS"
   end
 
   test "runs a plugin's chosen production parts on the new site, never a dev-only one", %{

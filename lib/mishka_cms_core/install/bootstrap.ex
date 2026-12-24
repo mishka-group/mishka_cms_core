@@ -306,8 +306,8 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     with :ok <- save_language_urls(answers, site), do: {:ok, %{}}
   end
 
-  def run_part("settings", answers, _foundation, _progress) do
-    apply_settings(Map.get(answers, :settings, %{}))
+  def run_part("settings", answers, %{site: site}, _progress) do
+    apply_settings(Map.get(answers, :settings, %{}), site.id)
     {:ok, %{}}
   end
 
@@ -447,9 +447,9 @@ defmodule MishkaCmsCore.Install.Bootstrap do
     :ok
   end
 
-  defp apply_settings(settings) when map_size(settings) == 0, do: :ok
+  defp apply_settings(settings, _site_id) when map_size(settings) == 0, do: :ok
 
-  defp apply_settings(settings) do
+  defp apply_settings(settings, site_id) do
     by_key = Map.new(Settings.definitions(), &{&1.key, &1})
 
     Enum.each(settings, fn {key, value} ->
@@ -458,8 +458,16 @@ defmodule MishkaCmsCore.Install.Bootstrap do
           :ok
 
         definition ->
-          Settings.put(key, value, category: definition.category, source: definition.source)
+          Settings.put(key, value,
+            site_id: written_on(definition, site_id),
+            category: definition.category,
+            source: definition.source
+          )
       end
     end)
   end
+
+  # Global holds no value of a setting each site sets for itself, such as the address it sends from.
+  defp written_on(%{scope: :site}, site_id), do: site_id
+  defp written_on(_definition, _site_id), do: nil
 end

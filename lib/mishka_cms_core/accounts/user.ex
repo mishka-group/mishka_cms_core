@@ -24,6 +24,15 @@ defmodule MishkaCmsCore.Accounts.User do
   custom senders for email notifications including confirmation emails, password
   reset instructions, and magic link delivery. Multi-tenancy support ensures users
   are properly isolated between sites while allowing authorized cross-site operations.
+
+  ## Plugins
+
+  `"cms_core:user:before_save"` hears an admin's create or update of an account before it is saved
+  (`tenant_create`, `master_create`, `invite`, `master_invite`, `tenant_update`, `master_form_update`,
+  and `update`, which `master_update` runs), and may refuse it with a sentence for a field: see
+  `MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook`. A password the admin typed is the
+  changeset's `:password` argument; `master_update` hands on only its hash, as a change of
+  `:hashed_password`.
   """
   use Ash.Resource,
     otp_app: :mishka_cms_core,
@@ -905,11 +914,11 @@ defmodule MishkaCmsCore.Accounts.User do
       end
     end
 
-    # THE CODE STEP OF A PROVIDER'S SIGN-IN, for an account with an authenticator: the token the
-    # sign-in page was handed instead of a session, and a current code — see
+    # THE CODE STEP OF A PROVIDER'S SIGN-IN OR A SIGN-IN LINK'S, for an account with an authenticator:
+    # the token the sign-in page was handed instead of a session, and a current code — see
     # `MishkaCmsCore.Accounts.SecondFactor.Pending`. Answers a sign-in token, as the password does.
     read :sign_in_with_second_factor do
-      description "Finishes a sign-in with a provider with a code from the account's authenticator."
+      description "Finishes a sign-in with a provider or a sign-in link with a code from the account's authenticator."
       get? true
 
       argument :token, :string do
@@ -1294,6 +1303,9 @@ defmodule MishkaCmsCore.Accounts.User do
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
 
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
+
       change fn changeset, context ->
         Ash.Changeset.change_attribute(changeset, :site_id, context.tenant)
       end
@@ -1335,6 +1347,9 @@ defmodule MishkaCmsCore.Accounts.User do
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
 
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
+
       change set_context(%{strategy_name: :password})
       change AshAuthentication.Strategy.Password.HashPasswordChange
 
@@ -1358,6 +1373,9 @@ defmodule MishkaCmsCore.Accounts.User do
         before_action?: true
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
 
       change fn changeset, context ->
         Ash.Changeset.change_attribute(changeset, :site_id, context.tenant)
@@ -1383,6 +1401,9 @@ defmodule MishkaCmsCore.Accounts.User do
         before_action?: true
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
 
       change manage_relationship(:permission_ids, :permissions,
                type: :append_and_remove,
@@ -1415,6 +1436,9 @@ defmodule MishkaCmsCore.Accounts.User do
         before_action?: true
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
 
       # Validate password confirmation if password is provided
       validate fn changeset, _context ->
@@ -1664,6 +1688,9 @@ defmodule MishkaCmsCore.Accounts.User do
       validate {MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference,
                 moves: true, label: dgettext_noop("errors", "account")},
                before_action?: true
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
     end
 
     update :master_form_update do
@@ -1694,6 +1721,9 @@ defmodule MishkaCmsCore.Accounts.User do
                 moves: true, label: dgettext_noop("errors", "account")}
 
       validate MishkaCmsCore.Accounts.Validations.ValidEmail
+
+      # An extension may refuse the write before it is saved, once the actor may make it.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :save}
 
       validate fn changeset, _context ->
         password = Ash.Changeset.get_argument(changeset, :password)
@@ -2038,15 +2068,23 @@ defmodule MishkaCmsCore.Accounts.User do
         allow_nil? false
       end
 
-      # The shape `AshAuthentication` builds for a magic link that does not register: the token names
-      # the account, and the account has to be there already.
-      prepare AshAuthentication.Strategy.MagicLink.SignInPreparation
+      # EVERY REFUSAL COMES BEFORE THE LINK IS SPENT, which the last preparation does as it signs in:
+      # a link refused here still works once the site is back, sign-in is open, or on the way to the
+      # code step.
+
+      # An offline site lets in only who may see it.
+      prepare &MishkaCmsCore.Accounts.AuthGate.prepare_offline/2
 
       # A sign-in, so closed with sign-in as well as with sign-in links — see `AuthGate`.
       prepare &MishkaCmsCore.Accounts.AuthGate.prepare(&1, &2, [:sign_in, :magic_link])
 
-      # A link proves the mailbox, not the authenticator — see `SecondFactor`.
+      # A link proves the mailbox, not the authenticator: in the browser the code is asked next — see
+      # `SecondFactor`.
       prepare &MishkaCmsCore.Accounts.SecondFactor.prepare(&1, &2, :refuse)
+
+      # The shape `AshAuthentication` builds for a magic link that does not register: the token names
+      # the account, and the account has to be there already.
+      prepare AshAuthentication.Strategy.MagicLink.SignInPreparation
 
       metadata :token, :string do
         allow_nil? false

@@ -937,8 +937,15 @@ defmodule MishkaCmsCore.CoreComponents do
     """
   end
 
+  @doc """
+  Shows the modal `id` and marks the element that has the focus with `data-opened-modal`, so
+  `hide_modal/2` gives it back there. It may run on the client, from a button's
+  `phx-click`, or be sent by the page after an event.
+  """
   def show_modal(js \\ %JS{}, id) when is_binary(id) do
     js
+    |> JS.remove_attribute("data-opened-modal", to: opener(id))
+    |> JS.set_attribute({"data-opened-modal", id}, to: ":focus")
     |> JS.show(to: "##{id}")
     |> JS.show(
       to: "##{id}-bg",
@@ -971,8 +978,14 @@ defmodule MishkaCmsCore.CoreComponents do
   defp form_component_id(resource) when is_atom(resource),
     do: MishkaGervaz.Resource.Info.Form.component_id(resource)
 
+  @doc """
+  Hides the modal `id` and gives the focus back to the element `show_modal/2` marked, while it is
+  still on the page. Run for a modal that is not open, as an Escape does, it moves nothing.
+  """
   def hide_modal(js \\ %JS{}, id) do
     js
+    |> JS.focus(to: opener(id))
+    |> JS.remove_attribute("data-opened-modal", to: opener(id))
     |> JS.hide(
       to: "##{id}-bg",
       transition: {"transition-all ease-in duration-200", "opacity-100", "opacity-0"}
@@ -981,6 +994,8 @@ defmodule MishkaCmsCore.CoreComponents do
     |> JS.hide(to: "##{id}", transition: {"block", "block", "hidden"})
     |> JS.remove_class("overflow-hidden", to: "body")
   end
+
+  defp opener(id), do: ~s([data-opened-modal="#{id}"])
 
   ## JS Commands
 

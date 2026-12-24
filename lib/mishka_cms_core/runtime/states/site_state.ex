@@ -401,6 +401,25 @@ defmodule MishkaCmsCore.Runtime.States.SiteState do
   end
 
   @doc """
+  `site_id` itself, or the master site's id for `nil`: the site whose own settings a scope reads
+  when a master has none of their own, as they sign in on the master site only. `nil` while the
+  installation has no master site.
+  """
+  @spec or_master(String.t() | nil) :: String.t() | nil
+  def or_master(nil) do
+    case get_by_master() do
+      {:ok, %{id: id}} -> id
+      {:error, :not_found} -> nil
+    end
+  end
+
+  def or_master(site_id), do: site_id
+
+  @doc "Whether `site_id` is the master site."
+  @spec master_site?(String.t() | nil) :: boolean()
+  def master_site?(site_id), do: is_binary(site_id) and or_master(nil) == site_id
+
+  @doc """
   Gets site by ID.
   """
   def get(id) do

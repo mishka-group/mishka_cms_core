@@ -166,6 +166,14 @@ defmodule MishkaCmsCore.Runtime.Resources.PageTest do
       assert page.template == MishkaCmsCore.Runtime.Authoring.PageStarter.blank()
     end
 
+    test "a page, a component and a layout say that their template may be left out" do
+      for resource <- [Page, MishkaCmsCore.Runtime.Component, MishkaCmsCore.Runtime.Layout],
+          action <- [:create, :master_create] do
+        %{allow_nil_input: left_out} = Ash.Resource.Info.action(resource, action)
+        assert :template in left_out, "#{inspect(resource)}.#{action}"
+      end
+    end
+
     test "validates format constraints" do
       site = create_site!()
 

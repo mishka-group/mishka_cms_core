@@ -8,6 +8,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.ComponentTest do
   import MishkaCmsCore.Test.VersionHelpers
   import MishkaCmsCoreWeb.Test.AuthTestHelpers
 
+  alias MishkaCmsCore.Runtime.Authoring.PageStarter
   alias MishkaCmsCoreWeb.Test.AreaApi
 
   @moduletag :unit
@@ -588,7 +589,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.ComponentTest do
       params = %{
         "type" => "component",
         "attributes" => %{
-          "name" => "Missing Template"
+          "template" => "<div>No name</div>"
         }
       }
 
@@ -605,6 +606,36 @@ defmodule MishkaCmsCoreWeb.Api.Json.ComponentTest do
         )
 
       assert response.status in [400, 422]
+    end
+
+    test "creates one without a template as the empty starter", %{
+      site: site,
+      tenant_admin: tenant_admin
+    } do
+      token = sign_in_tenant(tenant_admin)
+
+      params = %{
+        "type" => "component",
+        "attributes" => %{
+          "name" => "blank-box"
+        }
+      }
+
+      response =
+        make_api_request(
+          @tenant_path,
+          params,
+          method: :post,
+          headers: [
+            {"authorization", "Bearer #{token}"},
+            {"x-site-id", site.id},
+            {"content-type", "application/vnd.api+json"}
+          ]
+        )
+
+      assert response.status == 201
+      %{"data" => %{"attributes" => attributes}} = JSON.decode!(response.resp_body)
+      assert attributes["template"] == PageStarter.blank()
     end
 
     test "requires authentication", %{site: site} do

@@ -27,6 +27,9 @@ defmodule MishkaCmsCoreWeb.AuthController do
   - **Password Reset**: Secure password reset workflow
   - **Sign Out**: Session termination and cleanup, back to the page signed out from
 
+  An email confirmed by somebody who is signed in opens no session: the link confirms the account
+  its token names, and the session stays the one they had, of that account or of another.
+
   ## Success Flow
 
   Authentication success triggers:
@@ -54,9 +57,13 @@ defmodule MishkaCmsCoreWeb.AuthController do
   - **Return Path Never Stored**: The destination travels as a `MishkaCmsCoreWeb.ReturnTo` token, so
     the session holds nothing to clean up. A sign-out follows one the same way (the site header's
     Sign out signs the page it is on), and goes home without one
-  - **Second Factor**: An account with an authenticator gets a session only from the password
-    sign-in, which asked for its code (`MishkaCmsCore.Accounts.SecondFactor`); any other way in
-    ends on the sign-in page with its token revoked
+  - **Second Factor**: An account with an authenticator gets a session only after its code
+    (`MishkaCmsCore.Accounts.SecondFactor`). The password sign-in asks for it itself; a provider's
+    and a sign-in link's go on to the sign-in page's code step with a token that signs nobody in;
+    any other way in ends on the sign-in page with its token revoked
+  - **Accounts Kept**: On the master site, a sign-in that asked for the masters' accounts
+    (`?master_user=true`) comes back to a sign-in page that still does, whatever it is told there;
+    every other site signs in its own accounts only
   - **XSS Prevention**: Secure session handling prevents cross-site attacks
 
   ## Error Message Examples
@@ -195,6 +202,47 @@ defmodule MishkaCmsCoreWeb.AuthController do
     end)
   end
 
+  # A CONFIRMATION LINK OPENED WHILE SIGNED IN confirms the account its token names and leaves the
+  # session as it was, so nobody is moved into another account by a link. Only the account's own
+  # session is told that its address is confirmed.
+  def success(
+        %{assigns: %{current_user: %{id: signed_in}}} = conn,
+        {:confirm_new_user, :confirm},
+        user,
+        token
+      ) do
+    if is_binary(token), do: Token.revoke_unissued(token)
+    return_to = landing(conn)
+
+    message =
+      case user.id do
+        ^signed_in ->
+          gettext("Your email address has now been confirmed")
+
+        _another ->
+          gettext(
+            "The account this link was sent for is now confirmed. You stay signed in to yours."
+          )
+      end
+
+    %{message: said} =
+      Hook.call("AuthController.Success.EmailConfirmed", %{
+        conn: conn,
+        user: user,
+        message: message
+      })
+
+    :telemetry.execute(
+      [:mishka_cms, :auth, :activity],
+      %{count: 1},
+      %{activity_type: :email_confirmation, user_id: user.id, return_path: return_to}
+    )
+
+    conn
+    |> put_flash(:success, said)
+    |> redirect(to: return_to)
+  end
+
   def success(conn, activity, user, token) do
     cond do
       refused?(conn, user) -> refuse(conn, user)
@@ -207,9 +255,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
   # A PROVIDER'S SIGN-IN OF AN ACCOUNT WITH AN AUTHENTICATOR goes on to the sign-in page's code step
   # with a token that only waits for the code (`MishkaCmsCore.Accounts.SecondFactor.Pending`),
-  # and no session. A master's goes on as a master sign-in (`?master_user=true`): the sign-in page
-  # forgets the master sign-in when it is opened without it (`SiteLookupPlug`), and would then check
-  # a master's token as one of the site's.
+  # and no session.
   defp code_step?({strategy, :callback}, user) when strategy in @provider_strategies,
     do: SecondFactor.asked?(user)
 
@@ -220,24 +266,17 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
     case SecondFactor.Pending.token(user) do
       {:ok, pending} ->
-        redirect(conn,
-          to: sign_in_page(conn) <> "?" <> URI.encode_query(code_step_query(user, pending))
-        )
+        query = conn |> return_query() |> Map.put("second_step", pending)
+        redirect(conn, to: sign_in_page(conn, "", query))
 
       {:error, _error} ->
         second_factor_owed(conn, nil)
     end
   end
 
-  defp code_step_query(%{site_id: nil}, pending),
-    do: %{"second_step" => pending, "master_user" => "true"}
-
-  defp code_step_query(_site_account, pending), do: %{"second_step" => pending}
-
-  # A WAY IN THAT ASKED NO AUTHENTICATOR CODE opens no session for an account that has one: only the
-  # password sign-in asks for it (`MishkaCmsCore.Accounts.SecondFactor`). A sign-in link is refused
-  # before it gets here; a password reset of such an account ends on the sign-in page instead, and
-  # the token it was handed is revoked.
+  # A WAY IN THAT ASKED NO AUTHENTICATOR CODE opens no session for an account that has one. A sign-in
+  # link is refused before it gets here and goes on to the code step (`not_taken/3`); a password
+  # reset of such an account ends on the sign-in page instead, and the token it was handed is revoked.
   defp second_factor_skipped?({:password, how}, _user)
        when how in [:sign_in, :sign_in_with_token],
        do: false
@@ -284,16 +323,39 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
   # THE SIGN-IN PAGE IN THE LANGUAGE THE VISITOR READS PAGES IN — the one the last page they read
   # left in the session (`MishkaCmsCore.Runtime.Plugs.LanguagePlug`), so a sign-in started on
-  # `/ar/auth` comes back to `/ar/auth`.
-  defp sign_in_page(conn) do
+  # `/ar/auth` comes back to `/ar/auth`. `under` is a page under it (`"/magic-link"`).
+  #
+  # FOR THE ACCOUNTS THE SIGN-IN ASKED FOR: the master site forgets a master sign-in when a sign-in
+  # page is opened without `?master_user=true` (`SiteLookupPlug`), which would then take the right
+  # password of a master for a wrong one of the site's. Every other site ignores the flag, so it is
+  # never sent there.
+  defp sign_in_page(conn, under \\ "", query \\ %{}) do
     site_id =
       case conn.assigns[:current_site] do
         %{id: id} -> id
         _no_site -> nil
       end
 
-    path(conn, SiteLookupPlug.auth_address(get_session(conn, Languages.session()), site_id))
+    address =
+      path(conn, SiteLookupPlug.auth_address(get_session(conn, Languages.session()), site_id))
+
+    case Map.merge(query, accounts(conn)) do
+      none when none == %{} -> address <> under
+      query -> address <> under <> "?" <> URI.encode_query(query)
+    end
   end
+
+  defp accounts(%{assigns: %{current_site: %{master: true}}} = conn),
+    do: if(get_session(conn, :master_mode) == true, do: %{"master_user" => "true"}, else: %{})
+
+  defp accounts(_not_the_master_site), do: %{}
+
+  # The `return_to` the request carried, when this application signed it.
+  defp return_query(%{params: %{"return_to" => return_to}} = conn) do
+    if ReturnTo.verify(conn, return_to), do: %{"return_to" => return_to}, else: %{}
+  end
+
+  defp return_query(_conn), do: %{}
 
   # AN OFFLINE SITE SIGNS IN ONLY THOSE WHO MAY SEE IT. Every way in ends here — password, magic
   # link, password reset, OAuth, `?master_user=true` — so this is the one place that has to ask. An
@@ -332,10 +394,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
           |> then(&Hook.call("AuthController.Success.BeforeAuth", &1))
           |> Map.get(:conn)
 
-        # SOMEWHERE ON THIS SITE, OR NOWHERE. `return_to` is a token `MishkaCmsCoreWeb.ReturnTo`
-        # signed over a path the router matched, so nothing anyone writes into the URL is followed:
-        # whatever does not verify goes home.
-        return_to = ReturnTo.verify(conn, conn.params["return_to"]) || path(conn, "/")
+        return_to = landing(conn)
 
         {activity_type, message} =
           case activity do
@@ -384,6 +443,11 @@ defmodule MishkaCmsCoreWeb.AuthController do
     )
   end
 
+  # SOMEWHERE ON THIS SITE, OR NOWHERE. `return_to` is a token `MishkaCmsCoreWeb.ReturnTo` signed over
+  # a path the router matched, so nothing anyone writes into the URL is followed: whatever does not
+  # verify goes home.
+  defp landing(conn), do: ReturnTo.verify(conn, conn.params["return_to"]) || path(conn, "/")
+
   # A FIRST PASSWORD, NOT A RESET: an account that had none (a buyer's who paid as a guest), or a
   # link its maker mailed with `setup: true` for an account it gave a random password
   # (`MishkaCmsCore.Accounts.Helper.auth_link/5`), whose signed `return_to` says so.
@@ -400,8 +464,39 @@ defmodule MishkaCmsCoreWeb.AuthController do
   # password — see `MishkaCmsCore.Accounts.AuthRateLimit`.
   def failure(conn, activity, reason) do
     case AuthRateLimit.limited(reason) do
-      nil -> failed(conn, activity, reason)
+      nil -> not_taken(conn, activity, reason)
       limited -> rate_limited(conn, limited)
+    end
+  end
+
+  # A SIGN-IN LINK ITS ACTION REFUSED IS NOT SPENT, and still names its account: one with an
+  # authenticator goes on to the code step, where the link is spent, and one an offline site does not
+  # let in is told so. The gate was asked before the authenticator, so a closed sign-in is said first.
+  defp not_taken(conn, {:magic_link, :sign_in} = activity, reason) do
+    link = link_token(conn.params)
+
+    case SecondFactor.Pending.linked(link, Ash.PlugHelpers.get_tenant(conn)) do
+      {:ok, user} ->
+        cond do
+          refused?(conn, user) -> refuse(conn, user)
+          SecondFactor.refusal(reason) == :password -> link_code_step(conn, user, link)
+          true -> failed(conn, activity, reason)
+        end
+
+      :error ->
+        failed(conn, activity, reason)
+    end
+  end
+
+  defp not_taken(conn, activity, reason), do: failed(conn, activity, reason)
+
+  defp link_token(%{"user" => %{"token" => link}}), do: link
+  defp link_token(params), do: params["token"]
+
+  defp link_code_step(conn, user, link) do
+    case Token.revoke(link) do
+      :ok -> code_step(conn, user, nil)
+      {:error, _not_spent} -> second_factor_owed(conn, nil)
     end
   end
 
@@ -516,8 +611,8 @@ defmodule MishkaCmsCoreWeb.AuthController do
   # A WAY IN THE SITE HAS CLOSED, said as itself rather than as a wrong password — the refusal comes
   # only after the password or the token was right. See `MishkaCmsCore.Accounts.AuthGate`.
   #
-  # AN AUTHENTICATOR CODE STILL OWED, likewise: a sign-in link to an account with one, or a password
-  # posted without its code. See `MishkaCmsCore.Accounts.SecondFactor`.
+  # AN AUTHENTICATOR CODE STILL OWED, likewise: a password posted without its code. See
+  # `MishkaCmsCore.Accounts.SecondFactor`.
   #
   # A CAPTCHA NOT PASSED, likewise, and before either: the refusal comes before the password is
   # checked. See `MishkaCmsCore.Accounts.CaptchaCheck`.
@@ -608,9 +703,7 @@ defmodule MishkaCmsCoreWeb.AuthController do
           activity,
           reason,
           :confirm_link_spent,
-          gettext(
-            "This confirmation link was used already or has ended. Sign in, or ask for a sign-in link."
-          )
+          confirm_spent_message(conn)
         )
 
       # A PROVIDER'S SIGN-IN THAT DID NOT FINISH — cancelled there, expired, or the site does not
@@ -637,6 +730,15 @@ defmodule MishkaCmsCoreWeb.AuthController do
     end
   end
 
+  defp confirm_spent_message(%{assigns: %{current_user: %{id: _signed_in}}}),
+    do: gettext("This confirmation link was used already or has ended. You are still signed in.")
+
+  defp confirm_spent_message(_nobody_signed_in),
+    do:
+      gettext(
+        "This confirmation link was used already or has ended. Sign in, or ask for a sign-in link."
+      )
+
   # `AuthController.Failure.SpentLink` may word it.
   defp spent_link(conn, activity, reason, failure_type, message) do
     %{conn: conn, activity: activity, reason: reason, message: message}
@@ -646,19 +748,18 @@ defmodule MishkaCmsCoreWeb.AuthController do
 
   # A SPENT LINK IS ANSWERED WHERE A NEW ONE IS ASKED FOR, with the `return_to` it carried, so the
   # new link lands where the old one would have: the sign-in link page for a sign-in link, the
-  # forgot-password page for a reset. Anything else goes back to sign in.
+  # forgot-password page for a reset. Somebody signed in who opened a spent confirmation link lands
+  # where a good one would have taken them, as the sign-in page is not for them. Anything else goes
+  # back to sign in.
   defp failure_page(conn, :magic_link_spent), do: asking_again(conn, "/magic-link")
   defp failure_page(conn, :reset_link_spent), do: asking_again(conn, "/forgot-password")
+
+  defp failure_page(%{assigns: %{current_user: %{id: _signed_in}}} = conn, :confirm_link_spent),
+    do: landing(conn)
+
   defp failure_page(conn, _failure_type), do: sign_in_page(conn)
 
-  defp asking_again(conn, page) do
-    address = sign_in_page(conn) <> page
-
-    case ReturnTo.verify(conn, conn.params["return_to"]) do
-      nil -> address
-      _path -> address <> "?" <> URI.encode_query(%{"return_to" => conn.params["return_to"]})
-    end
-  end
+  defp asking_again(conn, page), do: sign_in_page(conn, page, return_query(conn))
 
   def sign_out(conn, _params) do
     user_id =
@@ -676,10 +777,9 @@ defmodule MishkaCmsCoreWeb.AuthController do
           |> then(&Hook.call("AuthController.SignOut.BeforeSignOut", &1))
           |> Map.get(:conn)
 
-        # BACK TO THE PAGE SIGNED OUT FROM, or home: the same signed `return_to` a sign-in follows,
-        # so nothing anyone writes into the URL is followed. A page only a signed-in visitor may
-        # open then sends them to sign in, as it would anyone.
-        return_to = ReturnTo.verify(conn, conn.params["return_to"]) || path(conn, "/")
+        # BACK TO THE PAGE SIGNED OUT FROM, or home: the same signed `return_to` a sign-in follows. A
+        # page only a signed-in visitor may open then sends them to sign in, as it would anyone.
+        return_to = landing(conn)
 
         :telemetry.execute(
           [:mishka_cms, :auth, :sign_out_event],

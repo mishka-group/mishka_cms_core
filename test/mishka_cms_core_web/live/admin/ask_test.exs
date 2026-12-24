@@ -31,4 +31,35 @@ defmodule MishkaCmsCoreWeb.Live.Admin.AskTest do
 
     assert cancel =~ "Cancel"
   end
+
+  test "a needed reason left empty is tied to its sentence, for a screen reader" do
+    question = %{
+      title: "Pause?",
+      body: nil,
+      tone: :warn,
+      typed: "",
+      error: nil,
+      confirm_label: "Pause it",
+      cancel_label: nil,
+      reason: %{label: "Why", placeholder: nil, required: true}
+    }
+
+    refute described_by(question)
+
+    refused = %{question | error: "Please say why, in a few words."}
+    said = refused |> drawn() |> LazyHTML.query_by_id(described_by(refused)) |> LazyHTML.text()
+
+    assert String.trim(said) == "Please say why, in a few words."
+  end
+
+  defp drawn(question),
+    do: (&Ask.window/1) |> render_component(question: question) |> LazyHTML.from_fragment()
+
+  defp described_by(question) do
+    question
+    |> drawn()
+    |> LazyHTML.query("textarea[name=reason]")
+    |> LazyHTML.attribute("aria-describedby")
+    |> List.first()
+  end
 end

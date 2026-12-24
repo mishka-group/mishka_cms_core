@@ -425,6 +425,25 @@ defmodule MishkaCmsCore.Install.StarterContentWritesTest do
       assert component(site, "site-header").attrs == header.attrs
     end
 
+    test "takes a mark the current page no longer has off the row, and keeps an admin's own", %{
+      site: site
+    } do
+      StarterContent.ensure_auth!(site)
+      confirm = page(site, "/:lang/auth/confirm-new-user/:token")
+      refute Map.has_key?(confirm.extra, "visitors_only")
+
+      stale!(confirm, %{
+        extra: Map.merge(confirm.extra, %{"visitors_only" => true, "campaign" => "spring"})
+      })
+
+      StarterContent.ensure_auth!(site, rewrite: true)
+
+      assert %{"auth_role" => "confirm_new_user", "campaign" => "spring"} =
+               extra = page(site, "/:lang/auth/confirm-new-user/:token").extra
+
+      refute Map.has_key?(extra, "visitors_only")
+    end
+
     test "leaves a sign-in page an admin wrote, and writes over nothing without the option", %{
       site: site
     } do

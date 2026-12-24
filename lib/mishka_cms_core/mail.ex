@@ -7,15 +7,24 @@ defmodule MishkaCmsCore.Mail do
   Sending email, for every site through its own provider.
 
   A consumer — a sign-in sender, a notification channel, an extension — builds a `Swoosh.Email`
-  (`email/2` fills the site's sender) and calls `deliver/2` with the site it is for. It never names a provider: each scope picks one on the settings page's Email tab
+  (`email/2` fills the site's sender) and calls `deliver/2` with the site it is for. It never names a
+  provider: each site picks one on the settings page's Email tab
   (`mailer.provider`), and providers are `mishka_installer` plugins (`MishkaCmsCore.Mail.Provider`),
   the core's own `Resend` included.
 
   ## No borrowing
 
-  Each scope sends with what it set itself: a site with no provider, or one missing its key, sends
-  nothing — not even through the installation's provider. `nil` as the site is the installation's
-  own scope, which sends a master's email.
+  Each site sends with what it set itself: one with no provider, or one missing its key, sends
+  nothing, and never through the master site's or any other's.
+
+  ## The masters' email
+
+  `nil` as the site is a master's own email: their sign-in link, their password reset. Masters sign
+  in on the master site only, so it goes out with the master site's provider, key and sender
+  (`site/1`), and there are no email settings in Global. A master alone changes the master site's
+  email settings (`MishkaCmsCore.Settings.master_writes?/2`) and sends its test email. The rows of
+  these emails keep `nil` as their site, so masters alone see them, the test email on the master
+  site included.
 
   ## The path of one email
 
@@ -35,7 +44,7 @@ defmodule MishkaCmsCore.Mail do
 
   ## The sender
 
-  `email/2` fills each scope's own `mailer.from`, `mailer.from_name` and `mailer.reply_to`
+  `email/2` fills each site's own `mailer.from`, `mailer.from_name` and `mailer.reply_to`
   (`resolve: :own`). A site that set no address sends from `noreply@` its own domain, never from
   another site's; one that set no name sends under its title.
 
@@ -86,15 +95,15 @@ defmodule MishkaCmsCore.Mail do
   @error_length 300
 
   @doc """
-  Hands `email` over for `opts[:site_id]` (`nil` for the installation). `:purpose` (required) says
-  what the email is for — `"password_reset"`, `"magic_link"`, `"confirmation"`, or anything an
+  Hands `email` over for `opts[:site_id]` (`nil` for a master's, see "The masters' email").
+  `:purpose` (required) says what the email is for — `"password_reset"`, `"magic_link"`, `"confirmation"`, or anything an
   extension sends; `:idempotency_key` names this one email so a retry is never sent twice;
   `:about` (`{resource_module, id}`) names the record the email is about (see "The record it is
   about"); `:actor` is the user whose action sends it (an admin refunding an order), whom the
   Activity page names on the email's line, and none for an email the system sends on its own.
 
   Returns `{:ok, delivery}` once it is queued (or sent, under `env_test?`), `{:ok, :suppressed}`
-  when a plugin stopped it, `{:error, :not_configured}` when the scope has no ready provider, or
+  when a plugin stopped it, `{:error, :not_configured}` when the site has no ready provider, or
   `{:error, reason}`. It does not raise: an email is never worth failing the action that sent it.
   """
   @spec deliver(Swoosh.Email.t(), keyword()) ::
@@ -110,8 +119,8 @@ defmodule MishkaCmsCore.Mail do
   end
 
   @doc """
-  A new email from `site_id` (`nil` for the installation), with `fields` `:to`, `:subject`, `:html`
-  and `:text`, and the scope's own sender. A missing `:text` is left out, and the provider writes
+  A new email from `site_id` (`nil` for a master's), with `fields` `:to`, `:subject`, `:html`
+  and `:text`, and the site's own sender. A missing `:text` is left out, and the provider writes
   one from the HTML.
 
   The subject and the sender's name are header values, so each line break in them, `\r` or `\n`,
@@ -132,14 +141,29 @@ defmodule MishkaCmsCore.Mail do
   defp one_line(other), do: other
 
   @doc """
+  The site whose email settings `site_id`'s email goes out with: the site itself, or for `nil`, a
+  master's email, the master site; `nil` while there is none.
+  """
+  @spec site(String.t() | nil) :: String.t() | nil
+  def site(site_id), do: SiteState.or_master(site_id)
+
+  # What the site itself set; `default` while there is no site to read it from.
+  defp own(key, default, site_id) do
+    case site(site_id) do
+      nil -> default
+      id -> Settings.get_own(key, default, id)
+    end
+  end
+
+  @doc """
   The address `site_id` sends from: its own, or `noreply@` the host of its domain — the master
-  site's for Global. The host is taken alone, with no scheme or port, in ACE form, so a
+  site's for a master's email. The host is taken alone, with no scheme or port, in ACE form, so a
   `frontend_domain` of `https://app.example.com:8443` sends from `noreply@app.example.com`; an IP
   address or a host with no dot gives a `.test` name (`noreply@localhost.test`).
   """
   @spec from_address(String.t() | nil) :: String.t()
   def from_address(site_id) do
-    case Settings.get_own("mailer.from", nil, site_id) do
+    case own("mailer.from", nil, site_id) do
       address when is_binary(address) and address != "" -> address
       _unset -> "noreply@" <> host(site_id)
     end
@@ -148,7 +172,7 @@ defmodule MishkaCmsCore.Mail do
   @doc "The name `site_id` sends under."
   @spec from_name(String.t() | nil) :: String.t()
   def from_name(site_id) do
-    case Settings.get_own("mailer.from_name", "", site_id) do
+    case own("mailer.from_name", "", site_id) do
       name when is_binary(name) and name != "" -> name
       _unset -> site_name(site_id)
     end
@@ -157,21 +181,14 @@ defmodule MishkaCmsCore.Mail do
   @doc "Where replies to `site_id`'s email go, or `nil` for the from address."
   @spec reply_to(String.t() | nil) :: String.t() | nil
   def reply_to(site_id) do
-    case Settings.get_own("mailer.reply_to", "", site_id) do
+    case own("mailer.reply_to", "", site_id) do
       address when is_binary(address) and address != "" -> address
       _unset -> nil
     end
   end
 
-  defp host(nil) do
-    case Enum.find(SiteState.get_active_sites(), & &1.master) do
-      %{id: id} -> host(id)
-      nil -> "localhost"
-    end
-  end
-
   defp host(site_id) do
-    case SiteState.get!(site_id) do
+    case SiteState.get!(site(site_id)) do
       %{frontend_domain: domain} when is_binary(domain) and domain != "" -> mailbox_domain(domain)
       %{host: host} when is_binary(host) -> mailbox_domain(host)
       _gone -> mailbox_domain("localhost")
@@ -213,7 +230,8 @@ defmodule MishkaCmsCore.Mail do
   @doc """
   Sends a test email to `to` for `site_id` now, through its provider, and waits for the answer:
   `{:ok, message_id}` or `{:error, why}` in words for the settings page. Recorded like any other,
-  with `opts[:actor]`, the admin who sent it (see "Who sent it").
+  with `opts[:actor]`, the admin who sent it (see "Who sent it"), and on the master site as a
+  master's email (see "The masters' email").
   """
   @spec send_test(String.t() | nil, String.t(), keyword()) ::
           {:ok, String.t() | nil} | {:error, String.t()}
@@ -222,7 +240,15 @@ defmodule MishkaCmsCore.Mail do
          {:ok, provider} <- provider(site_id),
          %Swoosh.Email{} = email <- before_deliver(test_email(site_id, to), site_id, "test"),
          {:ok, delivery} <-
-           record(email, site_id, "test", provider.id(), :queued, nil, actor(opts[:actor])) do
+           record(
+             email,
+             recorded_on(site_id),
+             "test",
+             provider.id(),
+             :queued,
+             nil,
+             actor(opts[:actor])
+           ) do
       case run(delivery, email, provider, nil) do
         {:ok, message_id} -> {:ok, message_id}
         {:error, reason, _final?} -> {:error, describe(reason)}
@@ -233,6 +259,11 @@ defmodule MishkaCmsCore.Mail do
     end
   end
 
+  # The master site's test goes to a master, whose address its admins are not shown.
+  defp recorded_on(site_id) do
+    if SiteState.master_site?(site_id), do: nil, else: site_id
+  end
+
   @doc """
   Provider `site_id` sends with, ready to send: `{:ok, module}`, or `{:error, reason}` —
   `:not_configured` (none chosen), `:unknown_provider` (chosen, but its plugin is gone),
@@ -241,12 +272,12 @@ defmodule MishkaCmsCore.Mail do
   """
   @spec provider(String.t() | nil) :: {:ok, module()} | {:error, atom()}
   def provider(site_id) do
-    case Settings.get_own(@provider_key, default_provider(), site_id) do
+    case own(@provider_key, default_provider(), site_id) do
       blank when blank in [nil, "", "none"] ->
         {:error, :not_configured}
 
       id ->
-        with {:ok, provider} <- Provider.fetch(id), do: ready_provider(provider, site_id)
+        with {:ok, provider} <- Provider.fetch(id), do: ready_provider(provider, site(site_id))
     end
   end
 
@@ -259,15 +290,28 @@ defmodule MishkaCmsCore.Mail do
   def configured?(site_id), do: match?({:ok, _}, provider(site_id))
 
   @doc """
-  The provider a scope uses until it picks one: `"none"` — no email — unless the deployment says
+  Why `site_id` can send no email now, in a sentence for the settings page; `nil` while it can.
+  """
+  @spec not_sending(String.t() | nil) :: String.t() | nil
+  def not_sending(site_id) do
+    case provider(site_id) do
+      {:ok, _provider} -> nil
+      {:error, :not_configured} -> gettext("No email provider is chosen.")
+      {:error, reason} -> describe(reason)
+    end
+  end
+
+  @doc """
+  The provider a site uses until it picks one: `"none"` — no email — unless the deployment says
   otherwise (`config :mishka_cms_core, :mail_default_provider`, the development mailbox in dev).
   """
   @spec default_provider() :: String.t()
   def default_provider, do: Application.get_env(:mishka_cms_core, :mail_default_provider, "none")
 
   @doc """
-  The settings the Email tab shows: which provider a scope uses, then every offered provider's own,
-  each drawn only while its provider is the one chosen (`MishkaCmsCore.Settings.shown_when/3`).
+  The settings the Email tab shows on a site: which provider it uses, then every offered provider's
+  own, each drawn only while its provider is the one chosen (`MishkaCmsCore.Settings.shown_when/3`).
+  Whatever a provider declares, each is a site's own, and a master's alone on the master site.
   Part of `MishkaCmsCore.Settings`' core definitions.
   """
   @spec settings() :: [Settings.definition()]
@@ -279,8 +323,9 @@ defmodule MishkaCmsCore.Mail do
         default: default_provider(),
         category: "email",
         group: gettext_noop("Delivery"),
-        scope: :both,
+        scope: :site,
         resolve: :own,
+        written_by: :master_on_master_site,
         label: gettext_noop("Email provider"),
         description:
           gettext_noop(
@@ -292,8 +337,15 @@ defmodule MishkaCmsCore.Mail do
       )
     ] ++
       Enum.flat_map(providers, fn provider ->
-        Enum.map(provider.settings(), &Settings.shown_when(&1, @provider_key, provider.id()))
+        Enum.map(provider.settings(), &provider_setting(&1, provider.id()))
       end)
+  end
+
+  defp provider_setting(definition, provider_id) do
+    definition
+    |> Map.merge(%{scope: :site, resolve: :own})
+    |> Settings.by_master()
+    |> Settings.shown_when(@provider_key, provider_id)
   end
 
   defp provider_options(providers), do: Enum.map(providers, &{&1.label(), &1.id()})
@@ -306,7 +358,7 @@ defmodule MishkaCmsCore.Mail do
     opts = [idempotency_key: idempotency_key, purpose: delivery.purpose]
     attempts = delivery.attempts + 1
 
-    case provider.deliver(email, delivery.site_id, opts) do
+    case provider.deliver(email, site(delivery.site_id), opts) do
       {:ok, message_id} ->
         mark(delivery, %{status: :sent, message_id: message_id, error: nil, attempts: attempts})
         notice("mail:delivered", delivery, %{provider: provider.id(), message_id: message_id})
@@ -337,7 +389,7 @@ defmodule MishkaCmsCore.Mail do
 
   @doc """
   Deletes `site_id`'s emails older than `mailer.history_days`, and those about a record older than
-  `mailer.linked_history_days` — every site's for `nil`, the installation's own sweep. Run when a
+  `mailer.linked_history_days` — every site's for `nil`, when a master's email goes out. Run when a
   site sends, by the job that sent it.
   """
   @spec prune(String.t() | nil) :: :ok
@@ -432,11 +484,16 @@ defmodule MishkaCmsCore.Mail do
                record(email, site_id, purpose, nil, :not_configured, describe(reason), origin),
              do: notice("mail:not_configured", delivery, %{reason: reason})
 
-        Logger.warning("Email not sent: #{reason} (site #{inspect(site_id)}, purpose #{purpose})")
+        Logger.warning(
+          "Email not sent: #{reason} (site #{sent_for(site_id)}, purpose #{purpose})"
+        )
 
         {:error, :not_configured}
     end
   end
+
+  defp sent_for(nil), do: "#{inspect(site(nil))}, a master's email"
+  defp sent_for(site_id), do: inspect(site_id)
 
   defp dispatch(delivery, email, provider, idempotency_key) do
     case Application.get_env(:mishka_cms_core, :env_test?, false) do
@@ -578,12 +635,22 @@ defmodule MishkaCmsCore.Mail do
 
   @doc false
   @spec site_name(String.t() | nil) :: String.t()
-  def site_name(nil), do: Settings.get("site.title", "Mishka CMS")
-
   def site_name(site_id) do
-    case SiteState.get!(site_id) do
-      %{name: name} -> Settings.get("site.title", name, site_id)
+    case SiteState.get!(site(site_id)) do
+      %{id: id, name: name} -> Settings.get("site.title", name, id)
       _gone -> Settings.get("site.title", "Mishka CMS")
+    end
+  end
+
+  @doc """
+  Whom a master's email was sent for, for the email history and the Activity page: the master
+  site's name, marked as the masters' so it is not read as one of that site's own.
+  """
+  @spec masters_label() :: String.t()
+  def masters_label do
+    case SiteState.get_by_master!() do
+      %{name: name} -> gettext("{$site} (masters)", site: name)
+      nil -> gettext("Masters")
     end
   end
 

@@ -94,9 +94,9 @@ defmodule MishkaCmsCoreWeb.Test.AdminLanguageTest do
          %{conn: conn} do
       {:ok, view, _html} = live(conn, @home)
 
-      assert has_element?(view, "#topbar-user-button [data-role='user-email']")
-      refute has_element?(view, "#topbar-user-button .hero-chevron-down")
-      assert has_element?(view, "#topbar-user-button[phx-click*='topbar-user']")
+      assert has_element?(view, "#topbar-user-trigger [data-role='user-email']")
+      refute has_element?(view, "#topbar-user-trigger .hero-chevron-down")
+      assert has_element?(view, "#topbar-user-trigger[phx-click*='topbar-user']")
       assert has_element?(view, "#topbar-user form#admin-sign-out-form[action='/auth/sign-out']")
     end
 
