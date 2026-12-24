@@ -35,6 +35,8 @@ defmodule MishkaCmsCore.Settings do
   A *definition* is a plain map (see `define/3`) describing a key, its input type, default, and where
   it shows on the settings page. `load_definitions/0` runs once at boot: it aggregates definitions
   from three sources, caches them in `:persistent_term`, and seeds any missing default into the store.
+  A stored default follows its declaration: when the declared default changes, the row nobody has
+  written since it was seeded takes the new one, and a value somebody saved stays.
 
     1. **Core** — `core_definitions/0` below.
     2. **Extensions** — modules listed in `config :mishka_cms, :settings_providers`, each exporting a
@@ -79,6 +81,7 @@ defmodule MishkaCmsCore.Settings do
   alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
 
   require Ash.Query
+  require Logger
 
   @definitions_key {__MODULE__, :definitions}
 
@@ -792,8 +795,9 @@ defmodule MishkaCmsCore.Settings do
       |> Enum.uniq()
       |> Enum.map(&Map.fetch!(index, &1))
 
+    {loaded, _ordered, _prefixes} = store()
     :persistent_term.put(@definitions_key, {index, ordered, prefixes})
-    seed_defaults(ordered)
+    seed_defaults(ordered, loaded)
     ordered
   end
 
@@ -1451,16 +1455,20 @@ defmodule MishkaCmsCore.Settings do
     end
   end
 
-  # Every missing global default in one upsert, written as `put/3` writes one: the cache holds each
-  # row before its broadcast goes out. A row at a time was a write, a read and a call for each of
-  # some seventy defaults on a fresh database.
-  defp seed_defaults(definitions) do
+  # Every missing global default in one upsert, and with it each one stored under an older
+  # declaration, written as `put/3` writes one: the cache holds each row before its broadcast goes
+  # out. A row at a time was a write, a read and a call for each of some seventy defaults on a fresh
+  # database.
+  defp seed_defaults(definitions, loaded) do
     existing = all_global()
+    global = Enum.filter(definitions, &(&1.scope in [:global, :both, :master]))
+    {stored, missing} = Enum.split_with(global, &Map.has_key?(existing, &1.key))
 
-    definitions
-    |> Enum.filter(
-      &(&1.scope in [:global, :both, :master] and not Map.has_key?(existing, &1.key))
-    )
+    stored
+    |> Enum.reject(&loaded_as?(&1, loaded[&1.key]))
+    |> Enum.filter(&other_default?(&1, existing[&1.key]))
+    |> untouched()
+    |> Enum.concat(missing)
     |> Enum.map(fn definition ->
       params(
         definition.key,
@@ -1471,22 +1479,52 @@ defmodule MishkaCmsCore.Settings do
           description: definition.description,
           editable?: definition.editable?
         ],
-        nil
+        :omit
       )
     end)
     |> seed()
   end
 
+  defp loaded_as?(%{default: default}, %{default: default}), do: true
+  defp loaded_as?(_definition, _loaded), do: false
+
+  # As the row holds it: a declared atom or date is a string there.
+  defp other_default?(%{type: :secret}, _stored), do: false
+
+  defp other_default?(%{default: default}, stored),
+    do: as_stored(default) != as_stored(stored)
+
+  defp as_stored(value), do: value |> JSON.encode!() |> JSON.decode!()
+
+  # Which of the values that are not the declared default are an older default, not somebody's own.
+  # One read at a start, none where every value is the declared one, and none again on a later load
+  # of the same declarations, which the settings page does each time it opens.
+  defp untouched([]), do: []
+
+  defp untouched(definitions) do
+    keys =
+      Setting
+      |> Ash.Query.for_read(:untouched_defaults, %{keys: Enum.map(definitions, & &1.key)})
+      |> Ash.Query.select([:key])
+      |> Ash.read!(authorize?: false)
+      |> Enum.map(& &1.key)
+
+    Enum.filter(definitions, &(&1.key in keys))
+  end
+
   defp seed([]), do: :ok
 
   defp seed(inputs) do
-    %Ash.BulkResult{records: records, notifications: notifications} =
-      Ash.bulk_create(inputs, Setting, :master_set,
+    %Ash.BulkResult{records: records, notifications: notifications, errors: errors} =
+      Ash.bulk_create(inputs, Setting, :master_seed,
         authorize?: false,
         return_records?: true,
         return_notifications?: true,
         return_errors?: true
       )
+
+    if errors not in [nil, []],
+      do: Logger.error("[Settings] declared defaults were not stored: #{inspect(errors)}")
 
     Enum.each(records || [], &SettingsState.put(&1.site_id, &1.key, &1.value))
     Ash.Notifier.notify(notifications || [])

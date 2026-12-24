@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.11
 
+- A setting nobody changed follows its declared default: the default is stored at the first start, and a later version that declares another one (an extension that moves its entry in the sidebar) was ignored for good on every installed site. A value somebody saved stays. A start reads at most once more, and a default that cannot be stored is logged
 - The admin sidebar follows the admin design: an entry under an extension has a rail at its start and no dot, indigo on the open page and on the entry above it, and only the level under that has dots; an arrow points down while what is under it is open and to the side while it is closed, on the groups too, and a closed group shows its number of entries as a chip. A number of a thousand or more is written in the reader's language ("1,040")
 - A sidebar entry may bring an icon of its own: `icon_path`, the path of one SVG on a 24 by 24 board, drawn in the entry's colour in place of its heroicon
 - The phone's section sheet marks the entry the sidebar marks: a page that is no entry of the menu (`nav: false` with `mark`) was shown under the section's first page
