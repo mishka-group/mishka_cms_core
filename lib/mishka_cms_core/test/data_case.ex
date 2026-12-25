@@ -68,8 +68,17 @@ defmodule MishkaCmsCore.DataCase do
 
   def setup_sandbox(tags) do
     pid = Ecto.Adapters.SQL.Sandbox.start_owner!(@repo, shared: not tags[:async])
-    on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
+    on_exit(fn -> stop_owner(pid, not tags[:async]) end)
     forget_runtime_on_exit(tags)
+  end
+
+  # The pool learns a moment after a shared owner stopped that it did, and until then it hands the
+  # closing connection to any process of the node, such as `SettingsState`, which exits on it. So the
+  # pool is asked to share none before the next test starts, which may open none of its own.
+  defp stop_owner(pid, shared?) do
+    :ok = Ecto.Adapters.SQL.Sandbox.stop_owner(pid)
+    if shared?, do: :ok = Ecto.Adapters.SQL.Sandbox.mode(@repo, :manual)
+    :ok
   end
 
   @doc """
@@ -98,7 +107,7 @@ defmodule MishkaCmsCore.DataCase do
     pid =
       Ecto.Adapters.SQL.Sandbox.start_owner!(@repo, shared: true, ownership_timeout: :infinity)
 
-    ExUnit.Callbacks.on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
+    ExUnit.Callbacks.on_exit(fn -> stop_owner(pid, true) end)
     unload_built_on_exit()
     %{module_sandbox: pid}
   end
