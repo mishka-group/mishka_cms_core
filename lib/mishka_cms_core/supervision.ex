@@ -20,12 +20,14 @@ defmodule MishkaCmsCore.Supervision do
           [{AshAuthentication.Supervisor, [otp_app: :my_app]}] ++
           MishkaCmsCore.Supervision.children(:boot)
 
-    * `:caches` — the ETS caches a request reads before anything else: sites, settings,
+    * `:caches` — the ETS caches a request reads before anything else: the compiled assets, which the
+      sites put their kept bundles back into as they load
+      (`MishkaCmsCore.Runtime.Compilers.KeptBundles`), so they come first; sites, settings,
       translations, redirects, signed-in viewers and the sign-in rate limits, and the Activity log's
       sources (`MishkaCmsCore.Activity.Discovery`, scanned once and kept). After the repo, which
       they load from, and before the endpoint, so an offline site is never served while its cache is
       still loading (a site not loaded yet is not found, which refuses rather than opens).
-    * `:engine` — routing and page metadata, the compiled assets, the compile failures, and the
+    * `:engine` — routing and page metadata, the compile failures, and the
       runtime compiler: the gate that bounds how many compiles run at once, the registry that makes
       concurrent requests for one module wait on a single compile, the partitioned supervisor the
       compiles run under, and the task supervisor `MishkaCmsCore.Runtime.Handlers.BootHandler` and
@@ -47,6 +49,7 @@ defmodule MishkaCmsCore.Supervision do
   def children(:caches) do
     [
       MishkaCmsCore.Activity.Discovery,
+      States.AssetsState,
       States.SiteState,
       States.SettingsState,
       States.TranslationsState,
@@ -59,7 +62,6 @@ defmodule MishkaCmsCore.Supervision do
   def children(:engine) do
     [
       States.WebRunTimeMetaDataState,
-      States.AssetsState,
       States.CompileFailureState,
       Handlers.CompileGate,
       {Registry, keys: :unique, name: MishkaCms.ModuleCompilerHandlerRegistry},

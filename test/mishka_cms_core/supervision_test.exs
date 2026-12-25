@@ -29,9 +29,11 @@ defmodule MishkaCmsCore.SupervisionTest do
   end
 
   describe "children/1" do
+    # `SiteState` loads the sites as it starts, and a site's kept bundles go into `AssetsState`.
     test ":caches lists the Activity log's source scan and the request caches, in start order" do
       assert Supervision.children(:caches) == [
                MishkaCmsCore.Activity.Discovery,
+               States.AssetsState,
                States.SiteState,
                States.SettingsState,
                States.TranslationsState,
@@ -44,7 +46,6 @@ defmodule MishkaCmsCore.SupervisionTest do
     test ":engine lists the metadata states and the runtime compiler, in start order" do
       assert Enum.map(Supervision.children(:engine), &id/1) == [
                States.WebRunTimeMetaDataState,
-               States.AssetsState,
                States.CompileFailureState,
                Handlers.CompileGate,
                MishkaCms.ModuleCompilerHandlerRegistry,

@@ -48,6 +48,9 @@ defmodule MishkaCmsCoreWeb.AssetsController do
   answered at `/assets/js/<site>/<hash>.js` too, by its own hash, to whom may see that site's script,
   with the same headers — and only while the site's current bundle loads it.
 
+  A script is also answered at `/assets/js/<site>/current.js`, for a page drawn before its site had one:
+  see `js/2`.
+
   Anything else — a stale or unknown hash, another site's bundle, a site that is down — is a 404
   that no cache keeps. A plugin on `web:request:asset_unavailable` hears it first, with
   `%{site: site_name, type: "css" | "js", reason: reason}` as its meta, and may answer instead by
@@ -159,7 +162,7 @@ defmodule MishkaCmsCoreWeb.AssetsController do
   import Plug.Conn
   alias MishkaCmsCore.Accounts.Helper
   alias MishkaCmsCore.Runtime.{ContentEditorStyles, DraftPreviewAssets, SiteAvailability}
-  alias MishkaCmsCore.Runtime.Compilers.JavaScriptCompiler
+  alias MishkaCmsCore.Runtime.Compilers.{Helpers, JavaScriptCompiler, Shared}
   alias MishkaCmsCore.Runtime.States.{AssetsState, SiteState}
   alias MishkaInstaller.Event.Hook
 
@@ -167,12 +170,92 @@ defmodule MishkaCmsCoreWeb.AssetsController do
   @public "public, max-age=31536000, immutable"
   @private "private, max-age=31536000, immutable"
 
+  # A page's own script tag, put in once more: the address answers when the script is built.
+  @ask_again """
+  (() => {
+    const again = document.createElement("script");
+    again.src = document.currentScript.src;
+    document.head.append(again);
+  })();
+  """
+
   plug :keep_session_unwritten
 
   def css(conn, params), do: serve(conn, params, "css")
 
+  @doc """
+  A site's script at its hash. `current.js` is the address of a page drawn before the site had one: right
+  after a first start, or in a new container. The page has nothing else that runs, so the request
+  itself waits: it is held until the script is built, and then sent on to its hash. The script starts the
+  page's socket, which brings the stylesheet.
+
+  It is held for `config :mishka_cms_core, :bundle_wait` milliseconds, 25 seconds unless set, less than
+  a proxy waits for an answer. Then it is answered with a script that asks again, so a build that takes
+  minutes is waited for too. A site whose script failed to build is answered 404 at once.
+  """
+  def js(conn, %{"site" => site, "hash" => "current.js"}) do
+    with {:ok, _cache_control} <- audience(conn, site, "js"),
+         {:ok, answer} <- current_script(site) do
+      conn |> put_private(:plug_skip_csrf_protection, true) |> current(answer)
+    else
+      {:error, reason} -> refuse(conn, site, "js", reason)
+    end
+  end
+
   def js(conn, params),
     do: put_private(conn, :plug_skip_csrf_protection, true) |> serve(params, "js")
+
+  defp current(conn, :building) do
+    conn
+    |> put_resp_header("cache-control", "no-store")
+    |> put_resp_content_type("text/javascript")
+    |> send_resp(200, @ask_again)
+  end
+
+  # In the folder it was asked from, so a lazy hook's module is found beside it.
+  defp current(conn, href) do
+    query = if conn.query_string == "", do: "", else: "?" <> conn.query_string
+
+    conn |> put_resp_header("cache-control", "no-store") |> redirect(to: href <> query)
+  end
+
+  defp current_script(site) do
+    cond do
+      href = Shared.site_js_href(site) -> {:ok, href}
+      Helpers.asset_build_failure(site, "js") -> {:error, :missing}
+      true -> {:ok, site |> build_heard() |> Task.await(:infinity)}
+    end
+  end
+
+  # In a process of its own, so the connection's hears none of the messages.
+  defp build_heard(site) do
+    until = System.monotonic_time(:millisecond) + bundle_wait()
+
+    Task.async(fn ->
+      :ok = Phoenix.PubSub.subscribe(MishkaCmsCore.PubSub, "site:#{site}:assets")
+      heard(site, until)
+    end)
+  end
+
+  # Asked after the subscription, so a build that ended in between is seen, and again at each message,
+  # which may be of another node's build.
+  defp heard(site, until) do
+    case Shared.site_js_href(site) do
+      nil ->
+        :telemetry.execute([:mishka_cms, :assets, :waiting], %{count: 1}, %{site: site})
+
+        receive do
+          {:js_updated, _hash} -> heard(site, until)
+        after
+          max(until - System.monotonic_time(:millisecond), 0) -> :building
+        end
+
+      href ->
+        href
+    end
+  end
+
+  defp bundle_wait, do: Application.get_env(:mishka_cms_core, :bundle_wait, 25_000)
 
   # The viewer is read off the session, which a bundle never changes, so no answer sends the cookie.
   defp keep_session_unwritten(conn, _opts), do: configure_session(conn, ignore: true)
