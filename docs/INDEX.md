@@ -60,4 +60,6 @@ errors, processes, telemetry, testing and performance.
 - [../guides/agent-receipts.md](../guides/agent-receipts.md) and [../guides/media-storage.md](../guides/media-storage.md): the guides of the package.
 - [adr/README.md](adr/README.md): the decisions; the template is [adr/adr-template.md](adr/adr-template.md).
 - [artifacts/README.md](artifacts/README.md): illustrated guides; none yet.
-- [handoffs/README.md](handoffs/README.md): how a handoff is written; none yet.
+- [handoffs/README.md](handoffs/README.md): how a handoff is written.
+- [handoffs/2026-12-25-a-masters-page-is-asked-about.md](handoffs/2026-12-25-a-masters-page-is-asked-about.md): `cms_core:page:before_create`
+  for a master's page too.

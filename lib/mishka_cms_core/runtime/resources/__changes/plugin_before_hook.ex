@@ -17,7 +17,16 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook do
   It hands the plugin the **changeset** for `"<app>:<resource>:before_<action>"`; the plugin returns the
   (possibly modified) changeset, or `Ash.Changeset.add_error(changeset, ...)` to reject. With no plugin
   registered, the changeset passes through untouched. Its `meta` is `%{actor:, site_id:, origin:}`,
-  `origin` the map the write carried (`MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook.origin/1`).
+  `site_id` the site the record is for, whether the tenant or a master named it, and `origin` the map
+  the write carried (`MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook.origin/1`).
+
+  ## A master's twin
+
+  An action and its `master_` twin write the same thing, so the twin fires the event under the name of
+  the action it twins, and a plugin that refuses for one refuses for both:
+
+      create :master_create do
+        change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :create}
 
   ## Before any save of a kind
 
@@ -66,7 +75,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook do
     Ash.Changeset.before_action(changeset, fn changeset ->
       meta = %{
         actor: context.actor,
-        site_id: changeset.tenant,
+        site_id: changeset.tenant || Ash.Changeset.get_attribute(changeset, :site_id),
         origin: MishkaCmsCore.Runtime.Resources.Notifiers.PluginHook.origin(changeset)
       }
 

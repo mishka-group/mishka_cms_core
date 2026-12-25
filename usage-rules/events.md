@@ -21,7 +21,7 @@ the `site_id` and the `origin` of the write. `<app>` of the core is `cms_core`.
 |---|---|---|
 | `<app>:<resource>:after_<action>` | told, after the commit of every create, update and destroy; a master's twin has a name of its own, `after_master_<action>` | the record |
 | `<app>:<resource>:after_save` | told, after every create and update, whatever the action | the record |
-| `cms_core:page:before_create`, `cms_core:user:before_create` | asks, inside the action | the changeset; refuse with `Ash.Changeset.add_error/2` |
+| `cms_core:page:before_create`, `cms_core:user:before_create` | asks, inside the action, a page a master makes for a site too (`meta.site_id`) | the changeset; refuse with `Ash.Changeset.add_error/2` |
 | `cms_core:user:before_save` | asks, before an admin invites or changes an account | the changeset |
 | `cms_core:page:query_read_any`, `cms_core:user:query_tenant_read` | changes, before that read | the `Ash.Query` |
 | `cms_core:user:master_creation_refused` | told, when somebody who may not tried to make a master | `%{action, actor_id, email}` |

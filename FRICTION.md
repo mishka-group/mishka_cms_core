@@ -11,3 +11,4 @@ the last column with what catches it now, one of:
 
 | Date | What was missing or guessed | Where | How it is caught now |
 |---|---|---|---|
+| 2026-12-25 | A `master_` twin written without the before hook of its action: a plugin's rule about new pages never saw a master's | `Runtime.Page` `:master_create` | fixed; check:site_references_test, plugin_hooks_test |

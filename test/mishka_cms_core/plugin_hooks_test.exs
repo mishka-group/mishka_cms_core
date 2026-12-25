@@ -124,6 +124,14 @@ defmodule MishkaCmsCore.PluginHooksTest do
       assert_receive {:core_page_before_create, "Own", %{origin: nil}}
     end
 
+    test "comes with the site of a page a master makes, whose event has the same name" do
+      site = create_site!()
+      create_page!(site_id: site.id, title: "A master's")
+
+      assert_receive {:core_page_before_create, "A master's", %{site_id: site_id}}
+      assert site_id == site.id
+    end
+
     test "is nil when the context holds no map under the key" do
       assert PluginHook.origin(%{context: %{automation_origin: "w-1"}}) == nil
       assert PluginHook.origin(nil) == nil
