@@ -53,6 +53,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   alias MishkaCmsCore.Activity.{Helpers, Query}
   alias MishkaCmsCore.Activity.Behaviours.UnionSource
   alias MishkaCmsCore.Activity.Sources.Oban, as: ObanSource
+  alias MishkaCmsCore.Localized
   alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer
   alias MishkaCmsCoreWeb.Templates.ActivityTimeline
 
@@ -617,7 +618,9 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   defp search_match?(_record, nil), do: true
 
   defp search_match?(record, term),
-    do: String.contains?(String.downcase(record.message || ""), String.downcase(term))
+    do: String.contains?(shown_words(record.message), shown_words(term))
+
+  defp shown_words(text), do: text |> Localized.unmark() |> String.downcase()
 
   # The manual read backing the :read action. Delegates the merge to the DB:
   # `MishkaCmsCore.Activity.Query.page/1` runs one UNION across every source with

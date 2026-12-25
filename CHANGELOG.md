@@ -56,6 +56,7 @@
 - A page of an extension with no `:lang` in its path (a shop's `/store`, `/account/orders`) can be moved, switched off and taken by a new version of its extension again: every boot marked it as answering all languages, which a page refuses on such a path, so each of these changes ended in "Only a path with :lang in it can answer every language". The boot marks only the pages that capture the language, and takes the mark from the others (`PageLanguageBackfill.unmark_single_language_pages/0`). Nothing is to be done on an installed site: its next start puts the pages right, and they answer and are linked in every language as before
 - The tables of pages, layouts, components, error pages, sites, media, stylesheets and JS hooks name the page they are on as their `route` (`/admin/dashboard/runtime/medias`); each named an address that does not exist, so whatever leads to a record's list, such as "Open its list" on an agent receipt, had nowhere to go
 - An editor kind's `load/1` may name the time zone its page's times are in (`zone`, in `MishkaCmsCore.Builder.Kind.Document`)
+- A searched list finds a row by the words it shows when they hold a name inside a sentence: a live entry stays in an Activity table searched for "Component created", and the settings' site picker finds "Acme (inactive)". The label holds invisible bidi marks round the name, which are left out of both sides now (`Localized.unmark/1`)
 
 # Changelog for MishkaCmsCore 0.0.10
 

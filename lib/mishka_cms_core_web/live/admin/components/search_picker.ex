@@ -63,6 +63,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
+  alias MishkaCmsCore.Localized
   alias MishkaGervaz.Messages
   alias Phoenix.LiveView.JS
 
@@ -86,13 +87,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
   def per_page, do: @per_page
 
   @doc """
-  The `limit` options of `options` after the first `offset` whose label or sub holds `search`,
-  ignoring case (every one for an empty search), and whether any is left after them: `read` for a
-  list already in memory.
+  The `limit` options of `options` after the first `offset` whose label or sub holds `search` as a
+  person sees them, in any case and without a message's bidi marks (every one for an empty search),
+  and whether any is left after them: `read` for a list already in memory.
   """
   @spec from_list([option()], String.t(), non_neg_integer(), pos_integer()) :: answer()
   def from_list(options, search, offset, limit) do
-    needle = search |> String.trim() |> String.downcase()
+    needle = shown_words(search)
 
     {page, rest} =
       options
@@ -106,7 +107,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
   defp holds?(_option, ""), do: true
 
   defp holds?(option, needle),
-    do: String.contains?(String.downcase("#{option.label} #{option[:sub]}"), needle)
+    do: String.contains?(shown_words("#{option.label} #{option[:sub]}"), needle)
+
+  defp shown_words(text), do: text |> Localized.unmark() |> String.trim() |> String.downcase()
 
   @impl true
   def mount(socket) do
@@ -231,7 +234,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SearchPicker do
         list: assigns.id <> "-list",
         panel: assigns.id <> "-panel",
         button: assigns.id <> "-button",
-        shown: Enum.filter(assigns.pinned, &holds?(&1, String.downcase(assigns.query)))
+        shown: Enum.filter(assigns.pinned, &holds?(&1, shown_words(assigns.query)))
       )
 
     ~H"""
