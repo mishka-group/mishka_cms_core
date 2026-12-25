@@ -129,6 +129,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.JavaScriptCompiler do
   require Ash.Query
   alias MishkaCmsCore.Runtime.States.{AssetsState, CompileFailureState, SiteState}
   alias MishkaCmsCore.Runtime.Compilers.Helpers
+  alias MishkaCmsCore.Runtime.Compilers.KeptBundles
   alias MishkaCmsCore.Runtime.Compilers.NpmPackages
   alias IgniterJs.Parsers.Javascript.{Parser, Formatter}
   alias MishkaInstaller.Event.Hook
@@ -521,6 +522,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.JavaScriptCompiler do
 
     AssetsState.save_batch(asset_records(id, "js", js, updated_at) ++ lazy)
     keep_lazy(id, Enum.map(lazy, & &1.type))
+    KeptBundles.keep_js(id, js, Map.new(modules, &{&1.hash, &1.js}))
 
     Logger.debug("JavaScript compiled and stored in AssetsState for site: #{id}")
     {:ok, js}
@@ -571,6 +573,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.JavaScriptCompiler do
         |> AssetsState.save_batch()
 
         keep_lazy(site_name, Enum.map(lazy, & &1.type))
+        KeptBundles.keep_js(site_name, :shared)
 
         {:ok, js}
     end

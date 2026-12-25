@@ -210,6 +210,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.TailwindCompiler do
   alias MishkaCmsCore.Runtime.States.AssetsState
   alias MishkaCmsCore.Runtime.Compilers.CssClosure
   alias MishkaCmsCore.Runtime.Compilers.Helpers
+  alias MishkaCmsCore.Runtime.Compilers.KeptBundles
   alias MishkaCmsCore.Runtime.ComponentBoundary
   alias MishkaCmsCore.Runtime.ContentComponents
   alias MishkaCmsCore.Runtime.Stylesheet
@@ -874,7 +875,7 @@ defmodule MishkaCmsCore.Runtime.Compilers.TailwindCompiler do
           |> Phoenix.PubSub.broadcast("site:#{site_name}:assets", {:css_updated, hash})
         end
 
-        if outcome == :ok, do: keep(site_name, css)
+        if outcome == :ok, do: KeptBundles.keep_css(site_name, css)
 
         Logger.debug("Tailwind CSS compiled and stored in AssetsState for site: #{site_name}")
         Helpers.record_asset_build(site_name, "css", outcome)
@@ -887,61 +888,10 @@ defmodule MishkaCmsCore.Runtime.Compilers.TailwindCompiler do
     end
   end
 
-  @doc """
-  Puts the stylesheet `site_name` had before this node restarted back into `AssetsState`, so the site's
-  pages link it while the new one is built.
-
-  `AssetsState` is memory and starts empty, and a page answers as soon as its site is known, so without
-  it a visitor of the first seconds got a page with no stylesheet. `BootHandler.load_sites/0` calls it
-  just before the site is known. Every complete build keeps its CSS in the site's folder of runtime
-  templates, which leaves with the site; its address is the one it had, so a browser has it already. A
-  site that has a stylesheet, or never kept one, is left alone. The compressed copies come with the new
-  build.
-  """
-  @spec restore_kept(String.t()) :: :ok
-  # sobelow_skip ["Traversal.FileModule", "Crypto.WeakHash"]
-  # The path `keep/2` writes; MD5 only names the stylesheet, as in `compile_and_store/1`.
-  def restore_kept(site_name) do
-    with false <- AssetsState.exists?(site_name, "css"),
-         {:ok, <<_, _::binary>> = css} <- File.read(kept_path(site_name)) do
-      hash = Base.encode16(:crypto.hash(:md5, css), case: :lower)
-
-      AssetsState.save_batch([
-        %{id: site_name, type: "css", value: css, hash: hash, updated_at: DateTime.utc_now()}
-      ])
-    else
-      _has_one_or_none_kept -> :ok
-    end
-  end
-
-  # Written beside and renamed, so a stopped node leaves the one from before and never half a file.
-  # sobelow_skip ["Traversal.FileModule"]
-  # The site's folder of the priv temp dir, named by a site's name, which only a master can set.
-  defp keep(site_name, css) do
-    path = kept_path(site_name)
-    unfinished = "#{path}.#{System.unique_integer([:positive])}"
-
-    with :ok <- File.mkdir_p(Path.dirname(path)),
-         :ok <- File.write(unfinished, css),
-         :ok <- File.rename(unfinished, path) do
-      :ok
-    else
-      {:error, reason} ->
-        _ = File.rm(unfinished)
-
-        Logger.warning(
-          "[TailwindCompiler] The stylesheet of #{site_name} is not kept for the next start: #{:file.format_error(reason)}"
-        )
-    end
-  end
-
-  defp kept_path(site_name),
-    do: Path.join([get_temp_dir(), "runtime", site_name, "last_built_css"])
-
   # A BROKEN BUILD NEVER REPLACES ONE THAT WORKED. A site's CSS is built without the global `:base`
   # and `:custom` rows when the shared base does not compile, and storing that would take their rules
   # off a site that had them, so with a last good bundle to keep the build fails instead. A site with
-  # none — a first start, with none kept (`restore_kept/1`) — or with only the partial one from before gets
+  # none — a first start, with none kept (`KeptBundles`) — or with only the partial one from before gets
   # the partial one, which is more than nothing, and it is recorded either way.
   defp site_build(site_name) do
     case build(site_name) do

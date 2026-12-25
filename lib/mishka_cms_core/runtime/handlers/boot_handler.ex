@@ -100,6 +100,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
   alias MishkaCmsCore.Runtime.Handlers.ModuleCompilerHandler
   alias MishkaCmsCore.Runtime.Helpers
   alias MishkaCmsCore.Runtime.States.WebRunTimeMetaDataState
+  alias MishkaCmsCore.Runtime.Compilers.KeptBundles
   alias MishkaCmsCore.Runtime.Compilers.TailwindCompiler
   alias MishkaCmsCore.Runtime.Compilers.JavaScriptCompiler
   alias MishkaCmsCore.Runtime.Compilers.SitemapCompiler
@@ -588,9 +589,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.BootHandler do
       {:error, error}
   end
 
-  # A site's pages answer once it is in `SiteState`, so its kept stylesheet is there before it.
+  # A site's pages answer once it is in `SiteState`, so its kept bundles are there before it.
   defp save_sites(sites) do
-    Enum.each(sites, &TailwindCompiler.restore_kept(&1.name))
+    :ok = sites |> Enum.map(& &1.name) |> KeptBundles.restore()
 
     sites
     |> Enum.map(
