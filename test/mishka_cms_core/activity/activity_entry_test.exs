@@ -15,6 +15,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntryTest do
 
   alias MishkaCmsCore.Activity.ActivityEntry
   alias MishkaCmsCore.Activity.Query
+  alias MishkaCmsCore.Localized
   alias MishkaGervaz.Table.Web.State
 
   defp read(filters, opts) do
@@ -323,6 +324,27 @@ defmodule MishkaCmsCore.Activity.ActivityEntryTest do
   end
 
   describe "realtime (the on_realtime hook + from_entry)" do
+    # The message holds invisible bidi marks round its label; what a person types holds none, and
+    # what they paste from the page may.
+    test "a live entry stays in a table searched for the words it shows" do
+      viewer = master()
+      site = create_site!()
+      create_component!(site_id: site.id, active: true)
+
+      %{results: [entry | _older]} = read(%{kind: "content"}, actor: viewer)
+      shown = Localized.unmark(entry.message)
+      assert shown != entry.message
+
+      for typed <- [shown, String.upcase(shown), entry.message] do
+        assert ActivityEntry.live_visible?(entry, searched(viewer, typed)), typed
+      end
+
+      refute ActivityEntry.live_visible?(entry, searched(viewer, shown <> " twice"))
+    end
+
+    defp searched(viewer, search),
+      do: %{current_user: viewer, filter_values: %{search: search}}
+
     defp rt_entry(attrs) do
       Map.merge(
         %{
