@@ -30,6 +30,9 @@ Hard rules 5 and 26 in full.
   - `after_<verb>` or a past tense (`refused`, `changed`, `delivered`) tells what happened; nothing is read back.
   - A plural (`mail:providers`, `sidebar:menus`) collects: the payload has a list and each plugin adds to it.
 
+  - An action and its `master_` twin fire one `before_` event, under the name of the action that is twinned
+    (`{PluginBeforeHook, event: :create}` on `:master_create`): a rule a master slips past without a word is a fault.
+
   A point that may refuse says no when its plugins cannot run or raise: a failing plugin is never the same as no
   plugin. Every event a plugin can hear is named in `usage-rules/events.md` in the commit that fires it.
 

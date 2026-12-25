@@ -1481,6 +1481,9 @@ defmodule MishkaCmsCore.Runtime.Page do
 
       multitenancy :bypass
 
+      # The seam of `:create`, under the same name: a master's page is asked about too.
+      change {MishkaCmsCore.Runtime.Resources.Changes.PluginBeforeHook, event: :create}
+
       validate present([:title])
       validate present([:path])
       validate present([:template])
@@ -1498,17 +1501,20 @@ defmodule MishkaCmsCore.Runtime.Page do
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
+      # Checked after the plugin seam above, which may set either link.
       validate {MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference,
                 field: :layout_id,
                 resource: MishkaCmsCore.Runtime.Layout,
                 label: dgettext_noop("errors", "layout"),
-                shared?: true}
+                shared?: true},
+               before_action?: true
 
       # A group's key is its master page's id, so a page joins only its own site's group.
       validate {MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference,
                 field: :language_group_id,
                 resource: MishkaCmsCore.Runtime.Page,
-                label: dgettext_noop("errors", "language group")}
+                label: dgettext_noop("errors", "language group")},
+               before_action?: true
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.PublicAddress, []},
         before_action?: true

@@ -537,47 +537,57 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
       on_exit(fn -> Event.unregister(:name, PageLinkSwap, false) end)
     end
 
-    defp create_swapped(context, attrs \\ %{}, swap) do
+    defp create_swapped(action, context, attrs \\ %{}, swap) do
+      {named, opts} =
+        case action do
+          :create ->
+            {%{}, [actor: context.star, tenant: context.site.id]}
+
+          :master_create ->
+            {%{site_id: context.site.id}, [actor: create_user_with_permissions!(["*"])]}
+        end
+
       Page
-      |> Ash.Changeset.for_create(:create, page_attrs(attrs),
-        actor: context.star,
-        tenant: context.site.id
-      )
+      |> Ash.Changeset.for_create(action, attrs |> page_attrs() |> Map.merge(named), opts)
       |> Ash.Changeset.set_context(%{link_swap: swap})
-      |> Ash.create(actor: context.star)
+      |> Ash.create(actor: opts[:actor])
     end
 
-    test "names no layout of another site the plugin sets", context do
-      theirs = create_layout!(site_id: context.other.id)
+    for action <- [:create, :master_create] do
+      test "names no layout of another site the plugin sets (#{action})", context do
+        theirs = create_layout!(site_id: context.other.id)
 
-      assert {:error, error} = create_swapped(context, %{layout_id: theirs.id})
-      assert unmarked(Exception.message(error)) =~ "layout is not one this site can use"
-    end
+        assert {:error, error} = create_swapped(unquote(action), context, %{layout_id: theirs.id})
+        assert unmarked(Exception.message(error)) =~ "layout is not one this site can use"
+      end
 
-    test "nor a language group of another site", context do
-      own = create_page!(site_id: context.site.id)
-      theirs = create_page!(site_id: context.other.id)
-      translation = %{language: "ar", language_group_id: own.id}
+      test "nor a language group of another site (#{action})", context do
+        own = create_page!(site_id: context.site.id)
+        theirs = create_page!(site_id: context.other.id)
+        translation = %{language: "ar", language_group_id: own.id}
 
-      assert {:error, error} =
-               create_swapped(context, translation, %{language_group_id: theirs.id})
+        assert {:error, error} =
+                 create_swapped(unquote(action), context, translation, %{
+                   language_group_id: theirs.id
+                 })
 
-      assert unmarked(Exception.message(error)) =~ "language group is not one this site can use"
-    end
+        assert unmarked(Exception.message(error)) =~ "language group is not one this site can use"
+      end
 
-    test "keeps the site's own layout and group the plugin sets", context do
-      own = create_layout!(site_id: context.site.id)
-      first = create_page!(site_id: context.site.id)
-      group = create_page!(site_id: context.site.id)
-      translation = %{language: "ar", language_group_id: first.id}
+      test "keeps the site's own layout and group the plugin sets (#{action})", context do
+        own = create_layout!(site_id: context.site.id)
+        first = create_page!(site_id: context.site.id)
+        group = create_page!(site_id: context.site.id)
+        translation = %{language: "ar", language_group_id: first.id}
 
-      assert {:ok, page} =
-               create_swapped(context, translation, %{
-                 layout_id: own.id,
-                 language_group_id: group.id
-               })
+        assert {:ok, page} =
+                 create_swapped(unquote(action), context, translation, %{
+                   layout_id: own.id,
+                   language_group_id: group.id
+                 })
 
-      assert {page.layout_id, page.language_group_id} == {own.id, group.id}
+        assert {page.layout_id, page.language_group_id} == {own.id, group.id}
+      end
     end
   end
 
