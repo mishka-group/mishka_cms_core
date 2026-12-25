@@ -22,6 +22,7 @@ path = [
   "test/fixtures/**",
   ".github/**",
   ".gitignore",
+  ".cursorrules",
   ".sobelow-skips",
   ".tool-versions",
   "LICENSE",
@@ -51,3 +52,43 @@ SPDX-License-Identifier = "OFL-1.1"
 path = "priv/admin_assets/fonts/v26-*.woff2"
 SPDX-FileCopyrightText = "2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)"
 SPDX-License-Identifier = "OFL-1.1"
+
+# The agent skills by Matt Pocock (github.com/mattpocock/skills), kept as he wrote them.
+[[annotations]]
+path = [
+  ".claude/skills/claude-handoff/**",
+  ".claude/skills/code-review/**",
+  ".claude/skills/codebase-design/**",
+  ".claude/skills/diagnosing-bugs/**",
+  ".claude/skills/domain-modeling/**",
+  ".claude/skills/git-guardrails-claude-code/**",
+  ".claude/skills/grill-me/**",
+  ".claude/skills/grill-with-docs/**",
+  ".claude/skills/grilling/**",
+  ".claude/skills/handoff/**",
+  ".claude/skills/implement-spec/**",
+  ".claude/skills/implement/**",
+  ".claude/skills/improve-codebase-architecture/**",
+  ".claude/skills/pr/**",
+  ".claude/skills/prototype/**",
+  ".claude/skills/research/**",
+  ".claude/skills/retro/**",
+  ".claude/skills/setup-matt-pocock-skills/**",
+  ".claude/skills/tdd/**",
+  ".claude/skills/to-spec/**",
+  ".claude/skills/to-tickets/**",
+  ".claude/skills/triage/**",
+  ".claude/skills/wait-what/**",
+  ".claude/skills/wayfinder/**",
+  ".claude/skills/writing-for-agents/**",
+]
+SPDX-FileCopyrightText = "2026 Matt Pocock"
+SPDX-License-Identifier = "MIT"
+
+# The AgentJido skill elixir (github.com/agentjido/skills 0.8.0, 33437b4), kept as its
+# authors wrote it; the license is beside it (LICENSE-AGENTJIDO-SKILLS).
+[[annotations]]
+path = [".claude/skills/elixir/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Jidoka Labs"
+SPDX-License-Identifier = "Apache-2.0"

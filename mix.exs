@@ -52,7 +52,7 @@ defmodule MishkaCmsCore.MixProject do
       licenses: ["Apache-2.0"],
       maintainers: ["Shahryar Tavakkoli"],
       files:
-        ~w(lib assets/js package.json priv/admin_assets priv/cms_ui_kits/authoring priv/dev_seed_media priv/gettext priv/install priv/share_card .formatter.exs mix.exs LICENSE README*),
+        ~w(lib assets/js package.json priv/admin_assets priv/cms_ui_kits/authoring priv/dev_seed_media priv/gettext priv/install priv/share_card .formatter.exs mix.exs LICENSE README* usage-rules.md usage-rules),
       links: %{
         "Mishka CMS" => "https://mishka.tools/cms",
         "Official document" => "https://mishka.tools/cms/docs",
