@@ -12,9 +12,11 @@ defmodule MishkaCmsCore.Layouts.TopbarBands do
 
   A band is `%{id: String.t(), priority: integer()}` plus what draws it, as an item is: a
   LiveComponent `module:` or a `render:` function taking one argument; it may carry a `permission:`
-  as an item may. A band is drawn with `id`, `current_user`, `current_site`, `current_path` and
-  `view`, and a LiveComponent keeps its own state, so it follows a live change itself (it is
-  updated with `Phoenix.LiveView.send_update/3`).
+  as an item may. A band is drawn with `id`, `current_user`, `current_site`, `current_path`, `view`
+  and `counts`, the numbers of the menu the viewer is shown (`MishkaCmsCore.Sidebar.Counts`): it is
+  drawn again when one of them moves, so a band that says such a number is live by itself. A
+  LiveComponent keeps its own state, so it follows any other change itself (it is updated with
+  `Phoenix.LiveView.send_update/3`).
 
   ## What a plugin is handed
 

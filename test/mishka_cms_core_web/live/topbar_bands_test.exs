@@ -6,7 +6,8 @@ defmodule MishkaCmsCoreWeb.Test.TopbarBandsTest do
   @moduledoc """
   The bands an extension draws under the admin top bar on the `topbar:bands` event
   (`MishkaCmsCore.Layouts.TopbarBands`): drawn only while a plugin answers, full width between the
-  top bar and the page, in priority order, each one the viewer may see.
+  top bar and the page, in priority order, each one the viewer may see, and drawn again when a
+  number of the menu moves.
   """
   use MishkaCmsCore.ConnCase, async: false
 
@@ -15,6 +16,7 @@ defmodule MishkaCmsCoreWeb.Test.TopbarBandsTest do
 
   alias MishkaCmsCore.Layouts.TopbarBands
   alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Sidebar.Counts
   alias MishkaCmsCore.Test.Plugins.TopbarBandsProbe
   alias MishkaInstaller.Event.{Event, EventHandler}
 
@@ -95,6 +97,19 @@ defmodule MishkaCmsCoreWeb.Test.TopbarBandsTest do
         |> LazyHTML.attribute("id")
 
       assert ids == ["topbar-band-probe-component", "topbar-band-probe-function"]
+    end
+
+    test "draws them again with a number of the menu that moved", %{conn: conn, admin: admin} do
+      on_exit(fn -> Counts.put("probe.band", 0) end)
+      view = open(conn, admin)
+
+      Counts.put("probe.band", 5)
+      # The count server has sent its broadcast once it answers a call.
+      :sys.get_state(Counts)
+      render(view)
+
+      assert has_element?(view, "#probe-band-component-count", "{5, :plain}")
+      assert has_element?(view, "#probe-band-function-count", "{5, :plain}")
     end
   end
 

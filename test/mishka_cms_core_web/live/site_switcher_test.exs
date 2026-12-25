@@ -20,7 +20,14 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
   alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Layouts.SiteSwitcher
   alias MishkaCmsCore.Runtime.States.SiteState
-  alias MishkaCmsCore.Test.Plugins.{SiteSwitcherProbe, SiteSwitcherSearchProbe}
+  alias MishkaCmsCore.Sidebar.Counts
+
+  alias MishkaCmsCore.Test.Plugins.{
+    SiteSwitcherCountProbe,
+    SiteSwitcherProbe,
+    SiteSwitcherSearchProbe
+  }
+
   alias MishkaInstaller.Event.{Event, EventHandler}
 
   @components "/admin/dashboard/runtime/components"
@@ -266,6 +273,25 @@ defmodule MishkaCmsCoreWeb.Test.SiteSwitcherTest do
 
       search(view, ctx.last.name)
       assert has_element?(view, row(ctx.last), "decorated #{ctx.last.name}")
+    end
+
+    test "a number of the menu that moves decorates the rows again and keeps the search", ctx do
+      started!(SiteSwitcherCountProbe, SiteSwitcher.event())
+      on_exit(fn -> Counts.put("probe.sites", 0) end)
+      last = "[data-testid=site-switcher-site-#{ctx.last.id}-count]"
+
+      view = open(ctx.conn, @components)
+      search(view, ctx.last.name)
+      assert has_element?(view, last, "0")
+
+      Counts.put("probe.sites", 12)
+      # The count server has sent its broadcast once it answers a call.
+      :sys.get_state(Counts)
+      render(view)
+
+      assert has_element?(view, last, "12")
+      assert has_element?(view, "[data-testid=site-switcher-all-count]", "12")
+      assert listed(view) == 1
     end
 
     test "a search also lists the sites a plugin matches on topbar:sites:search, paged the same way",

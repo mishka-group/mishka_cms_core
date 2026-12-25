@@ -51,9 +51,11 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   site's `sub` (the line under its name) or `count` (a number at the end of its row) changed. The
   All sites row shows `all.count` when a plugin sets it (the total over every site, not only the
   page); without it, and only while the first page holds every site, the sum of the rows' counts.
-  It is asked on every page, so a plugin reads what it needs from memory or from the user it is
-  handed, never with a query, and decorates whichever rows it is handed. A plugin that raises is
-  logged by mishka_installer and the rows are drawn as the core has them.
+  It is asked on every page, and again when a number of the menu moves
+  (`MishkaCmsCore.Sidebar.Counts`), so a count read from there is live. A plugin reads what it
+  needs from memory or from the user it is handed, never with a query, and decorates whichever
+  rows it is handed. A plugin that raises is logged by mishka_installer and the rows are drawn as
+  the core has them.
 
   ## What an extension adds to the search
 
@@ -223,7 +225,7 @@ defmodule MishkaCmsCore.Layouts.SiteSwitcher do
   @impl true
   def update(%{current_user: user} = assigns, socket) do
     chosen = assigns[:admin_site] || AdminSite.chosen(user)
-    shown_for = {user, assigns[:current_path], chosen}
+    shown_for = {user, assigns[:current_path], chosen, assigns[:counts]}
 
     new_socket =
       socket

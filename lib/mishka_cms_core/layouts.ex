@@ -1042,6 +1042,7 @@ defmodule MishkaCmsCore.Layouts do
           current_path={@current_path}
           current_query={@current_query}
           admin_site={@admin_site}
+          counts={@counts}
         />
 
         <div :if={@status != []} class="relative">

@@ -57,6 +57,7 @@ SPDX-License-Identifier: Apache-2.0
           current_site={assigns[:topbar_site]}
           current_path={assigns[:current_path]}
           view={assigns[:socket] && assigns[:socket].view}
+          counts={assigns[:sidebar_counts] || %{}}
         />
         {if render = band[:render],
           do:
@@ -65,7 +66,8 @@ SPDX-License-Identifier: Apache-2.0
               current_user: assigns[:current_user],
               current_site: assigns[:topbar_site],
               current_path: assigns[:current_path],
-              view: assigns[:socket] && assigns[:socket].view
+              view: assigns[:socket] && assigns[:socket].view,
+              counts: assigns[:sidebar_counts] || %{}
             })}
       </div>
     </div>
