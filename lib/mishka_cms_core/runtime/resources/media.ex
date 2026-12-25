@@ -198,7 +198,7 @@ defmodule MishkaCmsCore.Runtime.Media do
     table do
       identity do
         name :media
-        route "/admin/media"
+        route "/admin/dashboard/runtime/medias"
         stream_name :media
       end
 

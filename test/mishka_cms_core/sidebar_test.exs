@@ -22,6 +22,7 @@ defmodule MishkaCmsCore.SidebarTest do
   alias MishkaCmsCore.Sidebar
   alias MishkaCmsCore.Sidebar.{Group, Item}
   alias MishkaCmsCore.Test.Plugins.{CreditedMenu, NestedMenu, StaffMenu}
+  alias MishkaGervaz.Resource.Info.Table
   alias MishkaInstaller.Event.{Event, EventHandler}
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.{Account, Runtime}
 
@@ -43,6 +44,18 @@ defmodule MishkaCmsCore.SidebarTest do
       assert Enum.map(groups, & &1.key) == ["runtime", "account", "plugins"]
       assert "home" in Enum.map(items, & &1.key)
       assert "settings" in Enum.map(items, & &1.key)
+    end
+
+    test "has the page every table of the runtime names as its route" do
+      pages = MapSet.new(Sidebar.core_menu().items, & &1.path)
+
+      routes =
+        for resource <- Ash.Domain.Info.resources(MishkaCmsCore.Runtime),
+            route = Table.route(resource),
+            do: {resource, route}
+
+      assert length(routes) > 7
+      assert Enum.reject(routes, fn {_resource, route} -> route in pages end) == []
     end
 
     test "pins Settings to the footer and leaves everything else in the scrolling nav" do

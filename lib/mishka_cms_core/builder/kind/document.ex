@@ -176,6 +176,7 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
           optional(:hint) => String.t(),
           optional(:saved_at) => DateTime.t(),
           optional(:stamp) => term(),
+          optional(:zone) => String.t(),
           optional(:meta) => map()
         }
 
@@ -192,7 +193,8 @@ defmodule MishkaCmsCore.Builder.Kind.Document do
   as a link before the title), the back path, the chips beside the title (`t:chip/0`), a `hint`
   (one line at the end of the canvas toolbar, such as how to move a card), when the record was
   last written (`saved_at`, the same clock `save/2` answers), the draft's `stamp` (see "The draft
-  stamp") and the kind's own meta. An editing session an admin left open is checked on their
+  stamp"), the time zone the page's times are in (`zone`, such as "Europe/Berlin"; without it they
+  are in the reader's own clock) and the kind's own meta. An editing session an admin left open is checked on their
   return: when the record's `stamp` is not the session's (or, for a kind with no stamp, the record
   was written after the session's last `saved_at`), the session takes the record's document. A refusal
   may carry its own sentence and a path on this site to

@@ -211,7 +211,7 @@ defmodule MishkaCmsCore.Runtime.Layout do
     table do
       identity do
         name :layouts
-        route "/admin/layouts"
+        route "/admin/dashboard/runtime/layouts"
         stream_name :layouts
       end
 

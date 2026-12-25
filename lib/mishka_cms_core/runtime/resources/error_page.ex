@@ -218,7 +218,7 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
     table do
       identity do
         name :error_pages
-        route "/admin/error_pages"
+        route "/admin/dashboard/runtime/error-pages"
         stream_name :error_pages
       end
 
