@@ -53,6 +53,8 @@
 - On a phone, the page of one thing in a section with a phone menu (`phone_menu: true`) has a back arrow in the menu button's place: it goes to the entry the page belongs to, the heading names that entry over the page's own title and opens no sheet. A page that belongs somewhere else, a run to its workflow, assigns `:topbar_back` (`%{label: name, path: path}`). `Sidebar.section/1` gives the entry as `back`
 - The phone's section sheet marks the open page alone: a section's first page, whose address every other page's begins with, was marked on all of them
 - A page of an extension with no `:lang` in its path (a shop's `/store`, `/account/orders`) can be moved, switched off and taken by a new version of its extension again: every boot marked it as answering all languages, which a page refuses on such a path, so each of these changes ended in "Only a path with :lang in it can answer every language". The boot marks only the pages that capture the language, and takes the mark from the others (`PageLanguageBackfill.unmark_single_language_pages/0`). Nothing is to be done on an installed site: its next start puts the pages right, and they answer and are linked in every language as before
+- The tables of pages, layouts, components, error pages, sites, media, stylesheets and JS hooks name the page they are on as their `route` (`/admin/dashboard/runtime/medias`); each named an address that does not exist, so whatever leads to a record's list, such as "Open its list" on an agent receipt, had nowhere to go
+- An editor kind's `load/1` may name the time zone its page's times are in (`zone`, in `MishkaCmsCore.Builder.Kind.Document`)
 
 # Changelog for MishkaCmsCore 0.0.10
 
@@ -386,3 +388,7 @@
 # Changelog for MishkaCmsCore 0.0.1
 
 - Initial version: [mishka.tools/cms](https://mishka.tools/cms)
+- "Check for updates" says what an archived component of a kit is still needed by: the components in use that cannot be drawn without it, and the live pages that show an error in its place. "Bring back" takes those out of the archive, each switched on again if it was on when it was archived, with the kit's newer copy where nobody edited it (`UiKitUpgrade.upgrade!/3` and the `upgrade` actions of `MishkaCmsCore.Runtime.UiKit` with `include: :needed`; `plan` answers `used_by` and `pages`). An update that leaves one archived says so; it said "archived here, left where it is" and nothing of the pages
+- "Check for updates" finds a component whose declaration lost an empty default (`default: nil`) on its way to the site, by a copy that drops empty values: it was called up to date, and drawing it without the attribute raised. It is ready to update when that is all it lacks, and asked about when it was edited too
+- "Update" leaves a kit's component that was switched off here as it is, and asks about it: one with no other change was taken for untouched and switched on again
+- A band under the top bar (`topbar:bands`) is handed `counts`, the numbers of the menu, and the site switcher asks `topbar:sites` again when one of them moves: a number an extension shows there is live, where it was the one of the last page change

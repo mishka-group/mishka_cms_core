@@ -13,10 +13,13 @@ defmodule MishkaCmsCore.Test.Plugins.TopbarBandsProbe do
 
   import Phoenix.Component, only: [sigil_H: 2]
 
-  @doc "Draws the function band: the path it was drawn on."
+  @doc "Draws the function band: the path it was drawn on and the numbers of the menu it was handed."
   def render(assigns) do
     ~H"""
-    <p id="probe-band-function">Function band on {@current_path}</p>
+    <p id="probe-band-function">
+      Function band on {@current_path}
+      <span id="probe-band-function-count">{inspect(@counts["probe.band"])}</span>
+    </p>
     """
   end
 
@@ -34,13 +37,16 @@ defmodule MishkaCmsCore.Test.Plugins.TopbarBandsProbe do
   end
 
   defmodule Strip do
-    @moduledoc "The LiveComponent band: the view it was drawn for."
+    @moduledoc "The LiveComponent band: the view it was drawn for and the numbers it was handed."
     use Phoenix.LiveComponent
 
     @impl true
     def render(assigns) do
       ~H"""
-      <p id="probe-band-component">{inspect(@view)}</p>
+      <p id="probe-band-component">
+        {inspect(@view)}
+        <span id="probe-band-component-count">{inspect(@counts["probe.band"])}</span>
+      </p>
       """
     end
   end

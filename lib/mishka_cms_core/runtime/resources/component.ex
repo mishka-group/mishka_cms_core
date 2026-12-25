@@ -223,7 +223,7 @@ defmodule MishkaCmsCore.Runtime.Component do
     table do
       identity do
         name :components
-        route "/admin/components"
+        route "/admin/dashboard/runtime/components"
         stream_name :components
       end
 

@@ -61,6 +61,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   somebody worked on, and the only honest thing to do with it is to say so and wait — which is why
   the second button spells out that the version being replaced stays in the component's history.
 
+  A third brings back what the site still draws out of the archive, `include` `:needed`. An archived
+  component is an answer the admin gave, so no update revives one; but a component that is updated,
+  or was here all along, may be drawn with it, and then the readers see an error in its place. The
+  group says which components and pages need it, and the button is the admin taking the answer back.
+
   The pages have one button and it is the safe one, because there is no unsafe one to offer: a draft
   is the whole of what this can do to a page.
   """
@@ -71,6 +76,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
   alias MishkaCmsCore.Runtime
+  alias MishkaCmsCore.Runtime.Handlers.UiKitUpgrade
   alias MishkaCmsCore.Runtime.PageSamples
 
   require Logger
@@ -166,8 +172,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   @doc """
   Writes the components the admin asked for and redraws the standings from the database afterwards.
 
-  `mode` comes from the button that was pressed, so anything but `"all"` is taken as the safe
-  half — an unexpected value cannot be read as permission to write over an edited row.
+  `mode` comes from the button that was pressed: `"needed"` brings back the archived components
+  something here is drawn with, and anything but that and `"all"` is taken as the safe half — an unexpected value cannot be read as permission to write over an edited row.
   """
   @spec upgrade(Phoenix.LiveView.Socket.t(), String.t(), boolean()) :: Phoenix.LiveView.Socket.t()
   def upgrade(socket, _mode, false),
@@ -251,13 +257,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
     by_standing = Enum.group_by(components, & &1.standing)
     taken = &Enum.flat_map(&1, fn standing -> Map.get(by_standing, standing, []) end)
 
+    {needed, archived} = Enum.split_with(taken.([:archived]), &UiKitUpgrade.needed?/1)
+
     %{
       kit: kit,
       version: version,
       current: taken.([:current]),
       outdated: taken.([:outdated]),
       choice: taken.([:edited, :unknown]),
-      archived: taken.([:archived]),
+      needed: needed,
+      archived: archived,
       absent: taken.([:absent])
     }
   end
@@ -320,6 +329,33 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
       <div id={"#{@id}-headline"} class="text-[12px] font-semibold text-[#3a382f]">
         {@setup.message || headline(@setup.plan)}
       </div>
+
+      <.group
+        id={"#{@id}-needed"}
+        label={gettext("Archived here, but needed")}
+        entries={@setup.plan.needed}
+        note={& &1.note}
+      >
+        <div class="mt-[7px] text-[11.5px] font-medium text-[#6d6a63]">
+          {gettext(
+            "Bringing one back switches it on again if it was on when it was archived. One nobody edited here takes the kit's newer copy with it."
+          )}
+        </div>
+
+        <button
+          id={"#{@id}-bring-back"}
+          type="button"
+          phx-click="kit_upgrade"
+          phx-value-mode="needed"
+          class="mt-[11px] flex h-[40px] items-center gap-[9px] rounded-xl border border-[#f0dcc2] bg-[#fbf3e6] px-[15px] text-[12.5px] font-semibold text-[#a5691a] transition-colors hover:bg-[#f7ecda]"
+        >
+          <.icon name="hero-archive-box" class="size-4" />
+          {gettext(
+            ".input {$count :number}\n.match $count\none {{Bring back {$count} component}}\n* {{Bring back {$count} components}}",
+            count: length(@setup.plan.needed)
+          )}
+        </button>
+      </.group>
 
       <.group
         id={"#{@id}-ready"}
@@ -547,6 +583,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   # are all archived or all gone has nothing an upgrade can speak for, and telling the admin that
   # everything is up to date reads as a failure to look — which on the read-only path is the
   # FIRST thing they see, before any button has been pressed.
+  defp headline(%{outdated: [], choice: [], needed: [_entry | _more]} = plan),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$kit} {$version} — {$count} archived component is needed by what this site draws.}}\n* {{{$kit} {$version} — {$count} archived components are needed by what this site draws.}}",
+        kit: plan.kit,
+        version: plan.version,
+        count: length(plan.needed)
+      )
+
   defp headline(%{current: [], outdated: [], choice: []} = plan),
     do:
       gettext("{$kit} {$version} — this site has none of this kit's components in use.",
@@ -624,6 +669,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.KitUpgradePanel do
   end
 
   defp include("all"), do: :all
+  defp include("needed"), do: :needed
   defp include(_safe), do: :safe
 
   # THE HALF THAT WAS PRESSED, and only it. The two reports sit one above the other and

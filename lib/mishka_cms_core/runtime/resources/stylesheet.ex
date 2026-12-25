@@ -185,7 +185,7 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
     table do
       identity do
         name :stylesheets
-        route "/admin/stylesheets"
+        route "/admin/dashboard/runtime/stylesheets"
         stream_name :stylesheets
       end
 

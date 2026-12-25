@@ -52,7 +52,7 @@ defmodule MishkaCmsCore.Runtime.UiKit do
     end
 
     action :plan, :map do
-      description "Where each component of a kit stands on the site, writing nothing: current, outdated, needing a choice (edited here, or of unknown origin), archived or absent, each with a note saying why. kit names the kit; app the extension shipping it, if one does."
+      description "Where each component of a kit stands on the site, writing nothing: current, outdated, needing a choice (edited here, or of unknown origin), archived (with the components and pages here that still need it) or absent, each with a note saying why. kit names the kit; app the extension shipping it, if one does."
       argument :kit, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 100]
       argument :app, :string, constraints: [min_length: 1, max_length: 100]
       validate {TenantContext, require_master: false}
@@ -69,10 +69,10 @@ defmodule MishkaCmsCore.Runtime.UiKit do
     end
 
     action :upgrade, :map do
-      description "Writes a kit's newer components onto the site: with include safe (the default) only the outdated ones nobody edited, with all also the edited ones, replacing those edits. The pieces an updated component needs come with it. Answers what was updated, added and left, and a sentence saying so."
+      description "Writes a kit's newer components onto the site: with include safe (the default) only the outdated ones nobody edited, with all also the edited ones, replacing those edits. include needed updates neither: it brings back the archived components that what the site draws needs, switched on again if they were on. The pieces an updated component needs come with it. Answers what was updated, added and left, and a sentence saying so."
       argument :kit, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 100]
       argument :app, :string, constraints: [min_length: 1, max_length: 100]
-      argument :include, :atom, default: :safe, constraints: [one_of: [:safe, :all]]
+      argument :include, :atom, default: :safe, constraints: [one_of: [:safe, :all, :needed]]
       validate {TenantContext, require_master: false}
       run {UiKits, step: :upgrade}
     end
@@ -82,7 +82,7 @@ defmodule MishkaCmsCore.Runtime.UiKit do
       argument :site_id, :uuid
       argument :kit, :string, allow_nil?: false, constraints: [min_length: 1, max_length: 100]
       argument :app, :string, constraints: [min_length: 1, max_length: 100]
-      argument :include, :atom, default: :safe, constraints: [one_of: [:safe, :all]]
+      argument :include, :atom, default: :safe, constraints: [one_of: [:safe, :all, :needed]]
       validate {TenantContext, require_master: true}
       run {UiKits, step: :upgrade}
     end

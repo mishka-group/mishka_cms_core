@@ -172,7 +172,7 @@ defmodule MishkaCmsCore.Runtime.JsHook do
     table do
       identity do
         name :js_hooks
-        route "/admin/js_hooks"
+        route "/admin/dashboard/runtime/js-hooks"
         stream_name :js_hooks
       end
 

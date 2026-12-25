@@ -508,6 +508,8 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
     |> Enum.map(& &1.name)
   end
 
+  @doc "The components `template` draws by name: each literal `component_name` of a `<.component>`."
+  @spec drawn(term()) :: [String.t()]
   # WHAT THE PAGE WILL ASK THE SITE FOR, read off the template that is about to be forked rather
   # than listed beside it: a list kept by hand drifts from the markup, and it is the markup that
   # draws the red line.
@@ -518,7 +520,7 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
   # `MishkaCmsCore.Runtime.Resources.Validations.StatefulIds` draws. Markup this cannot parse is
   # `MishkaCmsCore.Runtime.Resources.Validations.PageCodeCompiles`'s refusal to make, not this
   # module's to guess at.
-  defp drawn(template) when is_binary(template) do
+  def drawn(template) when is_binary(template) do
     case Tree.parse(template) do
       {:ok, tree} ->
         for node <- Tree.walk(tree),
@@ -535,7 +537,7 @@ defmodule MishkaCmsCore.Runtime.PageSamples do
     end
   end
 
-  defp drawn(_template), do: []
+  def drawn(_template), do: []
 
   defp pending_drafts(_site_id, [], _actor), do: []
 

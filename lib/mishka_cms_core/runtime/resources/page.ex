@@ -238,7 +238,7 @@ defmodule MishkaCmsCore.Runtime.Page do
     table do
       identity do
         name :pages
-        route "/admin/pages"
+        route "/admin/dashboard/runtime/pages"
         stream_name :pages
       end
 

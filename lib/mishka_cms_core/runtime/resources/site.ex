@@ -211,7 +211,7 @@ defmodule MishkaCmsCore.Runtime.Site do
     table do
       identity do
         name :sites
-        route "/admin/sites"
+        route "/admin/dashboard/runtime/sites"
         stream_name :sites
       end
 

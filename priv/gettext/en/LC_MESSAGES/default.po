@@ -78,7 +78,7 @@ msgstr ""
 msgid "{$count} job(s) failed — needs a look."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:587
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:632
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} of your sample pages is not the one this version ships — create a draft?}}\n* {{{$count} of your sample pages are not the ones this version ships — create drafts?}}"
 msgstr ""
@@ -103,7 +103,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} page held by something else.}}\n* {{{$count} pages held by something else.}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:619
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:664
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} page is not here}}\n* {{{$count} pages are not here}}"
 msgstr ""
@@ -113,17 +113,17 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} permission}}\n* {{{$count} permissions}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:594
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:639
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} sample page behind, waiting on components this site does not have — set it up first.}}\n* {{{$count} sample pages behind, waiting on components this site does not have — set it up first.}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:601
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:646
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} sample page is behind, and its draft is waiting in the builder.}}\n* {{{$count} sample pages are behind, and their drafts are waiting in the builder.}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:614
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:659
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} sample page on this site is up to date}}\n* {{{$count} sample pages on this site are up to date}}"
 msgstr ""
@@ -143,7 +143,7 @@ msgstr ""
 msgid "{$count} total"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1088
+#: lib/mishka_cms_core/layouts.ex:1161
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\n* {{{$count} unread}}"
 msgstr ""
@@ -153,7 +153,7 @@ msgstr ""
 msgid "{$count} version(s)"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:612
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:657
 #, elixir-autogen, icu-format
 msgid "{$current}, and {$elsewhere}."
 msgstr ""
@@ -198,22 +198,22 @@ msgstr ""
 msgid "{$job} — {$detail}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_provision.ex:371
+#: lib/mishka_cms_core/runtime/page_provision.ex:382
 #, elixir-autogen, icu-format
 msgid "{$joined} and {$next}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:567
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:612
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$kit} {$version} — {$count} component behind the bundle.}}\n* {{{$kit} {$version} — {$count} components behind the bundle.}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:559
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:604
 #, elixir-autogen, icu-format
 msgid "{$kit} {$version} — everything this site has is up to date."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:552
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:597
 #, elixir-autogen, icu-format
 msgid "{$kit} {$version} — this site has none of this kit's components in use."
 msgstr ""
@@ -385,12 +385,12 @@ msgstr ""
 msgid "{$label} updated"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:1019
+#: lib/mishka_cms_core/sidebar.ex:1025
 #, elixir-autogen, icu-format
 msgid "{$label} — position"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:1029
+#: lib/mishka_cms_core/sidebar.ex:1035
 #, elixir-autogen, icu-format
 msgid "{$label} — shown"
 msgstr ""
@@ -435,12 +435,12 @@ msgstr ""
 msgid "{$pages} sign-in pages, {$translations} translated words"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_provision.ex:347
+#: lib/mishka_cms_core/runtime/page_provision.ex:358
 #, elixir-autogen, icu-format
 msgid "{$path} — {$reason}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_provision.ex:339
+#: lib/mishka_cms_core/runtime/page_provision.ex:350
 #, elixir-autogen, icu-format
 msgid "{$path} — {$reason}, so it was created as {$name}"
 msgstr ""
@@ -575,32 +575,34 @@ msgstr ""
 msgid "+ Add translation"
 msgstr ""
 
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:480
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:486
 #: lib/mishka_cms_core/runtime/page_samples.ex:252
 #, elixir-autogen, icu-format
 msgid ", "
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:611
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:907
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{1 component left for you to decide on.}}\n* {{{$count} components left for you to decide on.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:602
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:898
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{1 component needed a choice; what each held is kept in its history.}}\n* {{{$count} components needed a choice; what each held is kept in its history.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:593
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:889
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{1 component they are drawn with was installed too.}}\n* {{{$count} components they are drawn with were installed too.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_samples.ex:600
+#: lib/mishka_cms_core/runtime/page_samples.ex:602
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{1 draft}}\n* {{{$count} drafts}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_samples.ex:606
+#: lib/mishka_cms_core/runtime/page_samples.ex:608
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{1 page}}\n* {{{$count} pages}}"
 msgstr ""
@@ -710,12 +712,12 @@ msgstr ""
 msgid "A kit called {$name} is already installed. Rename it or remove the other."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1100
+#: lib/mishka_cms_core/settings.ex:1104
 #, elixir-autogen, icu-format
 msgid "A notification someone has already read is pruned this many days later."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:453
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:489
 #, elixir-autogen, icu-format
 msgid "A page is not offered while a component it draws is missing, archived or switched off here: the page would answer with a red \"failed to render\" line where that block should be. Install or restore them — Repair, below, puts back the ones this extension ships — and check again."
 msgstr ""
@@ -826,13 +828,13 @@ msgstr ""
 msgid "Access Not Allowed"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1533
-#: lib/mishka_cms_core/sidebar.ex:385
+#: lib/mishka_cms_core/layouts.ex:1605
+#: lib/mishka_cms_core/sidebar.ex:389
 #, elixir-autogen, icu-format
 msgid "Account"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1237
+#: lib/mishka_cms_core/layouts.ex:1310
 #, elixir-autogen, icu-format
 msgid "Account settings"
 msgstr ""
@@ -882,7 +884,7 @@ msgstr ""
 msgid "Active site"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:540
+#: lib/mishka_cms_core/sidebar.ex:544
 #: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:163
 #, elixir-autogen, icu-format
 msgid "Activity"
@@ -947,18 +949,18 @@ msgstr ""
 msgid "Adding starter content"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1332
+#: lib/mishka_cms_core/settings.ex:1336
 #, elixir-autogen, icu-format
 msgid "Addresses on this site the sitemap lists besides its pages, separated by commas — /pricing, /contact. Each starts with / and is one address, with no : or *, written as a URL spells it — a space is %20."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1736
+#: lib/mishka_cms_core/layouts.ex:1795
 #, elixir-autogen, icu-format
 msgid "Admin"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:242
-#: lib/mishka_cms_core/layouts.ex:1400
+#: lib/mishka_cms_core/layouts.ex:244
+#: lib/mishka_cms_core/layouts.ex:1473
 #, elixir-autogen, icu-format
 msgid "Admin console"
 msgstr ""
@@ -1035,7 +1037,7 @@ msgstr ""
 msgid "An unordered list with three items."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:392
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:428
 #, elixir-autogen, icu-format
 msgid "An update never installs a component a site does not have — Repair, below, does."
 msgstr ""
@@ -1067,8 +1069,8 @@ msgstr ""
 msgid "Archived"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:380
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:487
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:416
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:523
 #, elixir-autogen, icu-format
 msgid "Archived here"
 msgstr ""
@@ -1171,7 +1173,7 @@ msgstr ""
 msgid "Behavior"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:422
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:458
 #, elixir-autogen, icu-format
 msgid "Behind the pages this version ships"
 msgstr ""
@@ -1305,7 +1307,7 @@ msgstr ""
 msgid "CSS Bundle"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:188
+#: lib/mishka_cms_core_web/live/admin/ask.ex:190
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1034
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:338
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1220
@@ -1355,8 +1357,8 @@ msgstr ""
 msgid "Check for updates"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:177
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:207
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:183
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:213
 #, elixir-autogen, icu-format
 msgid "Check for updates first."
 msgstr ""
@@ -1406,7 +1408,7 @@ msgstr ""
 msgid "Choose from the media library"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:122
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:128
 #, elixir-autogen, icu-format
 msgid "Choose the site to check first."
 msgstr ""
@@ -1441,8 +1443,8 @@ msgstr ""
 msgid "Client errors"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1443
-#: lib/mishka_cms_core/layouts.ex:1465
+#: lib/mishka_cms_core/layouts.ex:1515
+#: lib/mishka_cms_core/layouts.ex:1537
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1245
 #: lib/mishka_cms_core_web/live/admin/components/content_component_picker.ex:1538
 #: lib/mishka_cms_core_web/live/admin/components/permission_details_modal.ex:116
@@ -1471,12 +1473,12 @@ msgstr ""
 msgid "Code written for one of them can run when the other one is sent."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1025
+#: lib/mishka_cms_core/settings.ex:1029
 #, elixir-autogen, icu-format
 msgid "Codes separated by commas. Every site publishes these, whether it lists them or not. Leave empty to require none."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1014
+#: lib/mishka_cms_core/settings.ex:1018
 #, elixir-autogen, icu-format
 msgid "Codes separated by commas. Leave empty to let every site publish any language; otherwise a site can only list these, and one it lists outside them is not published."
 msgstr ""
@@ -1599,7 +1601,7 @@ msgstr ""
 msgid "Component updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:427
+#: lib/mishka_cms_core/sidebar.ex:431
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/component/index.html.heex:9
 #: lib/mishka_cms_core_web/ui_adapters/admin.ex:358
 #, elixir-autogen, icu-format
@@ -1729,7 +1731,7 @@ msgstr ""
 msgid "Could not send that."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:439
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:475
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{Create {$count} draft}}\n* {{Create {$count} drafts}}"
 msgstr ""
@@ -1883,12 +1885,12 @@ msgstr ""
 msgid "Delete all failed jobs for this site and clear the alerts?"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1107
+#: lib/mishka_cms_core/settings.ex:1111
 #, elixir-autogen, icu-format
 msgid "Delete all notifications after (days)"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1098
+#: lib/mishka_cms_core/settings.ex:1102
 #, elixir-autogen, icu-format
 msgid "Delete read notifications after (days)"
 msgstr ""
@@ -2064,7 +2066,7 @@ msgstr ""
 msgid "ERROR"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:427
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:463
 #, elixir-autogen, icu-format
 msgid "Each one is offered as a draft of the page it belongs to. Nothing your readers see changes until you open the page in the builder and publish the draft yourself."
 msgstr ""
@@ -2086,7 +2088,7 @@ msgstr ""
 msgid "Edit User"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:347
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:383
 #, elixir-autogen, icu-format
 msgid "Edited here since install"
 msgstr ""
@@ -2160,7 +2162,7 @@ msgstr ""
 msgid "Error Page Draft"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:447
+#: lib/mishka_cms_core/sidebar.ex:451
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/error_page/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "Error Pages"
@@ -2186,12 +2188,12 @@ msgstr ""
 msgid "Error page updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1078
+#: lib/mishka_cms_core/settings.ex:1082
 #, elixir-autogen, icu-format
 msgid "Events"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:402
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:517
 #, elixir-autogen, icu-format
 msgid "Every component this kit ships is up to date."
 msgstr ""
@@ -2204,13 +2206,13 @@ msgstr ""
 msgid "Every field this one has, on one form — then back to this list."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1108
+#: lib/mishka_cms_core/settings.ex:1112
 #, elixir-autogen, icu-format
 msgid "Every notification is pruned at this age, read or not."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/page_samples.ex:247
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:607
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:652
 #, elixir-autogen, icu-format
 msgid "Every sample page on this site is the one this version ships."
 msgstr ""
@@ -2255,12 +2257,12 @@ msgstr ""
 msgid "Expression"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1317
+#: lib/mishka_cms_core/settings.ex:1321
 #, elixir-autogen, icu-format
 msgid "Extra robots.txt rules"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1330
+#: lib/mishka_cms_core/settings.ex:1334
 #, elixir-autogen, icu-format
 msgid "Extra sitemap addresses"
 msgstr ""
@@ -2546,13 +2548,13 @@ msgstr ""
 msgid "Highest number accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1414
-#: lib/mishka_cms_core/settings.ex:1425
+#: lib/mishka_cms_core/settings.ex:1418
+#: lib/mishka_cms_core/settings.ex:1429
 #, elixir-autogen, icu-format
 msgid "History"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:408
+#: lib/mishka_cms_core/sidebar.ex:412
 #, elixir-autogen, icu-format
 msgid "Home"
 msgstr ""
@@ -2567,37 +2569,37 @@ msgstr ""
 msgid "How it works"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1168
+#: lib/mishka_cms_core/settings.ex:1172
 #, elixir-autogen, icu-format
 msgid "How many password resets one address may ask for in an hour, whatever the accounts. Each site counts its own visitors; masters are counted together."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1156
+#: lib/mishka_cms_core/settings.ex:1160
 #, elixir-autogen, icu-format
 msgid "How many reset emails one account may be sent in an hour. Each site counts its own accounts; masters are counted together."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1180
+#: lib/mishka_cms_core/settings.ex:1184
 #, elixir-autogen, icu-format
 msgid "How many sign-in link emails one account may be sent in an hour. Each site counts its own accounts; masters are counted together."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1192
+#: lib/mishka_cms_core/settings.ex:1196
 #, elixir-autogen, icu-format
 msgid "How many sign-in links one address may ask for in an hour, whatever the accounts. Each site counts its own visitors; masters are counted together."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1144
+#: lib/mishka_cms_core/settings.ex:1148
 #, elixir-autogen, icu-format
 msgid "How many sign-ins one address may try, whatever accounts it names, before it waits for the 5 minutes to pass. Each site counts its own visitors; masters are counted together."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1132
+#: lib/mishka_cms_core/settings.ex:1136
 #, elixir-autogen, icu-format
 msgid "How many times one account may try its password, right or wrong, before it waits for the 15 minutes to pass. Each site counts its own accounts; masters are counted together."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1242
+#: lib/mishka_cms_core/settings.ex:1246
 #, elixir-autogen, icu-format
 msgid "How many times one signed-in account may try its current password to change it, right or wrong, before it waits for the 15 minutes to pass. Each site counts its own accounts; masters are counted together."
 msgstr ""
@@ -2769,7 +2771,7 @@ msgstr ""
 msgid "JS Hook"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:487
+#: lib/mishka_cms_core/sidebar.ex:491
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/js_hook/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "JS Hooks"
@@ -2848,23 +2850,23 @@ msgstr ""
 msgid "Label this new draft (e.g. Hero redesign)"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1251
+#: lib/mishka_cms_core/layouts.ex:1324
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/page/index.html.heex:92
 #, elixir-autogen, icu-format
 msgid "Language"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:986
+#: lib/mishka_cms_core/settings.ex:990
 #, elixir-autogen, icu-format
 msgid "Languages"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1023
+#: lib/mishka_cms_core/settings.ex:1027
 #, elixir-autogen, icu-format
 msgid "Languages every site publishes"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1012
+#: lib/mishka_cms_core/settings.ex:1016
 #, elixir-autogen, icu-format
 msgid "Languages sites may publish"
 msgstr ""
@@ -2929,7 +2931,7 @@ msgstr ""
 msgid "Layout wraps page content — previewed with placeholder content (add an Example to render real content)."
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:437
+#: lib/mishka_cms_core/sidebar.ex:441
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/layout/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "Layouts"
@@ -3132,7 +3134,7 @@ msgstr ""
 msgid "Loop Detected"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:1020
+#: lib/mishka_cms_core/sidebar.ex:1026
 #, elixir-autogen, icu-format
 msgid "Lower numbers sit higher in the sidebar."
 msgstr ""
@@ -3152,7 +3154,7 @@ msgstr ""
 msgid "Main"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1045
+#: lib/mishka_cms_core/settings.ex:1049
 #, elixir-autogen, icu-format
 msgid "Maintenance message"
 msgstr ""
@@ -3217,13 +3219,13 @@ msgstr ""
 msgid "Manage your site pages and their content."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1099
+#: lib/mishka_cms_core/layouts.ex:1172
 #: lib/mishka_cms_core_web/live/admin/dashboard/notification/index.ex:63
 #, elixir-autogen, icu-format
 msgid "Mark all read"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1173
+#: lib/mishka_cms_core/layouts.ex:1246
 #, elixir-autogen, icu-format
 msgid "Mark read"
 msgstr ""
@@ -3259,7 +3261,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/authoring/elements.ex:287
 #: lib/mishka_cms_core/runtime/content_components.ex:1130
 #: lib/mishka_cms_core/runtime/resources/__mixins/media_paper_trail_mixin.ex:33
-#: lib/mishka_cms_core/sidebar.ex:467
+#: lib/mishka_cms_core/sidebar.ex:471
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:105
 #, elixir-autogen, icu-format
 msgid "Media"
@@ -3613,8 +3615,8 @@ msgstr ""
 msgid "Not loaded"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:387
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:500
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:423
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:536
 #, elixir-autogen, icu-format
 msgid "Not on this site"
 msgstr ""
@@ -3634,7 +3636,7 @@ msgstr ""
 msgid "Nothing compiling."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:492
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:528
 #, elixir-autogen, icu-format
 msgid "Nothing is written to an archived page, here or by Repair. Restore it from the page list and check again."
 msgstr ""
@@ -3664,15 +3666,15 @@ msgstr ""
 msgid "Nothing to render."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:405
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:523
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{Nothing updated. 1 component waiting on a choice.}}\n* {{Nothing updated. {$count} components waiting on a choice.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1086
+#: lib/mishka_cms_core/layouts.ex:1159
 #: lib/mishka_cms_core/notify.ex:151
-#: lib/mishka_cms_core/settings.ex:1087
-#: lib/mishka_cms_core/sidebar.ex:549
+#: lib/mishka_cms_core/settings.ex:1091
+#: lib/mishka_cms_core/sidebar.ex:553
 #: lib/mishka_cms_core_web/live/admin/dashboard/notification/index.ex:28
 #: lib/mishka_cms_core_web/live/admin/dashboard/notification/index.ex:50
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:100
@@ -3680,7 +3682,7 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1080
+#: lib/mishka_cms_core/settings.ex:1084
 #, elixir-autogen, icu-format
 msgid "Notify admins when a user's permissions change"
 msgstr ""
@@ -3702,8 +3704,8 @@ msgid "ONLINE"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/authoring/inspector.ex:1211
-#: lib/mishka_cms_core/settings.ex:1267
-#: lib/mishka_cms_core/settings.ex:1285
+#: lib/mishka_cms_core/settings.ex:1271
+#: lib/mishka_cms_core/settings.ex:1289
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:196
 #, elixir-autogen, icu-format
 msgid "Off"
@@ -3790,8 +3792,8 @@ msgstr ""
 msgid "Open issues"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:856
-#: lib/mishka_cms_core/layouts.ex:861
+#: lib/mishka_cms_core/layouts.ex:929
+#: lib/mishka_cms_core/layouts.ex:934
 #, elixir-autogen, icu-format
 msgid "Open menu"
 msgstr ""
@@ -3837,7 +3839,7 @@ msgstr ""
 msgid "Other ways to create this"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1376
+#: lib/mishka_cms_core/settings.ex:1380
 #, elixir-autogen, icu-format
 msgid "Outgoing email \"from\" address"
 msgstr ""
@@ -3918,7 +3920,7 @@ msgstr ""
 msgid "Page updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:457
+#: lib/mishka_cms_core/sidebar.ex:461
 #: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:94
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/page/index.html.heex:9
 #, elixir-autogen, icu-format
@@ -3941,17 +3943,17 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1240
+#: lib/mishka_cms_core/settings.ex:1244
 #, elixir-autogen, icu-format
 msgid "Password change attempts per account (per 15 minutes)"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1166
+#: lib/mishka_cms_core/settings.ex:1170
 #, elixir-autogen, icu-format
 msgid "Password reset requests per IP address (per hour)"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1154
+#: lib/mishka_cms_core/settings.ex:1158
 #, elixir-autogen, icu-format
 msgid "Password reset requests per account (per hour)"
 msgstr ""
@@ -3991,7 +3993,7 @@ msgstr ""
 msgid "Pending compiles"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1055
+#: lib/mishka_cms_core/settings.ex:1059
 #, elixir-autogen, icu-format
 msgid "Performance"
 msgstr ""
@@ -4022,7 +4024,7 @@ msgstr ""
 msgid "Permission saved successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:527
+#: lib/mishka_cms_core/sidebar.ex:531
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:189
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/permission/index.html.heex:9
 #, elixir-autogen, icu-format
@@ -4070,12 +4072,12 @@ msgstr ""
 msgid "Please check the domain name and try again."
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:395
+#: lib/mishka_cms_core/sidebar.ex:399
 #, elixir-autogen, icu-format
 msgid "Plugins"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1641
+#: lib/mishka_cms_core/layouts.ex:1700
 #, elixir-autogen, icu-format
 msgid "Powered by"
 msgstr ""
@@ -4264,7 +4266,7 @@ msgstr ""
 msgid "Ready"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:326
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:362
 #, elixir-autogen, icu-format
 msgid "Ready to update"
 msgstr ""
@@ -4360,7 +4362,7 @@ msgstr ""
 msgid "Repair"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:479
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:515
 #, elixir-autogen, icu-format
 msgid "Repair leaves these alone as well: the site answers there already, with a page that is not one of ours."
 msgstr ""
@@ -4396,8 +4398,8 @@ msgid "Requested Range Not Satisfiable"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/authoring/inspector.ex:1139
-#: lib/mishka_cms_core/settings.ex:1270
-#: lib/mishka_cms_core/settings.ex:1288
+#: lib/mishka_cms_core/settings.ex:1274
+#: lib/mishka_cms_core/settings.ex:1292
 #, elixir-autogen, icu-format
 msgid "Required"
 msgstr ""
@@ -4428,8 +4430,8 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1096
-#: lib/mishka_cms_core/settings.ex:1105
+#: lib/mishka_cms_core/settings.ex:1100
+#: lib/mishka_cms_core/settings.ex:1109
 #, elixir-autogen, icu-format
 msgid "Retention"
 msgstr ""
@@ -4468,7 +4470,7 @@ msgstr ""
 msgid "Running"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:378
+#: lib/mishka_cms_core/sidebar.ex:382
 #: lib/mishka_cms_core_web/live/admin/dashboard/activity/index.html.heex:12
 #, elixir-autogen, icu-format
 msgid "Runtime"
@@ -4592,7 +4594,7 @@ msgstr ""
 msgid "Section"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:822
+#: lib/mishka_cms_core/sidebar.ex:828
 #, elixir-autogen, icu-format
 msgid "Sections"
 msgstr ""
@@ -4617,7 +4619,7 @@ msgstr ""
 msgid "Semibold"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1081
+#: lib/mishka_cms_core/settings.ex:1085
 #, elixir-autogen, icu-format
 msgid "Sends an email to all administrators on any grant or revoke."
 msgstr ""
@@ -4696,7 +4698,7 @@ msgstr ""
 msgid "Set width to {$width}"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:558
+#: lib/mishka_cms_core/sidebar.ex:562
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:137
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:1165
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.html.heex:15
@@ -4722,7 +4724,7 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1037
+#: lib/mishka_cms_core/settings.ex:1041
 #, elixir-autogen, icu-format
 msgid "Show a holding page to visitors while you make changes. Set on Global it covers every site and no site can turn itself back on; set on a site it covers that site alone. Signing in stays open so an admin can still get in; registering does not."
 msgstr ""
@@ -4742,7 +4744,7 @@ msgstr ""
 msgid "Showing {$first}–{$last} of {$total}"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:892
+#: lib/mishka_cms_core/settings.ex:896
 #, elixir-autogen, icu-format
 msgid "Shown in the browser tab and anywhere the site names itself."
 msgstr ""
@@ -4762,42 +4764,42 @@ msgstr ""
 msgid "Sidebar"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1285
+#: lib/mishka_cms_core/layouts.ex:1358
 #, elixir-autogen, icu-format
 msgid "Sign out"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1142
+#: lib/mishka_cms_core/settings.ex:1146
 #, elixir-autogen, icu-format
 msgid "Sign-in attempts per IP address (per 5 minutes)"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1130
+#: lib/mishka_cms_core/settings.ex:1134
 #, elixir-autogen, icu-format
 msgid "Sign-in attempts per account (per 15 minutes)"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1128
-#: lib/mishka_cms_core/settings.ex:1140
-#: lib/mishka_cms_core/settings.ex:1152
-#: lib/mishka_cms_core/settings.ex:1164
-#: lib/mishka_cms_core/settings.ex:1176
-#: lib/mishka_cms_core/settings.ex:1188
-#: lib/mishka_cms_core/settings.ex:1202
-#: lib/mishka_cms_core/settings.ex:1214
-#: lib/mishka_cms_core/settings.ex:1226
-#: lib/mishka_cms_core/settings.ex:1238
-#: lib/mishka_cms_core/settings.ex:1250
+#: lib/mishka_cms_core/settings.ex:1132
+#: lib/mishka_cms_core/settings.ex:1144
+#: lib/mishka_cms_core/settings.ex:1156
+#: lib/mishka_cms_core/settings.ex:1168
+#: lib/mishka_cms_core/settings.ex:1180
+#: lib/mishka_cms_core/settings.ex:1192
+#: lib/mishka_cms_core/settings.ex:1206
+#: lib/mishka_cms_core/settings.ex:1218
+#: lib/mishka_cms_core/settings.ex:1230
+#: lib/mishka_cms_core/settings.ex:1242
+#: lib/mishka_cms_core/settings.ex:1254
 #, elixir-autogen, icu-format
 msgid "Sign-in limits"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1190
+#: lib/mishka_cms_core/settings.ex:1194
 #, elixir-autogen, icu-format
 msgid "Sign-in link requests per IP address (per hour)"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1178
+#: lib/mishka_cms_core/settings.ex:1182
 #, elixir-autogen, icu-format
 msgid "Sign-in link requests per account (per hour)"
 msgstr ""
@@ -4933,7 +4935,7 @@ msgstr ""
 msgid "Site task"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:891
+#: lib/mishka_cms_core/settings.ex:895
 #, elixir-autogen, icu-format
 msgid "Site title"
 msgstr ""
@@ -4949,7 +4951,7 @@ msgid "Sitemap"
 msgstr ""
 
 #: lib/mishka_cms_core/dashboard/widgets/overview_metrics.ex:74
-#: lib/mishka_cms_core/sidebar.ex:417
+#: lib/mishka_cms_core/sidebar.ex:421
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/site/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "Sites"
@@ -4997,7 +4999,7 @@ msgstr ""
 msgid "Some settings could not be saved."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:474
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:510
 #, elixir-autogen, icu-format
 msgid "Somebody else's address"
 msgstr ""
@@ -5087,7 +5089,7 @@ msgstr ""
 msgid "Stylesheet updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:477
+#: lib/mishka_cms_core/sidebar.ex:481
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/stylesheet/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "Stylesheets"
@@ -5108,14 +5110,14 @@ msgstr ""
 msgid "Success message"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1028
-#: lib/mishka_cms_core/layouts.ex:1029
+#: lib/mishka_cms_core/layouts.ex:1101
+#: lib/mishka_cms_core/layouts.ex:1102
 #, elixir-autogen, icu-format
 msgid "Switch to dark"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1038
-#: lib/mishka_cms_core/layouts.ex:1039
+#: lib/mishka_cms_core/layouts.ex:1111
+#: lib/mishka_cms_core/layouts.ex:1112
 #, elixir-autogen, icu-format
 msgid "Switch to light"
 msgstr ""
@@ -5135,12 +5137,12 @@ msgstr ""
 msgid "Tablet"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1035
+#: lib/mishka_cms_core/settings.ex:1039
 #, elixir-autogen, icu-format
 msgid "Take every site offline (maintenance mode)"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1034
+#: lib/mishka_cms_core/settings.ex:1038
 #, elixir-autogen, icu-format
 msgid "Take this site offline (maintenance mode)"
 msgstr ""
@@ -5150,7 +5152,7 @@ msgstr ""
 msgid "Taken offline in this site's settings — visitors see its offline page."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1091
+#: lib/mishka_cms_core/settings.ex:1095
 #, elixir-autogen, icu-format
 msgid "Tell me when an administrator grants or revokes someone's permissions."
 msgstr ""
@@ -5238,7 +5240,7 @@ msgstr ""
 msgid "That is not a site this page can set up."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:125
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:131
 #, elixir-autogen, icu-format
 msgid "That is not a site this page can update."
 msgstr ""
@@ -5264,7 +5266,7 @@ msgstr ""
 msgid "That word is no longer there."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:278
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:287
 #, elixir-autogen, icu-format
 msgid "The {$noun} could not be read against the bundle. The logs say why."
 msgstr ""
@@ -5274,7 +5276,7 @@ msgstr ""
 msgid "The {$noun} could not be set up. The logs say why."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:281
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:290
 #, elixir-autogen, icu-format
 msgid "The {$noun} could not be updated. The logs say why."
 msgstr ""
@@ -5314,7 +5316,7 @@ msgstr ""
 msgid "The key of the field this one has to match."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:988
+#: lib/mishka_cms_core/settings.ex:992
 #, elixir-autogen, icu-format
 msgid "The languages this site publishes in, as codes separated by commas — en, de, es. A page path's :lang segment answers only these. Only languages the master allows can be saved, and the ones the master requires are always included."
 msgstr ""
@@ -5347,17 +5349,17 @@ msgstr ""
 msgid "The same form, and the visual editor opens on what it saved."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:298
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:307
 #, elixir-autogen, icu-format
 msgid "The sample pages could not be offered as drafts. The logs say why."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:295
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:304
 #, elixir-autogen, icu-format
 msgid "The sample pages could not be read. The logs say why."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1047
+#: lib/mishka_cms_core/settings.ex:1051
 #, elixir-autogen, icu-format
 msgid "The text visitors read on the built-in holding page while the site is offline. A site whose Error Page has an Offline entry shows that page instead."
 msgstr ""
@@ -5478,7 +5480,7 @@ msgstr ""
 msgid "This needs data that only exists when served live. The source is still on the Code tab."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:505
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:541
 #, elixir-autogen, icu-format
 msgid "This never creates a page a site does not have — Repair, below, does."
 msgstr ""
@@ -5519,7 +5521,7 @@ msgstr ""
 msgid "This site already has everything the {$noun} ships. Nothing to add."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:583
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:628
 #, elixir-autogen, icu-format
 msgid "This site has none of the sample pages this version ships."
 msgstr ""
@@ -5529,7 +5531,7 @@ msgstr ""
 msgid "This site has none of these sample pages."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:397
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:514
 #, elixir-autogen, icu-format
 msgid "This site has none of this kit's components in use."
 msgstr ""
@@ -5539,7 +5541,7 @@ msgstr ""
 msgid "This site has not been set up with the {$noun} yet"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:415
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:451
 #, elixir-autogen, icu-format
 msgid "This site is API-only, so it answers 403 for every one of these pages until its mode changes. They are kept up to date all the same."
 msgstr ""
@@ -5638,7 +5640,7 @@ msgstr ""
 msgid "Too many sign-in link requests"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:825
+#: lib/mishka_cms_core/sidebar.ex:831
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:238
 #, elixir-autogen, icu-format
 msgid "Top level"
@@ -5675,7 +5677,7 @@ msgstr ""
 msgid "Translation saved"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:497
+#: lib/mishka_cms_core/sidebar.ex:501
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/translation/index.ex:37
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/translation/index.html.heex:9
 #, elixir-autogen, icu-format
@@ -5692,7 +5694,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{Try again in {$count} second.}}\n* {{Try again in {$count} seconds.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:1031
+#: lib/mishka_cms_core/sidebar.ex:1037
 #, elixir-autogen, icu-format
 msgid "Turn off to hide this entry from the sidebar for everyone who can see it."
 msgstr ""
@@ -5820,28 +5822,28 @@ msgstr ""
 msgid "Unused words"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:374
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:467
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:410
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:503
 #, elixir-autogen, icu-format
 msgid "Up to date"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:338
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:374
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{Update {$count} component}}\n* {{Update {$count} components}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:365
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:401
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{Update these {$count} component too}}\n* {{Update these {$count} components too}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:414
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:533
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{Updated 1 component to {$version}.}}\n* {{Updated {$count} components to {$version}.}}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:352
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:388
 #, elixir-autogen, icu-format
 msgid "Updating these replaces what is on the site now. What each holds today is kept in the component's history, so you can restore it from there."
 msgstr ""
@@ -5866,7 +5868,7 @@ msgstr ""
 msgid "User ID"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1089
+#: lib/mishka_cms_core/settings.ex:1093
 #, elixir-autogen, icu-format
 msgid "User permission changes"
 msgstr ""
@@ -5879,7 +5881,7 @@ msgstr ""
 #: lib/mishka_cms_core/dashboard/widgets/overview_metrics.ex:75
 #: lib/mishka_cms_core/dashboard/widgets/users_summary.ex:46
 #: lib/mishka_cms_core/dashboard/widgets/users_summary.ex:79
-#: lib/mishka_cms_core/sidebar.ex:517
+#: lib/mishka_cms_core/sidebar.ex:521
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:49
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.html.heex:18
 #, elixir-autogen, icu-format
@@ -5932,7 +5934,7 @@ msgstr ""
 msgid "View all"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1186
+#: lib/mishka_cms_core/layouts.ex:1259
 #, elixir-autogen, icu-format
 msgid "View all activity"
 msgstr ""
@@ -6000,12 +6002,12 @@ msgstr ""
 msgid "WORKER"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:461
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:497
 #, elixir-autogen, icu-format
 msgid "Waiting as a draft"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:448
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:484
 #, elixir-autogen, icu-format
 msgid "Waiting on components"
 msgstr ""
@@ -6017,7 +6019,7 @@ msgid "Warning"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/plugs/api_availability_plug.ex:157
-#: lib/mishka_cms_core/settings.ex:1042
+#: lib/mishka_cms_core/settings.ex:1046
 #, elixir-autogen, icu-format
 msgid "We are currently undergoing maintenance. Please check back soon."
 msgstr ""
@@ -6238,13 +6240,13 @@ msgstr ""
 msgid "You are not allowed to set this site up."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:119
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:174
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:125
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:180
 #, elixir-autogen, icu-format
 msgid "You are not allowed to update this site's components."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:204
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:210
 #, elixir-autogen, icu-format
 msgid "You are not allowed to update this site's pages."
 msgstr ""
@@ -6276,7 +6278,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/live_user_auth.ex:88
 #: lib/mishka_cms_core/runtime/plugs/require_permission.ex:102
-#: lib/mishka_cms_core/sidebar.ex:1159
+#: lib/mishka_cms_core/sidebar.ex:1165
 #, elixir-autogen, icu-format
 msgid "You don't have permission to access this page"
 msgstr ""
@@ -6296,7 +6298,7 @@ msgstr ""
 msgid "You must log in to access this page."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1107
+#: lib/mishka_cms_core/layouts.ex:1180
 #, elixir-autogen, icu-format
 msgid "You're all caught up."
 msgstr ""
@@ -6347,7 +6349,7 @@ msgstr ""
 msgid "active · inactive · archived"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:382
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:476
 #, elixir-autogen, icu-format
 msgid "archived here, left where it is"
 msgstr ""
@@ -6402,7 +6404,7 @@ msgstr ""
 msgid "draft"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:361
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:435
 #, elixir-autogen, icu-format
 msgid "edited here since {$version} installed it"
 msgstr ""
@@ -6442,27 +6444,27 @@ msgstr ""
 msgid "hold an admin permission, one area included"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:378
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:452
 #, elixir-autogen, icu-format
 msgid "installed before versions were recorded, so an edit cannot be told from the original"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:365
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:439
 #, elixir-autogen, icu-format
 msgid "installed by the {$kit} kit, so this one cannot say what it should hold"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:371
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:445
 #, elixir-autogen, icu-format
 msgid "installed from {$version} with no fingerprint, so an edit cannot be told from the original"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:358
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:425
 #, elixir-autogen, icu-format
 msgid "installed from {$version}, untouched"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:353
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:413
 #, elixir-autogen, icu-format
 msgid "installed from {$version}, untouched — the kit's own copy has changed since"
 msgstr ""
@@ -6472,22 +6474,22 @@ msgstr ""
 msgid "it took too long and was given up on"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_provision.ex:383
+#: lib/mishka_cms_core/runtime/page_provision.ex:394
 #, elixir-autogen, icu-format
 msgid "its {$field} {$value} is taken"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_provision.ex:377
+#: lib/mishka_cms_core/runtime/page_provision.ex:388
 #, elixir-autogen, icu-format
 msgid "its language {$value} is taken"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_provision.ex:375
+#: lib/mishka_cms_core/runtime/page_provision.ex:386
 #, elixir-autogen, icu-format
 msgid "its name {$value} is taken"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_provision.ex:376
+#: lib/mishka_cms_core/runtime/page_provision.ex:387
 #, elixir-autogen, icu-format
 msgid "its path {$value} is taken"
 msgstr ""
@@ -6553,7 +6555,7 @@ msgstr ""
 msgid "no download URL is configured for this kit"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:383
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:477
 #, elixir-autogen, icu-format
 msgid "not installed on this site"
 msgstr ""
@@ -6618,7 +6620,7 @@ msgstr ""
 msgid "sites total"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_provision.ex:365
+#: lib/mishka_cms_core/runtime/page_provision.ex:376
 #, elixir-autogen, icu-format
 msgid "something the site already has holds it"
 msgstr ""
@@ -6721,7 +6723,7 @@ msgstr ""
 msgid "users total"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:349
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:409
 #, elixir-autogen, icu-format
 msgid "version {$version}"
 msgstr ""
@@ -7312,7 +7314,7 @@ msgstr ""
 msgid "Email provider"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1416
+#: lib/mishka_cms_core/settings.ex:1420
 #, elixir-autogen, icu-format
 msgid "Keep the email history for (days)"
 msgstr ""
@@ -7357,7 +7359,7 @@ msgstr ""
 msgid "Provider, sender, test email and history"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1402
+#: lib/mishka_cms_core/settings.ex:1406
 #, elixir-autogen, icu-format
 msgid "Reply-to address"
 msgstr ""
@@ -7382,14 +7384,14 @@ msgstr ""
 msgid "Send test"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1372
-#: lib/mishka_cms_core/settings.ex:1386
-#: lib/mishka_cms_core/settings.ex:1398
+#: lib/mishka_cms_core/settings.ex:1376
+#: lib/mishka_cms_core/settings.ex:1390
+#: lib/mishka_cms_core/settings.ex:1402
 #, elixir-autogen, icu-format
 msgid "Sender"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1390
+#: lib/mishka_cms_core/settings.ex:1394
 #, elixir-autogen, icu-format
 msgid "Sender name"
 msgstr ""
@@ -7454,7 +7456,7 @@ msgstr ""
 msgid "The key was removed."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1392
+#: lib/mishka_cms_core/settings.ex:1396
 #, elixir-autogen, icu-format
 msgid "The name shown beside the address. Empty means the site's title."
 msgstr ""
@@ -7469,7 +7471,7 @@ msgstr ""
 msgid "What this site sends its email through. A site sends with its own provider and key only, never with another site's."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1404
+#: lib/mishka_cms_core/settings.ex:1408
 #, elixir-autogen, icu-format
 msgid "Where a reply goes when it should not go to the from address. Optional."
 msgstr ""
@@ -7586,7 +7588,7 @@ msgstr ""
 msgid "Whoever holds one of these passes whatever is closed above, separated by commas — *, admin:dashboard:*."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1418
+#: lib/mishka_cms_core/settings.ex:1422
 #, elixir-autogen, icu-format
 msgid "A site's older entries are deleted when it next sends an email."
 msgstr ""
@@ -7621,7 +7623,7 @@ msgstr ""
 msgid "This would shut you out too. Add your permission or email to Still allowed first."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1378
+#: lib/mishka_cms_core/settings.ex:1382
 #, elixir-autogen, icu-format
 msgid "Every email this site sends comes from this address, on a domain its provider has verified. Empty sends from noreply@ the site's own domain."
 msgstr ""
@@ -7651,7 +7653,7 @@ msgstr ""
 msgid "After your password, sign-in asks for a code from an authenticator app on your phone, such as Google Authenticator, 1Password or Authy."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1252
+#: lib/mishka_cms_core/settings.ex:1256
 #, elixir-autogen, icu-format
 msgid "Authenticator codes per account (per 5 minutes)"
 msgstr ""
@@ -7689,7 +7691,7 @@ msgstr ""
 msgid "Enter your authenticator code"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1254
+#: lib/mishka_cms_core/settings.ex:1258
 #, elixir-autogen, icu-format
 msgid "How many codes from an authenticator app one account may try, right or wrong — signing in, setting one up or turning it off — before it waits for the 5 minutes to pass. Each site counts its own accounts; masters are counted together."
 msgstr ""
@@ -7750,8 +7752,8 @@ msgstr ""
 msgid "Turn on"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1263
-#: lib/mishka_cms_core/settings.ex:1281
+#: lib/mishka_cms_core/settings.ex:1267
+#: lib/mishka_cms_core/settings.ex:1285
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:182
 #, elixir-autogen, icu-format
 msgid "Two-step sign-in"
@@ -7762,12 +7764,12 @@ msgstr ""
 msgid "Your authenticator is turned off. Sign-ins ask for the password alone."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1265
+#: lib/mishka_cms_core/layouts.ex:1338
 #, elixir-autogen, icu-format
 msgid "Show {$count} more"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1275
+#: lib/mishka_cms_core/layouts.ex:1348
 #, elixir-autogen, icu-format
 msgid "Show less"
 msgstr ""
@@ -7934,29 +7936,29 @@ msgstr ""
 msgid "Your authenticator is set up. Sign-ins now ask for its code. Make recovery codes below, in case you lose your phone."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1266
+#: lib/mishka_cms_core/settings.ex:1270
 #, elixir-autogen, icu-format
 msgid "Each site decides"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1274
+#: lib/mishka_cms_core/settings.ex:1278
 #, elixir-autogen, icu-format
 msgid "Each site decides: every site's own choice applies, and the master site's to masters. Off: nobody is asked for a code, even with an authenticator set up. Optional: each admin chooses. Recommended: admins without one are reminded at each sign-in and on the dashboard. Required: an admin without one sets one up before using the dashboard."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1292
+#: lib/mishka_cms_core/settings.ex:1296
 #, elixir-autogen, icu-format
 msgid "Off: nobody is asked for a code, even with an authenticator set up. Optional: each admin chooses. Recommended: admins without one are reminded at each sign-in and on the dashboard. Required: an admin without one sets one up before using the dashboard. A master's choice for every site comes first."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1268
-#: lib/mishka_cms_core/settings.ex:1286
+#: lib/mishka_cms_core/settings.ex:1272
+#: lib/mishka_cms_core/settings.ex:1290
 #, elixir-autogen, icu-format
 msgid "Optional"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1269
-#: lib/mishka_cms_core/settings.ex:1287
+#: lib/mishka_cms_core/settings.ex:1273
+#: lib/mishka_cms_core/settings.ex:1291
 #, elixir-autogen, icu-format
 msgid "Recommended"
 msgstr ""
@@ -7996,12 +7998,12 @@ msgstr ""
 msgid "This site requires it: set it up to use the dashboard."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1272
+#: lib/mishka_cms_core/settings.ex:1276
 #, elixir-autogen, icu-format
 msgid "Two-step sign-in for admins on every site"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1290
+#: lib/mishka_cms_core/settings.ex:1294
 #, elixir-autogen, icu-format
 msgid "Two-step sign-in for this site's admins"
 msgstr ""
@@ -8090,7 +8092,7 @@ msgstr ""
 msgid "Google reCAPTCHA"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1230
+#: lib/mishka_cms_core/settings.ex:1234
 #, elixir-autogen, icu-format
 msgid "How many accounts one address may register in an hour. Each site counts its own visitors; masters are counted together."
 msgstr ""
@@ -8100,7 +8102,7 @@ msgstr ""
 msgid "Lowest v3 score let through (out of 100)"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1228
+#: lib/mishka_cms_core/settings.ex:1232
 #, elixir-autogen, icu-format
 msgid "New accounts per IP address (per hour)"
 msgstr ""
@@ -8267,17 +8269,17 @@ msgstr ""
 msgid "Not in the js bundle of {$sites}, so no page there can run it. {$reason}"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1114
+#: lib/mishka_cms_core/settings.ex:1118
 #, elixir-autogen, icu-format
 msgid "Embeds"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1116
+#: lib/mishka_cms_core/settings.ex:1120
 #, elixir-autogen, icu-format
 msgid "Sites pages may embed"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1118
+#: lib/mishka_cms_core/settings.ex:1122
 #, elixir-autogen, icu-format
 msgid "Players a page may show in a frame — a video, a map — as https origins separated by commas. https://www.youtube-nocookie.com plays YouTube without cookies. Leave empty to allow none."
 msgstr ""
@@ -8307,7 +8309,7 @@ msgstr ""
 msgid "Redirect updated"
 msgstr ""
 
-#: lib/mishka_cms_core/sidebar.ex:507
+#: lib/mishka_cms_core/sidebar.ex:511
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.ex:42
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/redirect/index.html.heex:9
 #, elixir-autogen, icu-format
@@ -8523,32 +8525,32 @@ msgstr ""
 msgid "The components could not be read."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:999
+#: lib/mishka_cms_core/settings.ex:1003
 #, elixir-autogen, icu-format
 msgid "Every language has a prefix — /en/blog, /de/blog"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1003
+#: lib/mishka_cms_core/settings.ex:1007
 #, elixir-autogen, icu-format
 msgid "How an address names its language. With no prefix for the first language, an address that names none is answered in it, and one that names it is sent to the address without it. With a prefix for every language, an address that names none is sent to the visitor's language. Pages keep their paths either way."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1001
+#: lib/mishka_cms_core/settings.ex:1005
 #, elixir-autogen, icu-format
 msgid "Language in addresses"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1319
+#: lib/mishka_cms_core/settings.ex:1323
 #, elixir-autogen, icu-format
 msgid "Lines added to robots.txt below the rules every site has, which keep crawlers out of /admin/, /api/, the sign-in pages and /_preview/. Disallow: / hides the whole site; an Allow: line opens a path again."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:998
+#: lib/mishka_cms_core/settings.ex:1002
 #, elixir-autogen, icu-format
 msgid "The first language has no prefix — /blog, /de/blog"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/page_provision.ex:380
+#: lib/mishka_cms_core/runtime/page_provision.ex:391
 #, elixir-autogen, icu-format
 msgid "another page already answers at its address {$value}"
 msgstr ""
@@ -8893,17 +8895,17 @@ msgid "Uploads go to"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/seo.ex:469
-#: lib/mishka_cms_core/settings.ex:921
+#: lib/mishka_cms_core/settings.ex:925
 #, elixir-autogen, icu-format
 msgid "Favicon"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:911
+#: lib/mishka_cms_core/settings.ex:915
 #, elixir-autogen, icu-format
 msgid "From Media, or an address. Share images draw it on a white tile, so a logo made for a light background works, square or wide."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:909
+#: lib/mishka_cms_core/settings.ex:913
 #, elixir-autogen, icu-format
 msgid "Site logo"
 msgstr ""
@@ -8913,7 +8915,7 @@ msgstr ""
 msgid "The site title setting, in the page's language when Translations has it."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:923
+#: lib/mishka_cms_core/settings.ex:927
 #, elixir-autogen, icu-format
 msgid "The small picture a browser tab and a search result show for the site's pages: a square PNG or SVG, from Media or an address."
 msgstr ""
@@ -9159,52 +9161,52 @@ msgstr ""
 msgid "You could not be logged out. Try again."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:933
+#: lib/mishka_cms_core/settings.ex:937
 #, elixir-autogen, icu-format
 msgid "App icon"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:935
+#: lib/mishka_cms_core/settings.ex:939
 #, elixir-autogen, icu-format
 msgid "A square image, at least 512×512 (PNG or SVG), for the home-screen icon on phones and the install manifest. Without it the favicon is used."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:918
-#: lib/mishka_cms_core/settings.ex:930
-#: lib/mishka_cms_core/settings.ex:944
-#: lib/mishka_cms_core/settings.ex:958
-#: lib/mishka_cms_core/settings.ex:972
+#: lib/mishka_cms_core/settings.ex:922
+#: lib/mishka_cms_core/settings.ex:934
+#: lib/mishka_cms_core/settings.ex:948
+#: lib/mishka_cms_core/settings.ex:962
+#: lib/mishka_cms_core/settings.ex:976
 #, elixir-autogen, icu-format
 msgid "App & home screen"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:947
+#: lib/mishka_cms_core/settings.ex:951
 #, elixir-autogen, icu-format
 msgid "Short name"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:949
+#: lib/mishka_cms_core/settings.ex:953
 #, elixir-autogen, icu-format
 msgid "The name under the icon on a phone's home screen. Keep it to about 12 characters. Empty: the site's name is used."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/seo.ex:491
-#: lib/mishka_cms_core/settings.ex:961
+#: lib/mishka_cms_core/settings.ex:965
 #, elixir-autogen, icu-format
 msgid "Theme color"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:963
+#: lib/mishka_cms_core/settings.ex:967
 #, elixir-autogen, icu-format
 msgid "The color of the browser's toolbar on phones and of the installed app's title bar, as #rrggbb. Empty: none."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:975
+#: lib/mishka_cms_core/settings.ex:979
 #, elixir-autogen, icu-format
 msgid "Background color"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:977
+#: lib/mishka_cms_core/settings.ex:981
 #, elixir-autogen, icu-format
 msgid "The color shown behind the icon while the installed app opens, as #rrggbb. Empty: none."
 msgstr ""
@@ -9448,7 +9450,7 @@ msgstr ""
 msgid "Left out"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1057
+#: lib/mishka_cms_core/settings.ex:1061
 #, elixir-autogen, icu-format
 msgid "Measure component render times"
 msgstr ""
@@ -9549,7 +9551,7 @@ msgstr ""
 msgid "The {$type} bundle of {$bundles} did not build. {$kept}{$reason}"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1059
+#: lib/mishka_cms_core/settings.ex:1063
 #, elixir-autogen, icu-format
 msgid "Times every component a visitor's page draws, for the Performance Metrics card of each component. It adds about a microsecond to each component render, more for long lists inside nested components, so leave it off unless you are looking for a slow component."
 msgstr ""
@@ -9591,8 +9593,8 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} note}}\n* {{{$count} notes}}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:309
-#: lib/mishka_cms_core/layouts/site_switcher.ex:394
+#: lib/mishka_cms_core/layouts/site_switcher.ex:311
+#: lib/mishka_cms_core/layouts/site_switcher.ex:396
 #, elixir-autogen, icu-format
 msgid "All sites"
 msgstr ""
@@ -9622,7 +9624,7 @@ msgstr ""
 msgid "{$label} takes one word, such as danger."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1017
+#: lib/mishka_cms_core/layouts.ex:1090
 #: lib/mishka_cms_core_web/live/admin/components/activity_drawer.ex:313
 #, elixir-autogen, icu-format
 msgid "Open"
@@ -9633,7 +9635,7 @@ msgstr ""
 msgid "Preview with"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1522
+#: lib/mishka_cms_core/layouts.ex:1594
 #: lib/mishka_cms_core/layouts/topbar_search.ex:314
 #: lib/mishka_cms_core/layouts/topbar_search.ex:337
 #: lib/mishka_cms_core/layouts/topbar_search.ex:350
@@ -9766,7 +9768,7 @@ msgstr ""
 msgid "Notice"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:901
+#: lib/mishka_cms_core/settings.ex:905
 #, elixir-autogen, icu-format
 msgid "A short line about the site. SEO tags read it as \\{\\{site.tagline\\}\\}, in the page's language when Translations has it."
 msgstr ""
@@ -9781,7 +9783,7 @@ msgstr ""
 msgid "Site tagline"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:899
+#: lib/mishka_cms_core/settings.ex:903
 #, elixir-autogen, icu-format
 msgid "Tagline"
 msgstr ""
@@ -9791,23 +9793,23 @@ msgstr ""
 msgid "The site tagline setting, in the page's language when Translations has it. Empty leaves out whatever uses it."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:319
-#: lib/mishka_cms_core/layouts.ex:875
+#: lib/mishka_cms_core/layouts.ex:318
+#: lib/mishka_cms_core/layouts.ex:948
 #, elixir-autogen, icu-format
 msgid "Back to {$label}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:320
+#: lib/mishka_cms_core/layouts.ex:319
 #, elixir-autogen, icu-format
 msgid "Back to the menu"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:709
+#: lib/mishka_cms_core/layouts.ex:782
 #, elixir-autogen, icu-format
 msgid "Open the entries under {$label}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:602
+#: lib/mishka_cms_core/layouts.ex:611
 #, elixir-autogen, icu-format
 msgid "Show or hide the entries under {$label}"
 msgstr ""
@@ -9881,17 +9883,17 @@ msgstr ""
 msgid "Your entries"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1067
+#: lib/mishka_cms_core/settings.ex:1071
 #, elixir-autogen, icu-format
 msgid "Agents"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1069
+#: lib/mishka_cms_core/settings.ex:1073
 #, elixir-autogen, icu-format
 msgid "Keep agent receipts"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1071
+#: lib/mishka_cms_core/settings.ex:1075
 #, elixir-autogen, icu-format
 msgid "Keeps a short-lived record of what each tracked operation actually did, checked stage by stage, for AI agents and admins to read. It adds one or two database reads to each tracked operation, so leave it off unless something reads the receipts."
 msgstr ""
@@ -9906,7 +9908,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} job failed}}\n* {{{$count} jobs failed}}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1678
+#: lib/mishka_cms_core/layouts.ex:1737
 #, elixir-autogen, icu-format
 msgid "All good"
 msgstr ""
@@ -9931,12 +9933,12 @@ msgstr ""
 msgid "Close the search"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1677
+#: lib/mishka_cms_core/layouts.ex:1736
 #, elixir-autogen, icu-format
 msgid "Heads up"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1676
+#: lib/mishka_cms_core/layouts.ex:1735
 #, elixir-autogen, icu-format
 msgid "Needs a look"
 msgstr ""
@@ -9956,8 +9958,8 @@ msgstr ""
 msgid "Open the activity log to see why"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:980
-#: lib/mishka_cms_core/layouts.ex:994
+#: lib/mishka_cms_core/layouts.ex:1053
+#: lib/mishka_cms_core/layouts.ex:1067
 #, elixir-autogen, icu-format
 msgid "Status of this site"
 msgstr ""
@@ -9967,8 +9969,8 @@ msgstr ""
 msgid "Try another word."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1049
-#: lib/mishka_cms_core/layouts.ex:1079
+#: lib/mishka_cms_core/layouts.ex:1122
+#: lib/mishka_cms_core/layouts.ex:1152
 #, elixir-autogen, icu-format
 msgid "What needs you"
 msgstr ""
@@ -10237,27 +10239,27 @@ msgstr ""
 msgid "sample data is never loaded in a production build"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:396
+#: lib/mishka_cms_core/layouts/site_switcher.ex:398
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} site, seen as master}}\n* {{{$count} sites, seen as master}}"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:363
+#: lib/mishka_cms_core/layouts/site_switcher.ex:365
 #, elixir-autogen, icu-format
 msgid "A master sees every site and picks one or all of them. A site admin sees only their own site and has no switcher."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:429
+#: lib/mishka_cms_core/layouts/site_switcher.ex:431
 #, elixir-autogen, icu-format
 msgid "No site matches"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:383
+#: lib/mishka_cms_core/layouts/site_switcher.ex:385
 #, elixir-autogen, icu-format
 msgid "Search sites"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:338
+#: lib/mishka_cms_core/layouts/site_switcher.ex:340
 #, elixir-autogen, icu-format
 msgid "Site: {$name}"
 msgstr ""
@@ -10272,12 +10274,12 @@ msgstr ""
 msgid "Everything on your site, at a glance."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1218
+#: lib/mishka_cms_core/settings.ex:1222
 #, elixir-autogen, icu-format
 msgid "Once a sign-in link is sent, how long the same email waits before another may be sent; the Resend button counts it down. 0 lets the next one through at once. Each site counts its own accounts; masters are counted together."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1206
+#: lib/mishka_cms_core/settings.ex:1210
 #, elixir-autogen, icu-format
 msgid "Once reset instructions are sent, how long the same email waits before another may be sent. 0 lets the next one through at once. Each site counts its own accounts; masters are counted together."
 msgstr ""
@@ -10287,12 +10289,12 @@ msgstr ""
 msgid "Reset instructions were just sent"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1204
+#: lib/mishka_cms_core/settings.ex:1208
 #, elixir-autogen, icu-format
 msgid "Seconds between password reset emails to one account"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1216
+#: lib/mishka_cms_core/settings.ex:1220
 #, elixir-autogen, icu-format
 msgid "Seconds between sign-in link emails to one account"
 msgstr ""
@@ -10323,7 +10325,7 @@ msgstr ""
 msgid "Discard your changes?"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts/site_switcher.ex:438
+#: lib/mishka_cms_core/layouts/site_switcher.ex:440
 #: lib/mishka_cms_core_web/live/admin/components/search_picker.ex:351
 #, elixir-autogen, icu-format
 msgid "Show more"
@@ -10379,7 +10381,7 @@ msgstr ""
 msgid "{$purpose} to {$to} was not sent: no email provider"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1429
+#: lib/mishka_cms_core/settings.ex:1433
 #, elixir-autogen, icu-format
 msgid "An email about a record, such as an order's receipt, is part of its history, so it is kept longer."
 msgstr ""
@@ -10389,7 +10391,7 @@ msgstr ""
 msgid "EMAIL"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1427
+#: lib/mishka_cms_core/settings.ex:1431
 #, elixir-autogen, icu-format
 msgid "Keep an email about an order or account for (days)"
 msgstr ""
@@ -10404,7 +10406,7 @@ msgstr ""
 msgid "Last answer"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:255
+#: lib/mishka_cms_core_web/live/admin/ask.ex:257
 #, elixir-autogen, icu-format
 msgid "Please say why, in a few words."
 msgstr ""
@@ -10617,12 +10619,12 @@ msgstr ""
 msgid "What you typed on this tab is lost."
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:898
+#: lib/mishka_cms_core/layouts.ex:971
 #, elixir-autogen, icu-format
 msgid "Open the {$section} menu"
 msgstr ""
 
-#: lib/mishka_cms_core/layouts.ex:1450
+#: lib/mishka_cms_core/layouts.ex:1522
 #, elixir-autogen, icu-format
 msgid "{$section} menu"
 msgstr ""
@@ -10647,27 +10649,27 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} job waits for another try}}\n* {{{$count} jobs wait for another try}}"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1308
+#: lib/mishka_cms_core/settings.ex:1312
 #, elixir-autogen, icu-format
 msgid "A photo can carry where it was taken, the serial numbers of the camera and a small copy of the picture before it was cropped, and anyone who downloads it can read them. Remove location, serial numbers and hidden data takes those out and keeps the rest, such as the copyright. Remove all metadata takes everything out. Keep everything stores the file as it came. A picture is only re-saved when there is something to take out."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1304
+#: lib/mishka_cms_core/settings.ex:1308
 #, elixir-autogen, icu-format
 msgid "Keep everything"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1306
+#: lib/mishka_cms_core/settings.ex:1310
 #, elixir-autogen, icu-format
 msgid "Metadata in uploaded pictures"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1303
+#: lib/mishka_cms_core/settings.ex:1307
 #, elixir-autogen, icu-format
 msgid "Remove all metadata"
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1302
+#: lib/mishka_cms_core/settings.ex:1306
 #, elixir-autogen, icu-format
 msgid "Remove location, serial numbers and hidden data"
 msgstr ""
@@ -11054,4 +11056,69 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.ex:613
 #, elixir-autogen, icu-format
 msgid "Set by a master"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:485
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\n* {{{$names} and {$count} more}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:926
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{1 archived component is needed by what this site draws.}}\n* {{{$count} archived components are needed by what this site draws.}}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:353
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Bring back {$count} component}}\n* {{Bring back {$count} components}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:501
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Brought back 1 component from the archive.}}\n* {{Brought back {$count} components from the archive.}}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:588
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{{$kit} {$version} — {$count} archived component is needed by what this site draws.}}\n* {{{$kit} {$version} — {$count} archived components are needed by what this site draws.}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:916
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{{$names} was switched off when it was archived, and still is.}}\n* {{{$names} were switched off when they were archived, and still are.}}"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:335
+#, elixir-autogen, icu-format
+msgid "Archived here, but needed"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/kit_upgrade_panel.ex:340
+#, elixir-autogen, icu-format
+msgid "Bringing one back switches it on again if it was on when it was archived. One nobody edited here takes the kit's newer copy with it."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:458
+#, elixir-autogen, icu-format
+msgid "archived here, but still drawn on {$pages}, where an error shows in its place"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:464
+#, elixir-autogen, icu-format
+msgid "archived here, but {$components} cannot be drawn without it"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:470
+#, elixir-autogen, icu-format
+msgid "archived here, but {$components} cannot be drawn without it: an error shows in its place on {$pages}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:429
+#, elixir-autogen, icu-format
+msgid "edited here since {$version} installed it, and missing an empty default of the kit's, so it can fail to draw"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/handlers/ui_kit_upgrade.ex:419
+#, elixir-autogen, icu-format
+msgid "installed from {$version}, but an empty default of the kit's was lost on the way here, so it can fail to draw"
 msgstr ""

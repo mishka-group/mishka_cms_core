@@ -135,6 +135,35 @@ defmodule MishkaCmsCore.Test.Web.KitUpgradePanelTest do
     assert hd(rows(site)).template == "<span>good</span>"
   end
 
+  test "offers an archived component a page here still draws, and brings it back", context do
+    %{conn: conn, master: master, dir: dir, site: site} = context
+    bundle = write!(dir, "good.json", "1.0.0", "<span>good</span>\n")
+    {:ok, _installed} = UiKitHandler.install_kit!(bundle, site_id: site.id)
+    [card] = rows(site)
+    Ash.destroy!(card, action: :master_destroy, authorize?: false)
+
+    create_page!(
+      site_id: site.id,
+      path: "/cards",
+      template: ~S(<div><.component component_name="pnl-card" site="x" id="c" /></div>),
+      active: true
+    )
+
+    {:ok, view, _html} = host(conn, master, bundle, [site])
+    view |> form("#kit-form") |> render_submit(%{"site_id" => site.id})
+
+    assert has_element?(view, "#kit-needed-0", "/cards")
+    assert has_element?(view, "#kit-headline", "1 archived component is needed")
+    refute has_element?(view, "#kit-archived")
+
+    view |> element("#kit-bring-back") |> render_click()
+
+    assert [%{name: "pnl-card", active: true}] = rows(site)
+    assert has_element?(view, "#kit-headline", "Brought back 1 component")
+    assert has_element?(view, "#kit-current-0", "pnl-card")
+    refute has_element?(view, "#kit-needed")
+  end
+
   test "says so when no bundle answers to the kit's name", %{
     conn: conn,
     master: master,
