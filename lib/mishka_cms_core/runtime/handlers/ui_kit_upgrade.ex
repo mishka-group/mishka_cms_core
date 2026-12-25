@@ -743,7 +743,7 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
     pairs =
       for %{name: name} = entry <- entries,
           %{active: true} = row <- [active[name]],
-          piece <- entry |> made_of(row, by_name) |> pieces_of(by_name, gone, MapSet.new()),
+          piece <- entry |> made_of(row, by_name) |> pieces_of(by_name, gone, []),
           do: {piece, name}
 
     Enum.group_by(pairs, &elem(&1, 0), &elem(&1, 1))
@@ -866,17 +866,17 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
 
     names
     |> Enum.flat_map(&dependencies(by_name, &1))
-    |> pieces_of(by_name, absent, MapSet.new())
+    |> pieces_of(by_name, absent, [])
     |> Enum.sort()
   end
 
   defp pieces_of(pieces, by_name, among, found) do
     pieces
-    |> Enum.filter(&(MapSet.member?(among, &1) and not MapSet.member?(found, &1)))
+    |> Enum.filter(&(MapSet.member?(among, &1) and &1 not in found))
     |> Enum.reduce(found, fn piece, gathered ->
       by_name
       |> dependencies(piece)
-      |> pieces_of(by_name, among, MapSet.put(gathered, piece))
+      |> pieces_of(by_name, among, Enum.uniq([piece | gathered]))
     end)
   end
 
