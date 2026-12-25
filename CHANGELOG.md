@@ -386,3 +386,6 @@
 # Changelog for MishkaCmsCore 0.0.1
 
 - Initial version: [mishka.tools/cms](https://mishka.tools/cms)
+- "Check for updates" says what an archived component of a kit is still needed by: the components in use that cannot be drawn without it, and the live pages that show an error in its place. "Bring back" takes those out of the archive, each switched on again if it was on when it was archived, with the kit's newer copy where nobody edited it (`UiKitUpgrade.upgrade!/3` and the `upgrade` actions of `MishkaCmsCore.Runtime.UiKit` with `include: :needed`; `plan` answers `used_by` and `pages`). An update that leaves one archived says so; it said "archived here, left where it is" and nothing of the pages
+- "Check for updates" finds a component whose declaration lost an empty default (`default: nil`) on its way to the site, by a copy that drops empty values: it was called up to date, and drawing it without the attribute raised. It is ready to update when that is all it lacks, and asked about when it was edited too
+- "Update" leaves a kit's component that was switched off here as it is, and asks about it: one with no other change was taken for untouched and switched on again

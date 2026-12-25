@@ -10,8 +10,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.UiKits do
 
     * `:kits` — `[%{kit: name, app: app | nil}]`, read from the file names alone: no bundle is
       opened.
-    * `:plan` — `%{kit, version, site_id, components: [%{name, standing, version, note}]}`,
-      `standing` one of `:current`, `:outdated`, `:edited`, `:unknown`, `:archived`, `:absent`.
+    * `:plan` — `%{kit, version, site_id, components: [%{name, standing, version, note, used_by,
+      pages}]}`, `standing` one of `:current`, `:outdated`, `:edited`, `:unknown`, `:archived`,
+      `:absent`; `used_by` and `pages` say what an archived one is still needed by.
     * `:upgrade` — `MishkaCmsCore.Runtime.Handlers.UiKitUpgrade.upgrade!/3`'s report, with
       `site_id` and `message`, its sentence.
 
@@ -170,7 +171,9 @@ defmodule MishkaCmsCore.Runtime.Resources.Actions.UiKits do
       name: entry.name,
       standing: entry.standing,
       version: entry.version,
-      note: UiKitUpgrade.note(entry)
+      note: UiKitUpgrade.note(entry),
+      used_by: entry.used_by,
+      pages: entry.pages
     }
 
   defp upgraded({:ok, report}, site_id) do

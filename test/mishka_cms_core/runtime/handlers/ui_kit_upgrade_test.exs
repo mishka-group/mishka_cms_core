@@ -21,6 +21,8 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
   alias MishkaCmsCore.Runtime.Component
   alias MishkaCmsCore.Runtime.Handlers.UiKitHandler
   alias MishkaCmsCore.Runtime.Handlers.UiKitUpgrade
+  alias MishkaCmsCore.Runtime.LiveViewHelpers
+  alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Test.KitBundles
 
   require Ash.Query
@@ -394,6 +396,19 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert row(site, "upg-card").description == "ours, not the kit's"
     end
 
+    test "takes switching a component off for an edit, with nothing else changed", %{
+      site: site,
+      new: new
+    } do
+      Ash.update!(row(site, "upg-card"), %{active: false},
+        action: :master_update,
+        authorize?: false
+      )
+
+      assert {:ok, %{edited: [], left: ["upg-card"]}} = UiKitUpgrade.upgrade!(new, site.id)
+      refute row(site, "upg-card").active, "the safe update switched the component back on"
+    end
+
     test "leaves a row the admin edited to the admin", %{site: site, new: new} do
       edit!(site, "upg-card", ~s|<span>mine</span>|)
 
@@ -562,6 +577,283 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgradeTest do
       assert row(other, "upg-card").template == ~s|<span class={paint(@tone)}>card 1.0.0</span>|
       assert stamp(other, "upg-card")["ui_kit_version"] == "1.0.0"
     end
+  end
+
+  describe "an attribute whose default is empty" do
+    setup %{site: site, dir: dir} do
+      path = shimmer_bundle!(dir)
+      install!(path, site)
+
+      %{path: path}
+    end
+
+    test "keeps it through a save, an archive, a restore and a restored version", %{site: site} do
+      assert declared(site) == %{"testid" => %{"default" => nil}, "label" => %{}}
+
+      saved =
+        Ash.update!(row(site, "upg-shimmer"), %{description: "Ours"},
+          action: :master_update,
+          authorize?: false
+        )
+
+      Ash.destroy!(saved, action: :master_destroy, authorize?: false)
+      assert declared(site, :master_archived)["testid"] == %{"default" => nil}
+
+      site
+      |> row("upg-shimmer", :master_archived)
+      |> Ash.update!(%{}, action: :master_unarchive, authorize?: false)
+
+      assert declared(site) == %{"testid" => %{"default" => nil}, "label" => %{}}
+
+      %{sorted_versions: versions} =
+        Ash.load!(row(site, "upg-shimmer"), [:sorted_versions], authorize?: false)
+
+      Component
+      |> Ash.ActionInput.for_action(
+        :master_restore_version,
+        %{id: saved.id, version_id: List.last(versions).id},
+        authorize?: false
+      )
+      |> Ash.run_action!(authorize?: false)
+
+      assert declared(site) == %{"testid" => %{"default" => nil}, "label" => %{}}
+    end
+
+    test "has another fingerprint than one with no default" do
+      with_default = %{"name" => "x-y-z", "attrs" => [attr("testid", %{"default" => nil})]}
+      without = %{"name" => "x-y-z", "attrs" => [attr("testid", %{})]}
+
+      refute UiKitUpgrade.digest(with_default) == UiKitUpgrade.digest(without)
+    end
+
+    # As Phoenix's own: `attr :testid, :string` with no default leaves `@testid` unassigned.
+    test "is drawn when nobody gives it, where one with no default is not", %{site: site} do
+      :ok = SiteState.save(Map.take(site, [:id, :name, :host, :priority, :active]))
+      :ok = SiteState.put_component(site.id, "upg-shimmer")
+      on_exit(fn -> SiteState.delete(site.id) end)
+
+      assert draw(site, %{label: "wait"}) =~ "<i>wait</i>"
+      assert_raise KeyError, ~r/key :label not found/, fn -> draw(site, %{testid: "a"}) end
+    end
+
+    test "is offered back to a row that lost it, as taking nothing away", %{
+      site: site,
+      path: path
+    } do
+      lose!(site, %{})
+
+      assert {:ok, plan} = UiKitUpgrade.plan(path, site.id)
+      assert [%{name: "upg-shimmer", reason: :incomplete} = entry] = plan.outdated
+      assert unmarked(UiKitUpgrade.note(entry)) =~ "an empty default of the kit's was lost"
+
+      assert {:ok, %{updated: ["upg-shimmer"]}} = UiKitUpgrade.upgrade!(path, site.id)
+      assert declared(site) == %{"testid" => %{"default" => nil}, "label" => %{}}
+      assert {:ok, %{outdated: [], choice: []}} = UiKitUpgrade.plan(path, site.id)
+    end
+
+    test "is asked about where the row was edited too", %{site: site, path: path} do
+      lose!(site, %{active: false})
+
+      assert {:ok, plan} = UiKitUpgrade.plan(path, site.id)
+      assert plan.outdated == []
+      assert [%{name: "upg-shimmer", standing: :edited, reason: :incomplete}] = plan.choice
+    end
+
+    test "given here to an attribute the kit gave none is the admin's own", %{
+      site: site,
+      path: path
+    } do
+      Ash.update!(
+        row(site, "upg-shimmer"),
+        %{attrs: [attr("testid", %{"default" => nil}), attr("label", %{"default" => nil})]},
+        action: :master_update,
+        authorize?: false
+      )
+
+      assert {:ok, %{outdated: [], choice: []}} = UiKitUpgrade.plan(path, site.id)
+    end
+  end
+
+  describe "an archived component something here is drawn with" do
+    setup %{site: site, dir: dir, old: old} do
+      install!(old, site)
+      split = split_bundle!(dir)
+      for name <- ~w(upg-note upg-badge), do: archive!(site, name)
+
+      create_page!(
+        site_id: site.id,
+        path: "/cards",
+        template: ~S(<div><.component component_name="upg-card" site="x" id="c" /></div>),
+        active: true
+      )
+
+      create_page!(site_id: site.id, path: "/plain", template: "<p>upg-card</p>", active: true)
+
+      %{split: split}
+    end
+
+    test "says which components and live pages need it", %{site: site, split: split} do
+      assert {:ok, plan} = UiKitUpgrade.plan(split, site.id)
+
+      for %{name: name} = entry <- plan.archived do
+        assert entry.used_by == ["upg-card"], name
+        assert entry.pages == ["/cards"], name
+
+        assert unmarked(UiKitUpgrade.note(entry)) ==
+                 "archived here, but upg-card cannot be drawn without it: an error shows in its place on /cards"
+      end
+
+      assert names(plan.archived) == ~w(upg-badge upg-note)
+    end
+
+    test "is said by an update that leaves it", %{site: site, split: split} do
+      assert {:ok, report} = UiKitUpgrade.upgrade!(split, site.id)
+
+      assert report.updated == ["upg-card"]
+      assert Enum.sort(report.needed) == ~w(upg-badge upg-note)
+
+      assert unmarked(UiKitUpgrade.message(report)) =~
+               "2 archived components are needed by what this site draws."
+
+      assert {:ok, again} = UiKitUpgrade.upgrade!(split, site.id)
+
+      assert unmarked(UiKitUpgrade.message(again)) ==
+               "2 archived components are needed by what this site draws."
+    end
+
+    test "comes back switched on, with the kit's newer copy, and nothing else is written", %{
+      site: site,
+      split: split
+    } do
+      assert {:ok, report} = UiKitUpgrade.upgrade!(split, site.id, include: :needed)
+
+      assert Enum.sort(report.restored) == ~w(upg-badge upg-note)
+      assert report.off == []
+
+      assert unmarked(UiKitUpgrade.message(report)) ==
+               "Brought back 2 components from the archive."
+
+      for name <- ~w(upg-badge upg-note) do
+        assert row(site, name).active
+        assert stamp(site, name)["ui_kit_version"] == "3.0.0"
+      end
+
+      assert stamp(site, "upg-card")["ui_kit_version"] == "1.0.0"
+
+      assert {:ok, %{archived: []}} = UiKitUpgrade.plan(split, site.id)
+      assert {:ok, %{restored: []}} = UiKitUpgrade.upgrade!(split, site.id, include: :needed)
+    end
+
+    test "stays switched off where it was off before the archive", %{site: site, split: split} do
+      back!(site, "upg-note")
+      archive!(site, "upg-note")
+
+      assert {:ok, report} = UiKitUpgrade.upgrade!(split, site.id, include: :needed)
+
+      assert report.off == ["upg-note"]
+      assert row(site, "upg-badge").active
+      refute row(site, "upg-note").active
+
+      assert unmarked(UiKitUpgrade.message(report)) =~
+               "upg-note was switched off when it was archived, and still is."
+    end
+
+    test "keeps what the admin wrote in it", %{site: site, split: split} do
+      back!(site, "upg-note")
+
+      Ash.update!(row(site, "upg-note"), %{active: true, template: "<p>ours</p>"},
+        action: :master_update,
+        authorize?: false
+      )
+
+      archive!(site, "upg-note")
+
+      assert {:ok, report} = UiKitUpgrade.upgrade!(split, site.id, include: :needed)
+
+      assert report.updated == ["upg-badge"]
+      assert %{active: true, template: "<p>ours</p>"} = row(site, "upg-note")
+    end
+
+    test "is not needed by a component that is switched off, nor by a page that is", %{
+      site: site,
+      split: split
+    } do
+      Ash.update!(row(site, "upg-card"), %{active: false},
+        action: :master_update,
+        authorize?: false
+      )
+
+      assert {:ok, plan} = UiKitUpgrade.plan(split, site.id)
+      assert Enum.all?(plan.archived, &(&1.used_by == [] and &1.pages == []))
+      assert {:ok, %{restored: []}} = UiKitUpgrade.upgrade!(split, site.id, include: :needed)
+      refute row(site, "upg-badge")
+    end
+
+    test "comes back for the site's own admin as for a master", %{site: site, split: split} do
+      permissions = ["admin:dashboard:runtime:component"]
+      admin = create_user_with_permissions!(permissions, site_id: site.id)
+      master = create_user_with_permissions!(permissions)
+
+      assert {:ok, %{restored: [_, _]}} =
+               UiKitUpgrade.upgrade!(split, site.id, include: :needed, actor: admin)
+
+      assert row(site, "upg-badge").active
+      for name <- ~w(upg-note upg-badge), do: archive!(site, name)
+
+      assert {:ok, %{restored: [_, _]}} =
+               UiKitUpgrade.upgrade!(split, site.id, include: :needed, actor: master)
+
+      assert row(site, "upg-badge").active
+    end
+  end
+
+  defp archive!(site, name),
+    do: Ash.destroy!(row(site, name), action: :master_destroy, authorize?: false)
+
+  # As the Components page brings one back: present, and switched off.
+  defp back!(site, name) do
+    site
+    |> row(name, :master_archived)
+    |> Ash.update!(%{}, action: :master_unarchive, authorize?: false)
+  end
+
+  defp attr(name, opts), do: %{"name" => name, "type" => "string", "opts" => opts}
+
+  defp shimmer_bundle!(dir) do
+    path = Path.join(dir, "upgradekit-shimmer.json")
+
+    shimmer = %{
+      "name" => "upg-shimmer",
+      "type" => "widgets",
+      "template" => "<b data-testid={@testid}><i>{@label}</i></b>",
+      "attrs" => [attr("testid", %{"default" => nil}), attr("label", %{})]
+    }
+
+    File.write!(path, Jason.encode!(%{bundle("1.0.0") | "components" => [shimmer]}))
+    path
+  end
+
+  defp declared(site, action \\ :read_any),
+    do: Map.new(row(site, "upg-shimmer", action).attrs, &{&1.name, &1.opts})
+
+  # What a copy that drops empty values leaves: the same stamp, and a declaration without them.
+  defp lose!(site, more) do
+    attrs = [attr("testid", %{}), attr("label", %{})]
+
+    Ash.update!(row(site, "upg-shimmer"), Map.put(more, :attrs, attrs),
+      action: :master_update,
+      authorize?: false
+    )
+  end
+
+  defp draw(site, assigns) do
+    LiveViewHelpers.rendering_for(site.name, fn ->
+      %{component_name: "upg-shimmer", site: site.name}
+      |> Map.merge(assigns)
+      |> LiveViewHelpers.static_component()
+      |> Phoenix.HTML.Safe.to_iodata()
+      |> IO.iodata_to_binary()
+    end)
   end
 
   # A KIT IS EDITED FAR MORE OFTEN THAN IT IS RENUMBERED. `mishka_blog.json` was rewritten under an

@@ -44,7 +44,17 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
     * `:archived` and `:absent`, which are never written by an upgrade at all. An archived row is an
       answer the admin gave, and a component the site has no row for is what the extension's
       "Set up …" button is for — an upgrade that installed those would hand a site components it
-      deliberately does not have.
+      deliberately does not have. What an archived row is still needed by is said with it
+      (`used_by`, `pages`), and `upgrade!/3` with `include: :needed` brings those back.
+
+  ## A row that lost an empty default
+
+  `default: nil` and no default are two declarations: a component that declares the first draws
+  without the attribute, one that declares neither raises, as Phoenix's own do. A row carried here
+  by something that drops empty values looks like an admin's edit of an unchanged kit, so the one
+  difference an edit does not make is told apart: a declaration that lacks nothing but entries the
+  bundle gives as `nil`. Such a row is `:outdated` when that is all it lacks, `:edited` when it
+  differs in more, and never `:current`.
 
   Updating a row in the third pile is not destructive either: `master_update` is what the installer
   writes through, so AshPaperTrail keeps what the row held in `component_versions` and the admin can
@@ -73,7 +83,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
 
   alias MishkaCmsCore.Runtime.Component
   alias MishkaCmsCore.Runtime.Handlers.UiKitHandler
+  alias MishkaCmsCore.Runtime.{Page, PageSamples}
 
+  require Ash.Expr
   require Ash.Query
 
   # The page size of the reads below, not how much of them is read: `every_page/1` reads all of it.
@@ -133,6 +145,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
   # fingerprint covering it would call a whole site's components edited the day a key is rotated.
   @helper_keys [:name, :args, :code, :attrs, :slots, :discriminators]
 
+  # How many components or pages one line names before it counts the rest.
+  @listed 4
+
   @kit_key "ui_kit"
   @version_key "ui_kit_version"
   @digest_key "ui_kit_digest"
@@ -145,13 +160,24 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
   """
   @type standing :: :current | :outdated | :edited | :unknown | :archived | :absent
 
-  @typedoc "One component, its standing, and what the row says it was installed from."
+  # What a declaration that lost an empty value can no longer do is draw, so only these are asked.
+  @declarations [:attrs, :slots, :helpers]
+
+  @typedoc """
+  One component, its standing, and what the row says it was installed from.
+
+  `used_by` and `pages` are an archived component's: the components in use here that cannot be drawn
+  without it, and the addresses of the live pages that draw it, by itself or through one of those.
+  Both are `[]` for every other standing.
+  """
   @type entry :: %{
           name: String.t(),
           standing: standing(),
           version: String.t() | nil,
           kit: String.t() | nil,
-          reason: atom() | nil
+          reason: atom() | nil,
+          used_by: [String.t()],
+          pages: [String.t()]
         }
 
   @type plan :: %{
@@ -170,6 +196,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
           version: String.t(),
           updated: [String.t()],
           added: [String.t()],
+          restored: [String.t()],
+          off: [String.t()],
+          needed: [String.t()],
           edited: [String.t()],
           left: [String.t()],
           archived: [String.t()],
@@ -239,14 +268,13 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
       components = bundle["components"] || []
       names = Enum.map(components, & &1["name"])
 
-      {archived_action, archived_opts} = archived_read(actor)
-
       active = Map.new(rows(:read_any, reading(actor), names, site_id, actor), &{&1.name, &1})
+      archived = MapSet.new(archived_rows(names, site_id, actor), & &1.name)
 
-      archived =
-        MapSet.new(rows(archived_action, archived_opts, names, site_id, actor), & &1.name)
-
-      entries = Enum.map(components, &entry(&1, active, archived, bundle["name"], version))
+      entries =
+        components
+        |> Enum.map(&entry(&1, active, archived, bundle["name"], version))
+        |> with_users(components, active, site_id, actor)
 
       {:ok,
        %{
@@ -270,6 +298,12 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
   written: an archived row is skipped by the installer as well, and a component the site has no row
   for is not offered here at any setting.
 
+  `:needed` writes neither pile. It brings back the archived components something in use here is
+  drawn with (`needed?/1`), each switched on again if it was on when it was archived and left
+  switched off if it was not, and gives the ones nobody edited the bundle's copy. The answer names
+  them as `restored`, and the ones left switched off as `off`. At the other two settings `needed`
+  names those still archived.
+
   The selection reaches the installer's component list and nothing else, so a bundle's `js_hooks`
   and `stylesheets` are still upserted whole — and a hook the bundle's `extra.replaces` names is
   still deleted. Neither extension bundle ships either today; a kit that does would have an admin's
@@ -290,7 +324,8 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
   So a component this call writes brings the components its own row DECLARES it needs, and theirs in
   turn, wherever the site has no row for them at all. They are reported separately, as `added`,
   because they are not updates of anything the admin had. A piece the admin ARCHIVED is still left
-  where it is: that is an answer they gave about a component they have.
+  where it is: that is an answer they gave about a component they have, and `:needed` is how they
+  take it back.
 
   A component the site simply does not use and nothing it does use needs is still not installed.
   That is what the extension's "Set up …" button is for.
@@ -301,41 +336,66 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
 
   @spec upgrade!(String.t(), String.t() | nil, keyword()) :: {:ok, report()} | {:error, term()}
   def upgrade!(bundle_path, site_id, opts \\ []) when is_binary(bundle_path) do
-    include = Keyword.get(opts, :include, :safe)
     # WHO PRESSED UPDATE. Every row this writes is written as them — see `UiKitHandler`'s own
     # `writing/3` — and absent only for a caller with no session behind it.
     actor = Keyword.get(opts, :actor)
 
     with {:ok, bundle} <- UiKitHandler.read_bundle(bundle_path),
          {:ok, plan} <- plan(bundle_path, site_id, actor) do
-      {taken, left} = split(plan, include)
-
-      install_taken(
-        Enum.map(taken, & &1.name),
-        bundle,
-        bundle_path,
-        site_id,
-        actor,
-        {plan, taken, left}
-      )
+      opts
+      |> Keyword.get(:include, :safe)
+      |> write(bundle, bundle_path, site_id, actor, plan)
     end
   end
 
-  defp install_taken([], _bundle, _bundle_path, _site_id, _actor, {plan, taken, left}),
-    do: {:ok, report(plan, taken, left, [])}
+  defp write(:needed, bundle, bundle_path, site_id, actor, plan) do
+    names = for entry <- plan.archived, needed?(entry), do: entry.name
+    off = restore!(names, site_id, actor)
 
-  defp install_taken(names, bundle, bundle_path, site_id, actor, {plan, taken, left}) do
-    added = missing_pieces(bundle, plan, names)
+    with {:ok, now} <- plan(bundle_path, site_id, actor) do
+      taken = Enum.filter(now.outdated, &(&1.name in names))
+      waiting = Enum.reject(now.outdated, &(&1.name in names)) ++ now.choice
 
+      bundle_path
+      |> install_named(site_id, actor, taken, missing_pieces(bundle, now, names))
+      |> reported(now, taken, waiting, %{restored: names, off: off})
+    end
+  end
+
+  defp write(include, bundle, bundle_path, site_id, actor, plan) do
+    {taken, left} = split(plan, include)
+    added = missing_pieces(bundle, plan, Enum.map(taken, & &1.name))
+
+    bundle_path
+    |> install_named(site_id, actor, taken, added)
+    |> reported(plan, taken, left, %{})
+  end
+
+  defp install_named(_bundle_path, _site_id, _actor, [], []), do: {:ok, []}
+
+  defp install_named(bundle_path, site_id, actor, taken, added) do
     with {:ok, _installed} <-
            UiKitHandler.install_kit!(bundle_path,
              site_id: site_id,
-             selection: %{components: names ++ added},
+             selection: %{components: Enum.map(taken, & &1.name) ++ added},
              actor: actor
-           ) do
-      {:ok, report(plan, taken, left, added)}
-    end
+           ),
+         do: {:ok, added}
   end
+
+  defp reported({:ok, added}, plan, taken, left, more) do
+    answered = plan |> report(taken, left, added) |> Map.merge(more)
+
+    {:ok, answered}
+  end
+
+  defp reported({:error, error}, _plan, _taken, _left, _more), do: {:error, error}
+
+  @doc "Whether something in use here is drawn with this archived component."
+  @spec needed?(%{optional(any()) => any(), used_by: [String.t()], pages: [String.t()]}) ::
+          boolean()
+  def needed?(%{used_by: [], pages: []}), do: false
+  def needed?(%{used_by: _names, pages: _paths}), do: true
 
   @doc """
   The line a dashboard shows beside one component, saying what its standing is FROM.
@@ -354,8 +414,22 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
         version: version
       )
 
+  def note(%{standing: :outdated, reason: :incomplete, version: version}),
+    do:
+      gettext(
+        "installed from {$version}, but an empty default of the kit's was lost on the way here, so it can fail to draw",
+        version: version
+      )
+
   def note(%{standing: :outdated, version: version}),
     do: gettext("installed from {$version}, untouched", version: version)
+
+  def note(%{standing: :edited, reason: :incomplete, version: version}),
+    do:
+      gettext(
+        "edited here since {$version} installed it, and missing an empty default of the kit's, so it can fail to draw",
+        version: version
+      )
 
   def note(%{standing: :edited, version: version}),
     do: gettext("edited here since {$version} installed it", version: version)
@@ -379,8 +453,40 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
         "installed before versions were recorded, so an edit cannot be told from the original"
       )
 
+  def note(%{standing: :archived, used_by: [], pages: [_page | _more] = pages}),
+    do:
+      gettext("archived here, but still drawn on {$pages}, where an error shows in its place",
+        pages: listed(pages)
+      )
+
+  def note(%{standing: :archived, used_by: [_name | _more] = names, pages: []}),
+    do:
+      gettext("archived here, but {$components} cannot be drawn without it",
+        components: listed(names)
+      )
+
+  def note(%{standing: :archived, used_by: [_name | _more] = names, pages: pages}),
+    do:
+      gettext(
+        "archived here, but {$components} cannot be drawn without it: an error shows in its place on {$pages}",
+        components: listed(names),
+        pages: listed(pages)
+      )
+
   def note(%{standing: :archived}), do: gettext("archived here, left where it is")
   def note(%{standing: :absent}), do: gettext("not installed on this site")
+
+  # A name or two of a header every page draws are enough to know it by.
+  defp listed(names) when length(names) <= @listed, do: Enum.join(names, gettext(", "))
+
+  defp listed(names) do
+    {said, more} = Enum.split(names, @listed)
+
+    gettext(".input {$count :number}\n.match $count\n* {{{$names} and {$count} more}}",
+      names: Enum.join(said, gettext(", ")),
+      count: length(more)
+    )
+  end
 
   @doc """
   What one upgrade did, worded from what was actually written.
@@ -390,27 +496,40 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
   can get it back.
   """
   @spec message(report()) :: String.t()
+  def message(%{restored: [_name | _more] = restored} = report) do
+    said([
+      gettext(
+        ".input {$count :number}\n.match $count\none {{Brought back 1 component from the archive.}}\n* {{Brought back {$count} components from the archive.}}",
+        count: length(restored)
+      ),
+      still_off(report.off),
+      brought(report.added)
+    ])
+  end
+
   # NOTHING LIVE TO SPEAK FOR. Every component the bundle ships is either archived here or was never
   # installed, and both of those are answers an upgrade has to leave alone — so it says what is true
   # rather than "everything is up to date", which on a site holding none of them reads as a bug.
-  def message(%{updated: [], current: [], left: []}),
+  def message(%{updated: [], current: [], left: [], needed: []}),
     do: gettext("This site has none of this kit's components in use.")
 
-  def message(%{updated: []} = report) do
-    case report.left do
-      [] ->
-        gettext("Every component this kit ships is up to date.")
+  def message(%{updated: [], left: [], needed: []}),
+    do: gettext("Every component this kit ships is up to date.")
 
-      left ->
-        gettext(
-          ".input {$count :number}\n.match $count\none {{Nothing updated. 1 component waiting on a choice.}}\n* {{Nothing updated. {$count} components waiting on a choice.}}",
-          count: length(left)
-        )
-    end
+  def message(%{updated: [], left: []} = report), do: still_needed(report.needed)
+
+  def message(%{updated: []} = report) do
+    said([
+      gettext(
+        ".input {$count :number}\n.match $count\none {{Nothing updated. 1 component waiting on a choice.}}\n* {{Nothing updated. {$count} components waiting on a choice.}}",
+        count: length(report.left)
+      ),
+      still_needed(report.needed)
+    ])
   end
 
   def message(report) do
-    [
+    said([
       gettext(
         ".input {$count :number}\n.match $count\none {{Updated 1 component to {$version}.}}\n* {{Updated {$count} components to {$version}.}}",
         version: report.version,
@@ -418,11 +537,12 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
       ),
       brought(report.added),
       kept(report.edited),
-      still_waiting(report.left)
-    ]
-    |> Enum.reject(&(&1 == ""))
-    |> Enum.join(" ")
+      still_waiting(report.left),
+      still_needed(report.needed)
+    ])
   end
+
+  defp said(sentences), do: sentences |> Enum.reject(&(&1 == "")) |> Enum.join(" ")
 
   # ---------------------------------------------------------------------------
   # The plan
@@ -441,7 +561,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
           standing: absent_or_archived(name, archived),
           version: nil,
           kit: nil,
-          reason: nil
+          reason: nil,
+          used_by: [],
+          pages: []
         }
     end
   end
@@ -455,7 +577,15 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
     stamp = read_stamp(row)
     {standing, reason} = judge(row, stamp, component, kit, version)
 
-    %{name: name, standing: standing, version: stamp.version, kit: stamp.kit, reason: reason}
+    %{
+      name: name,
+      standing: standing,
+      version: stamp.version,
+      kit: stamp.kit,
+      reason: reason,
+      used_by: [],
+      pages: []
+    }
   end
 
   # EVERY ANSWER BUT "CURRENT" AND "OUTDATED" IS A REFUSAL TO GUESS. A row this kit did not stamp, or
@@ -494,12 +624,44 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
       mine == theirs and not older?(stamp.version, version) -> {:current, nil}
       # Untouched since the install, so whatever the bundle has now is a gift, not a loss.
       mine == stamp.digest -> {:outdated, drift(stamp, version)}
+      # Whole but for empty values the kit declares, which no edit here takes out.
+      lacks_empties?(row, component, @written_keys) -> {:outdated, :incomplete}
+      # The same, under an edit: the edit is asked about, and the row cannot be called current.
+      stamp.digest == theirs and incomplete?(row, component) -> {:edited, :incomplete}
       # Touched, but the bundle's copy is still the one it was installed from: the only difference
       # here is the admin's own work, and an upgrade has no business offering to take it.
       stamp.digest == theirs -> {:current, nil}
       true -> {:edited, nil}
     end
   end
+
+  defp incomplete?(row, component),
+    do:
+      Enum.any?(
+        @declarations,
+        &(differs?(row, component, &1) and lacks_empties?(row, component, [&1]))
+      )
+
+  defp differs?(row, component, key), do: content(row, key) != content(component, key)
+
+  defp lacks_empties?(row, component, keys),
+    do: Enum.all?(keys, &short?(content(row, &1), content(component, &1)))
+
+  # Read on the canonical terms, where a map is its sorted pairs: a pair whose value is `nil` may be
+  # missing on the row's side, and nothing else may differ.
+  defp short?(same, same), do: true
+
+  defp short?(mine, theirs) when is_list(mine) and is_list(theirs) do
+    kept = Enum.reject(theirs, &(empty_pair?(&1) and &1 not in mine))
+
+    length(mine) == length(kept) and
+      mine |> Enum.zip(kept) |> Enum.all?(fn {ours, shipped} -> short?(ours, shipped) end)
+  end
+
+  defp short?(_mine, _theirs), do: false
+
+  defp empty_pair?([key, nil]) when is_binary(key), do: true
+  defp empty_pair?(_other), do: false
 
   # A ROW BEHIND A VERSION IT CAN NAME EXPLAINS ITSELF; one behind a bundle stamped the same as it is
   # does not, and "untouched" with nothing said about why it is listed reads as the card failing.
@@ -539,8 +701,140 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
   defp bundle_version(_no_version), do: {:error, :kit_has_no_version}
 
   # ---------------------------------------------------------------------------
+  # What an archived component is still needed by
+  # ---------------------------------------------------------------------------
+
+  # One read of the site's pages, and none at all while nothing of the kit is archived.
+  defp with_users(entries, components, active, site_id, actor) do
+    case standing(entries, [:archived]) do
+      [] ->
+        entries
+
+      archived ->
+        users = users(entries, components, active)
+
+        drawn =
+          archived
+          |> Enum.flat_map(&[&1.name | Map.get(users, &1.name, [])])
+          |> Enum.uniq()
+          |> pages_drawing(site_id, actor)
+
+        Enum.map(entries, &with_users(&1, users, drawn))
+    end
+  end
+
+  defp with_users(%{standing: :archived} = entry, users, drawn) do
+    used_by = Map.get(users, entry.name, [])
+
+    pages =
+      for {path, names} <- drawn, Enum.any?([entry.name | used_by], &(&1 in names)), do: path
+
+    %{entry | used_by: used_by, pages: Enum.sort(pages)}
+  end
+
+  defp with_users(entry, _users, _drawn), do: entry
+
+  # Per component that is not in use, the switched-on ones that need it: named by one of them, or by
+  # a piece of its that is not in use either.
+  defp users(entries, components, active) do
+    by_name = Map.new(components, &{&1["name"], &1})
+    gone = entries |> standing([:archived, :absent]) |> MapSet.new(& &1.name)
+
+    pairs =
+      for %{name: name} = entry <- entries,
+          %{active: true} = row <- [active[name]],
+          piece <- entry |> made_of(row, by_name) |> pieces_of(by_name, gone, MapSet.new()),
+          do: {piece, name}
+
+    Enum.group_by(pairs, &elem(&1, 0), &elem(&1, 1))
+  end
+
+  # An edited row stays as it is, so what it is drawn with is its own to say; every other row holds
+  # the bundle's copy or is about to.
+  defp made_of(%{standing: standing}, row, _by_name) when standing in [:edited, :unknown],
+    do: List.wrap(row.dependencies)
+
+  defp made_of(%{name: name}, _row, by_name), do: dependencies(by_name, name)
+
+  defp dependencies(by_name, name),
+    do: by_name |> Map.get(name, %{}) |> Map.get("dependencies") |> List.wrap()
+
+  # The live pages of the scope that draw any of `names`, each with the components it draws. Whoever
+  # may not read pages is told of the components alone.
+  defp pages_drawing(names, site_id, actor) do
+    any =
+      Enum.reduce(names, Ash.Expr.expr(false), fn name, any ->
+        Ash.Expr.expr(^any or contains(template, ^name))
+      end)
+
+    Page
+    |> Ash.Query.for_read(:read_any, %{}, reading(actor))
+    |> Ash.Query.filter(active == true and ^any)
+    |> scope(site_id)
+    |> Ash.Query.select([:id, :path, :template])
+    |> Ash.read(reading(actor) ++ [page: [limit: @row_limit]])
+    |> case do
+      {:ok, page} -> page |> every_page() |> Enum.map(&{&1.path, PageSamples.drawn(&1.template)})
+      {:error, %Ash.Error.Forbidden{}} -> []
+      {:error, error} -> raise error
+    end
+  end
+
+  # ---------------------------------------------------------------------------
   # The write
   # ---------------------------------------------------------------------------
+
+  # Unarchives the rows named and answers the ones left switched off. An archive switches a row off
+  # and an unarchive leaves it off, so whether it was on is read from its history.
+  defp restore!([], _site_id, _actor), do: []
+
+  defp restore!(names, site_id, actor) do
+    rows = archived_rows(names, site_id, actor)
+    on = on_before(rows)
+
+    {:ok, _restored} =
+      Ash.transaction(Component, fn ->
+        Enum.each(rows, fn row ->
+          row
+          |> Ash.update!(%{}, restoring(:unarchive, site_id, actor))
+          |> switch_on!(row.id in on, site_id, actor)
+        end)
+      end)
+
+    for %{id: id, name: name} <- rows, id not in on, do: name
+  end
+
+  defp switch_on!(row, true, site_id, actor),
+    do: Ash.update!(row, %{active: true}, restoring(:update, site_id, actor))
+
+  defp switch_on!(row, false, _site_id, _actor), do: row
+
+  defp restoring(action, _site_id, nil), do: [action: twin(action), authorize?: false]
+
+  defp restoring(action, _site_id, %{site_id: nil} = actor),
+    do: [action: twin(action), actor: actor]
+
+  defp restoring(action, site_id, actor), do: [action: action, actor: actor, tenant: site_id]
+
+  defp twin(:unarchive), do: :master_unarchive
+  defp twin(:update), do: :master_update
+
+  # An archive writes a version and an unarchive none, so an archived row's newest version is its
+  # archive and the one before is the row as it was: a second archive there is a row that had come
+  # back switched off. A row with no such version says nothing, and stays off. Read across tenants,
+  # as the history page reads it: whoever archived it may have been a master.
+  defp on_before(rows) do
+    newest =
+      Component.Version
+      |> Ash.Query.for_read(:sorted_versions, %{}, authorize?: false)
+      |> Ash.Query.limit(2)
+
+    for %{id: id, sorted_versions: [_archive, before]} <-
+          Ash.load!(rows, [sorted_versions: newest], authorize?: false),
+        before.version_action_type != :destroy,
+        before.changes["active"] == true,
+        do: id
+  end
 
   defp split(plan, :all), do: {plan.outdated ++ plan.choice, []}
   defp split(plan, _safe), do: {plan.outdated, plan.choice}
@@ -551,6 +845,9 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
       version: plan.version,
       updated: Enum.map(taken, & &1.name),
       added: added,
+      restored: [],
+      off: [],
+      needed: for(entry <- plan.archived, needed?(entry), do: entry.name),
       edited: for(entry <- taken, entry.standing != :outdated, do: entry.name),
       left: Enum.map(left, & &1.name),
       archived: Enum.map(plan.archived, & &1.name),
@@ -568,19 +865,18 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
     by_name = Map.new(bundle["components"] || [], &{&1["name"], &1})
 
     names
-    |> Enum.reduce(MapSet.new(), &pieces_of(&1, by_name, absent, &2))
-    |> MapSet.to_list()
+    |> Enum.flat_map(&dependencies(by_name, &1))
+    |> pieces_of(by_name, absent, MapSet.new())
     |> Enum.sort()
   end
 
-  defp pieces_of(name, by_name, absent, found) do
-    by_name
-    |> Map.get(name, %{})
-    |> Map.get("dependencies", [])
-    |> List.wrap()
-    |> Enum.filter(&(MapSet.member?(absent, &1) and not MapSet.member?(found, &1)))
+  defp pieces_of(pieces, by_name, among, found) do
+    pieces
+    |> Enum.filter(&(MapSet.member?(among, &1) and not MapSet.member?(found, &1)))
     |> Enum.reduce(found, fn piece, gathered ->
-      pieces_of(piece, by_name, absent, MapSet.put(gathered, piece))
+      by_name
+      |> dependencies(piece)
+      |> pieces_of(by_name, among, MapSet.put(gathered, piece))
     end)
   end
 
@@ -613,6 +909,25 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
         count: length(names)
       )
 
+  defp still_off([]), do: ""
+
+  defp still_off(names),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{{$names} was switched off when it was archived, and still is.}}\n* {{{$names} were switched off when they were archived, and still are.}}",
+        names: listed(names),
+        count: length(names)
+      )
+
+  defp still_needed([]), do: ""
+
+  defp still_needed(names),
+    do:
+      gettext(
+        ".input {$count :number}\n.match $count\none {{1 archived component is needed by what this site draws.}}\n* {{{$count} archived components are needed by what this site draws.}}",
+        count: length(names)
+      )
+
   # ---------------------------------------------------------------------------
   # The fingerprint
   # ---------------------------------------------------------------------------
@@ -641,9 +956,14 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
   end
 
   # BOTH SPELLINGS, for the reason the digest exists at all: one side of the comparison is a bundle
-  # that has been through JSON and the other is a row that has been through Ash's casting.
-  defp field(source, key) when is_map(source),
-    do: Map.get(source, key) || Map.get(source, Atom.to_string(key))
+  # that has been through JSON and the other is a row that has been through Ash's casting. A `false`
+  # is an answer: a row switched off is not one that says nothing.
+  defp field(source, key) when is_map(source) do
+    case source do
+      %{^key => value} when not is_nil(value) -> value
+      _by_its_name -> Map.get(source, Atom.to_string(key))
+    end
+  end
 
   # TRIMMED, BECAUSE THAT IS WHAT IS STORED. `Ash.Type.String` trims on cast, and the `template`
   # attribute asks for it explicitly — so a bundle whose helpers end in the newline an exporter
@@ -688,6 +1008,11 @@ defmodule MishkaCmsCore.Runtime.Handlers.UiKitUpgrade do
   # ---------------------------------------------------------------------------
   # Reading
   # ---------------------------------------------------------------------------
+
+  defp archived_rows(names, site_id, actor) do
+    {action, opts} = archived_read(actor)
+    rows(action, opts, names, site_id, actor)
+  end
 
   defp rows(action, opts, names, site_id, actor) do
     Component

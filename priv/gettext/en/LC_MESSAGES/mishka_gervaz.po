@@ -1647,8 +1647,8 @@ msgid "General"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:367
-#: lib/mishka_cms_core/activity/activity_entry.ex:889
-#: lib/mishka_cms_core/activity/activity_entry.ex:892
+#: lib/mishka_cms_core/activity/activity_entry.ex:893
+#: lib/mishka_cms_core/activity/activity_entry.ex:896
 #, elixir-autogen, icu-format
 msgid "Global"
 msgstr ""
