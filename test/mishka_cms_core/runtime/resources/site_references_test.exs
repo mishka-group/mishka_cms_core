@@ -19,7 +19,7 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
   require Ash.Query
 
   alias Ash.Resource.Validation.Context
-  alias MishkaCmsCore.Accounts.User
+  alias MishkaCmsCore.Accounts.{AdminSite, User}
   alias MishkaCmsCore.Notify.Notification
 
   alias MishkaCmsCore.Runtime.{
@@ -374,6 +374,63 @@ defmodule MishkaCmsCore.Runtime.Resources.SiteReferencesTest do
 
       assert {:error, _refused} =
                check(%{source_page_id: Ash.UUID.generate(), layout_id: layout.id})
+    end
+  end
+
+  # `shared?: :master` asks who writes: an account of no site is named by a master alone.
+  describe "an account named with `shared?: :master`" do
+    defp named(site, user, context) do
+      {:ok, opts} =
+        SameSiteReference.init(
+          field: :layout_id,
+          resource: User,
+          label: "user",
+          shared?: :master,
+          read_action: :related
+        )
+
+      Page
+      |> Ash.Changeset.new()
+      |> Ash.Changeset.force_change_attributes(%{site_id: site.id, layout_id: user.id})
+      |> SameSiteReference.validate(opts, Map.merge(%{actor: nil, authorize?: true}, context))
+    end
+
+    setup do
+      %{master: create_user_with_permissions!(["*"]), colleague: create_user!(site_id: nil)}
+    end
+
+    test "is a master when a master writes, with every site or with one picked", context do
+      for actor <- [
+            context.master,
+            AdminSite.acting(context.master, context.site.id),
+            AdminSite.acting(context.master, context.other.id)
+          ],
+          named <- [context.master, context.colleague],
+          do: assert(:ok = named(context.site, named, %{actor: actor}))
+
+      assert :ok = named(context.site, context.master, %{authorize?: false})
+    end
+
+    test "is never one when somebody of a site writes, whatever they hold", context do
+      for site <- [context.site, context.other],
+          person = create_user_with_permissions!(["*"], site_id: site.id),
+          authorize? <- [true, false] do
+        assert {:error, error} =
+                 named(context.site, context.master, %{actor: person, authorize?: authorize?})
+
+        assert unmarked(error[:message]) == "That user is not one this site can use."
+      end
+
+      assert {:error, _nobody} = named(context.site, context.master, %{})
+    end
+
+    test "is nobody of another site, for a master with a site picked too", context do
+      theirs = create_user!(site_id: context.other.id)
+      ours = create_user!(site_id: context.site.id)
+      acting = AdminSite.acting(context.master, context.site.id)
+
+      assert {:error, _refused} = named(context.site, theirs, %{actor: acting})
+      assert :ok = named(context.site, ours, %{actor: acting})
     end
   end
 

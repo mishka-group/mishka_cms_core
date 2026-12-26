@@ -28,10 +28,10 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference do
   (a user with no site). Read users with `read_action: :related`, which reaches every account.
 
   `shared?: :master` also asks who writes: a record with no site is named only by a master
-  (`MishkaCmsCore.Accounts.Helper.master_user?/1`) or by the system, a call with no actor made with
-  `authorize?: false`. A site's user, whatever it holds and with `authorize?: false` too, gets the
-  refusal a record of another site gets. Declare it with `before_action?: true`, so the one asked is
-  the actor the action runs as.
+  (`MishkaCmsCore.Accounts.AdminSite.master?/1`, one with a site picked in the admin top bar too) or by
+  the system, a call with no actor made with `authorize?: false`. A site's user, whatever it holds and
+  with `authorize?: false` too, gets the refusal a record of another site gets. Declare it with
+  `before_action?: true`, so the one asked is the actor the action runs as.
 
   `MishkaCmsCore.Runtime.Resources.Validations.TenantIsolation` holds a write to the caller's
   tenant and refuses shared records; this holds one record to another.
@@ -93,7 +93,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference do
 
   require Ecto.Query
 
-  alias MishkaCmsCore.Accounts.Helper
+  alias MishkaCmsCore.Accounts.AdminSite
 
   @impl true
   def init(opts) do
@@ -148,7 +148,7 @@ defmodule MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference do
   end
 
   defp shared?(:master, %{actor: nil, authorize?: false}), do: true
-  defp shared?(:master, %{actor: actor}), do: Helper.master_user?(actor)
+  defp shared?(:master, %{actor: actor}), do: AdminSite.master?(actor)
   defp shared?(shared?, _context), do: shared? == true
 
   defp validate_link(changeset, opts) do
