@@ -403,7 +403,12 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
 
         action :delete do
           type :destroy
-          confirm fn _record -> dgettext("mishka_gervaz", "Archive this stylesheet?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Archive the stylesheet “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :active and
@@ -419,7 +424,12 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
 
         action :unarchive do
           type :unarchive
-          confirm fn _record -> dgettext("mishka_gervaz", "Restore this stylesheet?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Restore the stylesheet “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :archived and
@@ -436,10 +446,13 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
         action :permanent_destroy do
           type :permanent_destroy
 
-          confirm dgettext_noop(
-                    "mishka_gervaz",
-                    "Permanently delete this stylesheet? This cannot be undone."
-                  )
+          confirm fn record ->
+            dgettext(
+              "mishka_gervaz",
+              "Permanently delete the stylesheet “{$name}”? This cannot be undone.",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :archived and
@@ -466,22 +479,61 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
       bulk_actions do
         action :archive,
           handler: :destroy,
-          confirm: dgettext_noop("mishka_gervaz", "Archive selected stylesheets?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Archive selected stylesheets?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Archive the selected stylesheet?}}\n* {{Archive {$count} selected stylesheets?}}",
+                  count: count
+                )
+            end,
+            tone: :warn,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Archive") end
+          ],
           restricted: true
 
         action :unarchive,
           handler: :unarchive,
-          confirm: dgettext_noop("mishka_gervaz", "Restore selected stylesheets?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Restore selected stylesheets?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Restore the selected stylesheet?}}\n* {{Restore {$count} selected stylesheets?}}",
+                  count: count
+                )
+            end,
+            tone: :info,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Restore") end
+          ],
           visible: :archived,
           restricted: true
 
         action :permanent_destroy,
           handler: :permanent_destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Permanently delete selected stylesheets? This cannot be undone."
-            ),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Permanently delete selected stylesheets?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Permanently delete the selected stylesheet?}}\n* {{Permanently delete {$count} selected stylesheets?}}",
+                  count: count
+                )
+            end,
+            body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
+            tone: :danger,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete permanently") end
+          ],
           visible: :archived,
           restricted: true
       end
@@ -718,7 +770,8 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
       primary? true
       accept List.delete(@admin_fields, :site_id)
 
-      validate present([:name, :content])
+      validate present(:name), message: dgettext_noop("errors", "Give the stylesheet a name.")
+      validate present(:content), message: dgettext_noop("errors", "Write some CSS.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -730,7 +783,8 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
     end
 
     create :master_create do
-      validate present([:name, :content])
+      validate present(:name), message: dgettext_noop("errors", "Give the stylesheet a name.")
+      validate present(:content), message: dgettext_noop("errors", "Write some CSS.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 

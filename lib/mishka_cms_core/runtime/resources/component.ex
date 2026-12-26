@@ -588,7 +588,12 @@ defmodule MishkaCmsCore.Runtime.Component do
 
         action :delete do
           type :destroy
-          confirm fn _record -> dgettext("mishka_gervaz", "Archive this component?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Archive the component “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :active and
@@ -604,7 +609,12 @@ defmodule MishkaCmsCore.Runtime.Component do
 
         action :unarchive do
           type :unarchive
-          confirm fn _record -> dgettext("mishka_gervaz", "Restore this component?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Restore the component “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :archived and
@@ -621,10 +631,11 @@ defmodule MishkaCmsCore.Runtime.Component do
         action :permanent_destroy do
           type :permanent_destroy
 
-          confirm fn _record ->
+          confirm fn record ->
             dgettext(
               "mishka_gervaz",
-              "Permanently delete this component? This cannot be undone."
+              "Permanently delete the component “{$name}”? This cannot be undone.",
+              name: RuntimeHelpers.short(record.name)
             )
           end
 
@@ -653,22 +664,61 @@ defmodule MishkaCmsCore.Runtime.Component do
       bulk_actions do
         action :archive,
           handler: :destroy,
-          confirm: dgettext_noop("mishka_gervaz", "Archive selected components?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Archive selected components?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Archive the selected component?}}\n* {{Archive {$count} selected components?}}",
+                  count: count
+                )
+            end,
+            tone: :warn,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Archive") end
+          ],
           restricted: true
 
         action :unarchive,
           handler: :unarchive,
-          confirm: dgettext_noop("mishka_gervaz", "Restore selected components?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Restore selected components?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Restore the selected component?}}\n* {{Restore {$count} selected components?}}",
+                  count: count
+                )
+            end,
+            tone: :info,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Restore") end
+          ],
           visible: :archived,
           restricted: true
 
         action :permanent_destroy,
           handler: :permanent_destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Permanently delete selected components? This cannot be undone."
-            ),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Permanently delete selected components?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Permanently delete the selected component?}}\n* {{Permanently delete {$count} selected components?}}",
+                  count: count
+                )
+            end,
+            body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
+            tone: :danger,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete permanently") end
+          ],
           visible: :archived,
           restricted: true
       end

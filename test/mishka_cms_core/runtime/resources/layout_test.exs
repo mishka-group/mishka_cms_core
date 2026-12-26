@@ -119,10 +119,8 @@ defmodule MishkaCmsCore.Runtime.Resources.LayoutTest do
         |> Ash.Changeset.for_create(:create, %{}, tenant: site.id)
 
       # A TEMPLATE IS NO LONGER AMONG THEM — see the test below. Name and path still are.
-      assert_has_error(changeset, fn error ->
-        error.__struct__ == Ash.Error.Changes.InvalidChanges and
-          :name in error.fields and :path in error.fields
-      end)
+      for field <- [:name, :path],
+          do: assert_has_error(changeset, &(Map.get(&1, :field) == field))
     end
 
     test "validates name length constraints" do

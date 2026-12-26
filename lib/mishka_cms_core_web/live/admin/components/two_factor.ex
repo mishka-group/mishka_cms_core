@@ -41,7 +41,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
        socket
      else
        socket
-       |> assign(setup: nil, message: nil, code: "")
+       |> assign(setup: nil, message: nil, error: nil, code: "")
        |> load_status()
      end}
   end
@@ -66,11 +66,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
         {:noreply,
          assign(socket,
            message: nil,
+           error: nil,
            setup: %{token: started.__metadata__.setup_token, qr: qr(url), secret: secret(url)}
          )}
 
       {:error, error} ->
-        {:noreply, assign(socket, :message, refusal(error))}
+        {:noreply, refused(socket, error, &assign(socket, :message, {:error, refusal(&1)}))}
     end
   end
 
@@ -88,22 +89,19 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
         {:noreply,
          assign(socket,
            setup: nil,
+           error: nil,
            code: "",
            enabled: AsyncResult.ok(true),
-           message:
-             {:ok,
-              gettext(
-                "Your authenticator is set up. Sign-ins now ask for its code. Make recovery codes below, in case you lose your phone."
-              )}
+           message: {:ok, gettext("Your authenticator is set up. Sign-ins now ask for its code.")}
          )}
 
       {:error, error} ->
-        {:noreply, assign(socket, :message, refusal(error))}
+        {:noreply, refused(socket, error, &assign(socket, message: nil, error: refusal(&1)))}
     end
   end
 
   def handle_event("cancel", _params, socket),
-    do: {:noreply, assign(socket, setup: nil, message: nil, code: "")}
+    do: {:noreply, assign(socket, setup: nil, message: nil, error: nil, code: "")}
 
   def handle_event("disable", %{"code" => code}, socket) do
     case with_code(code, &write(socket, :disable_totp, %{code: &1})) do
@@ -112,6 +110,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
 
         {:noreply,
          assign(socket,
+           error: nil,
            code: "",
            enabled: AsyncResult.ok(false),
            message:
@@ -120,7 +119,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
          )}
 
       {:error, error} ->
-        {:noreply, assign(socket, :message, refusal(error))}
+        {:noreply, assign(socket, message: nil, error: refusal(error))}
     end
   end
 
@@ -135,6 +134,27 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
     end
   end
 
+  # One set up meanwhile, on another tab or device, refuses a new one whatever its code: the card then
+  # says so and shows the way to turn it off.
+  defp refused(socket, error, otherwise) do
+    with {:ok, stored} <- SecondFactor.own_account(socket.assigns.current_user),
+         true <- SecondFactor.enabled?(stored) do
+      send(self(), :account_security_changed)
+
+      assign(socket,
+        setup: nil,
+        error: nil,
+        code: "",
+        enabled: AsyncResult.ok(true),
+        message:
+          {:error,
+           gettext("An authenticator is already set up. Turn it off to set up another one.")}
+      )
+    else
+      _none -> otherwise.(error)
+    end
+  end
+
   # SIX DIGITS OR NOTHING IS SENT — see `SecurityCards.six_digits/1`.
   defp with_code(code, write) do
     case SecurityCards.six_digits(code) do
@@ -145,10 +165,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
 
   # A REFUSAL IS A CODE THAT IS NOT SIX DIGITS, A RATE LIMIT OR A CODE THAT DID NOT MATCH: the
   # account is the actor's own, so the policies have nothing else to refuse.
-  defp refusal(:format),
-    do: {:error, gettext("Enter the 6-digit code your authenticator app shows.")}
-
-  defp refusal(error), do: {:error, SecondFactor.explain(error)}
+  defp refusal(:format), do: gettext("Enter the 6-digit code your authenticator app shows.")
+  defp refusal(error), do: SecondFactor.explain(error)
 
   defp qr(url), do: url |> EQRCode.encode() |> EQRCode.svg(width: 184)
 
@@ -170,7 +188,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
   def render(assigns) do
     assigns =
       assign(assigns,
-        input_class: SecurityCards.input_class(),
         dark_button: SecurityCards.dark_button(),
         light_button: SecurityCards.light_button()
       )
@@ -270,19 +287,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
                   {@setup.secret}
                 </code>
               </div>
-              <input
-                type="text"
-                id="two-factor-code"
-                name="code"
-                value={@code}
-                dir="ltr"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                maxlength="7"
-                placeholder="123456"
-                class={@input_class}
-              />
-              <div class="flex flex-wrap items-center gap-2.5">
+              <SecurityCards.code_field id="two-factor-code" value={@code} error={@error}>
                 <button
                   type="submit"
                   id="two-factor-confirm-submit"
@@ -300,7 +305,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
                 >
                   {gettext("Cancel")}
                 </button>
-              </div>
+              </SecurityCards.code_field>
             </form>
           </div>
 
@@ -311,29 +316,18 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
             phx-submit="disable"
             phx-target={@myself}
             novalidate
-            class="mt-4 flex flex-wrap items-center gap-2.5"
+            class="mt-4"
           >
-            <input
-              type="text"
-              id="two-factor-disable-code"
-              name="code"
-              value={@code}
-              dir="ltr"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              maxlength="7"
-              placeholder="123456"
-              aria-label={gettext("Current code from your authenticator app")}
-              class={@input_class}
-            />
-            <button
-              type="submit"
-              id="two-factor-disable-submit"
-              phx-disable-with={gettext("Checking…")}
-              class={@light_button}
-            >
-              <.icon name="hero-shield-exclamation" class="size-[15px]" /> {gettext("Turn off")}
-            </button>
+            <SecurityCards.code_field id="two-factor-disable-code" value={@code} error={@error}>
+              <button
+                type="submit"
+                id="two-factor-disable-submit"
+                phx-disable-with={gettext("Checking…")}
+                class={@light_button}
+              >
+                <.icon name="hero-shield-exclamation" class="size-[15px]" /> {gettext("Turn off")}
+              </button>
+            </SecurityCards.code_field>
           </form>
         </.async_result>
       </SecurityCards.card>

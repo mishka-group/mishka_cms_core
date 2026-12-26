@@ -426,9 +426,14 @@ defmodule MishkaCmsCore.Install.AuthPagesTest do
     } do
       user = site |> user!() |> with_authenticator!()
       steps = code_steps(site, user)
+      [_after_password, after_link] = code_steps(site, user)
       one_try!()
 
-      # The code that turned the authenticator on is the one try.
+      # A right code starts the count again, so a wrong one is the account's one try. It is sent by
+      # another visitor and with no password, which counts as a try to sign in of its own.
+      assert %{title: "That code did not match"} =
+               refused_code(pages, after_link, %{"totp_code" => "000000"})
+
       for socket <- steps do
         message = refused_code(pages, socket, %{"totp_code" => "000000"})
         assert %{id: "auth-rate-limited", title: "Too many authenticator codes"} = message

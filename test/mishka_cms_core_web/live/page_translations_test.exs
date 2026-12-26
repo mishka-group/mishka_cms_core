@@ -201,8 +201,10 @@ defmodule MishkaCmsCoreWeb.Test.PageTranslationsTest do
 
   defp bulk(view, action) do
     view
-    |> element(~s(button[phx-click="bulk_action"][phx-value-action="#{action}"]))
+    |> element(~s(button[phx-value-ask="bulk_action"][phx-value-action="#{action}"]))
     |> render_click()
+
+    view |> element("[data-role=gervaz-question] form") |> render_submit()
 
     render_async(view, @await)
     view

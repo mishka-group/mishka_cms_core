@@ -237,7 +237,7 @@ defmodule MishkaCmsCore.Runtime.MediaCategory do
       primary? true
       accept List.delete(@admin_fields, :site_id)
 
-      validate present([:name])
+      validate present(:name), message: dgettext_noop("errors", "Give the folder a name.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -253,7 +253,8 @@ defmodule MishkaCmsCore.Runtime.MediaCategory do
     end
 
     create :master_create do
-      validate present([:name, :site_id])
+      validate present(:name), message: dgettext_noop("errors", "Give the folder a name.")
+      validate present(:site_id), message: dgettext_noop("errors", "Pick a site.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 

@@ -91,6 +91,17 @@ defmodule MishkaCmsCore.Runtime.Helpers do
   end
 
   @doc """
+  The name of a record as a question box says it: on one line, cut after 60 characters.
+
+      Helpers.short("Our story")  #=> "Our story"
+  """
+  @spec short(String.t() | nil) :: String.t()
+  def short(name) do
+    name = name |> to_string() |> String.split() |> Enum.join(" ")
+    if String.length(name) > 60, do: String.slice(name, 0, 59) <> "…", else: name
+  end
+
+  @doc """
   Row-action visibility predicate for resources whose records can be either
   global (`site_id == nil`) or tenant-owned (`site_id` is set).
 

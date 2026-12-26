@@ -101,6 +101,39 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
     end
   end
 
+  describe "confirming a new one" do
+    test "is taken only while none is set up, whatever the record in hand says", %{user: user} do
+      [first, second] = [setup!(user), setup!(user)]
+      assert {:ok, _confirmed} = confirm(user, first, code(secret(first)))
+      kept = reload(user).totp_secret
+
+      assert {:error, _stale} = confirm(user, second, code(secret(second)))
+      assert {:error, _refused} = confirm(reload(user), second, code(secret(second)))
+      assert reload(user).totp_secret == kept
+    end
+
+    test "is taken only while none is set up through the strategy's own action too", %{user: user} do
+      [first, second] = [setup!(user), setup!(user)]
+      assert {:ok, _confirmed} = strategy_confirm(user, first)
+      kept = reload(user).totp_secret
+
+      for record <- [user, reload(user)],
+          do: assert({:error, _refused} = strategy_confirm(record, second))
+
+      assert reload(user).totp_secret == kept
+    end
+
+    test "is taken again once the one before is turned off", %{user: user} do
+      secret = enable!(user).__metadata__.secret
+      later!(user)
+      assert {:ok, _off} = disable(user, code(secret))
+
+      again = setup!(reload(user))
+      assert {:ok, _confirmed} = confirm(reload(user), again, code(secret(again)))
+      assert SecondFactor.enabled?(reload(user))
+    end
+  end
+
   describe "signing in by password" do
     test "asks an account without one for its password alone", %{user: user} do
       assert {:ok, %User{}} = sign_in(user, nil)
@@ -150,28 +183,76 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
     end
 
     test "counts wrong codes, and stops them at the limit", %{user: user} do
-      # The suite holds every limit out of reach (`config/test.exs`); this test lowers it, and puts
-      # the suite's value back for the tests after it.
-      previous = Application.fetch_env(:mishka_cms_core, MishkaCmsCore.Accounts.AuthRateLimit)
-      Application.put_env(:mishka_cms_core, MishkaCmsCore.Accounts.AuthRateLimit, limit: 3)
-
-      on_exit(fn ->
-        case previous do
-          {:ok, env} ->
-            Application.put_env(:mishka_cms_core, MishkaCmsCore.Accounts.AuthRateLimit, env)
-
-          :error ->
-            Application.delete_env(:mishka_cms_core, MishkaCmsCore.Accounts.AuthRateLimit)
-        end
-      end)
-
-      # Confirming the setup is one of the three.
+      limit!(3)
       enable!(user)
 
-      assert {:error, %Needed{reason: :invalid}} = check(user, "000000")
-      assert {:error, %Needed{reason: :invalid}} = check(user, "000000")
+      for _try <- 1..3, do: assert({:error, %Needed{reason: :invalid}} = check(user, "000000"))
       assert {:error, limited} = check(user, "000000")
       assert %{action: :totp} = MishkaCmsCore.Accounts.AuthRateLimit.limited(limited)
+    end
+
+    test "holds no right code against the account, and forgets the wrong ones before it", %{
+      user: user
+    } do
+      limit!(3)
+      secret = enable!(user).__metadata__.secret
+
+      for _round <- 1..3 do
+        later!(user)
+        assert {:error, %Needed{reason: :invalid}} = use_code(user, "000000")
+        assert {:error, %Needed{reason: :invalid}} = use_code(user, "000000")
+        assert :ok = use_code(user, code(secret))
+      end
+    end
+
+    test "forgets the wrong ones before a right recovery code too", %{user: user} do
+      [code | _rest] = recovery_codes!(user)
+      limit!(3)
+
+      for _try <- 1..2, do: assert({:error, %Needed{reason: :invalid}} = use_code(user, "000000"))
+      assert {:ok, %User{}} = recover(user, code)
+
+      for _try <- 1..3, do: assert({:error, %Needed{reason: :invalid}} = use_code(user, "000000"))
+      assert {:error, limited} = use_code(user, "000000")
+      assert %{action: :totp} = MishkaCmsCore.Accounts.AuthRateLimit.limited(limited)
+    end
+
+    test "forgets nothing for a code that was used before", %{user: user} do
+      limit!(3)
+      secret = enable!(user).__metadata__.secret
+      later!(user)
+      once = code(secret)
+      assert :ok = use_code(user, once)
+
+      for _try <- 1..3, do: assert({:error, %Needed{reason: :invalid}} = use_code(user, once))
+
+      later!(user)
+      assert {:error, limited} = use_code(user, code(secret))
+      assert %{action: :totp} = MishkaCmsCore.Accounts.AuthRateLimit.limited(limited)
+    end
+  end
+
+  describe "spending a code" do
+    # Turned off by another request between the check of the code and its write: the handler runs
+    # in this process, right after the check.
+    test "is refused once the authenticator it is from is turned off", %{user: user} do
+      secret = enable!(user).__metadata__.secret
+      later!(user)
+      test_pid = self()
+
+      :telemetry.attach(
+        "second-factor-spend",
+        [:ash, :accounts, :action, :stop],
+        fn _event, _measured, meta, _config ->
+          if self() == test_pid and meta[:action] == :verify_with_totp, do: gone!(user)
+        end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach("second-factor-spend") end)
+
+      assert {:error, %Needed{reason: :invalid}} = use_code(user, code(secret))
+      refute SecondFactor.enabled?(reload(user))
     end
   end
 
@@ -548,6 +629,22 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
     |> Ash.update()
   end
 
+  # As the strategy's own route confirms one, in the library's context.
+  defp strategy_confirm(user, started) do
+    User
+    |> AshAuthentication.Info.strategy!(:totp)
+    |> AshAuthentication.Strategy.action(
+      :confirm_setup,
+      %{user: user, setup_token: started.__metadata__.setup_token, code: code(secret(started))},
+      actor: user,
+      tenant: user.site_id
+    )
+  end
+
+  # The account's authenticator taken away, as turning it off leaves it.
+  defp gone!(user),
+    do: user |> reload() |> Ash.Seed.update!(%{totp_secret: nil, last_totp_at: nil})
+
   # Sets an authenticator up, and hands back the account with its secret in the metadata, for the
   # test to compute codes from, and the code that confirmed it.
   defp enable!(user) do
@@ -580,6 +677,19 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
     |> Ash.Changeset.force_change_attribute(:last_totp_at, DateTime.add(DateTime.utc_now(), -60))
     |> Ash.update!()
   end
+
+  # The suite holds every limit out of reach (`config/test.exs`); a test that meets one lowers it,
+  # and the suite's value is put back for the tests after it.
+  defp limit!(limit) do
+    previous = Application.fetch_env!(:mishka_cms_core, MishkaCmsCore.Accounts.AuthRateLimit)
+    Application.put_env(:mishka_cms_core, MishkaCmsCore.Accounts.AuthRateLimit, limit: limit)
+
+    on_exit(fn ->
+      Application.put_env(:mishka_cms_core, MishkaCmsCore.Accounts.AuthRateLimit, previous)
+    end)
+  end
+
+  defp use_code(user, code), do: SecondFactor.use_code(reload(user), code, user.site_id)
 
   defp check(user, code), do: SecondFactor.check(reload(user), code, user.site_id)
 

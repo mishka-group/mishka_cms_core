@@ -45,6 +45,7 @@ defmodule MishkaCmsCore.Runtime.Media do
   import Phoenix.Component, only: [sigil_H: 2]
   import MishkaGervaz.UIAdapters.Tailwind, only: [copy_button: 1]
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
+  alias MishkaCmsCore.Runtime.Helpers, as: RuntimeHelpers
   alias MishkaCmsCore.Runtime.FileSignature
   alias MishkaCmsCore.Runtime.Media.{Derivatives, Inspect, Storage}
   alias MishkaCmsCore.Runtime.Resources.Changes
@@ -656,8 +657,10 @@ defmodule MishkaCmsCore.Runtime.Media do
         action :delete do
           type :destroy
 
-          confirm fn _record ->
-            dgettext("mishka_gervaz", "Are you sure you want to archive this media?")
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Archive the file “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
           end
 
           visible :active
@@ -681,10 +684,13 @@ defmodule MishkaCmsCore.Runtime.Media do
         action :permanent_delete do
           type :permanent_destroy
 
-          confirm dgettext_noop(
-                    "mishka_gervaz",
-                    "Are you sure? This will permanently delete the file!"
-                  )
+          confirm fn record ->
+            dgettext(
+              "mishka_gervaz",
+              "Permanently delete the file “{$name}”? This cannot be undone.",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible :archived
 
@@ -698,21 +704,60 @@ defmodule MishkaCmsCore.Runtime.Media do
       bulk_actions do
         action :archive,
           type: :destroy,
-          confirm: dgettext_noop("mishka_gervaz", "Archive selected media files?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Archive selected media files?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Archive the selected file?}}\n* {{Archive {$count} selected files?}}",
+                  count: count
+                )
+            end,
+            tone: :warn,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Archive") end
+          ],
           visible: :active
 
         action :unarchive,
           type: :unarchive,
-          confirm: dgettext_noop("mishka_gervaz", "Restore selected media files?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Restore selected media files?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Restore the selected file?}}\n* {{Restore {$count} selected files?}}",
+                  count: count
+                )
+            end,
+            tone: :info,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Restore") end
+          ],
           visible: :archived
 
         action :permanent_destroy,
           type: :permanent_destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Permanently delete selected files? This cannot be undone."
-            ),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Permanently delete selected files?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Permanently delete the selected file?}}\n* {{Permanently delete {$count} selected files?}}",
+                  count: count
+                )
+            end,
+            body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
+            tone: :danger,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete permanently") end
+          ],
           visible: :archived
 
         action :toggle_featured do
@@ -992,7 +1037,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       argument :stored_object, :map, public?: false, sensitive?: true
       argument :picture, :map, public?: false, default: %{}
 
-      validate present([:name, :type, :size, :format])
+      validate present(:name), message: dgettext_noop("errors", "Give the file a name.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -1027,7 +1072,8 @@ defmodule MishkaCmsCore.Runtime.Media do
       argument :stored_object, :map, public?: false, sensitive?: true
       argument :picture, :map, public?: false, default: %{}
 
-      validate present([:name, :type, :size, :format, :site_id])
+      validate present(:name), message: dgettext_noop("errors", "Give the file a name.")
+      validate present(:site_id), message: dgettext_noop("errors", "Pick a site.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
