@@ -35,7 +35,8 @@ defmodule MishkaCmsCore.Layouts.Nav do
   the page after that event is answered with the redrawn sidebar.
 
   It keeps `@sidebar_counts`, the numbers entries show (`MishkaCmsCore.Sidebar.Counts`) for the
-  viewer's site (`Counts.for_viewer/1`, a master with no site reads the sum): read from memory when
+  viewer's site (`MishkaCmsCore.Sidebar.counts/1`, a master with no site reads the sum, and an entry's
+  `count_permissions` say who reads its number): read from memory when
   the page opens, then read again on each count the page hears.
 
   It keeps `@topbar_items`, what extensions add to the top bar on the `"topbar:items"` event
@@ -347,10 +348,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
 
   # The numbers of the viewer's own site. Read when the path changes, after every `on_mount` of the
   # page has run, so a page that scopes its user to a site (an extension's) is read as that site.
-  defp viewer_counts(socket), do: Counts.for_viewer(site_of(socket.assigns[:current_user]))
-
-  defp site_of(%{site_id: site_id}) when is_binary(site_id), do: site_id
-  defp site_of(_user), do: nil
+  defp viewer_counts(socket), do: Sidebar.counts(socket.assigns[:current_user])
 
   defp follow_sidebar(socket) do
     socket = assign(socket, sidebar_version: 0, sidebar_counts: viewer_counts(socket))

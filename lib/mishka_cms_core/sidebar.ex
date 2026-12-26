@@ -105,6 +105,16 @@ defmodule MishkaCmsCore.Sidebar do
   that belongs to a site is put with that site (`Counts.put/4`) and each viewer reads their own
   site's, a master the sum.
 
+  The number is of the whole site, so an entry whose page lists fewer rows to some of its viewers
+  names who reads all of them in `count_permissions`. Everybody else sees the entry with no number
+  (`counts/1`), for the number itself would tell them of rows they may not read:
+
+      %{key: "shop.orders", permissions: ["admin:dashboard:shop"],
+        count_permissions: ["admin:dashboard:shop:*"], ...}
+
+  Left out, everybody who sees the entry reads its number. An empty list shows it to nobody. A master,
+  who reads every site, always reads the number of an entry that names somebody.
+
   ## A bar at the bottom of a narrow screen
 
   The shell keeps no fixed element at the bottom of the page and leaves the safe area of a phone
@@ -330,6 +340,11 @@ defmodule MishkaCmsCore.Sidebar do
       # link opens this address, so the row and the bell lead to the same list. Left blank, `path`.
       field(:count_path, String.t())
 
+      # WHO READS THE NUMBER, as `permissions` says who sees the entry: holding any one is enough, and
+      # a master, who reads every site, always does. Left blank, everybody who sees the entry; an
+      # empty list, or what is no list, shows the number to nobody.
+      field(:count_permissions, list())
+
       # A TOP-ROW ENTRY WHOSE PAGES SWITCH BY ITS OWN MENU ON A PHONE: the bar names the entry above
       # the page's title with a chevron, and pressing it opens the entry's pages as a sheet — see
       # `MishkaCmsCore.Sidebar.section/1` and `MishkaCmsCore.Layouts.topbar/1`. Ignored on a child.
@@ -363,10 +378,12 @@ defmodule MishkaCmsCore.Sidebar do
     end
   end
 
+  alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Install.Extensions
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Settings
+  alias MishkaCmsCore.Sidebar.Counts
 
   use Gettext, backend: MishkaCmsCore.Gettext
 
@@ -938,6 +955,31 @@ defmodule MishkaCmsCore.Sidebar do
       item -> permitted?(item, user)
     end
   end
+
+  @doc """
+  The numbers of `MishkaCmsCore.Sidebar.Counts` that `user` reads, as `%{key => {number, tone}}`: those
+  of their own site (a master with no site, the sum), without the number of an entry whose
+  `count_permissions` they hold none of. Read from memory.
+  """
+  @spec counts(map() | nil) :: %{String.t() => {non_neg_integer(), Counts.tone()}}
+  def counts(user) do
+    counts = user |> own_site() |> Counts.for_viewer()
+
+    collect().items
+    |> Enum.filter(&is_map_key(counts, &1.key))
+    |> Enum.reject(&counted?(&1, user))
+    |> Enum.reduce(counts, &Map.delete(&2, &1.key))
+  end
+
+  defp own_site(%{site_id: site_id}) when is_binary(site_id), do: site_id
+  defp own_site(_master), do: nil
+
+  defp counted?(%Item{count_permissions: nil}, _user), do: true
+
+  defp counted?(%Item{count_permissions: [_ | _] = permissions}, user),
+    do: AdminSite.master?(user) or AccessPermissions.match?(user, %{}, permissions: permissions)
+
+  defp counted?(_nobody_named, _user), do: false
 
   @doc """
   The permissions declared for `key`, raising when nothing declares it.

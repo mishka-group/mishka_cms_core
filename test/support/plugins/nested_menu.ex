@@ -5,7 +5,8 @@
 defmodule MishkaCmsCore.Test.Plugins.NestedMenu do
   @moduledoc """
   Test plugin: one `sidebar:menus` entry under Plugins, "Shop", with nine children, three of which
-  have two children each. "Secret" asks for a permission of its own, and "Order" is a page that is
+  have two children each. "Secret" asks for a permission of its own, "Buyers" shows its number to who holds all of the shop,
+  "Notes" and "Taxes" name nobody who reads theirs, and "Order" is a page that is
   not in the nav and keeps "Orders" marked.
   """
   use MishkaInstaller.Event.Hook, event: "sidebar:menus"
@@ -21,6 +22,9 @@ defmodule MishkaCmsCore.Test.Plugins.NestedMenu do
     "reports" => ~w(daily monthly),
     "stock" => ~w(low out)
   }
+
+  # Who reads the number of an entry; the others leave it out.
+  @count_permissions %{"buyers" => [@shop <> ":*"], "notes" => [], "taxes" => @shop}
 
   @items Sidebar.items!(
            [
@@ -43,7 +47,8 @@ defmodule MishkaCmsCore.Test.Plugins.NestedMenu do
                     path: "#{@root}/#{name}",
                     parent: "nested",
                     order: (index + 1) * 10,
-                    permissions: [(name == "secret" && "admin:dashboard:probe_secret") || @shop]
+                    permissions: [(name == "secret" && "admin:dashboard:probe_secret") || @shop],
+                    count_permissions: @count_permissions[name]
                   }
                   | Enum.map(Enum.with_index(Map.get(@grandchildren, name, [])), fn {sub, at} ->
                       %{
