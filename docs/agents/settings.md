@@ -49,6 +49,8 @@ end
   of `MishkaCmsCore.Settings.define/3`; an `:integer` takes `min:`, `max:` and `unit:`. Its label is `gettext_noop/1`.
 - It is read from a cache, with no query, and written through one function that checks the person's permission and the limits, and
   writes a line of what changed.
+- While the database does not answer, a read keeps answering what was known. A cache of your own does the same: a read that failed is not "nothing is
+  set" (`SettingsState`, "When the database does not answer").
 
 ## What must stay true
 

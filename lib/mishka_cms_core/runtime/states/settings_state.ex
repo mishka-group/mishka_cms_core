@@ -12,10 +12,24 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
   Settings are multitenant (see `MishkaCmsCore.Runtime.Setting`), so each entry is keyed by
   `{site_id, key}` — `site_id = nil` is the GLOBAL value, a `site_id` is that site's override. A read
   for a site resolves **site value → global value → default**, all from ETS with no GenServer hop.
+
+  ## When the database does not answer
+
+  A read that failed says nothing about a setting, so what is known stays, and it is read again every
+  half second until the database answers. A reload is the same: the table is changed once the rows
+  are read. A start whose first read fails is no start, so a server never answers as if nothing were set.
+
+  ## Telemetry
+
+    * `[:mishka_cms, :settings, :unread]` for each read that failed, with the measurement `:count` and
+      the metadata `:site_id` and `:key`, or `key: :all` for a reload. The log says the first one.
+    * `[:mishka_cms, :settings, :read_again]` once everything that was unread is read, `:count` the
+      number of reads that were open.
   """
   use GenServer
 
   require Ash.Query
+  require Logger
 
   @table :mishka_cms_settings
   @pubsub MishkaCmsCore.PubSub
@@ -24,6 +38,8 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
   # Its `[[nil, :site_id], "updated"]` shape emits the site-scoped topic AND this one for every
   # write, global or per-site, so these two see everything.
   @topics ["setting:updated", "setting:destroyed"]
+
+  @read_again_after 500
 
   def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
@@ -84,10 +100,14 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
   Reconcile one `{site_id, key}` entry with the database (called by the facade after a durable write).
   Re-reading inside the serialized GenServer makes the cache reflect DB-commit order, not caller
   arrival order — so concurrent writes to the same key converge on the committed value, and a removed
-  row drops from the cache.
+  row drops from the cache. A read that fails changes nothing and is tried again (see the moduledoc).
+
+  It waits as long as the read may take: the writer tells the other nodes afterwards, and one that
+  gave up here would leave them with the old value.
   """
   @spec refresh_key(term(), String.t()) :: :ok
-  def refresh_key(site_id, key), do: GenServer.call(__MODULE__, {:refresh_key, site_id, key})
+  def refresh_key(site_id, key),
+    do: GenServer.call(__MODULE__, {:refresh_key, site_id, key}, :infinity)
 
   @doc "Upsert a setting into the cache directly (test/seed helper; the arçade uses `refresh_key/2`)."
   @spec put(term(), String.t(), term()) :: :ok
@@ -130,14 +150,23 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
     # Phoenix.PubSub carries a broadcast across every connected node. Only the listening was missing.
     for topic <- @topics, do: Phoenix.PubSub.subscribe(@pubsub, topic)
 
-    load_all()
-    {:ok, %{}}
+    case load_all() do
+      :ok -> {:ok, %{unread: []}}
+      {:error, error} -> {:stop, error}
+    end
   end
 
   @impl true
   def handle_call({:refresh_key, site_id, key}, _from, state) do
-    refresh_one(site_id, key)
-    {:reply, :ok, state}
+    case load_one({site_id, key}) do
+      {:ok, stored} ->
+        hold({site_id, key}, stored)
+        written(site_id, key)
+        {:reply, :ok, state}
+
+      {:error, error} ->
+        {:reply, :ok, unread(state, {site_id, key}, error)}
+    end
   end
 
   def handle_call({:put, site_id, key, value}, _from, state) do
@@ -153,8 +182,10 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
   end
 
   def handle_call(:refresh, _from, state) do
-    load_all()
-    {:reply, :ok, state}
+    case load_all() do
+      :ok -> {:reply, :ok, state}
+      {:error, error} -> {:reply, :ok, unread(state, :all, error)}
+    end
   end
 
   def handle_call({:restore, entries}, _from, state) do
@@ -188,13 +219,7 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
         },
         state
       ) do
-    entry = {Map.get(data, :site_id), key}
-
-    if :ets.lookup(@table, entry) != [{entry, value}] do
-      :ets.insert(@table, {entry, value})
-      written(Map.get(data, :site_id), key)
-    end
-
+    settle({Map.get(data, :site_id), key}, [value])
     {:noreply, state}
   end
 
@@ -205,26 +230,88 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
         },
         state
       ) do
-    entry = {Map.get(data, :site_id), key}
-
-    if :ets.member(@table, entry) do
-      :ets.delete(@table, entry)
-      written(Map.get(data, :site_id), key)
-    end
-
+    settle({Map.get(data, :site_id), key}, [])
     {:noreply, state}
+  end
+
+  def handle_info(:read_again, %{unread: unread} = state) do
+    case read_again(unread) do
+      [] ->
+        :telemetry.execute([:mishka_cms, :settings, :read_again], %{count: length(unread)}, %{})
+        {:noreply, %{state | unread: []}}
+
+      still ->
+        Process.send_after(self(), :read_again, @read_again_after)
+        {:noreply, %{state | unread: still}}
+    end
   end
 
   # A subscriber hears whatever else shares its topics; anything not shaped like a setting is not ours.
   def handle_info(_message, state), do: {:noreply, state}
 
-  defp refresh_one(site_id, key) do
-    case load_one(site_id, key) do
-      {:ok, value} -> :ets.insert(@table, {{site_id, key}, value})
-      :none -> :ets.delete(@table, {site_id, key})
+  defp hold(entry, [value]), do: :ets.insert(@table, {entry, value})
+  defp hold(entry, []), do: :ets.delete(@table, entry)
+
+  # Holds what is stored, and tells it only when that is new here.
+  defp settle({site_id, key} = entry, stored) do
+    if Enum.map(:ets.lookup(@table, entry), &elem(&1, 1)) != stored do
+      hold(entry, stored)
+      written(site_id, key)
+    end
+  end
+
+  # One timer and one log line for all that is unread at a time.
+  defp unread(%{unread: unread} = state, what, error) do
+    if unread == [] do
+      Logger.warning(
+        "[SettingsState] A setting could not be read, so what is known stays until the database " <>
+          "answers: #{reason(error)}"
+      )
+
+      Process.send_after(self(), :read_again, @read_again_after)
     end
 
-    written(site_id, key)
+    count_unread(what)
+    %{state | unread: Enum.uniq(unread ++ [what])}
+  end
+
+  defp count_unread(:all), do: count_unread({nil, :all})
+
+  defp count_unread({site_id, key}),
+    do:
+      :telemetry.execute([:mishka_cms, :settings, :unread], %{count: 1}, %{
+        site_id: site_id,
+        key: key
+      })
+
+  # The first line of what the database said. A query's values are not in it, only their places.
+  defp reason(%{errors: [%{error: error} | _more]}) when is_binary(error),
+    do: error |> String.split("\n") |> hd()
+
+  defp reason(error), do: inspect(error.__struct__)
+
+  # Answers what is still unread. It stops at the first read that fails: the next ones would each wait
+  # for the same database, and so would whoever saves a setting.
+  defp read_again([]), do: []
+
+  defp read_again([what | later] = unread) do
+    case read(what) do
+      :ok ->
+        read_again(later)
+
+      {:error, _error} ->
+        count_unread(what)
+        unread
+    end
+  end
+
+  defp read(:all), do: load_all()
+
+  defp read(entry) do
+    with {:ok, stored} <- load_one(entry) do
+      settle(entry, stored)
+      :ok
+    end
   end
 
   # A SITE'S OFFLINE SWITCH AND ITS SIGN-IN GATE TELL ITS OPEN PAGES, once this node's cache holds the
@@ -267,24 +354,28 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
   end
 
   defp load_all do
-    load_rows()
-    MishkaCmsCore.Runtime.States.TranslationsState.languages_changed()
-    MishkaCmsCore.Runtime.SiteAvailability.changed(nil)
-    MishkaCmsCore.Runtime.RenderMetrics.switch_changed()
-    MishkaCmsCore.Agent.Receipts.switch_changed()
+    with {:ok, settings} <-
+           Ash.read(MishkaCmsCore.Runtime.Setting, action: :read_any, authorize?: false) do
+      replace(Map.new(settings, &{{&1.site_id, &1.key}, &1.value}))
+      MishkaCmsCore.Runtime.States.TranslationsState.languages_changed()
+      MishkaCmsCore.Runtime.SiteAvailability.changed(nil)
+      MishkaCmsCore.Runtime.RenderMetrics.switch_changed()
+      MishkaCmsCore.Agent.Receipts.switch_changed()
+      :ok
+    end
   end
 
-  defp load_rows do
-    :ets.delete_all_objects(@table)
+  # The new rows first, then the old ones go: a reader never meets an empty table.
+  defp replace(entries) do
+    :ets.insert(@table, Map.to_list(entries))
 
-    MishkaCmsCore.Runtime.Setting
-    |> Ash.read!(action: :read_any, authorize?: false)
-    |> Enum.each(fn setting ->
-      :ets.insert(@table, {{setting.site_id, setting.key}, setting.value})
-    end)
+    for {entry, _value} <- :ets.tab2list(@table),
+        not is_map_key(entries, entry),
+        do: :ets.delete(@table, entry)
   end
 
-  defp load_one(site_id, key) do
+  # What is stored for the entry, `[value]` or `[]`.
+  defp load_one({site_id, key}) do
     base = Ash.Query.filter(MishkaCmsCore.Runtime.Setting, key == ^key)
 
     query =
@@ -292,9 +383,7 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
         do: Ash.Query.filter(base, is_nil(site_id)),
         else: Ash.Query.filter(base, site_id == ^site_id)
 
-    case Ash.read(query, action: :read_any, authorize?: false) do
-      {:ok, [setting | _]} -> {:ok, setting.value}
-      _ -> :none
-    end
+    with {:ok, settings} <- Ash.read(query, action: :read_any, authorize?: false),
+         do: {:ok, settings |> Enum.take(1) |> Enum.map(& &1.value)}
   end
 end
