@@ -23,6 +23,11 @@ defmodule MishkaCmsCore.Accounts.Changes.LogOutEverywhereOnPasswordChange do
   (`AshAuthentication.Strategy.Password.Actions.reset/3`), so by the commit that link is revoked
   already.
 
+  ## Plugins
+
+  Once the tokens are revoked, `"auth:account:signed_out"` tells plugins
+  (`MishkaCmsCore.Accounts.SignedOut`), with the way the password changed as its `reason`.
+
   **Whether the password changed is decided after the commit, not when the change is attached.**
   `AshAuthentication.Strategy.Password.HashPasswordChange` writes the hash in a `before_action` hook,
   so a `where: [changing(:hashed_password)]` on this change reads "not changing" for every action
@@ -39,6 +44,7 @@ defmodule MishkaCmsCore.Accounts.Changes.LogOutEverywhereOnPasswordChange do
   use Ash.Resource.Change
 
   alias AshAuthentication.{Info, Jwt, Strategy}
+  alias MishkaCmsCore.Accounts.SignedOut
 
   @impl true
   def change(changeset, _opts, context) do
@@ -65,10 +71,23 @@ defmodule MishkaCmsCore.Accounts.Changes.LogOutEverywhereOnPasswordChange do
            %{user: user},
            Ash.Context.to_opts(context)
          ) do
-      :ok -> reissue(changeset, user, context)
-      {:error, error} -> {:error, error}
+      :ok ->
+        SignedOut.tell(user, reason(changeset.action.name))
+        reissue(changeset, user, context)
+
+      {:error, error} ->
+        {:error, error}
     end
   end
+
+  defp reason(:set_password), do: :first_password
+  defp reason(:reset_password_with_token), do: :password_reset
+  defp reason(action) when action in [:tenant_update, :master_form_update], do: :set_by_admin
+
+  defp reason(action) when action in [:claim_unconfirmed, :clear_unconfirmed],
+    do: :password_removed
+
+  defp reason(_action), do: :password_changed
 
   # THE DEVICE THAT DID IT STAYS SIGNED IN. A reset signs the account in (`GenerateTokenChange`), and
   # an account changing its own password is signed in where it made the change; both tokens went with

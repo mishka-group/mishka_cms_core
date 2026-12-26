@@ -84,6 +84,7 @@ The `<resource>`s of the core are `page`, `page_draft`, `layout`, `layout_draft`
 | `auth:gate:refused` | told, when the gate said no | `%{action, site_id, email}` |
 | `auth:gate:signed_out` | told, when a closed sign-in ended a session | `%{site_id, user_id, email}` |
 | `auth:account:confirmed` | told, when an email is confirmed | `%{user_id, site_id, by}` |
+| `auth:account:signed_out` | told, once an account is signed out everywhere: a password changed, reset, set or removed, or sign-in closed to it | `%{user_id, site_id, reason}`, see `MishkaCmsCore.Accounts.SignedOut` |
 | `auth:account:withheld` | changes the answer for an account that is not shown | see `MishkaCmsCore.Accounts.User` |
 | `auth:email:held` | told, when an email was not sent because of its limit | `%{to, tenant}` |
 | `auth:captcha:refused`, `auth:captcha:unavailable` | told, when a captcha failed or its service did not answer | `%{form, reason, detail, site_id}`; the second has no `reason` |
