@@ -139,6 +139,17 @@ defmodule MishkaCmsCoreWeb.Runtime.PreviewModalRenderTest do
       assert String.split(after_delete, "</button>", parts: 2) |> hd() =~ "preview_discard_draft"
     end
 
+    test "each box names its draft: the badge's own, and the picked one's Discard and Publish" do
+      html = render_strip() |> unmarked()
+
+      for name <- ~w(Newest Middle Oldest),
+          do: assert(html =~ "Delete the draft “#{name}”? This cannot be undone.")
+
+      assert html =~ "Discard the draft “Newest”? This cannot be undone."
+      assert html =~ "Publish the draft “Newest” to the live page?"
+      refute html =~ "this draft"
+    end
+
     # A browser will not render a button inside a button — the outer one swallows the inner one's
     # clicks — so the ✖ has to be a sibling of the badge. The select button closing before the
     # delete opens is what says it is.

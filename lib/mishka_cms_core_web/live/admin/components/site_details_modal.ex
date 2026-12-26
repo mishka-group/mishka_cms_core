@@ -22,6 +22,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
   alias MishkaCmsCoreWeb.Live.Admin.Components.{DetailModal, SiteHealthPanel}
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
+  import MishkaCmsCore.Runtime.Helpers, only: [short: 1]
   import DetailModal, only: [detail: 1, status_row: 1, metric: 1, datetime: 1]
 
   @modal_id "site-details-modal"
@@ -97,7 +98,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
           :if={@master? and @record.active and not @record.master}
           type="button"
           phx-click="site_deactivate"
-          data-confirm={gettext("Deactivate this site? It will stop serving requests.")}
+          data-confirm={
+            gettext("Deactivate the site “{$name}”? It will stop serving requests.",
+              name: short(@record.name)
+            )
+          }
           class="inline-flex h-9 items-center gap-[7px] rounded-[10px] border border-[#f0dccb] bg-[#fdf6ee] px-[13px] text-[12px] font-semibold text-[#c0752a] transition-colors hover:bg-[#fbeedd]"
         >
           <.icon name="hero-pause-circle" class="size-[14px]" /> {gettext("Deactivate")}

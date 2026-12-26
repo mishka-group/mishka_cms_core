@@ -265,7 +265,8 @@ defmodule MishkaCmsCoreWeb.Templates.VersionHistory do
                 phx-value-id={version.id}
                 data-confirm={
                   gettext(
-                    "Are you sure you want to restore this version? Current data will be replaced."
+                    "Restore the version of {$time}? What is there now is replaced.",
+                    time: Calendar.strftime(version.version_inserted_at, "%Y-%m-%d %H:%M:%S")
                   )
                 }
                 class="inline-flex h-8 items-center gap-1.5 rounded-[9px] border border-[#c9e6d5] bg-[#eaf7ef] px-2.5 text-[11.5px] font-semibold text-[#177a53] transition-colors hover:bg-[#ddf1e5]"

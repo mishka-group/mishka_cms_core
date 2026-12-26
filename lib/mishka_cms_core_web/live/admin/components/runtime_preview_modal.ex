@@ -54,6 +54,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
   alias MishkaCmsCoreWeb.Live.Admin.Components.RuntimeStatusTimeline
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
+  import MishkaCmsCore.Runtime.Helpers, only: [short: 1]
 
   alias MishkaCmsCoreWeb.Live.Admin.Components.DetailModal
   alias MishkaCmsCoreWeb.Templates.VersionHistory
@@ -352,7 +353,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
               type="button"
               id="runtime-preview-discard"
               phx-click="preview_discard_draft"
-              data-confirm={gettext("Discard this draft? This cannot be undone.")}
+              data-confirm={
+                gettext("Discard the draft “{$label}”? This cannot be undone.",
+                  label: short(draft_label(@draft))
+                )
+              }
               class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
             >
               <.icon name="hero-trash" class="size-4" /> {gettext("Discard")}
@@ -362,7 +367,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
               type="button"
               id="runtime-preview-publish"
               phx-click="preview_publish_draft"
-              data-confirm={gettext("Publish this draft to the live page?")}
+              data-confirm={
+                gettext("Publish the draft “{$label}” to the live page?",
+                  label: short(draft_label(@draft))
+                )
+              }
               class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
             >
               <.icon name="hero-rocket-launch" class="size-4" /> {gettext("Publish")}
@@ -1497,10 +1506,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
   defp draft_context?(assigns),
     do: assigns.active_tab == "code" or assigns.preview_source == "draft"
 
-  defp draft_label(%{label: label}) when is_binary(label) and label != "",
-    do: MishkaCmsCore.Runtime.Authoring.Drafts.display_label(label)
-
-  defp draft_label(_draft), do: gettext("Untitled draft")
+  defp draft_label(draft), do: MishkaCmsCore.Runtime.Authoring.Drafts.name(draft)
 
   # `site_id` may already be on the URL, so the separator is asked for rather than assumed.
   defp builder_url(url, %{id: id}) when is_binary(id),
@@ -1510,7 +1516,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
 
   # Word for word what the builder's own draft list asks, because they delete the same row.
   defp draft_delete_confirm(draft),
-    do: gettext("Delete the draft “{$label}”? This cannot be undone.", label: draft_label(draft))
+    do:
+      gettext("Delete the draft “{$label}”? This cannot be undone.",
+        label: short(draft_label(draft))
+      )
 
   defp draft_title(draft) do
     updated = Map.get(draft, :updated_at) || Map.get(draft, :inserted_at)

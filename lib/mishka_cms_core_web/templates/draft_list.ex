@@ -126,6 +126,7 @@ defmodule MishkaCmsCoreWeb.Templates.DraftList do
           />
         </:records>
       </Shared.card_scaffold>
+      {Gervaz.render_overlays(assigns)}
     </div>
     """
   end
@@ -241,12 +242,5 @@ defmodule MishkaCmsCoreWeb.Templates.DraftList do
     end
   end
 
-  defp draft_title(%{label: label}) when label in [nil, false], do: gettext("Untitled draft")
-
-  defp draft_title(%{label: label}) do
-    case Drafts.autosave_label() do
-      ^label -> Gettext.gettext(MishkaCmsCore.Gettext, label)
-      _named -> label
-    end
-  end
+  defp draft_title(draft), do: Drafts.name(draft)
 end

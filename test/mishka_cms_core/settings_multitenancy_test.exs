@@ -42,6 +42,16 @@ defmodule MishkaCmsCore.SettingsMultitenancyTest do
     assert Settings.per_site("per_site.own") == %{site.id => "Acme", other.id => "Globex"}
   end
 
+  test "per_site/1 lists no secret, sealed or not, whoever holds one", %{site: site} do
+    Settings.load_definitions()
+    key = "mailer.resend.api_key"
+    assert Settings.per_site(key) == {:error, :secret}
+
+    {:ok, _} = Settings.put(key, "typed by the site", site_id: site.id)
+    assert Settings.secret(key, site.id) == "typed by the site"
+    assert Settings.per_site(key) == {:error, :secret}
+  end
+
   test "a global write is shared; a site read falls back to the global", %{site: site} do
     {:ok, _} = Settings.put("site.tagline", "Global Title")
 

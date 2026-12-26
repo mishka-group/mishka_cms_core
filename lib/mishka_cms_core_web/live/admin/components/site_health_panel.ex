@@ -20,6 +20,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel do
   use Phoenix.Component
   use Gettext, backend: MishkaCmsCore.Gettext
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
+  import MishkaCmsCore.Runtime.Helpers, only: [short: 1]
   alias MishkaCmsCore.Activity.Helpers
   alias MishkaCmsCore.Runtime.{Idna, Site}
 
@@ -79,7 +80,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel do
           :if={@health.unrecovered != [] or @health.recovered != []}
           type="button"
           phx-click="dismiss_failures"
-          data-confirm={gettext("Delete all failed jobs for this site and clear the alerts?")}
+          data-confirm={
+            gettext("Delete all failed jobs of the site “{$name}” and clear the alerts?",
+              name: short(@health.name)
+            )
+          }
           class="ms-auto inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#ecebe6] bg-white px-[10px] py-[5px] text-[11px] font-semibold text-[#5c5a54] hover:bg-[#f7f6f3]"
         >
           <.icon name="hero-check-circle" class="size-3.5" /> {gettext("Clear failures")}
@@ -319,7 +324,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel do
           type="button"
           phx-click="delete_job"
           phx-value-id={@job.id}
-          data-confirm={gettext("Delete this job?")}
+          data-confirm={gettext("Delete the job “{$job}”?", job: short(@job.label))}
           title={gettext("Delete")}
           class="p-1 rounded hover:bg-rose-50 text-gray-400 hover:text-rose-600"
         >

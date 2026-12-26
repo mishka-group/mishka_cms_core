@@ -201,13 +201,21 @@ defmodule MishkaCmsCore.Settings do
   @doc """
   What each site itself set for a setting, as `%{site_id => value}`, from the RAM cache: one read for
   every site, for a page that shows them all at once. A site that set nothing of its own is not in
-  it; `get(key, default)` is what it follows.
+  it; `get(key, default)` is what it follows. A `:secret` is never listed, not even sealed:
+  `{:error, :secret}`; one site's is opened with `secret/2`.
 
       Settings.per_site("site.languages")
       #=> %{"0199d0c0-0000-7000-8000-000000000001" => ["en", "de"]}
   """
-  @spec per_site(String.t()) :: %{optional(String.t()) => term()}
+  @spec per_site(String.t()) :: %{optional(String.t()) => term()} | {:error, :secret}
   def per_site(key) do
+    case definition(key) do
+      %{type: :secret} -> {:error, :secret}
+      _readable -> own_values(key)
+    end
+  end
+
+  defp own_values(key) do
     key
     |> SettingsState.per_site()
     |> Map.new(fn

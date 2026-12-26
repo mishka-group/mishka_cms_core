@@ -56,6 +56,8 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
 
   import Phoenix.Component, only: [sigil_H: 2]
 
+  alias MishkaCmsCore.Runtime.Authoring.Drafts
+  alias MishkaCmsCore.Runtime.Helpers
   alias MishkaCmsCore.Runtime.Resources.Changes
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantContext
 
@@ -164,8 +166,20 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
       bulk_actions do
         action :destroy,
           type: :destroy,
-          confirm:
-            dgettext_noop("mishka_gervaz", "Delete the selected drafts? This cannot be undone.")
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Delete selected drafts? This cannot be undone.")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Delete the selected draft? This cannot be undone.}}\n* {{Delete {$count} selected drafts? This cannot be undone.}}",
+                  count: count
+                )
+            end,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete") end
+          ]
       end
 
       # A draft saved, published or deleted in another tab reaches the list at once. The table
@@ -212,7 +226,7 @@ defmodule MishkaCmsCore.Runtime.PageDraft do
 
           confirm fn record ->
             dgettext("mishka_gervaz", "Delete the draft “{$label}”? This cannot be undone.",
-              label: record.label
+              label: Helpers.short(Drafts.name(record))
             )
           end
 

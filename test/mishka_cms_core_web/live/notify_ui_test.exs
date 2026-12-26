@@ -284,7 +284,8 @@ defmodule MishkaCmsCoreWeb.Test.NotifyUITest do
     delete =
       element(view, ~s([data-role="nrow"] button[title="Delete"][phx-value-id="#{drop.id}"]))
 
-    assert render(delete) =~ ~s(data-confirm="Remove this notification?")
+    assert delete |> render() |> unmarked() =~
+             ~s(data-confirm="Delete the notification “Drop me”?")
 
     render_click(delete)
     refute settle(view) =~ "Drop me"

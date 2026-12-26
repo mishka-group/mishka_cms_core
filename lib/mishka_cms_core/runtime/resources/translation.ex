@@ -83,6 +83,7 @@ defmodule MishkaCmsCore.Runtime.Translation do
   import Phoenix.Component, only: [sigil_H: 2]
 
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
+  alias MishkaCmsCore.Runtime.Helpers
   alias MishkaCmsCore.Runtime.Resources.Actions.TranslationWords, as: Words
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantContext
   alias MishkaCmsCore.Runtime.Translations
@@ -341,10 +342,11 @@ defmodule MishkaCmsCore.Runtime.Translation do
           type :event
           event "delete_translation_key"
 
-          confirm fn _record ->
+          confirm fn record ->
             dgettext(
               "mishka_gervaz",
-              "Delete this word in every language? This cannot be undone."
+              "Delete the word “{$key}” in every language? This cannot be undone.",
+              key: Helpers.short(record.key)
             )
           end
 

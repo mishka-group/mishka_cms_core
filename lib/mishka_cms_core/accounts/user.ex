@@ -455,7 +455,11 @@ defmodule MishkaCmsCore.Accounts.User do
           action :confirm_by_admin
           visible fn record, _state -> is_nil(record.confirmed_at) end
 
-          confirm title: fn _record -> dgettext("mishka_gervaz", "Confirm this account?") end,
+          confirm title: fn record ->
+                    dgettext("mishka_gervaz", "Confirm the account “{$email}”?",
+                      email: MishkaCmsCore.Runtime.Helpers.short(record.email)
+                    )
+                  end,
                   body: fn _record ->
                     dgettext(
                       "mishka_gervaz",
@@ -474,7 +478,11 @@ defmodule MishkaCmsCore.Accounts.User do
         action :delete do
           type :destroy
 
-          confirm title: fn _record -> dgettext("mishka_gervaz", "Delete this user?") end,
+          confirm title: fn record ->
+                    dgettext("mishka_gervaz", "Delete the user “{$email}”?",
+                      email: MishkaCmsCore.Runtime.Helpers.short(record.email)
+                    )
+                  end,
                   body: fn _record ->
                     dgettext("mishka_gervaz", "This action cannot be undone.")
                   end,
@@ -487,7 +495,17 @@ defmodule MishkaCmsCore.Accounts.User do
           type :update
           action :confirm_pending
 
-          confirm title: fn _count -> dgettext("mishka_gervaz", "Confirm the selected users?") end,
+          confirm title: fn
+                    nil ->
+                      dgettext("mishka_gervaz", "Confirm selected users?")
+
+                    count ->
+                      dgettext(
+                        "mishka_gervaz",
+                        ".input {$count :number}\n.match $count\none {{Confirm the selected user?}}\n* {{Confirm {$count} selected users?}}",
+                        count: count
+                      )
+                  end,
                   body: fn _count ->
                     dgettext(
                       "mishka_gervaz",
@@ -506,7 +524,17 @@ defmodule MishkaCmsCore.Accounts.User do
         action :delete,
           type: :destroy,
           confirm: [
-            title: fn _count -> dgettext("mishka_gervaz", "Delete the selected users?") end,
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Delete selected users?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Delete the selected user?}}\n* {{Delete {$count} selected users?}}",
+                  count: count
+                )
+            end,
             body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
             confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete users") end
           ]

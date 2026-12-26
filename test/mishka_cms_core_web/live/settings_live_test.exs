@@ -1464,7 +1464,9 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       view |> form("#settings-form", settings: %{@key => ""}) |> render_submit()
       assert Settings.secret(@key, site.id) == "re_secret_key_9z9z"
 
-      view |> element("#clear-mailer-resend-api_key") |> render_click()
+      remove = element(view, "#clear-mailer-resend-api_key")
+      assert remove |> render() |> unmarked() =~ ~r/data-confirm="Remove “[^”]+”\? What uses it/
+      render_click(remove)
       assert Settings.secret(@key, site.id) == nil
       refute has_element?(view, "#clear-mailer-resend-api_key")
     end
