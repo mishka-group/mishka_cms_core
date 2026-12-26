@@ -104,6 +104,14 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
   def enabled?(_user), do: false
 
   @doc """
+  The account of the signed-in `user` as stored, read as that user: through `:read_current_user`,
+  since `:read` answers only holders of the user area.
+  """
+  @spec own_account(User.t()) :: {:ok, User.t()} | {:error, term()}
+  def own_account(user),
+    do: Ash.get(User, user.id, action: :read_current_user, tenant: user.site_id, actor: user)
+
+  @doc """
   What two-step sign-in asks of the admins of `site_id` — `nil` for masters: the master's
   `security.two_step.every_site` when it names a policy, else the site's own `security.two_step`
   (the master site's, for masters), else `:optional`.

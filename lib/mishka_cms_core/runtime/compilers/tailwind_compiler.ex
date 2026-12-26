@@ -602,12 +602,21 @@ defmodule MishkaCmsCore.Runtime.Compilers.TailwindCompiler do
   missing the plugin and the variants is STRICTER than the compiles it stands in for, and refuses
   utilities this CMS ships. It also means this answers for the fragment and nothing else: a row
   that is already broken cannot fail somebody's valid class.
+
+  CSS the parser refuses, nested past its limit for one, never reaches Tailwind: a build would leave
+  the whole of it out (`author_css/1`), so it is refused here with the parser's reason.
   """
   @spec verify_css(String.t(), String.t() | nil) :: :ok | {:error, String.t()}
   def verify_css(css, site_id) do
+    case safe_css(css) do
+      {:ok, css, _removed} -> builds(css, site_id)
+      {:error, reason} -> {:error, "The CSS parser refused this: #{reason}"}
+    end
+  end
+
+  defp builds(css, site_id) do
     ensure_installed()
     {global_pre, _global_post} = read_global_stylesheets()
-    {css, _removed} = author_css(css)
 
     # As a build reads them: a remote `@import` never reaches Tailwind, whose parser refuses one
     # whose unquoted `url()` holds a `;`, as Google Fonts' `wght@400;700` does.
@@ -1730,12 +1739,18 @@ defmodule MishkaCmsCore.Runtime.Compilers.TailwindCompiler do
   """
   @spec author_css(String.t()) :: {String.t(), [String.t()]}
   def author_css(css) when is_binary(css) do
-    with {:ok, at_rules} <- IgniterCss.list_at_rules(css, @tailwind_reading),
-         {:ok, cleaned, removed} <- without_unsafe(css, Enum.filter(at_rules, &unsafe_rule?/1)) do
-      {cleaned, removed}
-    else
-      {:error, reason} -> {"", ["the whole stylesheet, which the CSS parser refused: #{reason}"]}
+    case safe_css(css) do
+      {:ok, cleaned, removed} ->
+        {cleaned, removed}
+
+      {:error, reason} ->
+        {"", ["the whole stylesheet, which the CSS parser refused: #{reason}"]}
     end
+  end
+
+  defp safe_css(css) do
+    with {:ok, at_rules} <- IgniterCss.list_at_rules(css, @tailwind_reading),
+         do: without_unsafe(css, Enum.filter(at_rules, &unsafe_rule?/1))
   end
 
   defp without_unsafe(css, []), do: {:ok, css, []}

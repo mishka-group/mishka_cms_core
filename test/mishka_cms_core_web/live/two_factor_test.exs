@@ -15,7 +15,8 @@ defmodule MishkaCmsCoreWeb.Test.TwoFactorTest do
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.{SecondFactor, User}
-  alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
+  alias MishkaCmsCore.Settings
 
   @preferences "/admin/dashboard/settings?tab=preferences"
   @users "/admin/dashboard/account/users"
@@ -78,6 +79,108 @@ defmodule MishkaCmsCoreWeb.Test.TwoFactorTest do
 
       assert view |> element("#two-factor-status") |> render() =~ "Off"
       refute SecondFactor.enabled?(reload(admin))
+    end
+  end
+
+  describe "a person who does not hold the user area" do
+    test "sets one up, makes recovery codes twice and turns it off", ctx do
+      for permissions <- [["admin:dashboard:blog:*"], ["admin:dashboard:blog:post:view"]] do
+        person = admin!(ctx.site, permissions)
+        view = open(ctx.conn, person, @preferences)
+
+        refute render(view) =~ "Could not read your sign-in settings"
+        assert view |> element("#two-factor-status") |> render() =~ "Off"
+        assert has_element?(view, "#recovery-codes-off")
+
+        view |> element("#two-factor-start") |> render_click()
+        secret = view |> element("#two-factor-secret") |> render() |> secret()
+        with_code(view, "#two-factor-confirm", secret)
+        render_async(view)
+        assert view |> element("#two-factor-status") |> render() =~ "On"
+        assert SecondFactor.enabled?(reload(person))
+
+        first = recovery_codes(view, person, secret)
+        assert length(first) == 10
+        view |> element("#recovery-codes-hide") |> render_click()
+
+        second = recovery_codes(view, person, secret)
+        assert length(second) == 10
+        assert first -- second == first
+
+        later!(person)
+        with_code(view, "#two-factor-disable", secret)
+        assert view |> element("#two-factor-status") |> render() =~ "Off"
+        refute SecondFactor.enabled?(reload(person))
+      end
+    end
+
+    test "opens the dashboard of a site that requires it once it is set up", ctx do
+      snapshot = SettingsState.snapshot()
+      on_exit(fn -> SettingsState.restore(snapshot) end)
+      {:ok, _put} = Settings.put("security.two_step", "required", site_id: ctx.site.id)
+
+      person = admin!(ctx.site, ["admin:dashboard:blog:*"])
+      view = open(ctx.conn, person, @preferences)
+      assert has_element?(view, "#two-factor-policy", "requires")
+
+      view |> element("#two-factor-start") |> render_click()
+      secret = view |> element("#two-factor-secret") |> render() |> secret()
+      with_code(view, "#two-factor-confirm", secret)
+
+      assert ctx.conn |> open(person, "/admin/dashboard") |> has_element?("#admin-sidebar")
+    end
+  end
+
+  describe "an account with no role at all" do
+    test "sets up, makes codes for and turns off its own authenticator, and nobody else's", ctx do
+      person = admin!(ctx.site, [])
+      other = admin!(ctx.site, [])
+      opts = [actor: person, tenant: ctx.site.id]
+
+      assert {:ok, %{id: id}} = SecondFactor.own_account(person)
+      assert id == person.id
+
+      assert {:error, %{errors: [%Ash.Error.Query.NotFound{}]}} =
+               Ash.get(User, other.id, [action: :read_current_user] ++ opts)
+
+      person |> enable!() |> later!()
+      code = fn -> NimbleTOTP.verification_code(secret_of(person)) end
+
+      for _round <- 1..2 do
+        {:ok, stored} = SecondFactor.own_account(person)
+
+        assert %{__metadata__: %{recovery_codes: [_code | _more]}} =
+                 stored
+                 |> Ash.Changeset.for_update(:generate_recovery_codes, %{code: code.()}, opts)
+                 |> Ash.update!()
+
+        later!(person)
+      end
+
+      enable!(other)
+
+      for {action, params} <- [
+            setup_with_totp: %{},
+            confirm_setup_with_totp: %{setup_token: "none", code: "000000"},
+            generate_recovery_codes: %{code: code.()},
+            disable_totp: %{code: code.()}
+          ] do
+        assert {:error, %Ash.Error.Forbidden{}} =
+                 other
+                 |> reload()
+                 |> Ash.Changeset.for_update(action, params, opts)
+                 |> Ash.update()
+      end
+
+      assert SecondFactor.enabled?(reload(other))
+
+      {:ok, stored} = SecondFactor.own_account(person)
+
+      stored
+      |> Ash.Changeset.for_update(:disable_totp, %{code: code.()}, opts)
+      |> Ash.update!()
+
+      refute SecondFactor.enabled?(reload(person))
     end
   end
 
@@ -246,6 +349,20 @@ defmodule MishkaCmsCoreWeb.Test.TwoFactorTest do
 
     render_async(view)
     view
+  end
+
+  defp with_code(view, form, secret),
+    do:
+      view
+      |> form(form, %{"code" => NimbleTOTP.verification_code(secret)})
+      |> render_submit()
+
+  defp recovery_codes(view, person, secret) do
+    later!(person)
+    html = with_code(view, "#recovery-codes-form", secret)
+
+    for item <- html |> LazyHTML.from_fragment() |> LazyHTML.query("#recovery-codes-list li"),
+        do: item |> LazyHTML.text() |> String.trim()
   end
 
   defp secret(html) do

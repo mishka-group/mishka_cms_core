@@ -49,9 +49,9 @@ defmodule MishkaCmsCore.Runtime.States.SettingsStateTest do
   defp told(untold, value),
     do: for(note <- untold, do: put_in(note.data.value, %{"value" => value}))
 
-  # The look its timer brings, now.
+  # The looks its timer brings, now: a key waits for the second one.
   defp read_again do
-    send(SettingsState, :read_again)
+    for _round <- 1..2, do: send(SettingsState, :read_again)
     :sys.get_state(SettingsState)
   end
 
@@ -108,6 +108,21 @@ defmodule MishkaCmsCore.Runtime.States.SettingsStateTest do
       read_again()
       assert {value, Settings.get_own(@key, nil, site_id)} == {value, value}
     end
+  end
+
+  test "a key waits a whole round before it is read again, as its broadcast may be on its way" do
+    entry = {nil, @key}
+    state = %{unread: [], fresh: [entry], again: :first}
+    database(:gone)
+
+    assert {:noreply, %{unread: [^entry], fresh: []} = waited} =
+             SettingsState.handle_info(:read_again, state)
+
+    refute_received {@unread, _ref, _count, %{key: @key}}
+
+    log = capture_log(fn -> SettingsState.handle_info(:read_again, waited) end)
+    assert_received {@unread, _ref, _count, %{key: @key}}
+    assert log =~ "[SettingsState]"
   end
 
   test "a restore stands over a reload that failed", %{site: %{id: site_id}} do
