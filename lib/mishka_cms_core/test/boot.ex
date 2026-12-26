@@ -61,7 +61,7 @@ defmodule MishkaCmsCore.Test.Boot do
   inside a test's transaction, it made every other async test that granted it wait for that whole
   test to end.
 
-  The children are the repo, Oban, `MishkaCmsCore.Supervision.children(:caches)` and
+  The children are the repo, `MishkaCmsCore.Supervision.children(:caches)`, Oban and
   `children(:engine)` — what a host starts around its repo and endpoint — then
   `AshAuthentication.Supervisor`, the endpoint and `:extra_children`. Never `children(:boot)`: a
   test builds the sites it needs.
@@ -74,15 +74,13 @@ defmodule MishkaCmsCore.Test.Boot do
 
     :ok = migrate_oban!(repo)
 
+    # The runtime workers the core owns go through Oban, so it has to exist. A suite's
+    # `testing: :manual` means nothing drains a queue behind a test's back — jobs are asserted
+    # on, not run.
     children =
-      [
-        repo,
-        # The runtime workers the core owns go through Oban, so it has to exist. A suite's
-        # `testing: :manual` means nothing drains a queue behind a test's back — jobs are asserted
-        # on, not run.
-        {Oban, Application.fetch_env!(otp_app, Oban)}
-      ] ++
+      [repo] ++
         Supervision.children(:caches) ++
+        [{Oban, Application.fetch_env!(otp_app, Oban)}] ++
         Supervision.children(:engine) ++
         [{AshAuthentication.Supervisor, [otp_app: otp_app]}, endpoint] ++
         Keyword.get(opts, :extra_children, [])
