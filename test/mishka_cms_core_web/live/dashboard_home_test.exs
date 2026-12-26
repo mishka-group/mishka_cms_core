@@ -14,7 +14,10 @@ defmodule MishkaCmsCoreWeb.Test.DashboardHomeTest do
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
-  alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Localized
+  alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
+  alias MishkaCmsCore.Runtime.TimeZones
+  alias MishkaCmsCore.Settings
 
   require Ash.Query
 
@@ -92,6 +95,36 @@ defmodule MishkaCmsCoreWeb.Test.DashboardHomeTest do
       |> Enum.map(&String.trim/1)
       |> Enum.find(&(&1 =~ "Good "))
     end
+  end
+
+  # Kiritimati and Pago Pago are 25 hours apart, so it is never the same day in both.
+  describe "the day beside the greeting" do
+    setup %{site: site} do
+      snapshot = SettingsState.snapshot()
+      on_exit(fn -> SettingsState.restore(snapshot) end)
+
+      {:ok, _} = Settings.put("site.time_zone", "Pacific/Kiritimati", site_id: site.id)
+      {:ok, _} = Settings.put("site.time_zone", "Pacific/Pago_Pago")
+
+      %{site_day: day_text(site.id), global_day: day_text(nil)}
+    end
+
+    test "is the one of their site to a site's admin", %{conn: conn, site: site} = ctx do
+      admin = create_user_with_permissions!(["admin:dashboard:*"], site_id: site.id)
+      {:ok, _view, html} = conn |> log_in(admin) |> live(@path)
+
+      assert html =~ ctx.site_day
+      refute html =~ ctx.global_day
+    end
+
+    test "is the Global one to a master, who sees every site here", %{conn: conn} = ctx do
+      {:ok, _view, html} = conn |> log_in(create_admin("boss@example.com")) |> live(@path)
+
+      assert html =~ ctx.global_day
+      refute html =~ ctx.site_day
+    end
+
+    defp day_text(site_id), do: site_id |> TimeZones.today() |> Localized.date(:full)
   end
 
   # A SITE'S ADMIN SEES ONE SITE, so the line under the greeting does not speak of several.

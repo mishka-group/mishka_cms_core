@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
     {gettext("Sites")}
     <:subtitle>{gettext("Manage your application sites and configurations.")}</:subtitle>
     <:actions>
-      <.button phx-click="site_modal_add">
+      <.button id="site-add" phx-click="site_modal_add" phx-hook="BrowserZone">
         <svg
           width="16"
           height="16"

@@ -23,6 +23,7 @@ What another package may call. A module that is not here and has `@moduledoc fal
 | tell a person | `MishkaCmsCore.Notify.deliver/3` |
 | set up an extension on a site | `MishkaCmsCore.Runtime.ExtensionProvision`: `missing/2`, `ensure!/4`; its components: `MishkaCmsCore.Runtime.ExtensionKit` |
 | words, languages, numbers and dates | `MishkaCmsCore.Gettext`, `MishkaCmsCore.Localized`, `MishkaCmsCore.Runtime.Languages`, `MishkaCmsCore.Runtime.Translations` |
+| the site's clock: "today", the day of a moment, a job's site | `MishkaCmsCore.Runtime.TimeZones` |
 | fetch an address somebody typed | `MishkaCmsCore.Runtime.SafeFetch`: `check/2`, `request/2`, `download/2` |
 | run native code that may crash | `MishkaCmsCore.Isolated.run/4` |
 | a kind of provider of your own | `MishkaCmsCore.ProviderRegistry` |

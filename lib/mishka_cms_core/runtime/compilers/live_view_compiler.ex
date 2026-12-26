@@ -1642,11 +1642,8 @@ defmodule MishkaCmsCore.Runtime.Compilers.LiveViewCompiler do
           args: "date, format \\\\ :short",
           code: ~S'''
           case format do
-            :short -> Calendar.strftime(date, "%m/%d/%Y")
-            :long -> Calendar.strftime(date, "%B %d, %Y")
             :iso -> Date.to_iso8601(date)
-            custom when is_binary(custom) -> Calendar.strftime(date, custom)
-            _ -> Date.to_string(date)
+            format -> MishkaCmsCore.Localized.date(date, format)
           end
           '''
         },

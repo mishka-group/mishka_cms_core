@@ -171,10 +171,25 @@ frame or a `download` link.
 
 ## A day and a time
 
-A moment is kept in UTC and told on the clock of its site: shift it to the site's time zone before
-`Localized.date/1`, and ask the same zone what "today" is. A table loads the shifted time as a calculation, one read for each
-site (`mishka_commerce/lib/mishka_commerce/__helpers/time_zones.ex` and its `StoreTime` calculation).
-A `Date` is written as it is, and "3 minutes ago" needs neither.
+A moment is kept in UTC and told on the clock of its site, the `site.time_zone` setting. `MishkaCmsCore.Localized` and the
+cells of a gervaz table do it for you on an admin page, a public page and in a task they start: write
+`Localized.datetime(record.paid_at)` and shift nothing. A page's own fixed format is `Localized.gervaz_date/2`, never
+`Calendar.strftime/2`, which writes UTC. A `Date` is written as it is.
+
+`MishkaCmsCore.Runtime.TimeZones` has the rest:
+
+- **"Today"** is `TimeZones.today()`, never `Date.utc_today()`; the day a moment falls on is `TimeZones.day(at)`.
+- **A read of one day** compares with `TimeZones.starts_at(date)` and `TimeZones.starts_at(Date.add(date, 1))`. A total for each
+  day groups by the quarter of an hour and is summed with `TimeZones.day_totals/1`; no SQL names a zone.
+- **A job or a process of your own** has no site: `TimeZones.using(site_id, fn -> ... end)`, or `TimeZones.site(site_id)`,
+  `now/1`, `today/1` and `starts_at/2` by the site's id.
+- **A gervaz form and table** follow the same clock: a `:datetime` field shows and takes the site's time, says the zone under
+  it and saves UTC, and a `:date_range` counts the site's days. A hook of a form (`on_validate`, `before_save`) gets UTC:
+  convert nothing (`MishkaGervaz.Clock`, from gervaz 0.0.17).
+- **A page that works in a site of its own choosing** says so with `TimeZones.put_site(site_id)`.
+- **A field that takes a zone** is a `:select` in `:search` mode over `TimeZones.choices/0`, checked with `TimeZones.cast/1`.
+
+A test of a time has two sites with two zones, one of them on both sides of its summer time.
 
 ## Live topics
 

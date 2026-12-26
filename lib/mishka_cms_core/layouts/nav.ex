@@ -15,6 +15,10 @@ defmodule MishkaCmsCore.Layouts.Nav do
   `@footer_credit`: the name and address of the extension that owns the page, or `nil` on the core's
   own (`MishkaCmsCore.Sidebar.credit/1`); `@footer_shown` is `false` for an extension that draws no such line (`MishkaCmsCore.Sidebar.footer?/1`).
 
+  And it tells the page's times on the clock of its admin's site
+  (`MishkaCmsCore.Runtime.TimeZones.put_site/1`), the Global one for a master;
+  `MishkaCmsCore.Accounts.AdminSite` puts a master's page on the clock of the site they picked.
+
   The language menu follows the site's languages live: the hook listens on
   `MishkaCmsCore.Runtime.Languages.topic/0` and reads `@admin_languages` again when the page's site,
   or the global lists, change. When the language the page reads in is no longer among them, the page
@@ -77,7 +81,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
 
   alias MishkaCmsCore.Layouts.{TopbarBands, TopbarItems, TopbarNeeds, TopbarSearch}
   alias MishkaCmsCore.Layouts.{SidebarStatus, TopbarStatus}
-  alias MishkaCmsCore.Runtime.Languages
+  alias MishkaCmsCore.Runtime.{Languages, TimeZones}
   alias MishkaCmsCore.Sidebar
   alias MishkaCmsCore.Sidebar.Counts
 
@@ -93,6 +97,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
   def on_mount(:default, _params, session, socket) do
     language = Languages.admin(session)
     :ok = Languages.speak(language)
+    :ok = socket.assigns[:current_user] |> clock_site() |> TimeZones.put_site()
 
     # Every admin page renders through the compiled admin stylesheet and the Manrope/Space Grotesk/
     # Newsreader web fonts. Set here — the hook attached to every admin LiveView — so a FRESH load of
@@ -145,6 +150,9 @@ defmodule MishkaCmsCore.Layouts.Nav do
      |> follow_status()
      |> follow_languages(site_id(session))}
   end
+
+  defp clock_site(%{site_id: site_id}), do: site_id
+  defp clock_site(_nobody), do: nil
 
   defp follow_languages(socket, site_id) do
     if connected?(socket) do

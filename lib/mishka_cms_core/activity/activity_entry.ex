@@ -54,6 +54,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   alias MishkaCmsCore.Activity.Behaviours.UnionSource
   alias MishkaCmsCore.Activity.Sources.Oban, as: ObanSource
   alias MishkaCmsCore.Localized
+  alias MishkaCmsCore.Runtime.TimeZones
   alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityDrawer
   alias MishkaCmsCoreWeb.Templates.ActivityTimeline
 
@@ -777,7 +778,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   defp mark_days(entries, day_counts) do
     entries
     |> Enum.map_reduce(nil, fn entry, previous_day ->
-      day = entry.inserted_at && DateTime.to_date(entry.inserted_at)
+      day = entry.inserted_at && TimeZones.day(entry.inserted_at)
       opens? = day != previous_day
 
       entry =

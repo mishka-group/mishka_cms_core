@@ -9,6 +9,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
   alias MishkaCmsCore.Accounts.SecondFactor
   alias MishkaCmsCore.Dashboard.Board
   alias MishkaCmsCore.Localized
+  alias MishkaCmsCore.Runtime.TimeZones
 
   @impl true
   def mount(_params, _session, socket) do
@@ -29,7 +30,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
   def greeting(user) do
     name = own_name(user) || address_name(user) || gettext("there")
 
-    case Time.utc_now().hour do
+    case TimeZones.now().hour do
       h when h < 12 -> gettext("Good morning, {$name}", name: name)
       h when h < 18 -> gettext("Good afternoon, {$name}", name: name)
       _ -> gettext("Good evening, {$name}", name: name)
@@ -42,7 +43,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Home.Index do
   def subtitle(_site_admin), do: gettext("Everything on your site, at a glance.")
 
   @doc false
-  def date_str, do: Localized.date(Date.utc_today(), :full)
+  def date_str, do: Localized.date(TimeZones.today(), :full)
 
   # Nothing for an account without a name.
   defp own_name(%{name: name}) when is_binary(name) do

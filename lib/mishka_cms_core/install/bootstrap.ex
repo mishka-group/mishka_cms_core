@@ -45,6 +45,10 @@ defmodule MishkaCmsCore.Install.Bootstrap do
   `MishkaCmsCore.Runtime.Languages.url_modes/0`) is saved beside them to its own
   `site.language_urls`; a run given none leaves the site reading the global setting.
 
+  The site starts on the clock of `:time_zone`, the IANA name the browser of the person who installs
+  gives, saved to its own `site.time_zone`. Nobody is asked for it, so a name the CMS does not know
+  is left out rather than refused, and the site reads the global setting, as it does with none.
+
   See `MishkaCmsCore.Install`.
   """
   use Gettext, backend: MishkaCmsCore.Gettext
@@ -55,6 +59,7 @@ defmodule MishkaCmsCore.Install.Bootstrap do
   alias MishkaCmsCore.Runtime.Handlers.{BootHandler, UiKitHandler}
   alias MishkaCmsCore.Runtime.Languages
   alias MishkaCmsCore.Runtime.Site
+  alias MishkaCmsCore.Runtime.TimeZones
   alias MishkaCmsCore.Settings
 
   require Ash.Query
@@ -67,6 +72,7 @@ defmodule MishkaCmsCore.Install.Bootstrap do
           optional(:component_selection) => map(),
           optional(:languages) => [String.t()],
           optional(:language_urls) => String.t(),
+          optional(:time_zone) => String.t() | nil,
           optional(:settings) => %{optional(String.t()) => term()},
           optional(:parts) => Seeds.picks(),
           optional(:answers) => %{optional(String.t()) => map()}
@@ -422,13 +428,22 @@ defmodule MishkaCmsCore.Install.Bootstrap do
   end
 
   # `auth_pages: :inline` — the `:auth_pages` step writes the sign-in pages, so no job is enqueued.
-  defp create_site(%{site_name: name, host: host}) do
+  defp create_site(%{site_name: name, host: host} = answers) do
+    attrs = %{name: name, host: host, master: true, time_zone: time_zone(answers[:time_zone])}
+
     Site
-    |> Ash.Changeset.for_create(:create, %{name: name, host: host, master: true},
+    |> Ash.Changeset.for_create(:create, attrs,
       authorize?: false,
       context: %{auth_pages: :inline}
     )
     |> Ash.create()
+  end
+
+  defp time_zone(name) do
+    case TimeZones.cast(name) do
+      {:ok, zone} -> zone
+      {:error, _none_or_unknown} -> nil
+    end
   end
 
   defp install_components(selection) when map_size(selection) == 0, do: :ok
