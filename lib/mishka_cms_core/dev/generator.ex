@@ -8,7 +8,7 @@ defmodule MishkaCmsCore.Dev.Generator do
   - Test functions (no prefix): simple, deterministic — used by factory and tests.
   - Dev functions (dev_ prefix): realistic, rich data — used by dev seeds.
 
-  ## Every attribute an action accepts is named
+  ## Every attribute an action accepts, and every public argument, is named
 
   One a generator leaves out is INVENTED by `Ash.Generator` from its type, and a type is looser than
   the resource: a layout's `example` drawn from all of printable Unicode passes `min_length: 3` and
@@ -274,7 +274,8 @@ defmodule MishkaCmsCore.Dev.Generator do
       defaults: [
         email: sequence(:email, &"user#{&1}@example.com"),
         password: "Password123!",
-        password_confirmation: "Password123!"
+        password_confirmation: "Password123!",
+        captcha_token: nil
       ],
       overrides: opts,
       tenant: tenant
@@ -387,7 +388,8 @@ defmodule MishkaCmsCore.Dev.Generator do
         master: false,
         mode: StreamData.member_of(["api_only", "phoenix_only", "hybrid"]),
         frontend_domain: nil,
-        allowed_origins: []
+        allowed_origins: [],
+        time_zone: nil
       ],
       overrides: opts
     )
