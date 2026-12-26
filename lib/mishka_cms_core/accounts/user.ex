@@ -1925,8 +1925,9 @@ defmodule MishkaCmsCore.Accounts.User do
     # TWO-FACTOR, beside the `totp` strategy's own `setup_with_totp` and `verify_with_totp` — see
     # `MishkaCmsCore.Accounts.SecondFactor`. The confirmation is the strategy's own change, with the
     # confirming code spent as a sign-in's is, so it cannot sign anybody in within its 30 seconds.
+    # The write itself asks that none is set up, whatever the record in hand says and whoever calls it.
     update :confirm_setup_with_totp do
-      description "Confirm TOTP setup by verifying a code and activating the secret."
+      description "Confirm TOTP setup by verifying a code and activating the secret, while no authenticator is set up."
       accept []
       require_atomic? false
       touches_resources [MishkaCmsCore.Accounts.Token]
@@ -1943,6 +1944,7 @@ defmodule MishkaCmsCore.Accounts.User do
         sensitive? true
       end
 
+      change filter(expr(is_nil(totp_secret)))
       change AshAuthentication.Strategy.Totp.ConfirmSetupChange
       change set_attribute(:last_totp_at, &DateTime.utc_now/0)
       change after_action(&MishkaCmsCore.Accounts.SecondFactor.forgotten_codes/3)
@@ -2268,7 +2270,7 @@ defmodule MishkaCmsCore.Accounts.User do
       authorize_if expr(id == ^actor(:id))
     end
 
-    policy action(:setup_with_totp) do
+    policy action([:setup_with_totp, :confirm_setup_with_totp]) do
       description "An authenticator already set up is turned off before another is set up"
       forbid_unless expr(is_nil(totp_secret))
       authorize_if always()

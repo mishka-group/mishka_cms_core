@@ -1314,7 +1314,7 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1267
 #: lib/mishka_cms_core_web/live/admin/components/site_health_panel.ex:313
 #: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:105
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:285
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:306
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:283
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:308
 #, elixir-autogen, icu-format
@@ -3119,7 +3119,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2719
+#: lib/mishka_cms_core/accounts/user.ex:2721
 #, elixir-autogen, icu-format
 msgid "Logged out successfully"
 msgstr ""
@@ -3706,7 +3706,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/authoring/inspector.ex:1211
 #: lib/mishka_cms_core/settings.ex:1289
 #: lib/mishka_cms_core/settings.ex:1307
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:192
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:213
 #, elixir-autogen, icu-format
 msgid "Off"
 msgstr ""
@@ -3741,7 +3741,7 @@ msgid "Offline (the page an offline site shows)"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/authoring/inspector.ex:1211
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:191
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:212
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.html.heex:232
 #, elixir-autogen, icu-format
 msgid "On"
@@ -7648,15 +7648,15 @@ msgstr ""
 msgid "Dashboard"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:180
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:201
 #, elixir-autogen, icu-format
 msgid "After your password, sign-in asks for a code from an authenticator app on your phone, such as Google Authenticator, 1Password or Authy."
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/doctor_checks.ex:226
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:241
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:273
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:304
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:294
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:325
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:273
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/settings_live.html.heex:484
 #, elixir-autogen, icu-format
@@ -7664,7 +7664,7 @@ msgid "Checking…"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:157
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:213
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:234
 #, elixir-autogen, icu-format
 msgid "Could not read your sign-in settings. Reload the page to try again."
 msgstr ""
@@ -7675,32 +7675,32 @@ msgstr ""
 msgid "Current code from your authenticator app"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor.ex:452
+#: lib/mishka_cms_core/accounts/_second_factor.ex:454
 #, elixir-autogen, icu-format
 msgid "Enter the current code from your authenticator app."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor.ex:445
+#: lib/mishka_cms_core/accounts/_second_factor.ex:447
 #, elixir-autogen, icu-format
 msgid "Enter your authenticator code"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:259
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:280
 #, elixir-autogen, icu-format
 msgid "Or type this key"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:253
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:274
 #, elixir-autogen, icu-format
 msgid "Scan the code with your authenticator app, then enter the 6-digit code it shows."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:236
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:257
 #, elixir-autogen, icu-format
 msgid "Set up authenticator"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor.ex:466
+#: lib/mishka_cms_core/accounts/_second_factor.ex:468
 #, elixir-autogen, icu-format
 msgid "Sign in with your password"
 msgstr ""
@@ -7710,17 +7710,17 @@ msgstr ""
 msgid "Sign in with your password and the code from your authenticator app."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor.ex:451
+#: lib/mishka_cms_core/accounts/_second_factor.ex:453
 #, elixir-autogen, icu-format
 msgid "That code did not match"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor.ex:446
+#: lib/mishka_cms_core/accounts/_second_factor.ex:448
 #, elixir-autogen, icu-format
 msgid "This account asks for a code from its authenticator app after the password."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor.ex:468
+#: lib/mishka_cms_core/accounts/_second_factor.ex:470
 #, elixir-autogen, icu-format
 msgid "This account signs in with its password and a code from its authenticator app."
 msgstr ""
@@ -7730,20 +7730,20 @@ msgstr ""
 msgid "Too many authenticator codes"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:307
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:328
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:276
 #, elixir-autogen, icu-format
 msgid "Turn off"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:276
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:297
 #, elixir-autogen, icu-format
 msgid "Turn on"
 msgstr ""
 
 #: lib/mishka_cms_core/settings.ex:1285
 #: lib/mishka_cms_core/settings.ex:1303
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:178
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:199
 #, elixir-autogen, icu-format
 msgid "Two-step sign-in"
 msgstr ""
@@ -7769,7 +7769,7 @@ msgid "Confirm account"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:86
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:147
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:168
 #: lib/mishka_cms_core_web/live/admin/dashboard/account/user/index.ex:185
 #, elixir-autogen, icu-format
 msgid "Enter the 6-digit code your authenticator app shows."
@@ -7860,7 +7860,7 @@ msgstr ""
 msgid "Save these now: they are shown only once. Keep them somewhere safe, apart from your phone."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor.ex:457
+#: lib/mishka_cms_core/accounts/_second_factor.ex:459
 #, elixir-autogen, icu-format
 msgid "Set up two-step sign-in for your own account first"
 msgstr ""
@@ -7885,7 +7885,7 @@ msgstr ""
 msgid "Turn off two-step sign-in for this account?"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_second_factor.ex:459
+#: lib/mishka_cms_core/accounts/_second_factor.ex:461
 #, elixir-autogen, icu-format
 msgid "Turning it off for someone else asks a code from your own authenticator app. Set it up on Settings → Preferences."
 msgstr ""
@@ -7952,7 +7952,7 @@ msgstr ""
 msgid "This site asks every admin to sign in with two steps. Set up your authenticator to use the dashboard."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:224
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:245
 #, elixir-autogen, icu-format
 msgid "This site recommends it for every admin."
 msgstr ""
@@ -7967,7 +7967,7 @@ msgstr ""
 msgid "This site recommends signing in with a code from an authenticator app as well as your password."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:223
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:244
 #, elixir-autogen, icu-format
 msgid "This site requires it: set it up to use the dashboard."
 msgstr ""
@@ -7987,7 +7987,7 @@ msgstr ""
 msgid "Two-step sign-in is turned off for this site, so recovery codes are not asked for."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:202
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:223
 #, elixir-autogen, icu-format
 msgid "Two-step sign-in is turned off for this site: signing in asks for the password alone."
 msgstr ""
@@ -9130,7 +9130,7 @@ msgstr ""
 msgid "That kit's name is not valid — use lowercase letters, numbers, - and _, start with a letter or a number, and stay within 64 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2714
+#: lib/mishka_cms_core/accounts/user.ex:2716
 #, elixir-autogen, icu-format
 msgid "You could not be logged out. Try again."
 msgstr ""
@@ -11120,4 +11120,9 @@ msgstr ""
 #: lib/mishka_cms_core/settings.ex:1274
 #, elixir-autogen, icu-format
 msgid "Wrong authenticator codes per account (per 5 minutes)"
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:151
+#, elixir-autogen, icu-format
+msgid "An authenticator is already set up. Turn it off to set up another one."
 msgstr ""

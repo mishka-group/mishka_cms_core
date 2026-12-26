@@ -13,7 +13,7 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
   On the settings page's Preferences tab (`MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor`), by
   the strategy's own two steps: `setup_with_totp` hands back the `otpauth://` address and a setup
   token without storing anything, and `confirm_setup_with_totp` stores the secret once a code from
-  the app matches it. Only for one's own account. `disable_totp` turns it off with a current code;
+  the app matches it, only while none is set up. Only for one's own account. `disable_totp` turns it off with a current code;
   an admin of the account's site, or a master, turns it off for someone who lost the app
   (`turn_off_totp`, the Users page), with a current code from their own (`step_up/2`).
 
@@ -259,8 +259,8 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
 
   @doc """
   `check/3`, and the code is then spent: `verify_with_totp` refuses a code from before
-  `last_totp_at`, and writing it here, only while it is still older than now, keeps two requests
-  racing with one code from both getting through. Once it is spent, the wrong codes before it are
+  `last_totp_at`, and writing it here, only while it is still older than now and the authenticator
+  still set up, keeps two requests racing with one code from both getting through. Once it is spent, the wrong codes before it are
   forgotten (`AuthRateLimit.forget_codes/2`).
   """
   @spec use_code(User.t(), String.t() | nil, String.t() | nil) :: :ok | {:error, term()}
@@ -271,7 +271,9 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
       user
       |> Ash.Changeset.for_update(:record_totp_use, %{}, tenant: tenant, authorize?: false)
       |> Ash.Changeset.force_change_attribute(:last_totp_at, now)
-      |> Ash.Changeset.filter(Ash.Expr.expr(is_nil(last_totp_at) or last_totp_at < ^now))
+      |> Ash.Changeset.filter(
+        Ash.Expr.expr(not is_nil(totp_secret) and (is_nil(last_totp_at) or last_totp_at < ^now))
+      )
       |> Ash.update()
       |> case do
         {:ok, _user} -> AuthRateLimit.forget_codes(user.id, tenant)

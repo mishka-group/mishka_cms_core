@@ -71,7 +71,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
          )}
 
       {:error, error} ->
-        {:noreply, assign(socket, :message, {:error, refusal(error)})}
+        {:noreply, refused(socket, error, &assign(socket, :message, {:error, refusal(&1)}))}
     end
   end
 
@@ -96,7 +96,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
          )}
 
       {:error, error} ->
-        {:noreply, assign(socket, message: nil, error: refusal(error))}
+        {:noreply, refused(socket, error, &assign(socket, message: nil, error: refusal(&1)))}
     end
   end
 
@@ -131,6 +131,27 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TwoFactor do
       stored
       |> Ash.Changeset.for_update(action, params, actor: user, tenant: user.site_id)
       |> Ash.update()
+    end
+  end
+
+  # One set up meanwhile, on another tab or device, refuses a new one whatever its code: the card then
+  # says so and shows the way to turn it off.
+  defp refused(socket, error, otherwise) do
+    with {:ok, stored} <- SecondFactor.own_account(socket.assigns.current_user),
+         true <- SecondFactor.enabled?(stored) do
+      send(self(), :account_security_changed)
+
+      assign(socket,
+        setup: nil,
+        error: nil,
+        code: "",
+        enabled: AsyncResult.ok(true),
+        message:
+          {:error,
+           gettext("An authenticator is already set up. Turn it off to set up another one.")}
+      )
+    else
+      _none -> otherwise.(error)
     end
   end
 

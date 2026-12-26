@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "This site already has an error page — open that one instead of making another."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2224
+#: lib/mishka_cms_core/accounts/user.ex:2226
 #, elixir-autogen, icu-format
 msgid "This site is offline and is not taking new accounts. Sign in if you have one."
 msgstr ""
@@ -1137,7 +1137,7 @@ msgid "Tenant required"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:1098
-#: lib/mishka_cms_core/accounts/user.ex:2049
+#: lib/mishka_cms_core/accounts/user.ex:2051
 #, elixir-autogen, icu-format
 msgid "is already confirmed"
 msgstr ""

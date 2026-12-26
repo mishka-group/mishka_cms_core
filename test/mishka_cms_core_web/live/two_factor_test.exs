@@ -42,6 +42,33 @@ defmodule MishkaCmsCoreWeb.Test.TwoFactorTest do
   end
 
   describe "the Preferences tab" do
+    test "says that one is set up already when another tab set it up, and offers to turn it off",
+         ctx do
+      admin = admin!(ctx.site, ["admin:dashboard:*"])
+      [first, second, third] = for _tab <- 1..3, do: open(ctx.conn, admin, @preferences)
+      for tab <- [first, second], do: tab |> element("#two-factor-start") |> render_click()
+
+      for tab <- [first, second] do
+        secret = tab |> element("#two-factor-secret") |> render() |> secret()
+
+        tab
+        |> form("#two-factor-confirm", %{"code" => NimbleTOTP.verification_code(secret)})
+        |> render_submit()
+      end
+
+      kept = reload(admin).totp_secret
+      third |> element("#two-factor-start") |> render_click()
+
+      for tab <- [second, third] do
+        assert has_element?(tab, "#two-factor-message", "An authenticator is already set up")
+        assert has_element?(tab, "#two-factor-status", "On")
+        assert has_element?(tab, "#two-factor-disable")
+        refute has_element?(tab, "#two-factor-setup")
+      end
+
+      assert reload(admin).totp_secret == kept
+    end
+
     test "sets one up with a code from the app, and turns it off with another", ctx do
       admin = admin!(ctx.site, ["admin:dashboard:*"])
       view = open(ctx.conn, admin, @preferences)

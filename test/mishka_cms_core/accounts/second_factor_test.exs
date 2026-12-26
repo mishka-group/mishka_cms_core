@@ -101,6 +101,39 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
     end
   end
 
+  describe "confirming a new one" do
+    test "is taken only while none is set up, whatever the record in hand says", %{user: user} do
+      [first, second] = [setup!(user), setup!(user)]
+      assert {:ok, _confirmed} = confirm(user, first, code(secret(first)))
+      kept = reload(user).totp_secret
+
+      assert {:error, _stale} = confirm(user, second, code(secret(second)))
+      assert {:error, _refused} = confirm(reload(user), second, code(secret(second)))
+      assert reload(user).totp_secret == kept
+    end
+
+    test "is taken only while none is set up through the strategy's own action too", %{user: user} do
+      [first, second] = [setup!(user), setup!(user)]
+      assert {:ok, _confirmed} = strategy_confirm(user, first)
+      kept = reload(user).totp_secret
+
+      for record <- [user, reload(user)],
+          do: assert({:error, _refused} = strategy_confirm(record, second))
+
+      assert reload(user).totp_secret == kept
+    end
+
+    test "is taken again once the one before is turned off", %{user: user} do
+      secret = enable!(user).__metadata__.secret
+      later!(user)
+      assert {:ok, _off} = disable(user, code(secret))
+
+      again = setup!(reload(user))
+      assert {:ok, _confirmed} = confirm(reload(user), again, code(secret(again)))
+      assert SecondFactor.enabled?(reload(user))
+    end
+  end
+
   describe "signing in by password" do
     test "asks an account without one for its password alone", %{user: user} do
       assert {:ok, %User{}} = sign_in(user, nil)
@@ -196,6 +229,30 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
       later!(user)
       assert {:error, limited} = use_code(user, code(secret))
       assert %{action: :totp} = MishkaCmsCore.Accounts.AuthRateLimit.limited(limited)
+    end
+  end
+
+  describe "spending a code" do
+    # Turned off by another request between the check of the code and its write: the handler runs
+    # in this process, right after the check.
+    test "is refused once the authenticator it is from is turned off", %{user: user} do
+      secret = enable!(user).__metadata__.secret
+      later!(user)
+      test_pid = self()
+
+      :telemetry.attach(
+        "second-factor-spend",
+        [:ash, :accounts, :action, :stop],
+        fn _event, _measured, meta, _config ->
+          if self() == test_pid and meta[:action] == :verify_with_totp, do: gone!(user)
+        end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach("second-factor-spend") end)
+
+      assert {:error, %Needed{reason: :invalid}} = use_code(user, code(secret))
+      refute SecondFactor.enabled?(reload(user))
     end
   end
 
@@ -571,6 +628,22 @@ defmodule MishkaCmsCore.Accounts.SecondFactorTest do
     )
     |> Ash.update()
   end
+
+  # As the strategy's own route confirms one, in the library's context.
+  defp strategy_confirm(user, started) do
+    User
+    |> AshAuthentication.Info.strategy!(:totp)
+    |> AshAuthentication.Strategy.action(
+      :confirm_setup,
+      %{user: user, setup_token: started.__metadata__.setup_token, code: code(secret(started))},
+      actor: user,
+      tenant: user.site_id
+    )
+  end
+
+  # The account's authenticator taken away, as turning it off leaves it.
+  defp gone!(user),
+    do: user |> reload() |> Ash.Seed.update!(%{totp_secret: nil, last_totp_at: nil})
 
   # Sets an authenticator up, and hands back the account with its secret in the metadata, for the
   # test to compute codes from, and the code that confirmed it.
