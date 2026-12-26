@@ -64,6 +64,7 @@ defmodule MishkaCmsCore.Runtime.Redirect do
   import Phoenix.Component, only: [sigil_H: 2]
   import MishkaGervaz.UIAdapters.Tailwind, only: [badge: 1, cell_stacked: 1]
 
+  alias MishkaCmsCore.Runtime.Helpers, as: RuntimeHelpers
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.Redirects
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantContext
@@ -317,7 +318,12 @@ defmodule MishkaCmsCore.Runtime.Redirect do
 
         action :delete do
           type :destroy
-          confirm fn _record -> dgettext("mishka_gervaz", "Archive this redirect?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Archive the redirect “{$name}”?",
+              name: RuntimeHelpers.short(record.from_path)
+            )
+          end
 
           visible fn _record, state ->
             state.archive_status == :active and Redirects.writes?(state.current_user)
@@ -331,7 +337,12 @@ defmodule MishkaCmsCore.Runtime.Redirect do
 
         action :unarchive do
           type :unarchive
-          confirm fn _record -> dgettext("mishka_gervaz", "Restore this redirect?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Restore the redirect “{$name}”?",
+              name: RuntimeHelpers.short(record.from_path)
+            )
+          end
 
           visible fn _record, state ->
             state.archive_status == :archived and Redirects.writes?(state.current_user)
@@ -346,8 +357,12 @@ defmodule MishkaCmsCore.Runtime.Redirect do
         action :permanent_destroy do
           type :permanent_destroy
 
-          confirm fn _record ->
-            dgettext("mishka_gervaz", "Permanently delete this redirect? This cannot be undone.")
+          confirm fn record ->
+            dgettext(
+              "mishka_gervaz",
+              "Permanently delete the redirect “{$name}”? This cannot be undone.",
+              name: RuntimeHelpers.short(record.from_path)
+            )
           end
 
           visible fn _record, state ->
@@ -368,25 +383,64 @@ defmodule MishkaCmsCore.Runtime.Redirect do
       bulk_actions do
         action :archive,
           handler: :destroy,
-          confirm: dgettext_noop("mishka_gervaz", "Archive selected redirects?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Archive selected redirects?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Archive the selected redirect?}}\n* {{Archive {$count} selected redirects?}}",
+                  count: count
+                )
+            end,
+            tone: :warn,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Archive") end
+          ],
           visible: fn state ->
             state.archive_status == :active and Redirects.writes?(state.current_user)
           end
 
         action :unarchive,
           handler: :unarchive,
-          confirm: dgettext_noop("mishka_gervaz", "Restore selected redirects?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Restore selected redirects?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Restore the selected redirect?}}\n* {{Restore {$count} selected redirects?}}",
+                  count: count
+                )
+            end,
+            tone: :info,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Restore") end
+          ],
           visible: fn state ->
             state.archive_status == :archived and Redirects.writes?(state.current_user)
           end
 
         action :permanent_destroy,
           handler: :permanent_destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Permanently delete selected redirects? This cannot be undone."
-            ),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Permanently delete selected redirects?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Permanently delete the selected redirect?}}\n* {{Permanently delete {$count} selected redirects?}}",
+                  count: count
+                )
+            end,
+            body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
+            tone: :danger,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete permanently") end
+          ],
           visible: fn state ->
             state.archive_status == :archived and Redirects.writes?(state.current_user)
           end

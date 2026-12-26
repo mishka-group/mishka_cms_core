@@ -10,7 +10,10 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
   whoever was refused.
 
   The first three are counted twice, per IP address and per account; a registration once, per IP
-  address; a password change once, per signed-in account. Every attempt counts, right or wrong. The DSL numbers are the defaults:
+  address; a password change once, per signed-in account. Every attempt counts, right or wrong, but
+  for the codes of a second factor: a right one, once it is spent, takes the account's count back to
+  none (`forget_codes/2`), so only the wrong ones since the last right one are held against it. The
+  DSL numbers are the defaults:
 
   | action | per IP address | per account | setting |
   |--------|----------------|-------------|---------|
@@ -174,6 +177,18 @@ defmodule MishkaCmsCore.Accounts.AuthRateLimit do
 
   def by_user(%Ash.ActionInput{} = input, _context),
     do: key(input, "account", input |> Ash.ActionInput.get_argument(:user) |> Map.get(:id))
+
+  @doc """
+  Takes the count of second factor codes of the account `user_id` of the site `tenant` (`nil` for
+  masters) back to none. Call it once a right code is spent and never before: whoever has no right
+  code cannot reach it, so between two right codes of the account's owner a guesser has the tries of
+  the limit and no more.
+  """
+  @spec forget_codes(String.t(), String.t() | nil) :: :ok
+  def forget_codes(user_id, tenant) do
+    RateLimitState.set("auth:totp:account:#{tenant || "master"}:#{user_id}", 1, 0)
+    :ok
+  end
 
   @doc """
   The key a request that mails the account it names waits out its cooldown under, within its site:

@@ -1271,10 +1271,10 @@ defmodule MishkaCmsCore.Settings do
         category: "security",
         group: gettext_noop("Sign-in limits"),
         scope: :master,
-        label: gettext_noop("Authenticator codes per account (per 5 minutes)"),
+        label: gettext_noop("Wrong authenticator codes per account (per 5 minutes)"),
         description:
           gettext_noop(
-            "How many codes from an authenticator app one account may try, right or wrong — signing in, setting one up or turning it off — before it waits for the 5 minutes to pass. Each site counts its own accounts; masters are counted together."
+            "How many wrong codes from an authenticator app one account may try — signing in, setting one up or turning it off — before it waits for the 5 minutes to pass. A right one starts the count again. Each site counts its own accounts; masters are counted together."
           )
       ),
       # TWO-STEP SIGN-IN FOR ADMINS — see `MishkaCmsCore.Accounts.SecondFactor.policy/1`. The global

@@ -42,6 +42,33 @@ defmodule MishkaCmsCoreWeb.Test.TwoFactorTest do
   end
 
   describe "the Preferences tab" do
+    test "says that one is set up already when another tab set it up, and offers to turn it off",
+         ctx do
+      admin = admin!(ctx.site, ["admin:dashboard:*"])
+      [first, second, third] = for _tab <- 1..3, do: open(ctx.conn, admin, @preferences)
+      for tab <- [first, second], do: tab |> element("#two-factor-start") |> render_click()
+
+      for tab <- [first, second] do
+        secret = tab |> element("#two-factor-secret") |> render() |> secret()
+
+        tab
+        |> form("#two-factor-confirm", %{"code" => NimbleTOTP.verification_code(secret)})
+        |> render_submit()
+      end
+
+      kept = reload(admin).totp_secret
+      third |> element("#two-factor-start") |> render_click()
+
+      for tab <- [second, third] do
+        assert has_element?(tab, "#two-factor-message", "An authenticator is already set up")
+        assert has_element?(tab, "#two-factor-status", "On")
+        assert has_element?(tab, "#two-factor-disable")
+        refute has_element?(tab, "#two-factor-setup")
+      end
+
+      assert reload(admin).totp_secret == kept
+    end
+
     test "sets one up with a code from the app, and turns it off with another", ctx do
       admin = admin!(ctx.site, ["admin:dashboard:*"])
       view = open(ctx.conn, admin, @preferences)
@@ -55,7 +82,8 @@ defmodule MishkaCmsCoreWeb.Test.TwoFactorTest do
       |> form("#two-factor-confirm", %{"code" => "000000"})
       |> render_submit()
 
-      assert has_element?(view, "#two-factor-message")
+      assert has_element?(view, "#two-factor-confirm #two-factor-code-error", "did not match")
+      refute has_element?(view, "#two-factor-message")
       refute SecondFactor.enabled?(reload(admin))
 
       view
@@ -194,14 +222,67 @@ defmodule MishkaCmsCoreWeb.Test.TwoFactorTest do
       for short <- ["", "12", "12345a"] do
         view |> form("#two-factor-confirm", %{"code" => short}) |> render_submit()
 
-        assert view |> element("#two-factor-message") |> render() =~ "6-digit"
+        assert has_element?(view, "#two-factor-confirm #two-factor-code-error", "6-digit")
       end
 
       refute SecondFactor.enabled?(reload(admin))
     end
   end
 
+  describe "what is wrong with a code" do
+    test "is said under the box it was typed in, which names it, and goes with a right one",
+         ctx do
+      admin = admin!(ctx.site, ["admin:dashboard:*"])
+      secret = admin |> enable!() |> secret_of()
+      later!(admin)
+      view = open(ctx.conn, admin, @preferences)
+
+      assert has_element?(
+               view,
+               "#two-factor-disable label[for=two-factor-disable-code]",
+               "Current code from your authenticator app"
+             )
+
+      refute has_element?(view, "#two-factor-disable-code[aria-invalid]")
+
+      for {form, box} <- [
+            {"#two-factor-disable", "two-factor-disable-code"},
+            {"#recovery-codes-form", "recovery-codes-code"}
+          ] do
+        view |> form(form, %{"code" => "000000"}) |> render_submit()
+
+        assert has_element?(view, "#{form} ##{box}-error[role=alert]", "did not match")
+        assert has_element?(view, "##{box}[aria-invalid=true][aria-describedby='#{box}-error']")
+      end
+
+      refute has_element?(view, "#two-factor-message")
+
+      with_code(view, "#two-factor-disable", secret)
+
+      assert has_element?(view, "#two-factor-message", "turned off")
+      refute has_element?(view, "#two-factor-disable-code-error")
+    end
+  end
+
   describe "recovery codes" do
+    test "are asked for by their own card, only while there are none", ctx do
+      admin = admin!(ctx.site, ["admin:dashboard:*"])
+      view = open(ctx.conn, admin, @preferences)
+
+      view |> element("#two-factor-start") |> render_click()
+      secret = view |> element("#two-factor-secret") |> render() |> secret()
+      with_code(view, "#two-factor-confirm", secret)
+      render_async(view)
+
+      assert has_element?(view, "#two-factor-message", "is set up")
+      refute has_element?(view, "#two-factor-message", "recovery codes")
+      assert has_element?(view, "#recovery-codes-form", "Make them now")
+
+      assert [_code | _more] = recovery_codes(view, admin, secret)
+      view |> element("#recovery-codes-hide") |> render_click()
+      refute has_element?(view, "#recovery-codes-form", "Make them now")
+    end
+
     test "come after the authenticator, made with its code, shown once, then counted", ctx do
       admin = admin!(ctx.site, ["admin:dashboard:*"])
       view = open(ctx.conn, admin, @preferences)
@@ -220,7 +301,13 @@ defmodule MishkaCmsCoreWeb.Test.TwoFactorTest do
       assert has_element?(view, "#recovery-codes-form")
 
       view |> form("#recovery-codes-form", %{"code" => "000000"}) |> render_submit()
-      assert has_element?(view, "#recovery-codes-message")
+
+      assert has_element?(
+               view,
+               "#recovery-codes-form #recovery-codes-code-error",
+               "did not match"
+             )
+
       refute has_element?(view, "#recovery-codes-shown")
 
       later!(admin)

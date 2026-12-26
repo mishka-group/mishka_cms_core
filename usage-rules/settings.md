@@ -35,7 +35,7 @@ master's, **user** each person's own.
 | `security.reset_request_cooldown` `security.magic_link_cooldown` | integer | 60, 60 | master | seconds between two emails to one account |
 | `security.register_per_ip` | integer | 10 | master | new accounts an hour from one address |
 | `security.change_password_per_account` | integer | 10 | master | password changes in 15 minutes |
-| `security.totp_per_account` | integer | 5 | master | authenticator codes in 5 minutes |
+| `security.totp_per_account` | integer | 5 | master | wrong authenticator codes in 5 minutes; a right one starts the count again |
 | `security.two_step.every_site` | select | `sites` | master | two-step sign-in for the admins of every site |
 | `security.two_step` | select | `optional` | site | two-step sign-in for this site's admins |
 | `security.captcha.provider` | select | `none` | site | which captcha the sign-in forms ask |

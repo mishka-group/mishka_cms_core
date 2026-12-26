@@ -552,7 +552,12 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
 
         action :delete do
           type :destroy
-          confirm fn _record -> dgettext("mishka_gervaz", "Archive this error page?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Archive the error page “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :active and
@@ -568,7 +573,12 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
 
         action :unarchive do
           type :unarchive
-          confirm fn _record -> dgettext("mishka_gervaz", "Restore this error page?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Restore the error page “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :archived and
@@ -585,10 +595,11 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
         action :permanent_destroy do
           type :permanent_destroy
 
-          confirm fn _record ->
+          confirm fn record ->
             dgettext(
               "mishka_gervaz",
-              "Permanently delete this error page? This cannot be undone."
+              "Permanently delete the error page “{$name}”? This cannot be undone.",
+              name: RuntimeHelpers.short(record.name)
             )
           end
 
@@ -612,22 +623,61 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
       bulk_actions do
         action :archive,
           handler: :master_destroy,
-          confirm: dgettext_noop("mishka_gervaz", "Archive selected error pages?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Archive selected error pages?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Archive the selected error page?}}\n* {{Archive {$count} selected error pages?}}",
+                  count: count
+                )
+            end,
+            tone: :warn,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Archive") end
+          ],
           restricted: true
 
         action :unarchive,
           handler: :master_unarchive,
-          confirm: dgettext_noop("mishka_gervaz", "Restore selected error pages?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Restore selected error pages?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Restore the selected error page?}}\n* {{Restore {$count} selected error pages?}}",
+                  count: count
+                )
+            end,
+            tone: :info,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Restore") end
+          ],
           visible: :archived,
           restricted: true
 
         action :permanent_destroy,
           handler: :master_permanent_destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Permanently delete selected error pages? This cannot be undone."
-            ),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Permanently delete selected error pages?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Permanently delete the selected error page?}}\n* {{Permanently delete {$count} selected error pages?}}",
+                  count: count
+                )
+            end,
+            body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
+            tone: :danger,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete permanently") end
+          ],
           visible: :archived,
           restricted: true
       end
@@ -959,7 +1009,8 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
       primary? true
       accept List.delete(@admin_fields, :site_id)
 
-      validate present([:name, :path])
+      validate present(:name), message: dgettext_noop("errors", "Give the error page a name.")
+      validate present(:path), message: dgettext_noop("errors", "Give the error page a path.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -989,7 +1040,9 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
       change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
-      validate present([:name, :path, :site_id])
+      validate present(:name), message: dgettext_noop("errors", "Give the error page a name.")
+      validate present(:path), message: dgettext_noop("errors", "Give the error page a path.")
+      validate present(:site_id), message: dgettext_noop("errors", "Pick a site.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 

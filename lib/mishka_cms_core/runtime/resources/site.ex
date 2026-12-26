@@ -39,6 +39,7 @@ defmodule MishkaCmsCore.Runtime.Site do
 
   import Phoenix.Component, only: [sigil_H: 2]
 
+  alias MishkaCmsCore.Runtime.Helpers, as: RuntimeHelpers
   alias MishkaCmsCore.Runtime.Idna
   alias MishkaCmsCore.Runtime.Resources.Actions.SiteHealthCard
   alias MishkaCmsCore.Runtime.Resources.Changes
@@ -511,7 +512,12 @@ defmodule MishkaCmsCore.Runtime.Site do
         # Never on the master site: archiving it would lock every master out.
         action :delete do
           type :destroy
-          confirm fn _record -> dgettext("mishka_gervaz", "Archive this site?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Archive the site “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :active and record.master != true
@@ -528,7 +534,13 @@ defmodule MishkaCmsCore.Runtime.Site do
         action :unarchive do
           type :unarchive
           restricted true
-          confirm fn _record -> dgettext("mishka_gervaz", "Restore this site?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Restore the site “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
+
           visible :archived
 
           ui do
@@ -540,10 +552,13 @@ defmodule MishkaCmsCore.Runtime.Site do
         action :permanent_destroy do
           type :permanent_destroy
 
-          confirm dgettext_noop(
-                    "mishka_gervaz",
-                    "Permanently delete this site? This cannot be undone."
-                  )
+          confirm fn record ->
+            dgettext(
+              "mishka_gervaz",
+              "Permanently delete the site “{$name}”? This cannot be undone.",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible :archived
           restricted true
@@ -567,7 +582,21 @@ defmodule MishkaCmsCore.Runtime.Site do
       bulk_actions do
         action :activate do
           handler :activate
-          confirm dgettext_noop("mishka_gervaz", "Activate selected sites?")
+
+          confirm title: fn
+                    nil ->
+                      dgettext("mishka_gervaz", "Activate selected sites?")
+
+                    count ->
+                      dgettext(
+                        "mishka_gervaz",
+                        ".input {$count :number}\n.match $count\none {{Activate the selected site?}}\n* {{Activate {$count} selected sites?}}",
+                        count: count
+                      )
+                  end,
+                  tone: :info,
+                  confirm_label: fn _count -> dgettext("mishka_gervaz", "Activate") end
+
           restricted true
 
           ui do
@@ -578,7 +607,21 @@ defmodule MishkaCmsCore.Runtime.Site do
 
         action :deactivate do
           handler :deactivate
-          confirm dgettext_noop("mishka_gervaz", "Deactivate selected sites?")
+
+          confirm title: fn
+                    nil ->
+                      dgettext("mishka_gervaz", "Deactivate selected sites?")
+
+                    count ->
+                      dgettext(
+                        "mishka_gervaz",
+                        ".input {$count :number}\n.match $count\none {{Deactivate the selected site?}}\n* {{Deactivate {$count} selected sites?}}",
+                        count: count
+                      )
+                  end,
+                  tone: :warn,
+                  confirm_label: fn _count -> dgettext("mishka_gervaz", "Deactivate") end
+
           restricted true
 
           ui do
@@ -589,7 +632,21 @@ defmodule MishkaCmsCore.Runtime.Site do
 
         action :archive do
           handler :destroy
-          confirm dgettext_noop("mishka_gervaz", "Archive selected sites?")
+
+          confirm title: fn
+                    nil ->
+                      dgettext("mishka_gervaz", "Archive selected sites?")
+
+                    count ->
+                      dgettext(
+                        "mishka_gervaz",
+                        ".input {$count :number}\n.match $count\none {{Archive the selected site?}}\n* {{Archive {$count} selected sites?}}",
+                        count: count
+                      )
+                  end,
+                  tone: :warn,
+                  confirm_label: fn _count -> dgettext("mishka_gervaz", "Archive") end
+
           restricted true
 
           ui do
@@ -600,17 +657,42 @@ defmodule MishkaCmsCore.Runtime.Site do
 
         action :unarchive,
           handler: :unarchive,
-          confirm: dgettext_noop("mishka_gervaz", "Restore selected sites?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Restore selected sites?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Restore the selected site?}}\n* {{Restore {$count} selected sites?}}",
+                  count: count
+                )
+            end,
+            tone: :info,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Restore") end
+          ],
           visible: :archived,
           restricted: true
 
         action :permanent_destroy,
           handler: :permanent_destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Permanently delete selected sites? This cannot be undone."
-            ),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Permanently delete selected sites?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Permanently delete the selected site?}}\n* {{Permanently delete {$count} selected sites?}}",
+                  count: count
+                )
+            end,
+            body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
+            tone: :danger,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete permanently") end
+          ],
           visible: :archived,
           restricted: true
       end

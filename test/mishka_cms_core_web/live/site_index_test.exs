@@ -239,7 +239,7 @@ defmodule MishkaCmsCoreWeb.Test.SiteIndexTest do
     view |> element(~s(#{row(other_site)} input[phx-click="toggle_select"])) |> render_click()
 
     for action <- ["activate", "deactivate", "archive"] do
-      button = ~s(button[phx-click="bulk_action"][phx-value-action="#{action}"])
+      button = ~s(button[phx-value-ask="bulk_action"][phx-value-action="#{action}"])
 
       assert has_element?(view, button), "no #{action} button"
 
@@ -253,8 +253,11 @@ defmodule MishkaCmsCoreWeb.Test.SiteIndexTest do
     view |> element(~s(#{row(other_site)} input[phx-click="toggle_select"])) |> render_click()
 
     view
-    |> element(~s(button[phx-click="bulk_action"][phx-value-action="deactivate"]))
+    |> element(~s(button[phx-value-ask="bulk_action"][phx-value-action="deactivate"]))
     |> render_click()
+
+    assert has_element?(view, "[data-role=gervaz-question]", "Deactivate the selected site?")
+    view |> element("[data-role=gervaz-question] form") |> render_submit()
 
     render_async(view)
 

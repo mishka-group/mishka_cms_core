@@ -471,7 +471,12 @@ defmodule MishkaCmsCore.Runtime.Layout do
 
         action :delete do
           type :destroy
-          confirm fn _record -> dgettext("mishka_gervaz", "Archive this layout?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Archive the layout “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :active and
@@ -487,7 +492,12 @@ defmodule MishkaCmsCore.Runtime.Layout do
 
         action :unarchive do
           type :unarchive
-          confirm fn _record -> dgettext("mishka_gervaz", "Restore this layout?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Restore the layout “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :archived and
@@ -504,10 +514,13 @@ defmodule MishkaCmsCore.Runtime.Layout do
         action :permanent_destroy do
           type :permanent_destroy
 
-          confirm dgettext_noop(
-                    "mishka_gervaz",
-                    "Permanently delete this layout? This cannot be undone."
-                  )
+          confirm fn record ->
+            dgettext(
+              "mishka_gervaz",
+              "Permanently delete the layout “{$name}”? This cannot be undone.",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn record, state ->
             state.archive_status == :archived and
@@ -534,22 +547,61 @@ defmodule MishkaCmsCore.Runtime.Layout do
       bulk_actions do
         action :archive,
           handler: :destroy,
-          confirm: dgettext_noop("mishka_gervaz", "Archive selected layouts?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Archive selected layouts?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Archive the selected layout?}}\n* {{Archive {$count} selected layouts?}}",
+                  count: count
+                )
+            end,
+            tone: :warn,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Archive") end
+          ],
           restricted: true
 
         action :unarchive,
           handler: :unarchive,
-          confirm: dgettext_noop("mishka_gervaz", "Restore selected layouts?"),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Restore selected layouts?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Restore the selected layout?}}\n* {{Restore {$count} selected layouts?}}",
+                  count: count
+                )
+            end,
+            tone: :info,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Restore") end
+          ],
           visible: :archived,
           restricted: true
 
         action :permanent_destroy,
           handler: :permanent_destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Permanently delete selected layouts? This cannot be undone."
-            ),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Permanently delete selected layouts?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Permanently delete the selected layout?}}\n* {{Permanently delete {$count} selected layouts?}}",
+                  count: count
+                )
+            end,
+            body: fn _count -> dgettext("mishka_gervaz", "This action cannot be undone.") end,
+            tone: :danger,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete permanently") end
+          ],
           visible: :archived,
           restricted: true
       end
@@ -920,7 +972,11 @@ defmodule MishkaCmsCore.Runtime.Layout do
       primary? true
       accept List.delete(@admin_fields, :site_id)
 
-      validate present([:name, :path, :template])
+      validate present(:name), message: dgettext_noop("errors", "Give the layout a name.")
+      validate present(:path), message: dgettext_noop("errors", "Give the layout a path.")
+
+      validate present(:template),
+        message: dgettext_noop("errors", "Write the layout's template.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -952,7 +1008,11 @@ defmodule MishkaCmsCore.Runtime.Layout do
       change {MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty, starter: :layout}
       allow_nil_input [:template]
 
-      validate present([:name, :path, :template])
+      validate present(:name), message: dgettext_noop("errors", "Give the layout a name.")
+      validate present(:path), message: dgettext_noop("errors", "Give the layout a path.")
+
+      validate present(:template),
+        message: dgettext_noop("errors", "Write the layout's template.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 
