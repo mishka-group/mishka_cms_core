@@ -34,6 +34,8 @@ defmodule MishkaCmsCore.Agent.Actions do
       #       open_to: :staff,
       #       rule: nil,
       #       rule_when: nil,
+      #       rule_on: nil,
+      #       alone: false,
       #       summary: "Publishes an article",
       #       app: :my_extension
       #     },
@@ -50,11 +52,10 @@ defmodule MishkaCmsCore.Agent.Actions do
     * `skip` — `{resource, :all | [action], reason}`: the actions of `resource` no agent reaches,
       with a written reason. A pair of twins is one tool, so naming either twin skips both.
     * `rules` — `{resource, action, :ask | :person | :never}`, carried on the map as `rule`. A
-      rule may hold only for some input, `{resource, action, {:ask, when: [status: ["published"]]}}`:
-      ask first only when the call sets `status` to one of those values, or changes a record whose
-      `status` is one of them now. A create that leaves `status` out sets its default. Each name in
-      `when` is an
-      argument of the action or an attribute it accepts, and each list holds at least one value.
+      rule may hold only for some calls, by two lists beside it (see "What a call sets, and what
+      the record is"): `when`, the values the call sets, and `on`, the values the record it changes
+      has now. `{resource, action, :alone}` says that a change runs alone though nothing takes it
+      back, such as the words of a draft only its writer sees; it is carried as `alone`.
     * `reads` — `{resource, [action]}`: the generic actions of `resource` that only read and write
       nothing, such as one answering a page's settings or a record's state. Their map's `type` is
       `:read`, so a reader treats them as a read. Naming either twin marks the pair.
@@ -73,10 +74,34 @@ defmodule MishkaCmsCore.Agent.Actions do
   A declaration that is not whole fails the extension's build: an unknown option, a domain that is
   not an Ash domain, a skip with no reason, a skip or a rule that names a resource outside the
   domains or an action the resource does not have, a rule on a skipped action, a rule other than
-  the three, a `when` naming an input the action does not take, a read or a change that is not a
-  generic action or is skipped, or a `staff` action that is skipped or of a resource with a tenant.
+  the four, a `when` naming an input the action does not take, an `on` naming no public attribute
+  of the resource, a value that attribute cannot have, or an action that changes no record, a read
+  or a change that is not a generic action or is skipped, or a `staff` action that is skipped or
+  of a resource with a tenant.
 
   A domain may be compiled in the same project as its plugin: the plugin's build waits for it.
+
+  ## What a call sets, and what the record is
+
+  A change is worth a person's yes for one of two reasons: the call makes something so (it
+  publishes), or the record it changes is so already (visitors read it). The two seldom have the same
+  values, so a rule names each on its own:
+
+      rules: [
+        # Setting any of the three asks; of the comments there are, only an approved one's words do.
+        {MyExtension.Comment, :update,
+         {:ask, when: [status: ["approved", "flagged", "spam"]], on: [status: ["approved"]]}},
+        # Nothing the call sets asks, only the article it is about: a published one.
+        {MyExtension.Article, :add_tag, {:ask, on: [status: ["published", "scheduled"]]}}
+      ]
+
+    * `when` — each name is an argument of the action or an attribute it accepts. A `create` that
+      leaves it out sets its default.
+    * `on` — each name is a public attribute of the resource, whose values are the ones that mean
+      "visitors see this record". Only for an `update` or a `destroy`, which have a record.
+
+  Each list holds at least one value, and one that matches is enough. A rule with `when` and no `on`
+  holds for the record too, by the same values: the rule of a package that names no `on` yet.
 
   ## The map
 
@@ -101,6 +126,9 @@ defmodule MishkaCmsCore.Agent.Actions do
       `%{status: ["published", "scheduled"]}`. A call setting any one of them is ruled, and so is
       one that changes a record which has it now, or makes one that gets it by default; the core
       carries this as data, and a reader of the event applies it.
+    * `rule_on` — the values the record has now that bring the rule in, as `rule_when` has them:
+      `%{status: ["published"]}`; `nil` when the rule names none.
+    * `alone` — whether the change is declared to run alone, though nothing takes it back.
     * `summary` — the action's `description` (its master twin's when it has none). An action with
       neither gets a sentence from its type and resource. A site user's action that reads its
       master twin's sentence is told what a master does across every site, so it is given one of
@@ -131,7 +159,7 @@ defmodule MishkaCmsCore.Agent.Actions do
   @shapes %{
     skip: "each skip is {resource, :all | [action], reason} with a written reason",
     rules:
-      "each rule is {resource, action, :ask | :person | :never}, or {resource, action, {rule, when: [input: [value, ...]]}}",
+      "each rule is {resource, action, :ask | :person | :never}, {resource, action, {rule, when: [input: [value, ...]], on: [attribute: [value, ...]]}} with one of the two or both, or {resource, action, :alone}",
     reads: "each read is {resource, [action]}",
     changes: "each change is {resource, [action]}",
     staff: "each staff entry is {resource, [action]}"
@@ -157,6 +185,8 @@ defmodule MishkaCmsCore.Agent.Actions do
           open_to: :staff | :master,
           rule: rule() | nil,
           rule_when: %{optional(atom()) => [term(), ...]} | nil,
+          rule_on: %{optional(atom()) => [term(), ...]} | nil,
+          alone: boolean(),
           summary: String.t(),
           app: atom() | nil
         }
@@ -282,6 +312,7 @@ defmodule MishkaCmsCore.Agent.Actions do
       actions!(resource, [action], "has a rule on")
       unskipped!(declaration, resource, action)
       inputs!(resource, action, rule)
+      on_record!(resource, action, rule)
     end)
 
     Enum.each(declaration.reads, fn {resource, actions} ->
@@ -388,11 +419,11 @@ defmodule MishkaCmsCore.Agent.Actions do
     end
   end
 
-  defp inputs!(resource, action, {_rule, when: conditions}) do
+  defp inputs!(resource, action, {_rule, conditions}) do
     acting = Ash.Resource.Info.action(resource, action)
     taken = Enum.map(acting.arguments, & &1.name) ++ List.wrap(Map.get(acting, :accept))
 
-    case Keyword.keys(conditions) -- taken do
+    case Keyword.keys(conditions[:when] || []) -- taken do
       [] ->
         :ok
 
@@ -404,6 +435,52 @@ defmodule MishkaCmsCore.Agent.Actions do
   end
 
   defp inputs!(_resource, _action, _rule), do: :ok
+
+  defp on_record!(resource, action, {_rule, [_ | _] = conditions}) do
+    case {conditions[:on], Ash.Resource.Info.action(resource, action)} do
+      {nil, _action} ->
+        :ok
+
+      {values, %{type: type}} when type in [:update, :destroy] ->
+        Enum.each(values, &attribute!(resource, action, &1))
+
+      {_values, _changes_no_record} ->
+        declared!(
+          "its rule on #{inspect(resource)} #{inspect(action)} asks what the record is, and only an update or a destroy changes one"
+        )
+    end
+  end
+
+  defp on_record!(_resource, _action, _rule), do: :ok
+
+  defp attribute!(resource, action, {name, values}) do
+    case Ash.Resource.Info.public_attribute(resource, name) do
+      nil ->
+        declared!(
+          "its rule on #{inspect(resource)} #{inspect(action)} asks of #{inspect(name)}, not a public attribute of the record"
+        )
+
+      %{type: type, constraints: constraints} ->
+        case Enum.reject(values, &value?(type, &1, constraints)) do
+          [] ->
+            :ok
+
+          other ->
+            declared!(
+              "its rule on #{inspect(resource)} #{inspect(action)} asks of #{inspect(name)} for #{inspect(other)}, which it never is"
+            )
+        end
+    end
+  end
+
+  defp value?(type, value, constraints) do
+    with {:ok, cast} when not is_nil(cast) <- Ash.Type.cast_input(type, value, constraints),
+         {:ok, _fits} <- Ash.Type.apply_constraints(type, cast, constraints) do
+      true
+    else
+      _no_value -> false
+    end
+  end
 
   defp declared!(reason), do: raise(ArgumentError, "invalid agent actions declaration: #{reason}")
 
@@ -420,18 +497,24 @@ defmodule MishkaCmsCore.Agent.Actions do
        when is_atom(resource) and is_binary(reason) and (actions == :all or is_list(actions)),
        do: String.trim(reason) != "" and (actions == :all or names?(actions))
 
-  defp fits?(:rules, {resource, action, {rule, [when: [_ | _] = conditions]}})
+  defp fits?(:rules, {resource, action, {rule, [_ | _] = conditions}})
        when is_atom(resource) and is_atom(action),
-       do: rule in @rules and Enum.all?(conditions, &condition?/1)
+       do:
+         rule in @rules and Keyword.keyword?(conditions) and
+           Enum.sort(Keyword.keys(conditions)) in [[:when], [:on], [:on, :when]] and
+           Enum.all?(conditions, fn {_list, values} -> conditions?(values) end)
 
   defp fits?(:rules, {resource, action, rule}) when is_atom(resource) and is_atom(action),
-    do: rule in @rules
+    do: rule in [:alone | @rules]
 
   defp fits?(field, {resource, actions})
        when field in [:reads, :changes, :staff] and is_atom(resource),
        do: names?(actions)
 
   defp fits?(_field, _item), do: false
+
+  defp conditions?([_ | _] = conditions), do: Enum.all?(conditions, &condition?/1)
+  defp conditions?(_none), do: false
 
   defp condition?({input, [_ | _] = values}) when is_atom(input),
     do: Enum.all?(values, &(is_binary(&1) or is_atom(&1) or is_number(&1)))
@@ -581,7 +664,9 @@ defmodule MishkaCmsCore.Agent.Actions do
           listed?(declaration.staff, resource, [action, master])
         ),
       rule: rule(ruled, :rule),
-      rule_when: rule(ruled, :rule_when),
+      rule_when: rule(ruled, :when),
+      rule_on: rule(ruled, :on),
+      alone: ruled == :alone,
       summary: summary(described(action) || described(master), acting.type, resource),
       app: Application.get_application(resource)
     }
@@ -603,11 +688,11 @@ defmodule MishkaCmsCore.Agent.Actions do
     end)
   end
 
-  defp rule(nil, _part), do: nil
-  defp rule({rule, when: _conditions}, :rule), do: rule
-  defp rule({_rule, when: conditions}, :rule_when), do: Map.new(conditions)
+  defp rule(none, _part) when none in [nil, :alone], do: nil
+  defp rule({rule, _conditions}, :rule), do: rule
+  defp rule({_rule, conditions}, list), do: conditions[list] && Map.new(conditions[list])
   defp rule(rule, :rule), do: rule
-  defp rule(_rule, :rule_when), do: nil
+  defp rule(_rule, _list), do: nil
 
   defp name(nil), do: nil
   defp name(%{name: name}), do: name
