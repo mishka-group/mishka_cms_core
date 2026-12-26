@@ -959,7 +959,8 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
       primary? true
       accept List.delete(@admin_fields, :site_id)
 
-      validate present([:name, :path])
+      validate present(:name), message: dgettext_noop("errors", "Give the error page a name.")
+      validate present(:path), message: dgettext_noop("errors", "Give the error page a path.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -989,7 +990,9 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
       validate {MishkaCmsCore.Runtime.Resources.Validations.CodeChange, []}
       change {MishkaCmsCore.Runtime.Resources.Changes.SignCode, []}
 
-      validate present([:name, :path, :site_id])
+      validate present(:name), message: dgettext_noop("errors", "Give the error page a name.")
+      validate present(:path), message: dgettext_noop("errors", "Give the error page a path.")
+      validate present(:site_id), message: dgettext_noop("errors", "Pick a site.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 

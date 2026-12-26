@@ -992,7 +992,7 @@ defmodule MishkaCmsCore.Runtime.Media do
       argument :stored_object, :map, public?: false, sensitive?: true
       argument :picture, :map, public?: false, default: %{}
 
-      validate present([:name, :type, :size, :format])
+      validate present(:name), message: dgettext_noop("errors", "Give the file a name.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -1027,7 +1027,8 @@ defmodule MishkaCmsCore.Runtime.Media do
       argument :stored_object, :map, public?: false, sensitive?: true
       argument :picture, :map, public?: false, default: %{}
 
-      validate present([:name, :type, :size, :format, :site_id])
+      validate present(:name), message: dgettext_noop("errors", "Give the file a name.")
+      validate present(:site_id), message: dgettext_noop("errors", "Pick a site.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 

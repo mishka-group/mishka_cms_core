@@ -718,7 +718,8 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
       primary? true
       accept List.delete(@admin_fields, :site_id)
 
-      validate present([:name, :content])
+      validate present(:name), message: dgettext_noop("errors", "Give the stylesheet a name.")
+      validate present(:content), message: dgettext_noop("errors", "Write some CSS.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -730,7 +731,8 @@ defmodule MishkaCmsCore.Runtime.Stylesheet do
     end
 
     create :master_create do
-      validate present([:name, :content])
+      validate present(:name), message: dgettext_noop("errors", "Give the stylesheet a name.")
+      validate present(:content), message: dgettext_noop("errors", "Write some CSS.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 

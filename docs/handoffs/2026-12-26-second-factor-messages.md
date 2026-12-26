@@ -12,9 +12,11 @@ SPDX-License-Identifier: Apache-2.0
   (`Accounts.AuthRateLimit.forget_codes/2`). A code used before clears nothing.
 - **Done:** a new authenticator is confirmed only while none is set up. The rule is in the write of `confirm_setup_with_totp` and in its
   policy; a code is spent only while its authenticator is set up.
+- **Done:** each empty field of a new runtime record has its own sentence (`present` with a `message`, one field each). A list in
+  `present` words the refusal for a programmer, so a create action a person fills in names its fields one by one.
 - **Looked at too:** turning off, an admin's turn-off, using and making recovery codes and starting a setup ask the account as stored, so
   they needed no change of their own.
-- **Checks:** `second_factor_test.exs`, `two_factor_test.exs`.
+- **Checks:** `second_factor_test.exs`, `two_factor_test.exs`, `empty_fields_test.exs`.
 - **Files for agents:** `CHANGELOG.md` and `usage-rules/settings.md` updated. No ADR, no shared file.
 - **Next:** nothing.
 - **Questions for the owner:** none.

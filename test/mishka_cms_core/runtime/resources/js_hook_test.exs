@@ -136,10 +136,8 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookTest do
         |> Ash.Changeset.for_create(:create, %{})
         |> Ash.Changeset.set_tenant(site.id)
 
-      assert_has_error(changeset, fn error ->
-        error.__struct__ == Ash.Error.Changes.InvalidChanges and
-          :name in error.fields and :content in error.fields
-      end)
+      for field <- [:name, :content],
+          do: assert_has_error(changeset, &(Map.get(&1, :field) == field))
     end
 
     test "validates name length constraints" do
@@ -176,10 +174,7 @@ defmodule MishkaCmsCore.Runtime.Resources.JsHookTest do
         JsHook
         |> Ash.Changeset.for_create(:create, attrs)
 
-      assert_has_error(changeset, fn error ->
-        error.__struct__ == Ash.Error.Changes.InvalidChanges and
-          :content in error.fields
-      end)
+      assert_has_error(changeset, &(Map.get(&1, :field) == :content))
     end
 
     test "validates format constraints" do

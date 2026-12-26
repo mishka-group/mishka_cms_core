@@ -920,7 +920,8 @@ defmodule MishkaCmsCore.Runtime.Layout do
       primary? true
       accept List.delete(@admin_fields, :site_id)
 
-      validate present([:name, :path, :template])
+      validate present(:name), message: dgettext_noop("errors", "Give the layout a name.")
+      validate present(:path), message: dgettext_noop("errors", "Give the layout a path.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -952,7 +953,8 @@ defmodule MishkaCmsCore.Runtime.Layout do
       change {MishkaCmsCore.Runtime.Resources.Changes.BlankTemplateStartsEmpty, starter: :layout}
       allow_nil_input [:template]
 
-      validate present([:name, :path, :template])
+      validate present(:name), message: dgettext_noop("errors", "Give the layout a name.")
+      validate present(:path), message: dgettext_noop("errors", "Give the layout a path.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 

@@ -696,7 +696,8 @@ defmodule MishkaCmsCore.Runtime.JsHook do
       primary? true
       accept List.delete(@admin_fields, :site_id)
 
-      validate present([:name, :content])
+      validate present(:name), message: dgettext_noop("errors", "Give the JS hook a name.")
+      validate present(:content), message: dgettext_noop("errors", "Write the JS hook's code.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: false}
 
@@ -708,7 +709,8 @@ defmodule MishkaCmsCore.Runtime.JsHook do
     end
 
     create :master_create do
-      validate present([:name, :content])
+      validate present(:name), message: dgettext_noop("errors", "Give the JS hook a name.")
+      validate present(:content), message: dgettext_noop("errors", "Write the JS hook's code.")
 
       validate {MishkaCmsCore.Runtime.Resources.Validations.TenantContext, require_master: true}
 

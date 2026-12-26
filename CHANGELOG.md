@@ -69,6 +69,7 @@
 - What is wrong with a two-step code is said under the box it was typed in, on every card of the Preferences tab: it stood at the top of the card, out of view above the QR code. "Turn off" says which code it asks for, and the recovery codes card says to make them while there are none and that a code of the app works once; the line "Make recovery codes below" stayed after they were made. A card an extension adds has the same box in `SecurityCards.code_field/1`
 - A right two-step code is no longer counted among the tries of an account: once one is accepted, from the app or a recovery code, the count of `security.totp_per_account` starts again from none. Setting up, making recovery codes and turning off in a row could lock a person out of their own cards for minutes (`MishkaCmsCore.Accounts.AuthRateLimit.forget_codes/2`)
 - A new authenticator is confirmed only while none is set up, and the card says so when one was set up in another tab. A code is accepted only while its authenticator is set up
+- An empty field of a new stylesheet, JS hook, layout, error page, file or folder is refused with a plain sentence on that field, such as "Write some CSS.": each field said "exactly 2 of name,content must be present"
 
 # Changelog for MishkaCmsCore 0.0.10
 

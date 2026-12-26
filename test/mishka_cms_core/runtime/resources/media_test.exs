@@ -119,10 +119,8 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
         |> Ash.Changeset.for_create(:create, %{}, tenant: site.id)
 
       # Media also requires name, type, size and format via present validation
-      assert_has_error(changeset, fn error ->
-        error.__struct__ == Ash.Error.Changes.InvalidChanges and
-          [:name, :type, :size, :format] -- error.fields == []
-      end)
+      for field <- [:name, :type, :size, :format],
+          do: assert_has_error(changeset, &(Map.get(&1, :field) == field))
 
       # and the path, which only the code that stored the file gives
       assert_has_error(changeset, fn error ->
@@ -1051,9 +1049,7 @@ defmodule MishkaCmsCore.Runtime.Resources.MediaTest do
           authorize?: false
         )
 
-      assert_has_error(changeset, fn error ->
-        error.__struct__ == Ash.Error.Changes.InvalidChanges
-      end)
+      assert_has_error(changeset, &(&1.field == :site_id))
     end
 
     test "fails when tenant is provided" do
