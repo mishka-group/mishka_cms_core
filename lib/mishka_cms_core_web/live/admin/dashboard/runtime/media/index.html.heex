@@ -236,7 +236,9 @@ SPDX-License-Identifier: Apache-2.0
                       class="grid size-[24px] place-items-center rounded-[7px] text-[#c08078] transition-colors hover:bg-[#fbe9e7] hover:text-[#c0473d]"
                       phx-click="delete_category"
                       phx-value-id={category.id}
-                      data-confirm={gettext("Are you sure you want to archive this folder?")}
+                      data-confirm={
+                        gettext("Archive the folder “{$name}”?", name: short(category.name))
+                      }
                       title={gettext("Archive")}
                     >
                       <svg
@@ -358,7 +360,8 @@ SPDX-License-Identifier: Apache-2.0
                       phx-value-id={category.id}
                       data-confirm={
                         gettext(
-                          "Are you sure? This will permanently delete this folder and cannot be undone."
+                          "Permanently delete the folder “{$name}”? This cannot be undone.",
+                          name: short(category.name)
                         )
                       }
                       title={gettext("Permanently Delete")}

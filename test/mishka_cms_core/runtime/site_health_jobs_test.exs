@@ -11,6 +11,7 @@ defmodule MishkaCmsCore.Runtime.SiteHealthJobsTest do
   """
   use MishkaCmsCore.DataCase, async: true
   import Ecto.Query
+  import MishkaCmsCore.Test.Text
   import Phoenix.LiveViewTest
 
   alias MishkaCmsCore.Runtime.SiteHealth
@@ -57,8 +58,12 @@ defmodule MishkaCmsCore.Runtime.SiteHealthJobsTest do
 
     health = SiteHealth.compute(site)
 
-    assert [_failed] = health.unrecovered
+    assert [failed] = health.unrecovered
     assert health.state == :attention
+
+    html = render_component(&SiteHealthPanel.panel/1, health: health) |> unmarked()
+    assert html =~ "Delete the job “#{failed.label}”?"
+    assert html =~ "Delete all failed jobs of the site “#{site.name}” and clear the alerts?"
   end
 
   # The test environment runs Oban in manual mode, with no plugins at all.

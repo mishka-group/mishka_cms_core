@@ -82,8 +82,8 @@ defmodule MishkaCmsCoreWeb.Test.SiteIndexTest do
     view = open(conn)
 
     assert has_element?(view, row(master_site))
-    refute has_element?(view, ~s(#{row(master_site)} button[title="Delete"]))
-    assert has_element?(view, ~s(#{row(other_site)} button[title="Delete"]))
+    refute has_element?(view, ~s(#{row(master_site)} button[title="Archive"]))
+    assert has_element?(view, ~s(#{row(other_site)} button[title="Archive"]))
   end
 
   # A 1280px screen leaves about 950px for the table beside the sidebar. Every column, Actions

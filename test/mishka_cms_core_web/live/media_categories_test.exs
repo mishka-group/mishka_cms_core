@@ -20,6 +20,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaCategoriesTest do
 
   import Phoenix.LiveViewTest
   import MishkaCmsCore.Test.Factory
+  import MishkaCmsCore.Test.Text
 
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
   alias MishkaCmsCore.Runtime.MediaCategory
@@ -217,8 +218,12 @@ defmodule MishkaCmsCoreWeb.Test.MediaCategoriesTest do
     {:ok, view, _html} = live(conn, @path)
     render_async(view)
 
-    assert has_element?(button(view, "delete_category", category.id))
-    render_click(button(view, "delete_category", category.id))
+    archive = button(view, "delete_category", category.id)
+
+    assert archive |> render() |> unmarked() =~
+             ~s(data-confirm="Archive the folder “#{category.name}”?")
+
+    render_click(archive)
 
     assert {:ok, archived} = archived_category_row(category.id)
     assert %DateTime{} = archived.archived_at
@@ -239,8 +244,12 @@ defmodule MishkaCmsCoreWeb.Test.MediaCategoriesTest do
     render_click(view, "toggle_category_archive_view", %{})
     render_async(view)
 
-    assert has_element?(button(view, "permanent_delete_category", category.id))
-    render_click(button(view, "permanent_delete_category", category.id))
+    delete = button(view, "permanent_delete_category", category.id)
+
+    assert delete |> render() |> unmarked() =~
+             "Permanently delete the folder “#{category.name}”? This cannot be undone."
+
+    render_click(delete)
 
     assert {:error, _} = category_row(category.id)
   end

@@ -896,7 +896,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
             id={"clear-#{dom_id(@definition.key)}"}
             phx-click="clear_secret"
             phx-value-key={@definition.key}
-            data-confirm={gettext("Remove this key? What uses it stops until a new one is saved.")}
+            data-confirm={
+              gettext("Remove “{$key}”? What uses it stops until a new one is saved.",
+                key: field_label(@definition, @active_scope)
+              )
+            }
             class="h-[46px] shrink-0 rounded-xl border border-[#ecebe6] bg-white px-3.5 text-[12.5px] font-semibold text-[#c0473d] hover:bg-[#fdf3f1]"
           >
             {gettext("Remove")}
