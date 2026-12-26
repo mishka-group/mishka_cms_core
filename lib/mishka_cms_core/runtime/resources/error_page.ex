@@ -566,8 +566,8 @@ defmodule MishkaCmsCore.Runtime.ErrorPage do
           end
 
           ui do
-            label fn -> dgettext("mishka_gervaz", "Delete") end
-            icon "hero-trash"
+            label fn -> dgettext("mishka_gervaz", "Archive") end
+            icon "hero-archive-box"
           end
         end
 

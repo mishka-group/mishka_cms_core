@@ -109,6 +109,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.Drafts do
 
   def display_label(label), do: label
 
+  @doc "What a draft is called where a person reads of it: its label, else that it has none."
+  @spec name(map()) :: String.t()
+  def name(%{label: label}) when is_binary(label) and label != "", do: display_label(label)
+  def name(_draft), do: gettext("Untitled draft")
+
   @doc """
   Every draft of this record, newest first — what the editor's draft picker lists.
 

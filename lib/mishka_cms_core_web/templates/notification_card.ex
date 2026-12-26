@@ -134,6 +134,7 @@ defmodule MishkaCmsCoreWeb.Templates.NotificationCard do
 
         <.render_pagination :if={@show_pagination} static={@static} state={@state} myself={@myself} />
       </div>
+      {Shared.render_overlays(assigns)}
     </div>
     """
   end

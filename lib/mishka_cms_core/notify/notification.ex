@@ -242,7 +242,12 @@ defmodule MishkaCmsCore.Notify.Notification do
 
         action :delete do
           type :destroy
-          confirm fn _record -> dgettext("mishka_gervaz", "Remove this notification?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Delete the notification “{$title}”?",
+              title: MishkaCmsCore.Runtime.Helpers.short(record.title)
+            )
+          end
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Delete") end
@@ -262,7 +267,20 @@ defmodule MishkaCmsCore.Notify.Notification do
 
         action :delete,
           type: :destroy,
-          confirm: dgettext_noop("mishka_gervaz", "Delete selected notifications?")
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Delete selected notifications?")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Delete the selected notification?}}\n* {{Delete {$count} selected notifications?}}",
+                  count: count
+                )
+            end,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete") end
+          ]
       end
 
       pagination do

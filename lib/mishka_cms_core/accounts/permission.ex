@@ -213,7 +213,15 @@ defmodule MishkaCmsCore.Accounts.Permission do
 
         action :delete do
           type :destroy
-          confirm fn _record -> dgettext("mishka_gervaz", "Delete this permission?") end
+
+          confirm fn record ->
+            dgettext(
+              "mishka_gervaz",
+              "Delete the permission “{$name}”? This cannot be undone.",
+              name: MishkaCmsCore.Runtime.Helpers.short(record.name)
+            )
+          end
+
           restricted true
         end
       end
@@ -221,11 +229,20 @@ defmodule MishkaCmsCore.Accounts.Permission do
       bulk_actions do
         action :delete,
           type: :destroy,
-          confirm:
-            dgettext_noop(
-              "mishka_gervaz",
-              "Delete the selected permissions? This action cannot be undone."
-            ),
+          confirm: [
+            title: fn
+              nil ->
+                dgettext("mishka_gervaz", "Delete selected permissions? This cannot be undone.")
+
+              count ->
+                dgettext(
+                  "mishka_gervaz",
+                  ".input {$count :number}\n.match $count\none {{Delete the selected permission? This cannot be undone.}}\n* {{Delete {$count} selected permissions? This cannot be undone.}}",
+                  count: count
+                )
+            end,
+            confirm_label: fn _count -> dgettext("mishka_gervaz", "Delete") end
+          ],
           restricted: true
       end
 
