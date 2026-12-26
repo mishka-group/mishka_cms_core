@@ -17,6 +17,9 @@ sums nothing itself.
 - **What is made to try things out moves nothing**, and two units (two currencies) are never added up.
 - **A sum is read as the person who asks**: one scope that names the site and carries the policies. Never
   `authorize?: false` for a number. A query taken with `data_layer_query` names its site in the filter, and has a test with two sites.
+- **A number beside a menu entry is the whole site's.** Where the page lists some people fewer rows, the entry names who reads all
+  of them (`count_permissions` of `MishkaCmsCore.Sidebar.Item`), and nobody else is shown it. Left out, everybody who sees the
+  entry is; an empty list or a wrong value shows it to nobody.
 - **One grouped read for a card**, however many rows. A test counts them.
 - **A day is the site's**, not the one of UTC ([admin-pages.md](admin-pages.md)).
 - **What waits for a person is one line with one path that settles it**, from the area it belongs to. The bell asks for it on every

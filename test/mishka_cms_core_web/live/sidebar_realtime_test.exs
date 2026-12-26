@@ -87,7 +87,7 @@ defmodule MishkaCmsCoreWeb.Test.SidebarRealtimeTest do
     end
   end
 
-  defp create_admin(email, site_id) do
+  defp create_admin(email, site_id, held) do
     attrs = %{email: email, password: @password, password_confirmation: @password}
 
     {:ok, user} =
@@ -99,20 +99,20 @@ defmodule MishkaCmsCoreWeb.Test.SidebarRealtimeTest do
     UserPermission
     |> Ash.Changeset.for_create(:assign, %{}, authorize?: false)
     |> Ash.Changeset.force_change_attribute(:user_id, user.id)
-    |> Ash.Changeset.force_change_attribute(:permission_id, permission!("*").id)
+    |> Ash.Changeset.force_change_attribute(:permission_id, permission!(held).id)
     |> Ash.create!(authorize?: false)
 
     user
   end
 
-  defp open(host, email, site_id, path) do
+  defp open(host, email, site_id, path, held \\ "*") do
     conn =
       Phoenix.ConnTest.build_conn()
       |> Map.put(:host, host)
       |> Map.update!(:req_headers, &[{"host", host} | List.keydelete(&1, "host", 0)])
       |> Plug.Test.init_test_session(%{})
       |> Plug.Conn.put_session(:master_mode, is_nil(site_id))
-      |> AshAuthentication.Plug.Helpers.store_in_session(create_admin(email, site_id))
+      |> AshAuthentication.Plug.Helpers.store_in_session(create_admin(email, site_id, held))
 
     {:ok, view, _html} = live(conn, path)
     view
@@ -416,6 +416,59 @@ defmodule MishkaCmsCoreWeb.Test.SidebarRealtimeTest do
       assert chip(mine) == "3"
       assert chip(theirs) == "8"
       assert chip(master) == "11"
+    end
+  end
+
+  describe "a count only some may read" do
+    setup do
+      {:ok, _} =
+        Event.write(%{
+          name: NestedMenu,
+          event: "sidebar:menus",
+          extension: :mishka_installer,
+          status: :started
+        })
+
+      :ok = EventHandler.do_compile("sidebar:menus", :start, false)
+      on_exit(fn -> Event.unregister(:name, NestedMenu, false) end)
+      Settings.load_definitions()
+      :ok
+    end
+
+    @counted ~w(nested.inbox nested.buyers nested.notes nested.taxes)
+
+    # Every number the page draws of `@counted`, in the menu or anywhere else.
+    defp numbers(view) do
+      :sys.get_state(Counts)
+      page = view |> render() |> LazyHTML.from_fragment()
+
+      for key <- @counted,
+          chip <- LazyHTML.query(page, "[data-count='#{key}']"),
+          uniq: true,
+          do: {key, chip |> LazyHTML.text() |> String.trim()}
+    end
+
+    test "is on no part of the page of who may open the entry alone, now or as it changes", %{
+      site: site
+    } do
+      on_exit(fn -> for key <- @counted, do: Counts.put(key, 0, :plain, site.id) end)
+      for key <- @counted, do: Counts.put(key, 41, :plain, site.id)
+
+      shop = NestedMenu.permission()
+      narrow = open("localhost", "narrow@example.com", site.id, @other_page, shop)
+      owner = open("localhost", "owner@example.com", site.id, @other_page)
+      master = open("localhost", "master@example.com", nil, @other_page, shop)
+
+      assert has_element?(narrow, "#admin-sidebar-tree a", "Buyers")
+      assert numbers(narrow) == [{"nested.inbox", "41"}]
+      assert numbers(owner) == [{"nested.inbox", "41"}, {"nested.buyers", "41"}]
+      assert numbers(master) == numbers(owner)
+
+      Counts.put("nested.buyers", 42, :plain, site.id)
+      release({"nested.buyers", site.id})
+
+      assert numbers(narrow) == [{"nested.inbox", "41"}]
+      assert {"nested.buyers", "42"} in numbers(owner)
     end
   end
 
