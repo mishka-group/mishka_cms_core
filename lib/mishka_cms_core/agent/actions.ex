@@ -51,7 +51,9 @@ defmodule MishkaCmsCore.Agent.Actions do
       with a written reason. A pair of twins is one tool, so naming either twin skips both.
     * `rules` — `{resource, action, :ask | :person | :never}`, carried on the map as `rule`. A
       rule may hold only for some input, `{resource, action, {:ask, when: [status: ["published"]]}}`:
-      ask first only when the call sets `status` to one of those values. Each name in `when` is an
+      ask first only when the call sets `status` to one of those values, or changes a record whose
+      `status` is one of them now. A create that leaves `status` out sets its default. Each name in
+      `when` is an
       argument of the action or an attribute it accepts, and each list holds at least one value.
     * `reads` — `{resource, [action]}`: the generic actions of `resource` that only read and write
       nothing, such as one answering a page's settings or a record's state. Their map's `type` is
@@ -96,7 +98,8 @@ defmodule MishkaCmsCore.Agent.Actions do
     * `rule` — the declared rule, or `nil`.
     * `rule_when` — `nil` when the rule holds for every call, otherwise the input it holds for, as
       a map of each input's name to the values that bring the rule in:
-      `%{status: ["published", "scheduled"]}`. A call setting any one of them is ruled; the core
+      `%{status: ["published", "scheduled"]}`. A call setting any one of them is ruled, and so is
+      one that changes a record which has it now, or makes one that gets it by default; the core
       carries this as data, and a reader of the event applies it.
     * `summary` — the action's `description` (its master twin's when it has none). An action with
       neither gets a sentence from its type and resource. A site user's action that reads its
