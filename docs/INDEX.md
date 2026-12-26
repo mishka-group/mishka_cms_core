@@ -61,5 +61,6 @@ errors, processes, telemetry, testing and performance.
 - [adr/README.md](adr/README.md): the decisions; the template is [adr/adr-template.md](adr/adr-template.md).
 - [artifacts/README.md](artifacts/README.md): illustrated guides; none yet.
 - [handoffs/README.md](handoffs/README.md): how a handoff is written.
+- [handoffs/2026-12-26-own-sign-in-settings.md](handoffs/2026-12-26-own-sign-in-settings.md): every admin reads and sets up their own two-step sign-in
 - [handoffs/2026-12-25-a-masters-page-is-asked-about.md](handoffs/2026-12-25-a-masters-page-is-asked-about.md): `cms_core:page:before_create`
   for a master's page too.
