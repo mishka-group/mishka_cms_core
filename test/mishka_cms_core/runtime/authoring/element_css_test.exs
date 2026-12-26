@@ -414,7 +414,7 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
     test "a missing `;` is refused at the colon of the declaration after it" do
       for {body, line, column, rest} <- [
             {"letter-spacing: 2pxcolor: teal", 1, 25, ": teal"},
-            {"color: red color: blue", 1, 17, ": blue"},
+            {"color: red color: blue;", 1, 17, ": blue"},
             {"color: red\nbackground: blue;", 2, 11, ": blue"},
             {"gap: 1px;\ncolor: red /* x */ opacity: .5;", 2, 27, ": .5"},
             {"&:hover { color: red opacity: .5 }", 1, 29, ": .5"},
@@ -424,6 +424,11 @@ defmodule MishkaCmsCore.Runtime.Authoring.ElementCssTest do
                  "#{at(line, column)}, at `#{rest}`: Unexpected value or character.",
                body
       end
+
+      # With no `;` at all after it, the parser reads the start of a nested rule.
+      assert refused("color: red color: blue") ==
+               "#{at(1, 1)}, at `color: red color: blue`: " <>
+                 "Expected a `{` after the selector `color: red color: blue`."
     end
 
     test "a custom property, an at-rule and a legacy filter keep a second colon" do

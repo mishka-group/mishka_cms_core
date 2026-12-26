@@ -112,7 +112,7 @@ defmodule MishkaCmsCore.MixProject do
       {:esbuild, "~> 0.10"},
       {:tailwind, "~> 0.5"},
       {:igniter_js, "~> 0.5"},
-      {:igniter_css, "~> 1.1"},
+      {:igniter_css, "~> 1.2"},
       {:ex_brotli, "~> 0.6"},
       {:sitemapper, "~> 0.10"},
       {:picosat_elixir, "~> 0.2"},

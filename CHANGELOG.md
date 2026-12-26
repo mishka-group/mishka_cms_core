@@ -65,6 +65,7 @@
 - `AccessPermissions.covers_expr(held, required)` is `covers?/2` as an expression the database evaluates, so a read matches held permissions against asked ones row by row, wildcards included
 - An agent receipt's late evidence that arrives on a node that does not keep the receipt (a page open on another node, a job that ended there) is told in `[:mishka_cms, :agent, :receipt, :late_elsewhere]` telemetry with the receipt's `id`, the `stage` and the `node`, so whoever saved the receipt merges it. It was dropped without a word
 - `auth:account:signed_out` tells plugins that an account was signed out everywhere, once its tokens are revoked, with `user_id`, `site_id` and the `reason`: a password the person changed, set for the first time or reset, one an admin set, one removed from an account nobody confirmed, or a site that closed sign-in (`MishkaCmsCore.Accounts.SignedOut`). An extension that keeps a sign-in of its own, such as an agent's, ends it on this
+- CSS nested deeper than the parser reads is refused with a message wherever it comes in: a stylesheet row, a kit's stylesheet, an element's box, a draft and the builder's reusable classes. A stylesheet the parser refuses whole was saved and then left out of every build; its save now says why on `content` (`TailwindCompiler.verify_css/2`). The core depends on `igniter_css` `~> 1.2`
 
 # Changelog for MishkaCmsCore 0.0.10
 
