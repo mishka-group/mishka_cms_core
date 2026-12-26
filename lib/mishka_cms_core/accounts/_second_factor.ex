@@ -260,7 +260,8 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
   @doc """
   `check/3`, and the code is then spent: `verify_with_totp` refuses a code from before
   `last_totp_at`, and writing it here, only while it is still older than now, keeps two requests
-  racing with one code from both getting through.
+  racing with one code from both getting through. Once it is spent, the wrong codes before it are
+  forgotten (`AuthRateLimit.forget_codes/2`).
   """
   @spec use_code(User.t(), String.t() | nil, String.t() | nil) :: :ok | {:error, term()}
   def use_code(user, code, tenant) do
@@ -273,7 +274,7 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
       |> Ash.Changeset.filter(Ash.Expr.expr(is_nil(last_totp_at) or last_totp_at < ^now))
       |> Ash.update()
       |> case do
-        {:ok, _user} -> :ok
+        {:ok, _user} -> AuthRateLimit.forget_codes(user.id, tenant)
         {:error, _stale} -> {:error, Needed.exception(reason: :invalid)}
       end
     end
@@ -309,6 +310,8 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
     |> Ash.run_action()
     |> case do
       {:ok, %User{}} ->
+        AuthRateLimit.forget_codes(user.id, tenant)
+
         Hook.call(
           "auth:recovery_code:used",
           %{user_id: user.id, site_id: user.site_id, left: recovery_codes_left(user)},
@@ -323,6 +326,18 @@ defmodule MishkaCmsCore.Accounts.SecondFactor do
       {:error, error} ->
         {:error, error}
     end
+  end
+
+  @doc """
+  An `after_action` for the action that confirms a new authenticator: its code was right and is
+  spent, so the wrong ones before it are forgotten.
+
+      change after_action(&SecondFactor.forgotten_codes/3)
+  """
+  @spec forgotten_codes(Ash.Changeset.t(), User.t(), map()) :: {:ok, User.t()}
+  def forgotten_codes(changeset, user, _context) do
+    AuthRateLimit.forget_codes(user.id, changeset.tenant)
+    {:ok, user}
   end
 
   @doc """

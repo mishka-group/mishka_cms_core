@@ -1945,6 +1945,7 @@ defmodule MishkaCmsCore.Accounts.User do
 
       change AshAuthentication.Strategy.Totp.ConfirmSetupChange
       change set_attribute(:last_totp_at, &DateTime.utc_now/0)
+      change after_action(&MishkaCmsCore.Accounts.SecondFactor.forgotten_codes/3)
       change {MishkaCmsCore.Accounts.Changes.AnnounceSecondFactor, event: :enabled}
     end
 

@@ -7653,11 +7653,6 @@ msgstr ""
 msgid "After your password, sign-in asks for a code from an authenticator app on your phone, such as Google Authenticator, 1Password or Authy."
 msgstr ""
 
-#: lib/mishka_cms_core/settings.ex:1274
-#, elixir-autogen, icu-format
-msgid "Authenticator codes per account (per 5 minutes)"
-msgstr ""
-
 #: lib/mishka_cms_core_web/live/admin/components/doctor_checks.ex:226
 #: lib/mishka_cms_core_web/live/admin/components/recovery_codes.ex:241
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:273
@@ -7688,11 +7683,6 @@ msgstr ""
 #: lib/mishka_cms_core/accounts/_second_factor.ex:445
 #, elixir-autogen, icu-format
 msgid "Enter your authenticator code"
-msgstr ""
-
-#: lib/mishka_cms_core/settings.ex:1276
-#, elixir-autogen, icu-format
-msgid "How many codes from an authenticator app one account may try, right or wrong — signing in, setting one up or turning it off — before it waits for the 5 minutes to pass. Each site counts its own accounts; masters are counted together."
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:259
@@ -11120,4 +11110,14 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:95
 #, elixir-autogen, icu-format
 msgid "Your authenticator is set up. Sign-ins now ask for its code."
+msgstr ""
+
+#: lib/mishka_cms_core/settings.ex:1276
+#, elixir-autogen, icu-format
+msgid "How many wrong codes from an authenticator app one account may try — signing in, setting one up or turning it off — before it waits for the 5 minutes to pass. A right one starts the count again. Each site counts its own accounts; masters are counted together."
+msgstr ""
+
+#: lib/mishka_cms_core/settings.ex:1274
+#, elixir-autogen, icu-format
+msgid "Wrong authenticator codes per account (per 5 minutes)"
 msgstr ""
