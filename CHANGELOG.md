@@ -57,6 +57,10 @@
 - The tables of pages, layouts, components, error pages, sites, media, stylesheets and JS hooks name the page they are on as their `route` (`/admin/dashboard/runtime/medias`); each named an address that does not exist, so whatever leads to a record's list, such as "Open its list" on an agent receipt, had nowhere to go
 - An editor kind's `load/1` may name the time zone its page's times are in (`zone`, in `MishkaCmsCore.Builder.Kind.Document`)
 - A searched list finds a row by the words it shows when they hold a name inside a sentence: a live entry stays in an Activity table searched for "Component created", and the settings' site picker finds "Acme (inactive)". The label holds invisible bidi marks round the name, which are left out of both sides now (`Localized.unmark/1`)
+- `Settings.per_site(key)` lists what each site itself set for one setting, from memory: a page of every site reads them at once instead of site by site
+- `AccessPermissions.covers_expr(held, required)` is `covers?/2` as an expression the database evaluates, so a read matches held permissions against asked ones row by row, wildcards included
+- An agent receipt's late evidence that arrives on a node that does not keep the receipt (a page open on another node, a job that ended there) is told in `[:mishka_cms, :agent, :receipt, :late_elsewhere]` telemetry with the receipt's `id`, the `stage` and the `node`, so whoever saved the receipt merges it. It was dropped without a word
+- `auth:account:signed_out` tells plugins that an account was signed out everywhere, once its tokens are revoked, with `user_id`, `site_id` and the `reason`: a password the person changed, set for the first time or reset, one an admin set, one removed from an account nobody confirmed, or a site that closed sign-in (`MishkaCmsCore.Accounts.SignedOut`). An extension that keeps a sign-in of its own, such as an agent's, ends it on this
 
 # Changelog for MishkaCmsCore 0.0.10
 

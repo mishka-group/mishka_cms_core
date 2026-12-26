@@ -669,6 +669,40 @@ defmodule MishkaCmsCore.Agent.ReceiptsTest do
       assert %{"status" => "verified"} = Enum.find(late["stages"], &(&1["name"] == "job_done"))
     end
 
+    test "evidence of a receipt this node does not keep is told with its stage, and kept nowhere" do
+      event = [:mishka_cms, :agent, :receipt, :late_elsewhere]
+      attach_telemetry!([event])
+      id = "rcpt_of_another_node"
+
+      broadcast = %Phoenix.Socket.Broadcast{
+        topic: "media_category:created",
+        event: "create",
+        payload: %Ash.Notifier.Notification{
+          changeset: %{context: %{shared: %{receipt_id: id}}}
+        }
+      }
+
+      socket = %Phoenix.LiveView.Socket{view: MishkaCmsCore.Test.ReceiptObserverHostLive}
+      assert {:cont, ^socket} = MishkaCmsCore.Agent.UiObserver.observe(broadcast, socket)
+
+      assert_received {:telemetry, ^event, %{system_time: _at},
+                       %{id: ^id, node: node, stage: seen}}
+
+      assert node == node()
+      assert %{"name" => "ui_observed", "status" => "verified"} = seen
+
+      :ok =
+        Oban.Testing.perform_job(MishkaCmsCore.Test.ReceiptWorker, %{},
+          meta: %{"receipt_id" => id}
+        )
+
+      assert_received {:telemetry, ^event, _measurements,
+                       %{id: ^id, stage: %{"name" => "job_done"}}}
+
+      assert Receipts.get_unchecked(id) == nil
+      refute_received {:receipt_finished, _payload}
+    end
+
     test "with receipts off nothing is announced and no telemetry is sent", %{
       site: site,
       master: master

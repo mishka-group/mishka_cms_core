@@ -226,8 +226,9 @@ For tracing tools (OpenTelemetry and the like), without a plugin:
 | `[:mishka_cms, :agent, :receipt, :stop]` | `elapsed_us`, `stage_count` | `id`, `operation`, `status`, `site_id` |
 | `[:mishka_cms, :agent, :receipt, :stage]` (once per stage) | `elapsed_us` | `id`, `operation`, `site_id`, `kind`, `name`, `layer`, `status`, `reason` |
 | `[:mishka_cms, :agent, :receipt, :late]` | `system_time` | `id`, `kind`, `name`, `layer`, `status`, `reason` |
+| `[:mishka_cms, :agent, :receipt, :late_elsewhere]` (a job ended or a page saw the change on a node that does not keep the receipt) | `system_time` | `id`, `node`, `stage` (as `Receipt.Stage.to_public/1` writes it) |
 
-They carry ids, names and statuses only, in the process that ran the operation or heard the late
+They carry ids, names and statuses only, and `stage` its safe evidence too, in the process that ran the operation or heard the late
 evidence, as `:telemetry` handlers always run. None is sent with receipts off.
 
 ## What is never stored

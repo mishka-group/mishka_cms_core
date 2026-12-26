@@ -15,7 +15,7 @@ What another package may call. A module that is not here and has `@moduledoc fal
 
 | For | Module |
 |---|---|
-| read, write, declare a setting | `MishkaCmsCore.Settings`: `get/3`, `get_own/3`, `secret/2`, `put_as/4`, `define/3` |
+| read, write, declare a setting | `MishkaCmsCore.Settings`: `get/3`, `get_own/3`, `per_site/1`, `secret/2`, `put_as/4`, `define/3` |
 | who a person is | `MishkaCmsCore.Accounts.Helper`: `master_user?/1`, `admin?/2`, `full_admin?/2`, `site_admin?/3` |
 | hold an action to a permission | the check `MishkaCmsCore.Accounts.Checks.AccessPermissions` |
 | the site a master works on | `MishkaCmsCore.Accounts.AdminSite`, as an `on_mount` |

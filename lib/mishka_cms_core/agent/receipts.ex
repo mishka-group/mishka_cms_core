@@ -89,9 +89,15 @@ defmodule MishkaCmsCore.Agent.Receipts do
     * `[:mishka_cms, :agent, :receipt, :late]` — late evidence was kept for a receipt this node
       knows. Measurements `system_time`; metadata `id`, `kind`, `name`, `layer`, `status`,
       `reason`.
+    * `[:mishka_cms, :agent, :receipt, :late_elsewhere]` — a job that ended or a page that saw the
+      change, on a node that does not keep the receipt: the node that ran the operation does, or
+      nobody does any more. Nothing is kept or announced here, so whoever saved the receipt merges
+      the stage. Measurements `system_time`; metadata `id`, `node` and `stage`, as
+      `Receipt.Stage.to_public/1` writes it.
 
-  They carry ids, names and statuses only, and are emitted in the process that ran the operation
-  (or heard the late evidence), as `:telemetry` handlers are.
+  They carry ids, names and statuses only, and the last one's `stage` its safe evidence too. They
+  are emitted in the process that ran the operation (or heard the late evidence), as `:telemetry`
+  handlers are.
   """
 
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
@@ -112,6 +118,7 @@ defmodule MishkaCmsCore.Agent.Receipts do
   @telemetry [:mishka_cms, :agent, :receipt, :stop]
   @telemetry_stage [:mishka_cms, :agent, :receipt, :stage]
   @telemetry_late [:mishka_cms, :agent, :receipt, :late]
+  @telemetry_elsewhere [:mishka_cms, :agent, :receipt, :late_elsewhere]
   @finished_event "agent:receipt:finished"
 
   @typedoc "Who reads: a user, as the rest of the core passes one."
@@ -354,13 +361,22 @@ defmodule MishkaCmsCore.Agent.Receipts do
 
   @doc false
   # Keeps evidence that arrived after the receipt was stored, from `UiObserver` or `JobDone`, and
-  # announces the receipt again.
+  # announces the receipt again. A node without the receipt sends `:late_elsewhere` telemetry.
   @spec late(String.t(), Stage.t()) :: :ok | :unknown
   def late(id, %Stage{} = stage) do
-    with :ok <- ReceiptStore.late(id, stage) do
-      if on?(), do: announce_late(id, stage)
-      :ok
-    end
+    kept = ReceiptStore.late(id, stage)
+    if on?(), do: tell_late(kept, id, stage)
+    kept
+  end
+
+  defp tell_late(:ok, id, stage), do: announce_late(id, stage)
+
+  defp tell_late(:unknown, id, stage) do
+    :telemetry.execute(
+      @telemetry_elsewhere,
+      %{system_time: System.system_time()},
+      %{id: id, stage: Stage.to_public(stage), node: node()}
+    )
   end
 
   defp announce_late(id, stage) do

@@ -26,6 +26,21 @@ defmodule MishkaCmsCore.SettingsMultitenancyTest do
     {:ok, site: site, other: other}
   end
 
+  test "per_site/1 lists what each site set itself, and no global value or other key", %{
+    site: site,
+    other: other
+  } do
+    {:ok, _} = Settings.put("site.tagline", "Global Title")
+    assert Settings.per_site("site.tagline") == %{}
+
+    {:ok, _} = Settings.put("site.tagline", "Acme", site_id: site.id)
+    {:ok, _} = Settings.put("site.name", "Another key", site_id: other.id)
+    assert Settings.per_site("site.tagline") == %{site.id => "Acme"}
+
+    {:ok, _} = Settings.put("site.tagline", "Globex", site_id: other.id)
+    assert Settings.per_site("site.tagline") == %{site.id => "Acme", other.id => "Globex"}
+  end
+
   test "a global write is shared; a site read falls back to the global", %{site: site} do
     {:ok, _} = Settings.put("site.tagline", "Global Title")
 

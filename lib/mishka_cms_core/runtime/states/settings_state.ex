@@ -60,6 +60,18 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
     end
   end
 
+  @doc """
+  Each site's OWN stored map of `key`, as `%{site_id => value_map}`: only the sites that hold one,
+  and never the global value.
+  """
+  @spec per_site(String.t()) :: %{optional(String.t()) => term()}
+  def per_site(key) do
+    for {{site_id, ^key}, value} <- :ets.match_object(@table, {{:_, key}, :_}),
+        is_binary(site_id),
+        into: %{},
+        do: {site_id, value}
+  end
+
   @doc "All GLOBAL settings (site_id nil) as `%{key => value_map}` — used for default seeding."
   @spec all_global() :: %{optional(String.t()) => term()}
   def all_global do

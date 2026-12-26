@@ -199,6 +199,24 @@ defmodule MishkaCmsCore.Settings do
   defp own_offline?(site_id), do: get_own("cms.offline", false, site_id) == true
 
   @doc """
+  What each site itself set for a setting, as `%{site_id => value}`, from the RAM cache: one read for
+  every site, for a page that shows them all at once. A site that set nothing of its own is not in
+  it; `get(key, default)` is what it follows.
+
+      Settings.per_site("site.languages")
+      #=> %{"0199d0c0-0000-7000-8000-000000000001" => ["en", "de"]}
+  """
+  @spec per_site(String.t()) :: %{optional(String.t()) => term()}
+  def per_site(key) do
+    key
+    |> SettingsState.per_site()
+    |> Map.new(fn
+      {site_id, %{"value" => value}} -> {site_id, value}
+      {site_id, value} -> {site_id, value}
+    end)
+  end
+
+  @doc """
   A site's own value for a setting, or `default` when the site holds none. Unlike `get/3` it never
   falls back to the global value — it is what the site itself set. `nil` for the site is the
   installation's own value: the global one.

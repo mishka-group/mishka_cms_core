@@ -61,7 +61,8 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
   `cannot_run:` answer closes every way in: what they would close cannot be told.
   `"auth:gate:refused"` hears each refusal
   (`return: false`), and `"auth:gate:signed_out"` each account `sign_out/2` signs out, with
-  `%{site_id:, user_id:, email:}` (`return: false`).
+  `%{site_id:, user_id:, email:}` (`return: false`). It also fires `"auth:account:signed_out"`
+  (`MishkaCmsCore.Accounts.SignedOut`), which every way an account is signed out everywhere does.
   """
 
   use Gettext, backend: MishkaCmsCore.Gettext
@@ -69,7 +70,7 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
   alias MishkaCmsCore.Accounts.AuthGate.Closed
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Accounts.Types.Email
-  alias MishkaCmsCore.Accounts.{LiveSockets, Token, User}
+  alias MishkaCmsCore.Accounts.{LiveSockets, SignedOut, Token, User}
   alias MishkaCmsCore.Runtime.{Idna, SiteAvailability}
   alias MishkaCmsCore.Settings
   alias MishkaInstaller.Event.Hook
@@ -182,7 +183,7 @@ defmodule MishkaCmsCore.Accounts.AuthGate do
       return: false
     )
 
-    :ok
+    SignedOut.tell(user, :sign_in_closed)
   end
 
   @doc """
