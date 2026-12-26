@@ -57,6 +57,7 @@
 - The tables of pages, layouts, components, error pages, sites, media, stylesheets and JS hooks name the page they are on as their `route` (`/admin/dashboard/runtime/medias`); each named an address that does not exist, so whatever leads to a record's list, such as "Open its list" on an agent receipt, had nowhere to go
 - An editor kind's `load/1` may name the time zone its page's times are in (`zone`, in `MishkaCmsCore.Builder.Kind.Document`)
 - A searched list finds a row by the words it shows when they hold a name inside a sentence: a live entry stays in an Activity table searched for "Component created", and the settings' site picker finds "Acme (inactive)". The label holds invisible bidi marks round the name, which are left out of both sides now (`Localized.unmark/1`)
+- `Settings.per_site(key)` lists what each site itself set for one setting, from memory: a page of every site reads them at once instead of site by site
 
 # Changelog for MishkaCmsCore 0.0.10
 
