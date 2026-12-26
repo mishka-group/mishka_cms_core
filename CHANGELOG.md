@@ -1,6 +1,7 @@
 # Changelog for MishkaCmsCore 0.0.11
 
 - "Back to Dashboard" of the Users page opens the dashboard; it led to an address with no page. A test opens every admin page and looks each of its links up in the router
+- "Select all" over an empty list of cards, and of notifications, is shut: there is no row to pick (`MishkaCmsCoreWeb.Templates.CardChrome.nothing_to_select?/1`)
 - A master with one site picked in the admin top bar names an account of no site like a master on All sites: `shared?: :master` of `MishkaCmsCore.Runtime.Resources.Validations.SameSiteReference` asks `MishkaCmsCore.Accounts.AdminSite.master?/1`, and took such a master for somebody of that site. Somebody of a site still names none, whatever they hold
 - The cards "Two-step sign-in" and "Recovery codes" of the Preferences tab open for every admin: only holders of the user area could read them, everybody else saw "Could not read your sign-in settings", and on a site that requires two-step sign-in could not set it up, so no other page opened. An account still reads and changes its own authenticator alone (`MishkaCmsCore.Accounts.SecondFactor.own_account/1`)
 - A setting that could not be read waits one full round, half a second at least, before it is read again, so the broadcast of its own save is heard first, and one failed read that a save answers writes no log line
