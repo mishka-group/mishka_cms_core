@@ -6,7 +6,7 @@ What another package may call. A module that is not here and has `@moduledoc fal
 
 - Configures `:mishka_cms_core` with `repo:`, `endpoint:`, `host_app:`, `web_module:`, `core_components:` and `extensions:` (the README has an
   example), and lists the domains in `config :mishka_cms, ash_domains:`.
-- Starts `MishkaCmsCore.Supervision.children/1` in three phases: `:caches` after the repo, `:engine` after the endpoint, `:boot` last.
+- Starts `MishkaCmsCore.Supervision.children/1` in three phases: `:caches` after the repo and before Oban, `:engine` after the endpoint, `:boot` last.
 - Mounts the routes of every extension with `MishkaCmsCore.ExtensionRouter.extension_routes/1`.
 - Runs `mix admin_css` with its assets, and `mix mishka_cms_core.gettext.collect` to gather the words it translates.
 - Plugs `MishkaCmsCore.Runtime.Plugs.HealthPlug` for the health check of a deploy.

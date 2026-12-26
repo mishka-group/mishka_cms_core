@@ -13,9 +13,9 @@ defmodule MishkaCmsCore.Supervision do
   it in its own children:
 
       children =
-        [MyApp.Repo, {Oban, oban_config}] ++
+        [MyApp.Repo] ++
           MishkaCmsCore.Supervision.children(:caches) ++
-          [MyAppWeb.Endpoint] ++
+          [{Oban, oban_config}, MyAppWeb.Endpoint] ++
           MishkaCmsCore.Supervision.children(:engine) ++
           [{AshAuthentication.Supervisor, [otp_app: :my_app]}] ++
           MishkaCmsCore.Supervision.children(:boot)
@@ -26,7 +26,9 @@ defmodule MishkaCmsCore.Supervision do
       translations, redirects, signed-in viewers and the sign-in rate limits, and the Activity log's
       sources (`MishkaCmsCore.Activity.Discovery`, scanned once and kept). After the repo, which
       they load from, and before the endpoint, so an offline site is never served while its cache is
-      still loading (a site not loaded yet is not found, which refuses rather than opens).
+      still loading (a site not loaded yet is not found, which refuses rather than opens). Before
+      Oban too: a job reads settings, so none starts before they are loaded, and children stop in the
+      reverse order, so one that Oban lets end at a stop still has them.
     * `:engine` — routing and page metadata, the compile failures, and the
       runtime compiler: the gate that bounds how many compiles run at once, the registry that makes
       concurrent requests for one module wait on a single compile, the partitioned supervisor the

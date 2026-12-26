@@ -80,6 +80,16 @@ defmodule MishkaCmsCore.SupervisionTest do
         assert id(child) in running, "#{inspect(id(child))} is not supervised"
       end
     end
+
+    # Children stop in the reverse of the order they start in, and jobs read settings.
+    test "the harness starts Oban after the caches, so its jobs have them to their end" do
+      # The newest child first.
+      started_later = Enum.take_while(ids_of(MishkaCmsCore.TestSupervisor), &(&1 != Oban))
+
+      for cache <- Supervision.children(:caches) do
+        refute id(cache) in started_later, "#{inspect(id(cache))} starts after Oban"
+      end
+    end
   end
 
   defp ids_of(supervisor),
