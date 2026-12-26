@@ -20,10 +20,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SecurityCards do
       def call(%{cards: cards} = data),
         do: {:reply, %{data | cards: cards ++ [%{id: "passkeys", priority: 30, module: MyApp.Passkeys}]}}
 
-  A card draws itself in `card/1`, with `input_class/0`, `dark_button/0` and `light_button/0`, so
-  every card on the tab looks alike.
+  A card draws itself in `card/1`, with `code_field/1`, `input_class/0`, `dark_button/0` and
+  `light_button/0`, so every card on the tab looks alike. What is wrong with a code is said by its
+  `code_field/1`; the card's own `message` is for what the card did.
   """
   use Phoenix.Component
+  use Gettext, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCoreWeb.Live.Admin.Components.{RecoveryCodes, TwoFactor}
 
@@ -124,6 +126,55 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SecurityCards do
       </div>
 
       {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  @doc """
+  The box a card asks for a code of the authenticator app in, under its label, with what is wrong
+  with the last one right under the box, where the person looks as they type. The button that sends
+  it stands beside the box, in the inner block.
+
+      <SecurityCards.code_field id="passkeys-code" value={@code} error={@error}>
+        <button type="submit" class={SecurityCards.dark_button()}>{gettext("Turn on")}</button>
+      </SecurityCards.code_field>
+  """
+  attr :id, :string, required: true
+  attr :value, :string, required: true
+  attr :error, :string, default: nil
+  slot :inner_block, required: true
+
+  def code_field(assigns) do
+    ~H"""
+    <div class="flex flex-col gap-[7px]">
+      <label for={@id} class="text-[12px] font-bold text-[#3a382f]">
+        {gettext("Current code from your authenticator app")}
+      </label>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <input
+          type="text"
+          id={@id}
+          name="code"
+          value={@value}
+          dir="ltr"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="7"
+          placeholder="123456"
+          aria-invalid={@error && "true"}
+          aria-describedby={@error && @id <> "-error"}
+          class={[input_class(), @error && "border-[#c0392b]!"]}
+        />
+        {render_slot(@inner_block)}
+      </div>
+      <p
+        :if={@error}
+        id={@id <> "-error"}
+        role="alert"
+        class="m-0 text-[12.5px] font-semibold text-[#a5352c]"
+      >
+        {@error}
+      </p>
     </div>
     """
   end

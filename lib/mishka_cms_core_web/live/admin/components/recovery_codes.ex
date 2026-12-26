@@ -23,7 +23,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RecoveryCodes do
 
   @impl true
   def update(%{refresh: true}, socket),
-    do: {:ok, socket |> assign(codes: nil, message: nil, code: "") |> load_status()}
+    do: {:ok, socket |> assign(codes: nil, error: nil, code: "") |> load_status()}
 
   def update(assigns, socket) do
     socket = assign(socket, id: assigns.id, current_user: assigns.current_user)
@@ -33,7 +33,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RecoveryCodes do
        socket
      else
        socket
-       |> assign(codes: nil, message: nil, code: "")
+       |> assign(codes: nil, error: nil, code: "")
        |> load_status()
      end}
   end
@@ -72,7 +72,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RecoveryCodes do
        assign(socket,
          codes: codes,
          code: "",
-         message: nil,
+         error: nil,
          status:
            AsyncResult.ok(%{
              enabled: true,
@@ -83,14 +83,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RecoveryCodes do
     else
       :error ->
         {:noreply,
-         assign(
-           socket,
-           :message,
-           {:error, gettext("Enter the 6-digit code your authenticator app shows.")}
-         )}
+         assign(socket, :error, gettext("Enter the 6-digit code your authenticator app shows."))}
 
       {:error, error} ->
-        {:noreply, assign(socket, :message, {:error, SecondFactor.explain(error)})}
+        {:noreply, assign(socket, :error, SecondFactor.explain(error))}
     end
   end
 
@@ -121,7 +117,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RecoveryCodes do
   def render(assigns) do
     assigns =
       assign(assigns,
-        input_class: SecurityCards.input_class(),
         dark_button: SecurityCards.dark_button(),
         light_button: SecurityCards.light_button()
       )
@@ -136,7 +131,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RecoveryCodes do
             "One-time codes for signing in when you cannot use your authenticator app — a lost or new phone. Each works once."
           )
         }
-        message={@message}
       >
         <:status>
           <.async_result :let={status} assign={@status}>
@@ -233,24 +227,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RecoveryCodes do
               {if status.left > 0,
                 do:
                   gettext(
-                    "Making new codes asks a current code from your authenticator app. The codes you have now stop working."
+                    "The codes you have now stop working. The app's code works once: if you have just used it, wait for the next one."
                   ),
-                else: gettext("Making them asks a current code from your authenticator app.")}
+                else:
+                  gettext(
+                    "Make them now, in case you lose your phone. The app's code works once: if you have just used it, wait for the next one."
+                  )}
             </p>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <input
-                type="text"
-                id="recovery-codes-code"
-                name="code"
-                value={@code}
-                dir="ltr"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                maxlength="7"
-                placeholder="123456"
-                aria-label={gettext("Current code from your authenticator app")}
-                class={@input_class}
-              />
+            <SecurityCards.code_field id="recovery-codes-code" value={@code} error={@error}>
               <button
                 type="submit"
                 id="recovery-codes-generate"
@@ -262,7 +246,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RecoveryCodes do
                   do: gettext("Make new codes"),
                   else: gettext("Make recovery codes")}
               </button>
-            </div>
+            </SecurityCards.code_field>
           </form>
         </.async_result>
       </SecurityCards.card>

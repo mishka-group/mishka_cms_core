@@ -173,10 +173,10 @@ msgid "error page"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/page.ex:1442
-#: lib/mishka_cms_core/runtime/resources/page.ex:1511
-#: lib/mishka_cms_core/runtime/resources/page.ex:1560
-#: lib/mishka_cms_core/runtime/resources/page.ex:1618
-#: lib/mishka_cms_core/runtime/resources/page.ex:2013
+#: lib/mishka_cms_core/runtime/resources/page.ex:1516
+#: lib/mishka_cms_core/runtime/resources/page.ex:1566
+#: lib/mishka_cms_core/runtime/resources/page.ex:1624
+#: lib/mishka_cms_core/runtime/resources/page.ex:2019
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:575
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:622
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:662
@@ -192,10 +192,10 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:419
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:441
 #: lib/mishka_cms_core/runtime/resources/page.ex:1434
-#: lib/mishka_cms_core/runtime/resources/page.ex:1504
-#: lib/mishka_cms_core/runtime/resources/page.ex:1553
-#: lib/mishka_cms_core/runtime/resources/page.ex:1611
-#: lib/mishka_cms_core/runtime/resources/page.ex:2007
+#: lib/mishka_cms_core/runtime/resources/page.ex:1508
+#: lib/mishka_cms_core/runtime/resources/page.ex:1559
+#: lib/mishka_cms_core/runtime/resources/page.ex:1617
+#: lib/mishka_cms_core/runtime/resources/page.ex:2013
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:564
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:611
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:651
@@ -309,8 +309,8 @@ msgstr ""
 msgid "Cannot edit archived media. Please unarchive it first."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1563
-#: lib/mishka_cms_core/runtime/resources/page.ex:1621
+#: lib/mishka_cms_core/runtime/resources/page.ex:1569
+#: lib/mishka_cms_core/runtime/resources/page.ex:1627
 #, elixir-autogen, icu-format
 msgid "Cannot edit archived page. Please unarchive it first."
 msgstr ""
@@ -441,9 +441,9 @@ msgstr ""
 msgid "Cannot restore version of archived media. Please unarchive it first."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1991
-#: lib/mishka_cms_core/runtime/resources/page.ex:2031
-#: lib/mishka_cms_core/runtime/resources/page.ex:2052
+#: lib/mishka_cms_core/runtime/resources/page.ex:1997
+#: lib/mishka_cms_core/runtime/resources/page.ex:2037
+#: lib/mishka_cms_core/runtime/resources/page.ex:2058
 #, elixir-autogen, icu-format
 msgid "Cannot restore version of archived page. Please unarchive it first."
 msgstr ""
@@ -599,12 +599,12 @@ msgstr ""
 msgid "Name, path, and template cannot be empty."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1784
+#: lib/mishka_cms_core/runtime/resources/page.ex:1790
 #, elixir-autogen, icu-format
 msgid "Page is already archived."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1843
+#: lib/mishka_cms_core/runtime/resources/page.ex:1849
 #, elixir-autogen, icu-format
 msgid "Page is not archived."
 msgstr ""
@@ -728,10 +728,10 @@ msgstr ""
 msgid "Version does not belong to this media."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2035
-#: lib/mishka_cms_core/runtime/resources/page.ex:2056
-#: lib/mishka_cms_core/runtime/resources/page.ex:2118
-#: lib/mishka_cms_core/runtime/resources/page.ex:2171
+#: lib/mishka_cms_core/runtime/resources/page.ex:2041
+#: lib/mishka_cms_core/runtime/resources/page.ex:2062
+#: lib/mishka_cms_core/runtime/resources/page.ex:2124
+#: lib/mishka_cms_core/runtime/resources/page.ex:2177
 #, elixir-autogen, icu-format
 msgid "Version does not belong to this page."
 msgstr ""
@@ -891,7 +891,7 @@ msgstr ""
 msgid "A layout"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2784
+#: lib/mishka_cms_core/runtime/resources/page.ex:2790
 #, elixir-autogen, icu-format
 msgid "A page with this language already exists in this language group."
 msgstr ""
@@ -980,13 +980,13 @@ msgstr ""
 msgid "Media path must be unique within a site."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:2757
+#: lib/mishka_cms_core/runtime/resources/page.ex:2763
 #, elixir-autogen, icu-format
 msgid "Page name must be unique within a site."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/__validations/page_path_unique.ex:43
-#: lib/mishka_cms_core/runtime/resources/page.ex:2771
+#: lib/mishka_cms_core/runtime/resources/page.ex:2777
 #, elixir-autogen, icu-format
 msgid "Page path must be unique within a site."
 msgstr ""
@@ -995,7 +995,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:758
 #: lib/mishka_cms_core/runtime/resources/layout.ex:2010
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:810
-#: lib/mishka_cms_core/runtime/resources/page.ex:2764
+#: lib/mishka_cms_core/runtime/resources/page.ex:2770
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:1119
 #, elixir-autogen, icu-format
 msgid "Preview token collision."
@@ -1076,7 +1076,7 @@ msgstr ""
 msgid "This site already has an error page — open that one instead of making another."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2223
+#: lib/mishka_cms_core/accounts/user.ex:2224
 #, elixir-autogen, icu-format
 msgid "This site is offline and is not taking new accounts. Sign in if you have one."
 msgstr ""
@@ -1137,7 +1137,7 @@ msgid "Tenant required"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:1098
-#: lib/mishka_cms_core/accounts/user.ex:2048
+#: lib/mishka_cms_core/accounts/user.ex:2049
 #, elixir-autogen, icu-format
 msgid "is already confirmed"
 msgstr ""
@@ -1867,12 +1867,12 @@ msgstr ""
 msgid "This is not a valid domain name."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:522
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:523
 #, elixir-autogen, icu-format
 msgid "%{address} is not accepted."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/_auth_gate.ex:510
+#: lib/mishka_cms_core/accounts/_auth_gate.ex:511
 #: lib/mishka_cms_core/mail.ex:614
 #, elixir-autogen, icu-format
 msgid "Write an address such as name@example.com."
@@ -1969,7 +1969,7 @@ msgstr ""
 msgid "names a component no kit on this server has"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/__changes/plugin_before_hook.ex:90
+#: lib/mishka_cms_core/runtime/resources/__changes/plugin_before_hook.ex:99
 #, elixir-autogen, icu-format
 msgid "This cannot be saved now: an extension that checks it is not running. Try again soon."
 msgstr ""
