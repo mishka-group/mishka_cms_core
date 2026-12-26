@@ -30,15 +30,16 @@ defmodule MishkaCmsCore.SettingsMultitenancyTest do
     site: site,
     other: other
   } do
-    {:ok, _} = Settings.put("site.tagline", "Global Title")
-    assert Settings.per_site("site.tagline") == %{}
+    # A key of this test alone: the cache holds what sites of other tests set.
+    {:ok, _} = Settings.put("per_site.own", "Global Title")
+    assert Settings.per_site("per_site.own") == %{}
 
-    {:ok, _} = Settings.put("site.tagline", "Acme", site_id: site.id)
+    {:ok, _} = Settings.put("per_site.own", "Acme", site_id: site.id)
     {:ok, _} = Settings.put("site.name", "Another key", site_id: other.id)
-    assert Settings.per_site("site.tagline") == %{site.id => "Acme"}
+    assert Settings.per_site("per_site.own") == %{site.id => "Acme"}
 
-    {:ok, _} = Settings.put("site.tagline", "Globex", site_id: other.id)
-    assert Settings.per_site("site.tagline") == %{site.id => "Acme", other.id => "Globex"}
+    {:ok, _} = Settings.put("per_site.own", "Globex", site_id: other.id)
+    assert Settings.per_site("per_site.own") == %{site.id => "Acme", other.id => "Globex"}
   end
 
   test "a global write is shared; a site read falls back to the global", %{site: site} do
