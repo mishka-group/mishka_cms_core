@@ -59,6 +59,7 @@
 - A searched list finds a row by the words it shows when they hold a name inside a sentence: a live entry stays in an Activity table searched for "Component created", and the settings' site picker finds "Acme (inactive)". The label holds invisible bidi marks round the name, which are left out of both sides now (`Localized.unmark/1`)
 - `Settings.per_site(key)` lists what each site itself set for one setting, from memory: a page of every site reads them at once instead of site by site
 - `AccessPermissions.covers_expr(held, required)` is `covers?/2` as an expression the database evaluates, so a read matches held permissions against asked ones row by row, wildcards included
+- An agent receipt's late evidence that arrives on a node that does not keep the receipt (a page open on another node, a job that ended there) is told in `[:mishka_cms, :agent, :receipt, :late_elsewhere]` telemetry with the receipt's `id`, the `stage` and the `node`, so whoever saved the receipt merges it. It was dropped without a word
 
 # Changelog for MishkaCmsCore 0.0.10
 
