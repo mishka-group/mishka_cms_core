@@ -77,9 +77,11 @@ defmodule MishkaCmsCore.Agent.CoreActions do
       confirmation and turning off its authenticator; removing a record for good; and the captcha
       test, whose token only the widget in a person's browser hands out.
     * `:ask` while it is active — making or changing a page, layout, component, error page, JS
-      hook, stylesheet or redirect: `{:ask, when: [active: [true]]}` holds for a call that makes
-      the record active, as a new one is unless the call says `active: false`, and for one that
-      changes an active record.
+      hook, stylesheet or redirect: `{:ask, when: [active: [true]], on: [active: [true]]}` holds
+      for a call that makes the record active, as a new one is unless the call says
+      `active: false`, and for one that changes an active record.
+    * `:alone` — the words of a page's, layout's or error page's draft: nothing takes such a change
+      back, and nobody but who opens the draft sees it. Publishing it asks.
     * `:ask` — what puts a record back in front of visitors (`unarchive` of those and of a media
       file), a media file's own fields, which every page that shows it reads, a site's
       configuration and switching a site on, and every other destructive write: archiving a record, removing a draft, a translation
@@ -216,10 +218,11 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {action, rule} <- [destroy: :ask, publish: :ask],
              do: {resource, action, rule}
            ) ++
+           for(resource <- @drafts, do: {resource, :update, :alone}) ++
+           for(resource <- @live, do: {resource, :create, {:ask, when: [active: [true]]}}) ++
            for(
              resource <- @live,
-             action <- [:create, :update],
-             do: {resource, action, {:ask, when: [active: [true]]}}
+             do: {resource, :update, {:ask, when: [active: [true]], on: [active: [true]]}}
            ) ++
            for(resource <- [Media | @live], do: {resource, :unarchive, :ask}) ++
            [

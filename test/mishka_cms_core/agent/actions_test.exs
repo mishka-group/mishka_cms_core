@@ -47,6 +47,8 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
                open_to: :staff,
                rule: nil,
                rule_when: nil,
+               rule_on: nil,
+               alone: false,
                summary: "Publishes an article",
                app: :mishka_cms_core
              } = maps["shop:article:publish"]
@@ -182,6 +184,56 @@ defmodule MishkaCmsCore.Agent.ActionsTest do
              } = maps["shop:article:update"]
 
       assert %{rule: nil, rule_when: nil} = maps["shop:article:create"]
+    end
+
+    test "carries what the record is beside what the call sets, each on its own" do
+      derive = fn rule ->
+        [domains: [Shop], rules: [rule]]
+        |> Actions.declare!()
+        |> Actions.derive()
+        |> named()
+      end
+
+      both = {Article, :update, {:ask, when: [title: ["Final"]], on: [title: ["Live"]]}}
+
+      assert %{rule: :ask, rule_when: %{title: ["Final"]}, rule_on: %{title: ["Live"]}} =
+               derive.(both)["shop:article:update"]
+
+      # `publish` takes no title: only the article it is about says it.
+      assert %{action: :publish, master_action: :master_publish, rule: :person} =
+               map =
+               derive.({Article, :publish, {:person, on: [title: ["Live"]]}})[
+                 "shop:article:publish"
+               ]
+
+      assert {map.rule_when, map.rule_on} == {nil, %{title: ["Live"]}}
+    end
+
+    test "carries a change that runs alone though nothing takes it back" do
+      maps =
+        [domains: [Shop], rules: [{Article, :update, :alone}]]
+        |> Actions.declare!()
+        |> Actions.derive()
+        |> named()
+
+      assert %{alone: true, rule: nil, rule_when: nil, rule_on: nil} = maps["shop:article:update"]
+      assert %{alone: false} = maps["shop:article:publish"]
+    end
+
+    test "refuses a rule about the record that no record could answer" do
+      for {rule, message} <- [
+            {{Article, :update, {:ask, on: [nothing: ["x"]]}}, ~r/not a public attribute/},
+            {{Article, :update, {:ask, on: [site_id: ["no uuid"]]}}, ~r/which it never is/},
+            {{Article, :create, {:ask, on: [title: ["x"]]}}, ~r/only an update/},
+            {{Article, :tally, {:ask, on: [title: ["x"]]}}, ~r/only an update/},
+            {{Article, :update, {:ask, on: []}}, ~r/rule/},
+            {{Article, :update, {:ask, on: [title: ["x"]], on: [title: ["y"]]}}, ~r/rule/},
+            {{Article, :update, {:alone, on: [title: ["x"]]}}, ~r/rule/}
+          ] do
+        assert_raise ArgumentError, message, fn ->
+          Actions.declare!(domains: [Shop], rules: [rule])
+        end
+      end
     end
 
     test "refuses a conditional rule on an input the action does not take, or with no values" do
