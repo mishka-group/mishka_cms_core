@@ -26,7 +26,7 @@ defmodule MishkaCmsCore.Accounts.AccessPermissionsCoversExprTest do
   property "the database answers as covers?/2 does", %{site: site} do
     check all(
             pairs <- StreamData.list_of(StreamData.tuple({name(), name()}), length: 10),
-            max_runs: 200
+            max_runs: 1_000
           ) do
       for {{held, required}, covers?} <- Enum.zip(pairs, in_sql(pairs, site)) do
         assert covers? == AccessPermissions.covers?(held, required),
