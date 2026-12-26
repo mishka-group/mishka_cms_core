@@ -23,6 +23,9 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
       go across sites (`:master_read`) and gervaz labels each row with its site;
     * a site user is left as they are, whatever a master picked.
 
+  The page tells its times on the clock of the site it shows, and on the Global one for All sites
+  (`MishkaCmsCore.Runtime.TimeZones.put_site/1`).
+
   The page also gets `:admin_site`: `"all"` (`all/0`) or the id of the site it shows, and
   `:all_sites`: `true` only for a master looking at every site at once, the one viewer whose page
   reads across sites and says whose each row is; `false` for a master in one picked site, a site
@@ -49,6 +52,7 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
 
   alias MishkaCmsCore.Runtime.Site
   alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Runtime.TimeZones
   alias MishkaCmsCore.Settings
 
   require Ash.Query
@@ -168,9 +172,11 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
 
   defp follow(socket, master) do
     chosen = chosen(master)
+    viewer = as_admin_of(master, chosen)
+    :ok = TimeZones.put_site(viewer.site_id)
 
     socket
-    |> assign(:current_user, as_admin_of(master, chosen))
+    |> assign(:current_user, viewer)
     |> assign(:admin_site, chosen)
     |> assign(:all_sites, chosen == @all)
     |> hear_picks(master)

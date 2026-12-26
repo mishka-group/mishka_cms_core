@@ -81,6 +81,7 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
   alias MishkaCmsCore.Runtime.RenderMetrics
   alias MishkaCmsCore.Runtime.States.CompileFailureState
   alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Runtime.TimeZones
   alias MishkaCmsCore.Runtime.Translations
   alias MishkaInstaller.Event.Hook
 
@@ -127,7 +128,8 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
   its starter does. Gervaz carries the Gettext locales itself. See "In a task" above.
 
     * The site `MishkaCmsCore.Runtime.Translations.put_site/1` names and the nonce
-      `MishkaCmsCore.Runtime.CspNonce.put/1` records, with
+      `MishkaCmsCore.Runtime.CspNonce.put/1` records, and the site whose clock
+      `MishkaCmsCore.Runtime.TimeZones.put_site/1` tells time on, with
       `MishkaGervaz.Messages.carry_process_keys/1`.
     * The Localize locale `MishkaCmsCore.Runtime.Languages.speak/1` sets, through Localize's own
       API with `MishkaGervaz.Messages.carry_wrapper/2`: `Localize.get_locale/0` is read in the
@@ -138,7 +140,11 @@ defmodule MishkaCmsCore.Runtime.LiveViewHelpers do
   @spec carry_into_tasks() :: :ok
   def carry_into_tasks do
     :ok =
-      MishkaGervaz.Messages.carry_process_keys([Translations.site_key(), CspNonce.process_key()])
+      MishkaGervaz.Messages.carry_process_keys([
+        Translations.site_key(),
+        CspNonce.process_key(),
+        TimeZones.site_key()
+      ])
 
     MishkaGervaz.Messages.carry_wrapper(&Localize.get_locale/0, &Localize.with_locale/2)
   end

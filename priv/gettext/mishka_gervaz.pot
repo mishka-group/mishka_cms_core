@@ -172,17 +172,17 @@ msgstr ""
 msgid "Active & Compile"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:120
+#: lib/mishka_cms_core/activity/activity_entry.ex:121
 #, elixir-autogen, icu-format
 msgid "Activity"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:189
+#: lib/mishka_cms_core/activity/activity_entry.ex:190
 #, elixir-autogen, icu-format
 msgid "Actor"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:795
+#: lib/mishka_cms_core/runtime/resources/site.ex:815
 #, elixir-autogen, icu-format
 msgid "Add Origin"
 msgstr ""
@@ -216,9 +216,9 @@ msgid "Add this code under Settings → Languages as well, or its URL answers 40
 msgstr ""
 
 #: lib/mishka_cms_core/notify/notification.ex:208
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:481
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:703
-#: lib/mishka_cms_core_web/templates/notification_card.ex:432
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:480
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:702
+#: lib/mishka_cms_core_web/templates/notification_card.ex:433
 #, elixir-autogen, icu-format
 msgid "All"
 msgstr ""
@@ -228,7 +228,7 @@ msgstr ""
 msgid "All types"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:798
+#: lib/mishka_cms_core/runtime/resources/site.ex:818
 #, elixir-autogen, icu-format
 msgid "Allowed Origins"
 msgstr ""
@@ -346,7 +346,7 @@ msgstr ""
 msgid "Confirmed"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:279
+#: lib/mishka_cms_core/activity/activity_entry.ex:280
 #: lib/mishka_cms_core/runtime/resources/layout.ex:797
 #: lib/mishka_cms_core/runtime/resources/page.ex:1042
 #, elixir-autogen, icu-format
@@ -387,7 +387,7 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:220
+#: lib/mishka_cms_core/activity/activity_entry.ex:221
 #, elixir-autogen, icu-format
 msgid "Date"
 msgstr ""
@@ -715,7 +715,7 @@ msgstr ""
 msgid "Load more"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:115
+#: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:116
 #, elixir-autogen, icu-format
 msgid "Make {$host} the master site? From now on masters sign in only at {$host}, so you will be signed out here."
 msgstr ""
@@ -732,7 +732,7 @@ msgstr ""
 msgid "Markdown"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:807
+#: lib/mishka_cms_core/runtime/resources/site.ex:827
 #, elixir-autogen, icu-format
 msgid "Master Site"
 msgstr ""
@@ -892,7 +892,7 @@ msgstr ""
 msgid "Remove"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:324
+#: lib/mishka_cms_core/activity/activity_entry.ex:325
 #, elixir-autogen, icu-format
 msgid "Resource"
 msgstr ""
@@ -953,7 +953,7 @@ msgstr ""
 msgid "Schema (JSON)"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:333
+#: lib/mishka_cms_core/activity/activity_entry.ex:334
 #: lib/mishka_cms_core/runtime/resources/head_code.ex:206
 #: lib/mishka_cms_core/runtime/resources/layout.ex:372
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:128
@@ -1003,14 +1003,14 @@ msgstr ""
 msgid "Select site..."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:270
+#: lib/mishka_cms_core/activity/activity_entry.ex:271
 #: lib/mishka_cms_core/notify/notification.ex:189
 #, elixir-autogen, icu-format
 msgid "Severity"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:352
-#: lib/mishka_cms_core/activity/activity_entry.ex:241
+#: lib/mishka_cms_core/activity/activity_entry.ex:242
 #: lib/mishka_cms_core/mail/delivery.ex:141
 #: lib/mishka_cms_core/runtime/resources/component.ex:455
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:498
@@ -1051,7 +1051,7 @@ msgstr ""
 msgid "Slots"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:287
+#: lib/mishka_cms_core/activity/activity_entry.ex:288
 #, elixir-autogen, icu-format
 msgid "Source"
 msgstr ""
@@ -1378,18 +1378,18 @@ msgstr ""
 msgid "Add translation"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:323
+#: lib/mishka_cms_core/activity/activity_entry.ex:324
 #, elixir-autogen, icu-format
 msgid "All resources"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:269
+#: lib/mishka_cms_core/activity/activity_entry.ex:270
 #: lib/mishka_cms_core/notify/notification.ex:188
 #, elixir-autogen, icu-format
 msgid "All severities"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:286
+#: lib/mishka_cms_core/activity/activity_entry.ex:287
 #, elixir-autogen, icu-format
 msgid "All sources"
 msgstr ""
@@ -1444,7 +1444,7 @@ msgstr ""
 msgid "Archived {$succeeded} component(s); {$failed} failed."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:280
+#: lib/mishka_cms_core/activity/activity_entry.ex:281
 #, elixir-autogen, icu-format
 msgid "Background"
 msgstr ""
@@ -1571,7 +1571,7 @@ msgstr ""
 msgid "Drafts"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:263
+#: lib/mishka_cms_core/activity/activity_entry.ex:264
 #: lib/mishka_cms_core/notify/notification.ex:183
 #, elixir-autogen, icu-format
 msgid "Error"
@@ -1606,8 +1606,8 @@ msgid "General"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:367
-#: lib/mishka_cms_core/activity/activity_entry.ex:896
-#: lib/mishka_cms_core/activity/activity_entry.ex:899
+#: lib/mishka_cms_core/activity/activity_entry.ex:897
+#: lib/mishka_cms_core/activity/activity_entry.ex:900
 #, elixir-autogen, icu-format
 msgid "Global"
 msgstr ""
@@ -1647,7 +1647,7 @@ msgstr ""
 msgid "Inactive"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:261
+#: lib/mishka_cms_core/activity/activity_entry.ex:262
 #: lib/mishka_cms_core/notify/notification.ex:180
 #, elixir-autogen, icu-format
 msgid "Info"
@@ -1679,7 +1679,7 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:402
+#: lib/mishka_cms_core/activity/activity_entry.ex:403
 #, elixir-autogen, icu-format
 msgid "Load more events"
 msgstr ""
@@ -1742,8 +1742,8 @@ msgstr ""
 msgid "No layouts found"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:419
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:144
+#: lib/mishka_cms_core/activity/activity_entry.ex:420
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:145
 #, elixir-autogen, icu-format
 msgid "No matching events"
 msgstr ""
@@ -1960,8 +1960,8 @@ msgstr ""
 msgid "Restored as inactive — activate it to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:332
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:706
+#: lib/mishka_cms_core/activity/activity_entry.ex:333
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:705
 #, elixir-autogen, icu-format
 msgid "Search events…"
 msgstr ""
@@ -2037,7 +2037,7 @@ msgstr ""
 msgid "Video"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:262
+#: lib/mishka_cms_core/activity/activity_entry.ex:263
 #: lib/mishka_cms_core/notify/notification.ex:182
 #, elixir-autogen, icu-format
 msgid "Warning"
@@ -2126,7 +2126,7 @@ msgstr ""
 
 #: lib/mishka_cms_core/mail/delivery.ex:88
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:555
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:236
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:237
 #, elixir-autogen, icu-format
 msgid "To"
 msgstr ""
@@ -2188,7 +2188,7 @@ msgid "Who may open this page; empty means everyone. If the page shows records, 
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/redirect.ex:508
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:228
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:229
 #, elixir-autogen, icu-format
 msgid "From"
 msgstr ""
@@ -2316,7 +2316,7 @@ msgstr ""
 msgid "Retry"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:310
+#: lib/mishka_cms_core/activity/activity_entry.ex:311
 #: lib/mishka_cms_core_web/templates/_card_chrome.ex:937
 #, elixir-autogen, icu-format
 msgid "Show"
@@ -2340,7 +2340,7 @@ msgstr ""
 msgid "Deactivate"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:347
+#: lib/mishka_cms_core/activity/activity_entry.ex:348
 #, elixir-autogen, icu-format
 msgid "Details"
 msgstr ""
@@ -2391,12 +2391,12 @@ msgstr ""
 msgid "Any kind"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:379
+#: lib/mishka_cms_core/activity/activity_entry.ex:380
 #, elixir-autogen, icu-format
 msgid "Bring back"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:164
+#: lib/mishka_cms_core/activity/activity_entry.ex:165
 #, elixir-autogen, icu-format
 msgid "Failed"
 msgstr ""
@@ -2406,8 +2406,8 @@ msgstr ""
 msgid "Pages"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:171
-#: lib/mishka_cms_core/activity/activity_entry.ex:264
+#: lib/mishka_cms_core/activity/activity_entry.ex:172
+#: lib/mishka_cms_core/activity/activity_entry.ex:265
 #, elixir-autogen, icu-format
 msgid "Skipped"
 msgstr ""
@@ -2542,7 +2542,7 @@ msgstr ""
 msgid "Where the code loads scripts from or sends data to. Each is added to this site's Content Security Policy."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:363
+#: lib/mishka_cms_core/activity/activity_entry.ex:364
 #, elixir-autogen, icu-format
 msgid "Skip"
 msgstr ""
@@ -2562,7 +2562,7 @@ msgstr ""
 msgid "{$n}m"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:281
+#: lib/mishka_cms_core/activity/activity_entry.ex:282
 #, elixir-autogen, icu-format
 msgid "Emails"
 msgstr ""
@@ -2649,17 +2649,17 @@ msgstr ""
 msgid "This action cannot be undone."
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:314
+#: lib/mishka_cms_core/activity/activity_entry.ex:315
 #, elixir-autogen, icu-format
 msgid "Finished jobs"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:313
+#: lib/mishka_cms_core/activity/activity_entry.ex:314
 #, elixir-autogen, icu-format
 msgid "Hide"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:459
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:458
 #, elixir-autogen, icu-format
 msgid "{$count}+ events"
 msgstr ""
@@ -2670,7 +2670,7 @@ msgstr ""
 msgid "0 items"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:75
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:76
 #, elixir-autogen, icu-format
 msgid "Activity Timeline"
 msgstr ""
@@ -2685,7 +2685,7 @@ msgstr ""
 msgid "Ascending — click for descending"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:306
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:307
 #, elixir-autogen, icu-format
 msgid "Clear"
 msgstr ""
@@ -2716,8 +2716,8 @@ msgstr ""
 msgid "Load earlier"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:606
-#: lib/mishka_cms_core_web/templates/notification_card.ex:402
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:605
+#: lib/mishka_cms_core_web/templates/notification_card.ex:403
 #, elixir-autogen, icu-format
 msgid "Loading..."
 msgstr ""
@@ -2769,7 +2769,7 @@ msgstr ""
 msgid "Previous"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/notification_card.ex:437
+#: lib/mishka_cms_core_web/templates/notification_card.ex:438
 #, elixir-autogen, icu-format
 msgid "Search notifications…"
 msgstr ""
@@ -2780,21 +2780,21 @@ msgid "Search…"
 msgstr ""
 
 #: lib/mishka_cms_core_web/templates/_card_chrome.ex:441
-#: lib/mishka_cms_core_web/templates/notification_card.ex:349
+#: lib/mishka_cms_core_web/templates/notification_card.ex:350
 #, elixir-autogen, icu-format
 msgid "Select all"
 msgstr ""
 
 #: lib/mishka_cms_core_web/templates/_card_chrome.ex:538
 #: lib/mishka_cms_core_web/templates/_card_chrome.ex:552
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:632
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:631
 #, elixir-autogen, icu-format
 msgid "Showing {$first}–{$last} of {$total}"
 msgstr ""
 
 #: lib/mishka_cms_core_web/templates/_card_chrome.ex:545
 #: lib/mishka_cms_core_web/templates/_card_chrome.ex:561
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:639
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:638
 #, elixir-autogen, icu-format
 msgid "Showing 0 of {$total}"
 msgstr ""
@@ -2804,17 +2804,17 @@ msgstr ""
 msgid "Sort by"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:449
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:448
 #, elixir-autogen, icu-format
 msgid "Today · {$date}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:148
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:149
 #, elixir-autogen, icu-format
 msgid "Try a different severity or search term."
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:81
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:82
 #, elixir-autogen, icu-format
 msgid "Vertical timeline for an activity log"
 msgstr ""
@@ -2829,17 +2829,17 @@ msgstr ""
 msgid "Shown instead of the email address"
 msgstr ""
 
-#: lib/mishka_cms_core_web/templates/activity_timeline.ex:463
+#: lib/mishka_cms_core_web/templates/activity_timeline.ex:462
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} event}}\n* {{{$count} events}}"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:301
+#: lib/mishka_cms_core/activity/activity_entry.ex:302
 #, elixir-autogen, icu-format
 msgid "Every job"
 msgstr ""
 
-#: lib/mishka_cms_core/activity/activity_entry.ex:302
+#: lib/mishka_cms_core/activity/activity_entry.ex:303
 #, elixir-autogen, icu-format
 msgid "Jobs of"
 msgstr ""
@@ -3289,4 +3289,14 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/translation.ex:346
 #, elixir-autogen, icu-format
 msgid "Delete the word “{$key}” in every language? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:802
+#, elixir-autogen, icu-format
+msgid "Time zone of this site"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:805
+#, elixir-autogen, icu-format
+msgid "Your browser's, until you pick another. Schedules and \"today\" on the site follow it. Change it later in Settings, General."
 msgstr ""

@@ -20,6 +20,14 @@ defmodule MishkaCmsCore.Localized do
       Localized.compact(8429)                                 #=> "8.4K"
       Localized.list(["French", "Arabic"])                    #=> "French and Arabic"
 
+  A moment is told on the clock of the site the process works for, `:Hm` of `~U[2025-07-03 18:04:00Z]`
+  is `20:04` on a page of a site in Berlin: `MishkaCmsCore.Runtime.TimeZones` says how a process knows its
+  site, and what "today" is there. `:time_zone` names another clock. A `NaiveDateTime` is read as UTC,
+  as the database keeps it; a `DateTime` already on a clock other than UTC keeps it, and so do a
+  `Date` and a `Time`, which are no moments.
+
+      Localized.time(~U[2025-07-03 18:04:00Z], :Hm, time_zone: "Asia/Tokyo") #=> "03:04"
+
   A format is a CLDR one: `:short`, `:medium`, `:long` or `:full`, or a skeleton such as `:yMMMd`
   (`Jul 3, 2025`), `:MMMd` (`Jul 3`), `:yMMMM` (`July 2025`), `:MMMEd` (`Thu, Jul 3`), `:MMMdHm`
   (`Jul 3, 18:04`) or `:Hm` (`18:04`), which each language writes in its own order.
@@ -35,6 +43,8 @@ defmodule MishkaCmsCore.Localized do
   Nothing here raises: a value none of these functions can write reads as `""`.
   """
 
+  alias MishkaCmsCore.Runtime.TimeZones
+
   @doc """
   A date — of a `Date`, `DateTime` or `NaiveDateTime` — in `format`, `:medium` by default.
 
@@ -45,7 +55,7 @@ defmodule MishkaCmsCore.Localized do
   def date(value, format \\ :medium, opts \\ [])
 
   def date(%struct{} = value, format, opts) when struct in [Date, DateTime, NaiveDateTime],
-    do: write(&Localize.Date.to_string/2, value, [{:format, format} | opts])
+    do: write_moment(&Localize.Date.to_string/2, value, [{:format, format} | opts])
 
   def date(_no_date, _format, _opts), do: ""
 
@@ -57,7 +67,7 @@ defmodule MishkaCmsCore.Localized do
   def time(value, format \\ :short, opts \\ [])
 
   def time(%struct{} = value, format, opts) when struct in [Time, DateTime, NaiveDateTime],
-    do: write(&Localize.Time.to_string/2, value, [{:format, format} | opts])
+    do: write_moment(&Localize.Time.to_string/2, value, [{:format, format} | opts])
 
   def time(_no_time, _format, _opts), do: ""
 
@@ -70,7 +80,7 @@ defmodule MishkaCmsCore.Localized do
   def datetime(value, format \\ :medium, opts \\ [])
 
   def datetime(%struct{} = value, format, opts) when struct in [DateTime, NaiveDateTime],
-    do: write(&Localize.DateTime.to_string/2, value, [{:format, format} | opts])
+    do: write_moment(&Localize.DateTime.to_string/2, value, [{:format, format} | opts])
 
   def datetime(_no_datetime, _format, _opts), do: ""
 
@@ -79,7 +89,7 @@ defmodule MishkaCmsCore.Localized do
   `yesterday`, `last month`, `in 2 days` — in the largest unit that says it.
 
   Options: `:format` — `:standard` (default), `:short` (`3 hr. ago`) or `:narrow` (`3h ago`);
-  `:relative_to` — the moment it is measured from, now by default.
+  `:relative_to` — the moment it is measured from, now by default; for a `Date` the site's today.
   """
   @spec ago(term(), keyword()) :: String.t()
   def ago(value, opts \\ [])
@@ -97,7 +107,7 @@ defmodule MishkaCmsCore.Localized do
 
   defp now(%DateTime{}), do: DateTime.utc_now()
   defp now(%NaiveDateTime{}), do: NaiveDateTime.utc_now()
-  defp now(%Date{}), do: Date.utc_today()
+  defp now(%Date{}), do: TimeZones.today()
 
   @doc """
   A number with the language's digits and separators: `1,284` in English, `1.284` in German,
@@ -281,6 +291,9 @@ defmodule MishkaCmsCore.Localized do
   writes in its own order, and as `:medium` when its fields make none. A format of numbers alone
   (`"%Y-%m-%d"`) stays as written: it is the same in every language.
 
+  A moment is told on the site's clock, as everywhere here. A page's own fixed format goes through this
+  too, in place of `Calendar.strftime/2`, which writes UTC.
+
       gervaz_date(~D[2026-08-13], "%b %d, %Y")  #=> "Aug 13, 2026"
       gervaz_date(~D[2026-08-13], "%Y-%m-%d")   #=> "2026-08-13"
   """
@@ -292,7 +305,7 @@ defmodule MishkaCmsCore.Localized do
 
     case Enum.any?(directives, &(&1 in @named_directives)) do
       true -> named(value, skeleton(directives))
-      false -> Calendar.strftime(value, format)
+      false -> value |> on_clock(nil) |> Calendar.strftime(format)
     end
   end
 
@@ -311,6 +324,22 @@ defmodule MishkaCmsCore.Localized do
   defp named(%Date{} = value, format), do: date(value, format)
   defp named(%Time{} = value, format), do: time(value, format)
   defp named(value, format), do: datetime(value, format)
+
+  defp write_moment(fun, value, opts) do
+    {zone, opts} = Keyword.pop(opts, :time_zone)
+    write(fun, on_clock(value, zone), opts)
+  end
+
+  # `nil` is the process's clock, which only a moment in UTC is put on: one that carries another was
+  # put on it by its caller.
+  defp on_clock(%NaiveDateTime{} = value, zone),
+    do: value |> DateTime.from_naive!("Etc/UTC") |> on_clock(zone)
+
+  defp on_clock(%DateTime{time_zone: "Etc/UTC"} = value, nil),
+    do: TimeZones.shift(value, TimeZones.current())
+
+  defp on_clock(%DateTime{} = value, zone) when is_binary(zone), do: TimeZones.shift(value, zone)
+  defp on_clock(value, _zone), do: value
 
   defp write(fun, value, opts) do
     case fun.(value, reader(opts)) do

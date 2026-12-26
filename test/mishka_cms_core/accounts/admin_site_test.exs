@@ -10,7 +10,9 @@ defmodule MishkaCmsCore.Test.Accounts.AdminSiteTest do
   use MishkaCmsCore.DataCase, async: false
 
   alias MishkaCmsCore.Accounts.AdminSite
-  alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState}
+  alias MishkaCmsCore.Runtime.TimeZones
+  alias MishkaCmsCore.Settings
 
   setup do
     SiteState.clear()
@@ -63,6 +65,23 @@ defmodule MishkaCmsCore.Test.Accounts.AdminSiteTest do
 
     assert :ok = AdminSite.keep(master, AdminSite.all())
     assert %{admin_site: "all", current_user: %{site_id: nil}} = mount(master)
+  end
+
+  test "the page tells time on the picked site's clock, and on the Global one for All sites", %{
+    master: master,
+    site_b: site_b
+  } do
+    snapshot = SettingsState.snapshot()
+    on_exit(fn -> SettingsState.restore(snapshot) end)
+    {:ok, _} = Settings.put("site.time_zone", "Asia/Tokyo", site_id: site_b.id)
+
+    :ok = AdminSite.keep(master, site_b.id)
+    mount(master)
+    assert TimeZones.current() == "Asia/Tokyo"
+
+    :ok = AdminSite.keep(master, AdminSite.all())
+    mount(master)
+    assert TimeZones.current() == "Etc/UTC"
   end
 
   test "a pick another open page of the master made reaches them on their topic", %{
