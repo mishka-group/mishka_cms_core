@@ -224,6 +224,27 @@ defmodule MishkaCmsCore.Application do
     end
   end
 
+  @doc """
+  Makes the clock of a gervaz table and form the one of the site the page works in
+  (`MishkaCmsCore.Runtime.TimeZones.current/0`), so a time typed in a form means the time its pages
+  show and "Created at" counts the site's days. A host that set its own with
+  `config :mishka_gervaz, :time_zone, ...` keeps it, with its own words for a zone. Called once at boot.
+  """
+  @spec put_gervaz_time_zone() :: :ok
+  def put_gervaz_time_zone do
+    if Application.get_env(:mishka_gervaz, :time_zone) == nil do
+      Application.put_env(:mishka_gervaz, :time_zone, {MishkaCmsCore.Runtime.TimeZones, :current})
+
+      Application.put_env(
+        :mishka_gervaz,
+        :time_zone_name,
+        {MishkaCmsCore.Runtime.TimeZones, :name}
+      )
+    end
+
+    :ok
+  end
+
   @impl true
   def start(_type, _args) do
     :ok = MishkaCmsCore.Runtime.Handlers.BootHandler.new_boot_id()
@@ -231,6 +252,7 @@ defmodule MishkaCmsCore.Application do
     :ok = MishkaCmsCore.Runtime.Media.allow_loaders!(:picture)
     :ok = MishkaCmsCore.Isolated.warn_ignored_mode()
     :ok = put_gervaz_date_formatter()
+    :ok = put_gervaz_time_zone()
 
     # Runtime module compilation picks its supervisor partition off this counter, so it exists
     # before anything can compile a page, layout or component.

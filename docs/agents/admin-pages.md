@@ -183,6 +183,9 @@ cells of a gervaz table do it for you on an admin page, a public page and in a t
   day groups by the quarter of an hour and is summed with `TimeZones.day_totals/1`; no SQL names a zone.
 - **A job or a process of your own** has no site: `TimeZones.using(site_id, fn -> ... end)`, or `TimeZones.site(site_id)`,
   `now/1`, `today/1` and `starts_at/2` by the site's id.
+- **A gervaz form and table** follow the same clock: a `:datetime` field shows and takes the site's time, says the zone under
+  it and saves UTC, and a `:date_range` counts the site's days. A hook of a form (`on_validate`, `before_save`) gets UTC:
+  convert nothing (`MishkaGervaz.Clock`, from gervaz 0.0.17).
 - **A page that works in a site of its own choosing** says so with `TimeZones.put_site(site_id)`.
 - **A field that takes a zone** is a `:select` in `:search` mode over `TimeZones.choices/0`, checked with `TimeZones.cast/1`.
 

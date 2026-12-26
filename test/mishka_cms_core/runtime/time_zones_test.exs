@@ -15,12 +15,15 @@ defmodule MishkaCmsCore.Runtime.TimeZonesTest do
   import Phoenix.LiveViewTest, only: [rendered_to_string: 1]
 
   alias MishkaCmsCore.Activity.{ActivityEntry, Query}
+  alias MishkaCmsCore.Install.Bootstrap
   alias MishkaCmsCore.Localized
   alias MishkaCmsCore.Runtime.{Languages, LiveViewHelpers, Site, TimeZones, Translations}
   alias MishkaCmsCore.Runtime.States.SettingsState
   alias MishkaCmsCore.Settings
   alias MishkaCmsCoreWeb.Templates.ActivityTimeline
+  alias MishkaGervaz.Form.Types.Field.DateTime, as: DateTimeField
   alias MishkaGervaz.Messages
+  alias MishkaGervaz.Table.Types.Filter.DateRange
   alias MishkaGervaz.Table.Web.State
 
   setup do
@@ -63,6 +66,68 @@ defmodule MishkaCmsCore.Runtime.TimeZonesTest do
       assert {:ok, zone} = TimeZones.cast("Asia/Kolkata")
       assert {:ok, ^zone} = TimeZones.cast("Asia/Calcutta")
       assert zone in TimeZones.known()
+    end
+  end
+
+  test "a zone nobody knows does not stop an install: the first site follows the Global one" do
+    {:ok, _} = Settings.put("site.time_zone", "America/New_York")
+    answers = %{site_name: "First", host: "first.example.com", time_zone: "Mars/Olympus"}
+
+    assert {:ok, %{site: site}} = Bootstrap.run_part("site", answers, %{}, fn _said -> :ok end)
+    assert Settings.get_own("site.time_zone", nil, site.id) == nil
+    assert TimeZones.site(site.id) == "America/New_York"
+  end
+
+  describe "a gervaz form and table" do
+    setup do
+      :ok = MishkaCmsCore.Application.put_gervaz_time_zone()
+    end
+
+    test "are given the clock of the site of the process, and its words", %{berlin: berlin} do
+      assert Application.get_env(:mishka_gervaz, :time_zone) == {TimeZones, :current}
+      assert Application.get_env(:mishka_gervaz, :time_zone_name) == {TimeZones, :name}
+
+      :ok = TimeZones.put_site(berlin.id)
+      assert apply(TimeZones, :current, []) == "Europe/Berlin"
+      assert apply(TimeZones, :name, ["Europe/Berlin"]) == "Central European Time, Berlin"
+    end
+
+    test "keep the clock a host set" do
+      Application.put_env(:mishka_gervaz, :time_zone, {__MODULE__, :host_clock})
+      Application.delete_env(:mishka_gervaz, :time_zone_name)
+
+      on_exit(fn ->
+        Application.delete_env(:mishka_gervaz, :time_zone)
+        MishkaCmsCore.Application.put_gervaz_time_zone()
+      end)
+
+      :ok = MishkaCmsCore.Application.put_gervaz_time_zone()
+      assert Application.get_env(:mishka_gervaz, :time_zone) == {__MODULE__, :host_clock}
+      assert Application.get_env(:mishka_gervaz, :time_zone_name) == nil
+    end
+
+    @tag skip: if(Code.ensure_loaded?(MishkaGervaz.Clock), do: false, else: "needs gervaz 0.0.17")
+    test "take a typed time, and count a day, on it", %{berlin: berlin, tokyo: tokyo} do
+      written =
+        for at <- [~U[2026-07-01 21:59:00.000000Z], ~U[2026-07-01 22:00:00.000000Z]],
+            do: Ash.Seed.update!(create_site!(), %{inserted_at: at})
+
+      for {site, typed, found} <- [
+            {berlin, "2026-07-02T07:00:00", [List.last(written).id]},
+            {tokyo, "2026-07-02T00:00:00", Enum.map(written, & &1.id)}
+          ] do
+        :ok = TimeZones.put_site(site.id)
+
+        assert DateTimeField.clamp(%{type: :datetime}, ~D[2026-07-02], {9, 0}) == typed
+
+        rows =
+          Site
+          |> Ash.Query.new()
+          |> DateRange.build_query(:inserted_at, %{from: ~D[2026-07-02], to: ~D[2026-07-02]})
+          |> Ash.read!(authorize?: false)
+
+        assert rows |> Enum.map(& &1.id) |> Enum.sort() == Enum.sort(found)
+      end
     end
   end
 

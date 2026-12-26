@@ -16,7 +16,7 @@ master's, **user** each person's own.
 | `site.tagline` | string | empty | both | the line under it |
 | `site.logo` `site.favicon` `site.app_icon` | image | empty | both | the pictures of the site |
 | `site.app_short_name` `site.theme_color` `site.background_color` | string | empty | site | the web manifest |
-| `site.time_zone` | string | `Etc/UTC` | both | the clock of the site: its times, its "today" and its schedules (`MishkaCmsCore.Runtime.TimeZones`). A new site is offered the one of its maker's browser |
+| `site.time_zone` | string | `Etc/UTC` | both | the clock of the site: its times, its "today" and its schedules (`MishkaCmsCore.Runtime.TimeZones`). A new site is offered the one of its maker's browser, and the first site takes the one of the browser it was installed from. A `:datetime` field of a gervaz form takes its time on it |
 | `site.languages` | list | the default language | both | the languages; the first is the main one |
 | `site.language_urls` | select | `prefix_others` | both | which languages have a prefix in the address |
 | `site.allowed_languages` `site.required_languages` | list | empty | master | what sites may, and must, publish in |

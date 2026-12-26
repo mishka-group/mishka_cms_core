@@ -19,5 +19,9 @@ SPDX-License-Identifier: Apache-2.0
   `settings_live_test.exs`, `site_index_test.exs`, `dashboard_home_test.exs`, `admin_site_test.exs`, `admin_hooks.test.js`.
 - **Files for agents:** `docs/agents/admin-pages.md`, `usage-rules/settings.md`, `usage-rules/api.md`, `GLOSSARY.md`, `TODO.md`,
   `CHANGELOG.md` updated. No guess, no ADR, no shared file.
-- **Next:** the three lines of `TODO.md` that name #255. An extension that shifts a time by hand can stop.
+- **gervaz:** `MishkaCmsCore.Application.put_gervaz_time_zone/0` fills its `:time_zone` hook
+  ([gervaz#94](https://github.com/mishka-group/mishka_gervaz/pull/94)) at boot. gervaz reads it from 0.0.17 on; with an older one
+  nothing changes, and one test of `time_zones_test.exs` is skipped.
+- **The first site:** `MishkaCmsCore.Install.Bootstrap` takes `:time_zone`; the installer's page of the host sends it.
+- **Next:** the line of `TODO.md` that names #255. An extension that shifts a time by hand can stop.
 - **Questions for the owner:** none.
