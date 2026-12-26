@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.11
 
+- The search of the Users table finds an account by the words of its name or address in any order: "fischer lena" finds Lena Fischer, and "lena fischer" an account without a name whose address says it. The whole text was looked for as one piece. It searches the accounts its reader may read, as before
 - An agent's change of what visitors see asks a person first, and what they do not see yet runs alone (`MishkaCmsCore.Agent.CoreActions`). `create` and `update` of a page, layout, component, error page, JS hook, stylesheet or redirect ask when the record is active or the call makes it active (`{:ask, when: [active: [true]]}`), as a new one is unless the call says `active: false`; `unarchive` of these and of a media file, a media file's `update`, and a site's `update` and `activate` ask every time. A change of an inactive record and of a draft runs alone, as before
 - "Back to Dashboard" of the Users page opens the dashboard; it led to an address with no page. A test opens every admin page and looks each of its links up in the router
 - "Select all" over an empty list of cards, and of notifications, is shut: there is no row to pick (`MishkaCmsCoreWeb.Templates.CardChrome.nothing_to_select?/1`)
