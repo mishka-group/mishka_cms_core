@@ -201,6 +201,15 @@ defmodule MishkaCmsCore.Runtime.SettingPoliciesTest do
       assert {:error, %Ash.Error.Forbidden{}} =
                tenant_set(nil, site.id, %{key: "site.title", value: %{"value" => "Nope"}})
     end
+
+    test "is REFUSED the shared GLOBAL rows, not answered them", %{master: master, site: site} do
+      assert {:ok, _} = master_set(master, %{key: "cms.offline", value: %{"value" => true}})
+
+      for tenant <- [nil, site.id] do
+        assert {:error, %Ash.Error.Forbidden{}} =
+                 Ash.read(Setting, actor: nil, tenant: tenant, authorize_with: :error)
+      end
+    end
   end
 
   describe "two tenants in the same table" do

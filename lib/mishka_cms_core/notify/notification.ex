@@ -457,6 +457,7 @@ defmodule MishkaCmsCore.Notify.Notification do
 
     # The privacy boundary: a user may only read/update/destroy their OWN notifications.
     policy action_type([:read, :update, :destroy]) do
+      forbid_unless actor_present()
       authorize_if expr(user_id == ^actor(:id))
     end
 
