@@ -12,26 +12,26 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: lib/mishka_cms_core/runtime/resources/component.ex:410
-#: lib/mishka_cms_core/runtime/resources/component.ex:799
+#: lib/mishka_cms_core/runtime/resources/component.ex:849
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:403
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:755
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:805
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:241
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:253
 #: lib/mishka_cms_core/runtime/resources/layout.ex:312
 #: lib/mishka_cms_core/runtime/resources/layout.ex:407
 #: lib/mishka_cms_core/runtime/resources/page.ex:411
 #: lib/mishka_cms_core/runtime/resources/page.ex:510
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:220
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:232
-#: lib/mishka_cms_core/runtime/resources/site.ex:343
-#: lib/mishka_cms_core/runtime/resources/site.ex:464
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:221
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:233
+#: lib/mishka_cms_core/runtime/resources/site.ex:344
+#: lib/mishka_cms_core/runtime/resources/site.ex:465
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:253
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:263
 #, elixir-autogen, icu-format
 msgid "Active"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:310
+#: lib/mishka_cms_core/runtime/resources/site.ex:311
 #, elixir-autogen, icu-format
 msgid "Mode"
 msgstr ""
@@ -41,7 +41,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:231
 #: lib/mishka_cms_core/runtime/resources/layout.ex:289
 #: lib/mishka_cms_core/runtime/resources/page.ex:383
-#: lib/mishka_cms_core/runtime/resources/site.ex:320
+#: lib/mishka_cms_core/runtime/resources/site.ex:321
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:243
 #, elixir-autogen, icu-format
 msgid "Priority"
@@ -82,52 +82,52 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$translations} is deleted for good.}}\n* {{{$translations} are deleted for good.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:852
+#: lib/mishka_cms_core/runtime/resources/component.ex:902
 #, elixir-autogen, icu-format
 msgid "+ Add Attribute"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:775
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:825
 #, elixir-autogen, icu-format
 msgid "+ Add Error Page"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1035
+#: lib/mishka_cms_core/runtime/resources/page.ex:1087
 #, elixir-autogen, icu-format
 msgid "+ Add Event"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:972
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:823
-#: lib/mishka_cms_core/runtime/resources/layout.ex:755
-#: lib/mishka_cms_core/runtime/resources/page.ex:1141
+#: lib/mishka_cms_core/runtime/resources/component.ex:1022
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:873
+#: lib/mishka_cms_core/runtime/resources/layout.ex:807
+#: lib/mishka_cms_core/runtime/resources/page.ex:1193
 #, elixir-autogen, icu-format
 msgid "+ Add Helper Function"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1059
+#: lib/mishka_cms_core/runtime/resources/page.ex:1111
 #, elixir-autogen, icu-format
 msgid "+ Add Info Handler"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:717
-#: lib/mishka_cms_core/runtime/resources/page.ex:1084
+#: lib/mishka_cms_core/runtime/resources/layout.ex:769
+#: lib/mishka_cms_core/runtime/resources/page.ex:1136
 #, elixir-autogen, icu-format
 msgid "+ Add Resource Link"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:725
-#: lib/mishka_cms_core/runtime/resources/page.ex:961
+#: lib/mishka_cms_core/runtime/resources/layout.ex:777
+#: lib/mishka_cms_core/runtime/resources/page.ex:1013
 #, elixir-autogen, icu-format
 msgid "+ Add SEO Tag"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:906
+#: lib/mishka_cms_core/runtime/resources/component.ex:956
 #, elixir-autogen, icu-format
 msgid "+ Add Slot"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1092
+#: lib/mishka_cms_core/runtime/resources/page.ex:1144
 #, elixir-autogen, icu-format
 msgid "+ Add Upload"
 msgstr ""
@@ -147,14 +147,14 @@ msgstr ""
 msgid "A language code — fr, de…"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:66
-#: lib/mishka_cms_core/runtime/resources/site.ex:390
-#: lib/mishka_cms_core/runtime/resources/site.ex:448
+#: lib/mishka_cms_core/runtime/resources/site.ex:67
+#: lib/mishka_cms_core/runtime/resources/site.ex:391
+#: lib/mishka_cms_core/runtime/resources/site.ex:449
 #, elixir-autogen, icu-format
 msgid "API Only"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1112
+#: lib/mishka_cms_core/runtime/resources/page.ex:1164
 #, elixir-autogen, icu-format
 msgid "Accepted Types"
 msgstr ""
@@ -182,15 +182,15 @@ msgstr ""
 msgid "Actor"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:713
+#: lib/mishka_cms_core/runtime/resources/site.ex:795
 #, elixir-autogen, icu-format
 msgid "Add Origin"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:1001
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:590
-#: lib/mishka_cms_core/runtime/resources/layout.ex:784
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:623
+#: lib/mishka_cms_core/runtime/resources/component.ex:1051
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:643
+#: lib/mishka_cms_core/runtime/resources/layout.ex:836
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:675
 #, elixir-autogen, icu-format
 msgid "Add Permission"
 msgstr ""
@@ -210,7 +210,7 @@ msgstr ""
 msgid "Add language"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:828
+#: lib/mishka_cms_core/runtime/resources/page.ex:880
 #, elixir-autogen, icu-format
 msgid "Add this code under Settings → Languages as well, or its URL answers 404."
 msgstr ""
@@ -223,12 +223,12 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:526
+#: lib/mishka_cms_core/runtime/resources/media.ex:527
 #, elixir-autogen, icu-format
 msgid "All types"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:716
+#: lib/mishka_cms_core/runtime/resources/site.ex:798
 #, elixir-autogen, icu-format
 msgid "Allowed Origins"
 msgstr ""
@@ -239,8 +239,17 @@ msgstr ""
 msgid "App base"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:666
-#: lib/mishka_cms_core/runtime/resources/site.ex:596
+#: lib/mishka_cms_core/runtime/resources/component.ex:680
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:639
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:455
+#: lib/mishka_cms_core/runtime/resources/layout.ex:563
+#: lib/mishka_cms_core/runtime/resources/media.ex:669
+#: lib/mishka_cms_core/runtime/resources/media.ex:720
+#: lib/mishka_cms_core/runtime/resources/page.ex:668
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:399
+#: lib/mishka_cms_core/runtime/resources/site.ex:648
+#: lib/mishka_cms_core/runtime/resources/site.ex:653
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:495
 #, elixir-autogen, icu-format
 msgid "Archive"
 msgstr ""
@@ -250,7 +259,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{Archive {$translations}? You can restore it later.}}\n* {{Archive {$translations}? You can restore them later.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:701
+#: lib/mishka_cms_core/runtime/resources/media.ex:710
 #, elixir-autogen, icu-format
 msgid "Archive selected media files?"
 msgstr ""
@@ -260,27 +269,17 @@ msgstr ""
 msgid "Archive the translations"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:660
-#, elixir-autogen, icu-format
-msgid "Are you sure you want to archive this media?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/media.ex:684
-#, elixir-autogen, icu-format
-msgid "Are you sure? This will permanently delete the file!"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/component.ex:985
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:836
-#: lib/mishka_cms_core/runtime/resources/layout.ex:768
-#: lib/mishka_cms_core/runtime/resources/page.ex:1154
+#: lib/mishka_cms_core/runtime/resources/component.ex:1035
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:886
+#: lib/mishka_cms_core/runtime/resources/layout.ex:820
+#: lib/mishka_cms_core/runtime/resources/page.ex:1206
 #, elixir-autogen, icu-format
 msgid "Arguments"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:851
-#: lib/mishka_cms_core/runtime/resources/layout.ex:738
-#: lib/mishka_cms_core/runtime/resources/page.ex:983
+#: lib/mishka_cms_core/runtime/resources/component.ex:901
+#: lib/mishka_cms_core/runtime/resources/layout.ex:790
+#: lib/mishka_cms_core/runtime/resources/page.ex:1035
 #, elixir-autogen, icu-format
 msgid "Attributes"
 msgstr ""
@@ -296,7 +295,7 @@ msgstr ""
 msgid "Basic Information"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:844
+#: lib/mishka_cms_core/runtime/resources/component.ex:894
 #, elixir-autogen, icu-format
 msgid "Body"
 msgstr ""
@@ -307,7 +306,7 @@ msgstr ""
 msgid "CSS"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:616
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:668
 #, elixir-autogen, icu-format
 msgid "CSS content"
 msgstr ""
@@ -340,23 +339,23 @@ msgid "Confirmed"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:279
-#: lib/mishka_cms_core/runtime/resources/layout.ex:745
-#: lib/mishka_cms_core/runtime/resources/page.ex:990
+#: lib/mishka_cms_core/runtime/resources/layout.ex:797
+#: lib/mishka_cms_core/runtime/resources/page.ex:1042
 #, elixir-autogen, icu-format
 msgid "Content"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:698
+#: lib/mishka_cms_core/runtime/resources/layout.ex:750
 #, elixir-autogen, icu-format
 msgid "Content (JSON Object)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:943
+#: lib/mishka_cms_core/runtime/resources/page.ex:995
 #, elixir-autogen, icu-format
 msgid "Content (JSON)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:578
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:631
 #, elixir-autogen, icu-format
 msgid "Content (JavaScript/TypeScript)"
 msgstr ""
@@ -368,7 +367,7 @@ msgid "Create"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/permission.ex:142
-#: lib/mishka_cms_core/runtime/resources/media.ex:488
+#: lib/mishka_cms_core/runtime/resources/media.ex:489
 #, elixir-autogen, icu-format
 msgid "Created"
 msgstr ""
@@ -386,18 +385,18 @@ msgid "Date"
 msgstr ""
 
 #: lib/mishka_cms_core/notify/notification.ex:248
-#: lib/mishka_cms_core/runtime/resources/component.ex:600
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:564
+#: lib/mishka_cms_core/runtime/resources/component.ex:605
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:569
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:173
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:247
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:375
-#: lib/mishka_cms_core/runtime/resources/layout.ex:483
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:253
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:380
+#: lib/mishka_cms_core/runtime/resources/layout.ex:488
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:189
-#: lib/mishka_cms_core/runtime/resources/page.ex:588
+#: lib/mishka_cms_core/runtime/resources/page.ex:593
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:220
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:327
-#: lib/mishka_cms_core/runtime/resources/site.ex:523
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:415
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:333
+#: lib/mishka_cms_core/runtime/resources/site.ex:529
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:420
 #: lib/mishka_cms_core/runtime/resources/translation.ex:352
 #, elixir-autogen, icu-format
 msgid "Delete"
@@ -408,7 +407,7 @@ msgstr ""
 msgid "Delete {$translations} for good? This can't be undone."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:692
+#: lib/mishka_cms_core/runtime/resources/media.ex:698
 #, elixir-autogen, icu-format
 msgid "Delete Permanently"
 msgstr ""
@@ -419,25 +418,25 @@ msgid "Delete the translations for good"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/permission.ex:113
-#: lib/mishka_cms_core/runtime/resources/component.ex:829
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:569
-#: lib/mishka_cms_core/runtime/resources/layout.ex:681
+#: lib/mishka_cms_core/runtime/resources/component.ex:879
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:622
+#: lib/mishka_cms_core/runtime/resources/layout.ex:733
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:281
-#: lib/mishka_cms_core/runtime/resources/media.ex:813
+#: lib/mishka_cms_core/runtime/resources/media.ex:858
 #: lib/mishka_cms_core/runtime/resources/media_category.ex:176
-#: lib/mishka_cms_core/runtime/resources/page.ex:924
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:531
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:607
+#: lib/mishka_cms_core/runtime/resources/page.ex:976
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:585
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:659
 #, elixir-autogen, icu-format
 msgid "Description"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:520
+#: lib/mishka_cms_core/runtime/resources/media.ex:521
 #, elixir-autogen, icu-format
 msgid "Documents"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:354
+#: lib/mishka_cms_core/runtime/resources/site.ex:355
 #, elixir-autogen, icu-format
 msgid "Domain"
 msgstr ""
@@ -454,7 +453,7 @@ msgstr ""
 msgid "EEx"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1096
+#: lib/mishka_cms_core/runtime/resources/page.ex:1148
 #, elixir-autogen, icu-format
 msgid "Each one becomes an allow_upload/3 the page calls when a visitor opens it. Use the name in a file field: live and upload=\\{@uploads.<name>\\}."
 msgstr ""
@@ -463,13 +462,13 @@ msgstr ""
 #: lib/mishka_cms_core/accounts/user.ex:432
 #: lib/mishka_cms_core/runtime/resources/component.ex:584
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:548
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:233
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:234
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:357
 #: lib/mishka_cms_core/runtime/resources/layout.ex:467
-#: lib/mishka_cms_core/runtime/resources/media.ex:640
+#: lib/mishka_cms_core/runtime/resources/media.ex:641
 #: lib/mishka_cms_core/runtime/resources/page.ex:554
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:313
-#: lib/mishka_cms_core/runtime/resources/site.ex:504
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:314
+#: lib/mishka_cms_core/runtime/resources/site.ex:505
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:397
 #, elixir-autogen, icu-format
 msgid "Edit"
@@ -480,52 +479,52 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:774
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:824
 #, elixir-autogen, icu-format
 msgid "Error Pages"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1048
+#: lib/mishka_cms_core/runtime/resources/page.ex:1100
 #, elixir-autogen, icu-format
 msgid "Event Code"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1041
+#: lib/mishka_cms_core/runtime/resources/page.ex:1093
 #, elixir-autogen, icu-format
 msgid "Event Name"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1034
+#: lib/mishka_cms_core/runtime/resources/page.ex:1086
 #, elixir-autogen, icu-format
 msgid "Events (handle_event)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:962
+#: lib/mishka_cms_core/runtime/resources/component.ex:1012
 #, elixir-autogen, icu-format
 msgid "Examples (JSON)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:952
+#: lib/mishka_cms_core/runtime/resources/page.ex:1004
 #, elixir-autogen, icu-format
 msgid "Extra (JSON)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:821
+#: lib/mishka_cms_core/runtime/resources/media.ex:866
 #, elixir-autogen, icu-format
 msgid "Featured"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:532
+#: lib/mishka_cms_core/runtime/resources/media.ex:533
 #, elixir-autogen, icu-format
 msgid "Featured Only"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1091
+#: lib/mishka_cms_core/runtime/resources/page.ex:1143
 #, elixir-autogen, icu-format
 msgid "File Uploads"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:931
+#: lib/mishka_cms_core/runtime/resources/media.ex:976
 #, elixir-autogen, icu-format
 msgid "Files"
 msgstr ""
@@ -534,30 +533,30 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:364
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:210
 #: lib/mishka_cms_core/runtime/resources/layout.ex:279
-#: lib/mishka_cms_core/runtime/resources/media.ex:428
+#: lib/mishka_cms_core/runtime/resources/media.ex:429
 #: lib/mishka_cms_core/runtime/resources/page.ex:372
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:233
 #, elixir-autogen, icu-format
 msgid "Format"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:707
+#: lib/mishka_cms_core/runtime/resources/site.ex:789
 #, elixir-autogen, icu-format
 msgid "Frontend Domain"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:992
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:843
-#: lib/mishka_cms_core/runtime/resources/layout.ex:775
-#: lib/mishka_cms_core/runtime/resources/page.ex:1161
+#: lib/mishka_cms_core/runtime/resources/component.ex:1042
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:893
+#: lib/mishka_cms_core/runtime/resources/layout.ex:827
+#: lib/mishka_cms_core/runtime/resources/page.ex:1213
 #, elixir-autogen, icu-format
 msgid "Function Body"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:978
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:829
-#: lib/mishka_cms_core/runtime/resources/layout.ex:761
-#: lib/mishka_cms_core/runtime/resources/page.ex:1147
+#: lib/mishka_cms_core/runtime/resources/component.ex:1028
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:879
+#: lib/mishka_cms_core/runtime/resources/layout.ex:813
+#: lib/mishka_cms_core/runtime/resources/page.ex:1199
 #, elixir-autogen, icu-format
 msgid "Function Name"
 msgstr ""
@@ -589,32 +588,32 @@ msgstr ""
 msgid "HEEx"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:971
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:822
-#: lib/mishka_cms_core/runtime/resources/layout.ex:754
-#: lib/mishka_cms_core/runtime/resources/page.ex:1140
+#: lib/mishka_cms_core/runtime/resources/component.ex:1021
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:872
+#: lib/mishka_cms_core/runtime/resources/layout.ex:806
+#: lib/mishka_cms_core/runtime/resources/page.ex:1192
 #, elixir-autogen, icu-format
 msgid "Helper Functions"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:667
+#: lib/mishka_cms_core/runtime/resources/site.ex:749
 #, elixir-autogen, icu-format
 msgid "Host"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:67
-#: lib/mishka_cms_core/runtime/resources/site.ex:450
+#: lib/mishka_cms_core/runtime/resources/site.ex:68
+#: lib/mishka_cms_core/runtime/resources/site.ex:451
 #, elixir-autogen, icu-format
 msgid "Hybrid"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:62
-#: lib/mishka_cms_core/runtime/resources/media.ex:239
+#: lib/mishka_cms_core/runtime/resources/media.ex:63
+#: lib/mishka_cms_core/runtime/resources/media.ex:240
 #, elixir-autogen, icu-format
 msgid "Image"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:517
+#: lib/mishka_cms_core/runtime/resources/media.ex:518
 #, elixir-autogen, icu-format
 msgid "Images"
 msgstr ""
@@ -624,17 +623,17 @@ msgstr ""
 msgid "In use"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1072
+#: lib/mishka_cms_core/runtime/resources/page.ex:1124
 #, elixir-autogen, icu-format
 msgid "Info Code"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1065
+#: lib/mishka_cms_core/runtime/resources/page.ex:1117
 #, elixir-autogen, icu-format
 msgid "Info Name"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1058
+#: lib/mishka_cms_core/runtime/resources/page.ex:1110
 #, elixir-autogen, icu-format
 msgid "Infos (handle_info)"
 msgstr ""
@@ -655,7 +654,7 @@ msgstr ""
 msgid "JavaScript"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:819
+#: lib/mishka_cms_core/runtime/resources/component.ex:869
 #, elixir-autogen, icu-format
 msgid "Keeps its own state between renders and answers its own events, as a Phoenix LiveComponent. Off, it is a function component: it draws what it is given and holds nothing."
 msgstr ""
@@ -666,7 +665,7 @@ msgid "Key"
 msgstr ""
 
 #: lib/mishka_cms_core/mail/delivery.ex:98
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:175
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:176
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:223
 #, elixir-autogen, icu-format
 msgid "Kind"
@@ -677,13 +676,13 @@ msgstr ""
 msgid "Kind & Dependencies"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:824
+#: lib/mishka_cms_core/runtime/resources/page.ex:876
 #: lib/mishka_cms_core/runtime/resources/translation.ex:301
 #, elixir-autogen, icu-format
 msgid "Language"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:858
+#: lib/mishka_cms_core/runtime/resources/page.ex:910
 #, elixir-autogen, icu-format
 msgid "Language Group"
 msgstr ""
@@ -696,13 +695,13 @@ msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:448
 #: lib/mishka_cms_core/runtime/resources/layout.ex:236
-#: lib/mishka_cms_core/runtime/resources/page.ex:890
+#: lib/mishka_cms_core/runtime/resources/page.ex:942
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:371
 #, elixir-autogen, icu-format
 msgid "Layout"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:816
+#: lib/mishka_cms_core/runtime/resources/component.ex:866
 #, elixir-autogen, icu-format
 msgid "Live component"
 msgstr ""
@@ -729,17 +728,17 @@ msgstr ""
 msgid "Markdown"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:725
+#: lib/mishka_cms_core/runtime/resources/site.ex:807
 #, elixir-autogen, icu-format
 msgid "Master Site"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1119
+#: lib/mishka_cms_core/runtime/resources/page.ex:1171
 #, elixir-autogen, icu-format
 msgid "Maximum Files"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1126
+#: lib/mishka_cms_core/runtime/resources/page.ex:1178
 #, elixir-autogen, icu-format
 msgid "Maximum Size (bytes)"
 msgstr ""
@@ -752,28 +751,28 @@ msgstr ""
 
 #: lib/mishka_cms_core/accounts/permission.ex:278
 #: lib/mishka_cms_core/accounts/user.ex:587
-#: lib/mishka_cms_core/runtime/resources/component.ex:757
-#: lib/mishka_cms_core/runtime/resources/component.ex:939
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:692
+#: lib/mishka_cms_core/runtime/resources/component.ex:807
+#: lib/mishka_cms_core/runtime/resources/component.ex:989
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:742
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:234
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:340
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:509
-#: lib/mishka_cms_core/runtime/resources/layout.ex:618
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:352
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:562
+#: lib/mishka_cms_core/runtime/resources/layout.ex:670
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:250
-#: lib/mishka_cms_core/runtime/resources/media.ex:366
+#: lib/mishka_cms_core/runtime/resources/media.ex:367
 #: lib/mishka_cms_core/runtime/resources/media_category.ex:137
-#: lib/mishka_cms_core/runtime/resources/site.ex:658
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:550
+#: lib/mishka_cms_core/runtime/resources/site.ex:740
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:602
 #, elixir-autogen, icu-format
 msgid "Name"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:844
+#: lib/mishka_cms_core/runtime/resources/page.ex:896
 #, elixir-autogen, icu-format
 msgid "New Language Group (auto-generate)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:746
+#: lib/mishka_cms_core/runtime/resources/media.ex:791
 #, elixir-autogen, icu-format
 msgid "No media files found"
 msgstr ""
@@ -803,12 +802,12 @@ msgstr ""
 msgid "Only a master or an admin of this word's site can change it."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:898
+#: lib/mishka_cms_core/runtime/resources/component.ex:948
 #, elixir-autogen, icu-format
 msgid "Options"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:421
+#: lib/mishka_cms_core/runtime/resources/site.ex:422
 #, elixir-autogen, icu-format
 msgid "Origins"
 msgstr ""
@@ -824,12 +823,12 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:705
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:755
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:247
-#: lib/mishka_cms_core/runtime/resources/layout.ex:626
+#: lib/mishka_cms_core/runtime/resources/layout.ex:678
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:258
-#: lib/mishka_cms_core/runtime/resources/media.ex:877
-#: lib/mishka_cms_core/runtime/resources/page.ex:756
+#: lib/mishka_cms_core/runtime/resources/media.ex:922
+#: lib/mishka_cms_core/runtime/resources/page.ex:808
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:290
 #, elixir-autogen, icu-format
 msgid "Path"
@@ -846,50 +845,45 @@ msgstr ""
 msgid "Path & Section"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:712
-#, elixir-autogen, icu-format
-msgid "Permanently delete selected files? This cannot be undone."
-msgstr ""
-
 #: lib/mishka_cms_core/accounts/permission.ex:85
 #, elixir-autogen, icu-format
 msgid "Permission Name"
 msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:380
-#: lib/mishka_cms_core/runtime/resources/component.ex:1004
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:593
-#: lib/mishka_cms_core/runtime/resources/layout.ex:787
-#: lib/mishka_cms_core/runtime/resources/page.ex:1182
+#: lib/mishka_cms_core/runtime/resources/component.ex:1054
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:646
+#: lib/mishka_cms_core/runtime/resources/layout.ex:839
+#: lib/mishka_cms_core/runtime/resources/page.ex:1234
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:387
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:626
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:678
 #, elixir-autogen, icu-format
 msgid "Permissions"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:68
-#: lib/mishka_cms_core/runtime/resources/site.ex:449
+#: lib/mishka_cms_core/runtime/resources/site.ex:69
+#: lib/mishka_cms_core/runtime/resources/site.ex:450
 #, elixir-autogen, icu-format
 msgid "Phoenix Only"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:805
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:761
+#: lib/mishka_cms_core/runtime/resources/component.ex:855
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:811
 #: lib/mishka_cms_core/runtime/resources/layout.ex:413
 #: lib/mishka_cms_core/runtime/resources/page.ex:516
 #, elixir-autogen, icu-format
 msgid "Precompile"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:305
+#: lib/mishka_cms_core/runtime/resources/media.ex:306
 #, elixir-autogen, icu-format
 msgid "Preview"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:853
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:776
-#: lib/mishka_cms_core/runtime/resources/layout.ex:718
-#: lib/mishka_cms_core/runtime/resources/page.ex:962
+#: lib/mishka_cms_core/runtime/resources/component.ex:903
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:826
+#: lib/mishka_cms_core/runtime/resources/layout.ex:770
+#: lib/mishka_cms_core/runtime/resources/page.ex:1014
 #, elixir-autogen, icu-format
 msgid "Remove"
 msgstr ""
@@ -899,38 +893,47 @@ msgstr ""
 msgid "Resource"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:716
-#: lib/mishka_cms_core/runtime/resources/page.ex:1083
+#: lib/mishka_cms_core/runtime/resources/layout.ex:768
+#: lib/mishka_cms_core/runtime/resources/page.ex:1135
 #, elixir-autogen, icu-format
 msgid "Resource Links"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:616
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:580
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:261
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:391
-#: lib/mishka_cms_core/runtime/resources/layout.ex:499
-#: lib/mishka_cms_core/runtime/resources/media.ex:676
-#: lib/mishka_cms_core/runtime/resources/page.ex:604
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:341
-#: lib/mishka_cms_core/runtime/resources/site.ex:535
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:431
+#: lib/mishka_cms_core/runtime/resources/component.ex:626
+#: lib/mishka_cms_core/runtime/resources/component.ex:699
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:590
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:658
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:272
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:401
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:474
+#: lib/mishka_cms_core/runtime/resources/layout.ex:509
+#: lib/mishka_cms_core/runtime/resources/layout.ex:582
+#: lib/mishka_cms_core/runtime/resources/media.ex:679
+#: lib/mishka_cms_core/runtime/resources/media.ex:739
+#: lib/mishka_cms_core/runtime/resources/page.ex:614
+#: lib/mishka_cms_core/runtime/resources/page.ex:686
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:352
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:420
+#: lib/mishka_cms_core/runtime/resources/site.ex:547
+#: lib/mishka_cms_core/runtime/resources/site.ex:673
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:441
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:514
 #, elixir-autogen, icu-format
 msgid "Restore"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:706
+#: lib/mishka_cms_core/runtime/resources/media.ex:729
 #, elixir-autogen, icu-format
 msgid "Restore selected media files?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:767
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:817
 #, elixir-autogen, icu-format
 msgid "Root Layout Template"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:724
-#: lib/mishka_cms_core/runtime/resources/page.ex:960
+#: lib/mishka_cms_core/runtime/resources/layout.ex:776
+#: lib/mishka_cms_core/runtime/resources/page.ex:1012
 #, elixir-autogen, icu-format
 msgid "SEO Tags"
 msgstr ""
@@ -941,20 +944,20 @@ msgstr ""
 msgid "Save Changes"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:999
+#: lib/mishka_cms_core/runtime/resources/page.ex:1051
 #, elixir-autogen, icu-format
 msgid "Schema (JSON)"
 msgstr ""
 
 #: lib/mishka_cms_core/activity/activity_entry.ex:333
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:205
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:206
 #: lib/mishka_cms_core/runtime/resources/layout.ex:372
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:126
-#: lib/mishka_cms_core/runtime/resources/media.ex:496
+#: lib/mishka_cms_core/runtime/resources/media.ex:497
 #: lib/mishka_cms_core/runtime/resources/page.ex:475
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:157
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:264
-#: lib/mishka_cms_core/runtime/resources/site.ex:439
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:265
+#: lib/mishka_cms_core/runtime/resources/site.ex:440
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:296
 #: lib/mishka_cms_core/runtime/resources/translation.ex:272
 #, elixir-autogen, icu-format
@@ -964,19 +967,19 @@ msgstr ""
 #: lib/mishka_cms_core/accounts/user.ex:411
 #: lib/mishka_cms_core/runtime/resources/component.ex:485
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:499
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:219
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:220
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:291
 #: lib/mishka_cms_core/runtime/resources/layout.ex:386
-#: lib/mishka_cms_core/runtime/resources/media.ex:510
+#: lib/mishka_cms_core/runtime/resources/media.ex:511
 #: lib/mishka_cms_core/runtime/resources/page.ex:489
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:278
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:279
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:310
 #: lib/mishka_cms_core/runtime/resources/translation.ex:289
 #, elixir-autogen, icu-format
 msgid "Search sites..."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:795
+#: lib/mishka_cms_core/runtime/resources/page.ex:847
 #, elixir-autogen, icu-format
 msgid "Section"
 msgstr ""
@@ -986,12 +989,12 @@ msgstr ""
 msgid "Security"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:579
+#: lib/mishka_cms_core/runtime/resources/media.ex:580
 #, elixir-autogen, icu-format
 msgid "Select Site first"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:792
+#: lib/mishka_cms_core/runtime/resources/media.ex:837
 #, elixir-autogen, icu-format
 msgid "Select site..."
 msgstr ""
@@ -1008,38 +1011,38 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/component.ex:455
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:498
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:271
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:186
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:187
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:265
 #: lib/mishka_cms_core/runtime/resources/layout.ex:354
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:275
-#: lib/mishka_cms_core/runtime/resources/media.ex:509
+#: lib/mishka_cms_core/runtime/resources/media.ex:510
 #: lib/mishka_cms_core/runtime/resources/media_category.ex:152
 #: lib/mishka_cms_core/runtime/resources/page.ex:453
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:339
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:245
-#: lib/mishka_cms_core/runtime/resources/site.ex:243
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:246
+#: lib/mishka_cms_core/runtime/resources/site.ex:244
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:278
 #: lib/mishka_cms_core/runtime/resources/translation.ex:250
 #, elixir-autogen, icu-format
 msgid "Site"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:448
+#: lib/mishka_cms_core/runtime/resources/media.ex:449
 #, elixir-autogen, icu-format
 msgid "Size"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:858
+#: lib/mishka_cms_core/runtime/resources/media.ex:903
 #, elixir-autogen, icu-format
 msgid "Size (bytes)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:953
+#: lib/mishka_cms_core/runtime/resources/component.ex:1003
 #, elixir-autogen, icu-format
 msgid "Slot Attributes"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:905
+#: lib/mishka_cms_core/runtime/resources/component.ex:955
 #, elixir-autogen, icu-format
 msgid "Slots"
 msgstr ""
@@ -1051,15 +1054,15 @@ msgstr ""
 
 #: lib/mishka_cms_core/mail/delivery.ex:112
 #: lib/mishka_cms_core/notify/notification.ex:209
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:786
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:159
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:194
-#: lib/mishka_cms_core/runtime/resources/site.ex:330
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:836
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:160
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:195
+#: lib/mishka_cms_core/runtime/resources/site.ex:331
 #, elixir-autogen, icu-format
 msgid "Status"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:873
+#: lib/mishka_cms_core/runtime/resources/component.ex:923
 #, elixir-autogen, icu-format
 msgid "Struct Module"
 msgstr ""
@@ -1074,22 +1077,22 @@ msgstr ""
 msgid "System"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:731
-#: lib/mishka_cms_core/runtime/resources/page.ex:976
+#: lib/mishka_cms_core/runtime/resources/layout.ex:783
+#: lib/mishka_cms_core/runtime/resources/page.ex:1028
 #, elixir-autogen, icu-format
 msgid "Tag"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:709
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:759
 #: lib/mishka_cms_core/runtime/resources/error_page_draft.ex:251
 #, elixir-autogen, icu-format
 msgid "Taken from the site — it is the address the renderer looks this row up by."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:837
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:793
-#: lib/mishka_cms_core/runtime/resources/layout.ex:690
-#: lib/mishka_cms_core/runtime/resources/page.ex:936
+#: lib/mishka_cms_core/runtime/resources/component.ex:887
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:843
+#: lib/mishka_cms_core/runtime/resources/layout.ex:742
+#: lib/mishka_cms_core/runtime/resources/page.ex:988
 #, elixir-autogen, icu-format
 msgid "Template"
 msgstr ""
@@ -1131,13 +1134,13 @@ msgstr ""
 msgid "This site"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:747
+#: lib/mishka_cms_core/runtime/resources/page.ex:799
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:281
 #, elixir-autogen, icu-format
 msgid "Title"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:651
+#: lib/mishka_cms_core/runtime/resources/media.ex:652
 #, elixir-autogen, icu-format
 msgid "Toggle Featured"
 msgstr ""
@@ -1158,8 +1161,8 @@ msgid "Translation"
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/component.ex:276
-#: lib/mishka_cms_core/runtime/resources/component.ex:945
-#: lib/mishka_cms_core/runtime/resources/media.ex:416
+#: lib/mishka_cms_core/runtime/resources/component.ex:995
+#: lib/mishka_cms_core/runtime/resources/media.ex:417
 #, elixir-autogen, icu-format
 msgid "Type"
 msgstr ""
@@ -1186,17 +1189,17 @@ msgstr ""
 msgid "Updated"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1133
+#: lib/mishka_cms_core/runtime/resources/page.ex:1185
 #, elixir-autogen, icu-format
 msgid "Upload Immediately"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1105
+#: lib/mishka_cms_core/runtime/resources/page.ex:1157
 #, elixir-autogen, icu-format
 msgid "Upload Name"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:599
+#: lib/mishka_cms_core/runtime/resources/media.ex:600
 #, elixir-autogen, icu-format
 msgid "Use"
 msgstr ""
@@ -1226,7 +1229,7 @@ msgstr ""
 msgid "User updated successfully"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:518
+#: lib/mishka_cms_core/runtime/resources/media.ex:519
 #, elixir-autogen, icu-format
 msgid "Videos"
 msgstr ""
@@ -1238,7 +1241,7 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:341
 #: lib/mishka_cms_core/runtime/resources/layout.ex:451
 #: lib/mishka_cms_core/runtime/resources/page.ex:538
-#: lib/mishka_cms_core/runtime/resources/site.ex:493
+#: lib/mishka_cms_core/runtime/resources/site.ex:494
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:381
 #, elixir-autogen, icu-format
 msgid "View"
@@ -1361,7 +1364,7 @@ msgstr ""
 msgid "A function component: draws what it is given and holds nothing"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:570
+#: lib/mishka_cms_core/runtime/resources/site.ex:588
 #, elixir-autogen, icu-format
 msgid "Activate selected sites?"
 msgstr ""
@@ -1392,82 +1395,47 @@ msgstr ""
 msgid "Any language"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:428
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:445
 #, elixir-autogen, icu-format
 msgid "Archive selected JS hooks?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:656
+#: lib/mishka_cms_core/runtime/resources/component.ex:670
 #, elixir-autogen, icu-format
 msgid "Archive selected components?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:615
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:629
 #, elixir-autogen, icu-format
 msgid "Archive selected error pages?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:537
+#: lib/mishka_cms_core/runtime/resources/layout.ex:553
 #, elixir-autogen, icu-format
 msgid "Archive selected layouts?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:642
+#: lib/mishka_cms_core/runtime/resources/page.ex:658
 #, elixir-autogen, icu-format
 msgid "Archive selected pages?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:592
+#: lib/mishka_cms_core/runtime/resources/site.ex:638
 #, elixir-autogen, icu-format
 msgid "Archive selected sites?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:469
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:485
 #, elixir-autogen, icu-format
 msgid "Archive selected stylesheets?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:366
-#, elixir-autogen, icu-format
-msgid "Archive this JS hook?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/component.ex:591
-#, elixir-autogen, icu-format
-msgid "Archive this component?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:555
-#, elixir-autogen, icu-format
-msgid "Archive this error page?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/layout.ex:474
-#, elixir-autogen, icu-format
-msgid "Archive this layout?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/page.ex:579
-#, elixir-autogen, icu-format
-msgid "Archive this page?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/site.ex:514
-#, elixir-autogen, icu-format
-msgid "Archive this site?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:406
-#, elixir-autogen, icu-format
-msgid "Archive this stylesheet?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/component.ex:705
+#: lib/mishka_cms_core/runtime/resources/component.ex:755
 #, elixir-autogen, icu-format
 msgid "Archived {$succeeded} component(s)."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:698
+#: lib/mishka_cms_core/runtime/resources/component.ex:748
 #, elixir-autogen, icu-format
 msgid "Archived {$succeeded} component(s); {$failed} failed."
 msgstr ""
@@ -1477,7 +1445,7 @@ msgstr ""
 msgid "Background"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:787
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:837
 #, elixir-autogen, icu-format
 msgid "Choose a status"
 msgstr ""
@@ -1510,7 +1478,7 @@ msgstr ""
 msgid "Copy layout ID"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:405
+#: lib/mishka_cms_core/runtime/resources/media.ex:406
 #, elixir-autogen, icu-format
 msgid "Copy media ID"
 msgstr ""
@@ -1520,7 +1488,7 @@ msgstr ""
 msgid "Copy page ID"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:288
+#: lib/mishka_cms_core/runtime/resources/site.ex:289
 #, elixir-autogen, icu-format
 msgid "Copy site ID"
 msgstr ""
@@ -1532,33 +1500,42 @@ msgstr ""
 
 #: lib/mishka_cms_core/runtime/resources/layout.ex:437
 #: lib/mishka_cms_core/runtime/resources/page.ex:524
-#: lib/mishka_cms_core/runtime/resources/site.ex:481
+#: lib/mishka_cms_core/runtime/resources/site.ex:482
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:365
 #, elixir-autogen, icu-format
 msgid "Created at"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:581
+#: lib/mishka_cms_core/runtime/resources/site.ex:613
 #, elixir-autogen, icu-format
 msgid "Deactivate selected sites?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:891
+#: lib/mishka_cms_core/runtime/resources/component.ex:941
 #: lib/mishka_cms_core/runtime/resources/error_page.ex:477
 #: lib/mishka_cms_core_web/templates/_card_chrome.ex:1247
 #, elixir-autogen, icu-format
 msgid "Default"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:638
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:602
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:281
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:410
-#: lib/mishka_cms_core/runtime/resources/layout.ex:519
-#: lib/mishka_cms_core/runtime/resources/page.ex:624
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:358
-#: lib/mishka_cms_core/runtime/resources/site.ex:552
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:451
+#: lib/mishka_cms_core/runtime/resources/component.ex:649
+#: lib/mishka_cms_core/runtime/resources/component.ex:720
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:613
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:679
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:293
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:424
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:495
+#: lib/mishka_cms_core/runtime/resources/layout.ex:532
+#: lib/mishka_cms_core/runtime/resources/layout.ex:603
+#: lib/mishka_cms_core/runtime/resources/media.ex:759
+#: lib/mishka_cms_core/runtime/resources/page.ex:637
+#: lib/mishka_cms_core/runtime/resources/page.ex:706
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:373
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:442
+#: lib/mishka_cms_core/runtime/resources/site.ex:567
+#: lib/mishka_cms_core/runtime/resources/site.ex:694
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:464
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:535
 #, elixir-autogen, icu-format
 msgid "Delete permanently"
 msgstr ""
@@ -1602,7 +1579,7 @@ msgstr ""
 msgid "Describe what this permission allows"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:63
+#: lib/mishka_cms_core/runtime/resources/media.ex:64
 #, elixir-autogen, icu-format
 msgid "Document"
 msgstr ""
@@ -1653,11 +1630,11 @@ msgstr ""
 msgid "Global"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:790
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:541
-#: lib/mishka_cms_core/runtime/resources/layout.ex:660
+#: lib/mishka_cms_core/runtime/resources/component.ex:840
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:594
+#: lib/mishka_cms_core/runtime/resources/layout.ex:712
 #: lib/mishka_cms_core/runtime/resources/layout_draft.ex:272
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:592
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:644
 #: lib/mishka_cms_core/runtime/resources/translation.ex:456
 #, elixir-autogen, icu-format
 msgid "Global (no site)"
@@ -1681,8 +1658,8 @@ msgstr ""
 #: lib/mishka_cms_core/runtime/resources/js_hook.ex:254
 #: lib/mishka_cms_core/runtime/resources/layout.ex:318
 #: lib/mishka_cms_core/runtime/resources/page.ex:417
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:233
-#: lib/mishka_cms_core/runtime/resources/site.ex:344
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:234
+#: lib/mishka_cms_core/runtime/resources/site.ex:345
 #: lib/mishka_cms_core/runtime/resources/stylesheet.ex:269
 #, elixir-autogen, icu-format
 msgid "Inactive"
@@ -1730,7 +1707,7 @@ msgstr ""
 msgid "Mark read"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:472
+#: lib/mishka_cms_core/runtime/resources/site.ex:473
 #, elixir-autogen, icu-format
 msgid "Master"
 msgstr ""
@@ -1757,28 +1734,28 @@ msgstr ""
 msgid "Navigations"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:463
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:516
 #, elixir-autogen, icu-format
 msgid "No JS hooks found"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:871
+#: lib/mishka_cms_core/runtime/resources/page.ex:923
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:352
 #, elixir-autogen, icu-format
 msgid "No Layout"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:691
+#: lib/mishka_cms_core/runtime/resources/component.ex:741
 #, elixir-autogen, icu-format
 msgid "No components found"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:646
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:696
 #, elixir-autogen, icu-format
 msgid "No error pages found"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:572
+#: lib/mishka_cms_core/runtime/resources/layout.ex:624
 #, elixir-autogen, icu-format
 msgid "No layouts found"
 msgstr ""
@@ -1789,7 +1766,7 @@ msgstr ""
 msgid "No matching events"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:674
+#: lib/mishka_cms_core/runtime/resources/page.ex:726
 #, elixir-autogen, icu-format
 msgid "No pages found"
 msgstr ""
@@ -1799,12 +1776,12 @@ msgstr ""
 msgid "No permissions found"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:633
+#: lib/mishka_cms_core/runtime/resources/site.ex:715
 #, elixir-autogen, icu-format
 msgid "No sites found"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:504
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:556
 #, elixir-autogen, icu-format
 msgid "No stylesheets found"
 msgstr ""
@@ -1832,12 +1809,12 @@ msgstr ""
 msgid "Notification"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:298
+#: lib/mishka_cms_core/runtime/resources/site.ex:299
 #, elixir-autogen, icu-format
 msgid "Offline · Global"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:299
+#: lib/mishka_cms_core/runtime/resources/site.ex:300
 #, elixir-autogen, icu-format
 msgid "Offline · Own switch"
 msgstr ""
@@ -1859,76 +1836,6 @@ msgstr ""
 msgid "Pending"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:440
-#, elixir-autogen, icu-format
-msgid "Permanently delete selected JS hooks? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/component.ex:668
-#, elixir-autogen, icu-format
-msgid "Permanently delete selected components? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:627
-#, elixir-autogen, icu-format
-msgid "Permanently delete selected error pages? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/layout.ex:549
-#, elixir-autogen, icu-format
-msgid "Permanently delete selected layouts? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/page.ex:652
-#, elixir-autogen, icu-format
-msgid "Permanently delete selected pages? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/site.ex:610
-#, elixir-autogen, icu-format
-msgid "Permanently delete selected sites? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:481
-#, elixir-autogen, icu-format
-msgid "Permanently delete selected stylesheets? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:400
-#, elixir-autogen, icu-format
-msgid "Permanently delete this JS hook? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/component.ex:625
-#, elixir-autogen, icu-format
-msgid "Permanently delete this component? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:589
-#, elixir-autogen, icu-format
-msgid "Permanently delete this error page? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/layout.ex:507
-#, elixir-autogen, icu-format
-msgid "Permanently delete this layout? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/page.ex:612
-#, elixir-autogen, icu-format
-msgid "Permanently delete this page? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/site.ex:543
-#, elixir-autogen, icu-format
-msgid "Permanently delete this site? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:439
-#, elixir-autogen, icu-format
-msgid "Permanently delete this stylesheet? This cannot be undone."
-msgstr ""
-
 #: lib/mishka_cms_core/runtime/resources/translation.ex:428
 #, elixir-autogen, icu-format
 msgid "Pick a site first"
@@ -1942,7 +1849,7 @@ msgstr ""
 msgid "Precompiled"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:748
+#: lib/mishka_cms_core/runtime/resources/page.ex:800
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:282
 #, elixir-autogen, icu-format
 msgid "Pricing"
@@ -1964,149 +1871,114 @@ msgstr ""
 msgid "Remove this notification?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:884
-#: lib/mishka_cms_core/runtime/resources/component.ex:921
-#: lib/mishka_cms_core/runtime/resources/component.ex:948
+#: lib/mishka_cms_core/runtime/resources/component.ex:934
+#: lib/mishka_cms_core/runtime/resources/component.ex:971
+#: lib/mishka_cms_core/runtime/resources/component.ex:998
 #, elixir-autogen, icu-format
 msgid "Required"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:433
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:464
 #, elixir-autogen, icu-format
 msgid "Restore selected JS hooks?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:661
+#: lib/mishka_cms_core/runtime/resources/component.ex:689
 #, elixir-autogen, icu-format
 msgid "Restore selected components?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:620
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:648
 #, elixir-autogen, icu-format
 msgid "Restore selected error pages?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:542
+#: lib/mishka_cms_core/runtime/resources/layout.ex:572
 #, elixir-autogen, icu-format
 msgid "Restore selected layouts?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:646
+#: lib/mishka_cms_core/runtime/resources/page.ex:676
 #, elixir-autogen, icu-format
 msgid "Restore selected pages?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:603
+#: lib/mishka_cms_core/runtime/resources/site.ex:663
 #, elixir-autogen, icu-format
 msgid "Restore selected sites?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:474
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:504
 #, elixir-autogen, icu-format
 msgid "Restore selected stylesheets?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:382
-#, elixir-autogen, icu-format
-msgid "Restore this JS hook?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/component.ex:607
-#, elixir-autogen, icu-format
-msgid "Restore this component?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:571
-#, elixir-autogen, icu-format
-msgid "Restore this error page?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/layout.ex:490
-#, elixir-autogen, icu-format
-msgid "Restore this layout?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/page.ex:595
-#, elixir-autogen, icu-format
-msgid "Restore this page?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/site.ex:531
-#, elixir-autogen, icu-format
-msgid "Restore this site?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:422
-#, elixir-autogen, icu-format
-msgid "Restore this stylesheet?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/layout.ex:586
+#: lib/mishka_cms_core/runtime/resources/layout.ex:638
 #, elixir-autogen, icu-format
 msgid "Restored {$restored} layout(s) as inactive — activate them to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:579
+#: lib/mishka_cms_core/runtime/resources/layout.ex:631
 #, elixir-autogen, icu-format
 msgid "Restored {$restored} layout(s) as inactive — activate them to go live; skipped {$skipped} (a layout with the same name already exists)."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:695
+#: lib/mishka_cms_core/runtime/resources/page.ex:747
 #, elixir-autogen, icu-format
 msgid "Restored {$restored} page(s) as inactive — activate them to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:688
+#: lib/mishka_cms_core/runtime/resources/page.ex:740
 #, elixir-autogen, icu-format
 msgid "Restored {$restored} page(s) as inactive — activate them to go live; skipped {$skipped} (a page with the same name already exists)."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:518
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:570
 #, elixir-autogen, icu-format
 msgid "Restored {$restored} stylesheet(s) as inactive — activate them to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:511
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:563
 #, elixir-autogen, icu-format
 msgid "Restored {$restored} stylesheet(s) as inactive — activate them to go live; skipped {$skipped} (a stylesheet with the same name already exists)."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:477
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:530
 #, elixir-autogen, icu-format
 msgid "Restored {$succeeded} JS hook(s) as inactive — activate them to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:470
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:523
 #, elixir-autogen, icu-format
 msgid "Restored {$succeeded} JS hook(s) as inactive — activate them to go live; skipped {$skipped} (a JS hook with the same name already exists)."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:725
+#: lib/mishka_cms_core/runtime/resources/component.ex:775
 #, elixir-autogen, icu-format
 msgid "Restored {$succeeded} component(s) as inactive — activate them to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:718
+#: lib/mishka_cms_core/runtime/resources/component.ex:768
 #, elixir-autogen, icu-format
 msgid "Restored {$succeeded} component(s) as inactive — activate them to go live; skipped {$skipped} (a component with the same name already exists)."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:660
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:710
 #, elixir-autogen, icu-format
 msgid "Restored {$succeeded} error page(s) as inactive — activate them to go live."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:653
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:703
 #, elixir-autogen, icu-format
 msgid "Restored {$succeeded} error page(s) as inactive — activate them to go live; skipped {$skipped} (an error page with the same name already exists)."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:741
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:676
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:493
-#: lib/mishka_cms_core/runtime/resources/layout.ex:602
-#: lib/mishka_cms_core/runtime/resources/page.ex:711
-#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:534
+#: lib/mishka_cms_core/runtime/resources/component.ex:791
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:726
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:546
+#: lib/mishka_cms_core/runtime/resources/layout.ex:654
+#: lib/mishka_cms_core/runtime/resources/page.ex:763
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:586
 #, elixir-autogen, icu-format
 msgid "Restored as inactive — activate it to go live."
 msgstr ""
@@ -2137,7 +2009,7 @@ msgstr ""
 msgid "Select kind..."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:455
+#: lib/mishka_cms_core/runtime/resources/site.ex:456
 #, elixir-autogen, icu-format
 msgid "Select mode..."
 msgstr ""
@@ -2162,8 +2034,8 @@ msgstr ""
 msgid "Success"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/layout.ex:746
-#: lib/mishka_cms_core/runtime/resources/page.ex:991
+#: lib/mishka_cms_core/runtime/resources/layout.ex:798
+#: lib/mishka_cms_core/runtime/resources/page.ex:1043
 #, elixir-autogen, icu-format
 msgid "Tag content text..."
 msgstr ""
@@ -2183,7 +2055,7 @@ msgstr ""
 msgid "Unread"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:60
+#: lib/mishka_cms_core/runtime/resources/media.ex:61
 #, elixir-autogen, icu-format
 msgid "Video"
 msgstr ""
@@ -2194,18 +2066,18 @@ msgstr ""
 msgid "Warning"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:922
+#: lib/mishka_cms_core/runtime/resources/component.ex:972
 #, elixir-autogen, icu-format
 msgid "What goes in it"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:894
-#: lib/mishka_cms_core/runtime/resources/component.ex:949
+#: lib/mishka_cms_core/runtime/resources/component.ex:944
+#: lib/mishka_cms_core/runtime/resources/component.ex:999
 #, elixir-autogen, icu-format
 msgid "What it is for"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/error_page.ex:808
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:858
 #, elixir-autogen, icu-format
 msgid "Wrapper template"
 msgstr ""
@@ -2215,32 +2087,32 @@ msgstr ""
 msgid "You have no notifications."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:796
+#: lib/mishka_cms_core/runtime/resources/page.ex:848
 #, elixir-autogen, icu-format
 msgid "blog, docs, etc."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:874
+#: lib/mishka_cms_core/runtime/resources/component.ex:924
 #, elixir-autogen, icu-format
 msgid "e.g. Phoenix.HTML.FormField"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:859
+#: lib/mishka_cms_core/runtime/resources/component.ex:909
 #, elixir-autogen, icu-format
 msgid "e.g. id, class, type"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:913
+#: lib/mishka_cms_core/runtime/resources/component.ex:963
 #, elixir-autogen, icu-format
 msgid "e.g. inner_block"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:940
+#: lib/mishka_cms_core/runtime/resources/component.ex:990
 #, elixir-autogen, icu-format
 msgid "e.g. label"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/component.ex:892
+#: lib/mishka_cms_core/runtime/resources/component.ex:942
 #, elixir-autogen, icu-format
 msgid "e.g. medium"
 msgstr ""
@@ -2255,34 +2127,34 @@ msgstr ""
 msgid "user@example.com"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:977
+#: lib/mishka_cms_core/runtime/resources/page.ex:1029
 #, elixir-autogen, icu-format
 msgid "Choose a tag"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1003
+#: lib/mishka_cms_core/runtime/resources/page.ex:1055
 #, elixir-autogen, icu-format
 msgid "Leave empty to use the default WebPage."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1263
+#: lib/mishka_cms_core/runtime/resources/page.ex:1315
 #, elixir-autogen, icu-format
 msgid "SEO"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:927
+#: lib/mishka_cms_core/runtime/resources/page.ex:979
 #, elixir-autogen, icu-format
 msgid "Shown by search engines and link previews."
 msgstr ""
 
 #: lib/mishka_cms_core/mail/delivery.ex:88
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:501
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:555
 #: lib/mishka_cms_core_web/templates/activity_timeline.ex:236
 #, elixir-autogen, icu-format
 msgid "To"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:965
+#: lib/mishka_cms_core/runtime/resources/page.ex:1017
 #, elixir-autogen, icu-format
 msgid "A title replaces the page's title; meta and link tags each replace the default with the same name. A value may name a variable such as \\{\\{page.title\\}\\}."
 msgstr ""
@@ -2312,33 +2184,33 @@ msgstr ""
 msgid "Subject"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:784
-#: lib/mishka_cms_core/runtime/resources/page.ex:789
+#: lib/mishka_cms_core/runtime/resources/page.ex:836
+#: lib/mishka_cms_core/runtime/resources/page.ex:841
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:318
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:323
 #, elixir-autogen, icu-format
 msgid "Custom page: one page, one address"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:788
+#: lib/mishka_cms_core/runtime/resources/page.ex:840
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:322
 #, elixir-autogen, icu-format
 msgid "This page shows each"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1296
+#: lib/mishka_cms_core/runtime/resources/page.ex:1348
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:449
 #, elixir-autogen, icu-format
 msgid "Pick a kind when each address of this page shows one record, such as a post at /:lang/blog/:slug. Its extension then fills the SEO, and the record's own permissions apply."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1312
+#: lib/mishka_cms_core/runtime/resources/page.ex:1364
 #: lib/mishka_cms_core/runtime/resources/page_draft.ex:465
 #, elixir-autogen, icu-format
 msgid "Who may open this page; empty means everyone. If the page shows records, leave it empty: each record's own Permissions are used."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:454
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:508
 #: lib/mishka_cms_core_web/templates/activity_timeline.ex:228
 #, elixir-autogen, icu-format
 msgid "From"
@@ -2391,34 +2263,19 @@ msgstr ""
 msgid "308 Permanent"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:295
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:296
 #, elixir-autogen, icu-format
 msgid "Any status"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:371
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:389
 #, elixir-autogen, icu-format
 msgid "Archive selected redirects?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:320
-#, elixir-autogen, icu-format
-msgid "Archive this redirect?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:410
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:464
 #, elixir-autogen, icu-format
 msgid "No redirects yet"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:386
-#, elixir-autogen, icu-format
-msgid "Permanently delete selected redirects? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:350
-#, elixir-autogen, icu-format
-msgid "Permanently delete this redirect? This cannot be undone."
 msgstr ""
 
 #: lib/mishka_cms_core/runtime/redirects.ex:90
@@ -2426,32 +2283,27 @@ msgstr ""
 msgid "Redirect"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:378
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:410
 #, elixir-autogen, icu-format
 msgid "Restore selected redirects?"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:334
-#, elixir-autogen, icu-format
-msgid "Restore this redirect?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/page.ex:1011
+#: lib/mishka_cms_core/runtime/resources/page.ex:1063
 #, elixir-autogen, icu-format
 msgid "+ Add State"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1017
+#: lib/mishka_cms_core/runtime/resources/page.ex:1069
 #, elixir-autogen, icu-format
 msgid "Assign Name"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1024
+#: lib/mishka_cms_core/runtime/resources/page.ex:1076
 #, elixir-autogen, icu-format
 msgid "First Value"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:461
+#: lib/mishka_cms_core/runtime/resources/media.ex:462
 #, elixir-autogen, icu-format
 msgid "Folder"
 msgstr ""
@@ -2461,22 +2313,22 @@ msgstr ""
 msgid "Inside folder"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:626
+#: lib/mishka_cms_core/runtime/resources/media.ex:627
 #, elixir-autogen, icu-format
 msgid "Move"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:578
+#: lib/mishka_cms_core/runtime/resources/media.ex:579
 #, elixir-autogen, icu-format
 msgid "Search folders..."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/page.ex:1010
+#: lib/mishka_cms_core/runtime/resources/page.ex:1062
 #, elixir-autogen, icu-format
 msgid "State (starting assigns)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:479
+#: lib/mishka_cms_core/runtime/resources/media.ex:480
 #: lib/mishka_cms_core/runtime/resources/media_category.ex:170
 #, elixir-autogen, icu-format
 msgid "Top level"
@@ -2499,12 +2351,14 @@ msgstr ""
 msgid "Load More"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:574
+#: lib/mishka_cms_core/runtime/resources/site.ex:598
+#: lib/mishka_cms_core/runtime/resources/site.ex:603
 #, elixir-autogen, icu-format
 msgid "Activate"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:585
+#: lib/mishka_cms_core/runtime/resources/site.ex:623
+#: lib/mishka_cms_core/runtime/resources/site.ex:628
 #, elixir-autogen, icu-format
 msgid "Deactivate"
 msgstr ""
@@ -2514,22 +2368,22 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:170
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:171
 #, elixir-autogen, icu-format
 msgid "Draft"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:405
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:417
 #, elixir-autogen, icu-format
 msgid "Published"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:559
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:612
 #, elixir-autogen, icu-format
 msgid "Keeps this hook out of the site's script: a page downloads it only when it shows an element that uses it. For a large hook few pages use."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/js_hook.ex:556
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:609
 #, elixir-autogen, icu-format
 msgid "Load on first use"
 msgstr ""
@@ -2539,7 +2393,7 @@ msgstr ""
 msgid "Deleted user"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:561
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:615
 #, elixir-autogen, icu-format
 msgid "Add a note"
 msgstr ""
@@ -2555,7 +2409,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{The email of {$count} user is confirmed.}}\n* {{The email of {$count} users is confirmed.}}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:286
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:287
 #, elixir-autogen, icu-format
 msgid "Any kind"
 msgstr ""
@@ -2570,7 +2424,7 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:374
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:386
 #, elixir-autogen, icu-format
 msgid "Pages"
 msgstr ""
@@ -2581,7 +2435,7 @@ msgstr ""
 msgid "Skipped"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:483
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:537
 #, elixir-autogen, icu-format
 msgid "From query"
 msgstr ""
@@ -2596,7 +2450,7 @@ msgstr ""
 msgid "Not found (404)"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:488
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:542
 #, elixir-autogen, icu-format
 msgid "Only when the address is asked with this query, such as p=123 or page_id=7 from WordPress. p=* answers p with any value when no rule names its exact value. Empty answers the address whatever its query."
 msgstr ""
@@ -2606,52 +2460,52 @@ msgstr ""
 msgid "Rewrite"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:153
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:154
 #, elixir-autogen, icu-format
 msgid "Rule"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:506
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:560
 #, elixir-autogen, icu-format
 msgid "A path on this site, or a full http(s) address."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:474
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:528
 #, elixir-autogen, icu-format
 msgid "For links such as WordPress ?p= addresses."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:471
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:525
 #, elixir-autogen, icu-format
 msgid "Match a query string"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:459
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:513
 #, elixir-autogen, icu-format
 msgid "The old address still being asked for."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/redirect.ex:442
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:496
 #, elixir-autogen, icu-format
 msgid "What this address answers: send the visitor on, serve another page here, or show the error page."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:391
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:403
 #, elixir-autogen, icu-format
 msgid "+ Add origin"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:376
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:388
 #, elixir-autogen, icu-format
 msgid "+ Add page"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:408
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:420
 #, elixir-autogen, icu-format
 msgid "A draft is saved and kept out of the pages until you publish it."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:379
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:391
 #, elixir-autogen, icu-format
 msgid "A page's address or its path pattern, such as /pricing or /blog/:slug. A script on these pages stays loaded until the visitor reloads, even after moving to another page."
 msgstr ""
@@ -2666,27 +2520,22 @@ msgstr ""
 msgid "All pages except these"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:389
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:401
 #, elixir-autogen, icu-format
 msgid "Allowed origins"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:240
-#, elixir-autogen, icu-format
-msgid "Archive this head code entry?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:349
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:361
 #, elixir-autogen, icu-format
 msgid "Code"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:130
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:131
 #, elixir-autogen, icu-format
 msgid "Entry"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:302
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:314
 #, elixir-autogen, icu-format
 msgid "No head code yet"
 msgstr ""
@@ -2696,32 +2545,22 @@ msgstr ""
 msgid "Only these pages"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:270
-#, elixir-autogen, icu-format
-msgid "Permanently delete this head code entry? This cannot be undone."
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:167
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:168
 #, elixir-autogen, icu-format
 msgid "Published v{$count}"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:254
-#, elixir-autogen, icu-format
-msgid "Restore this head code entry?"
-msgstr ""
-
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:354
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:366
 #, elixir-autogen, icu-format
 msgid "Script, meta, link and noscript tags. Anything else, and every inline event handler, is left out. Each script gets the page's nonce."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:366
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:378
 #, elixir-autogen, icu-format
 msgid "Where"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:395
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:407
 #, elixir-autogen, icu-format
 msgid "Where the code loads scripts from or sends data to. Each is added to this site's Content Security Policy."
 msgstr ""
@@ -2836,6 +2675,15 @@ msgstr ""
 
 #: lib/mishka_cms_core/accounts/user.ex:479
 #: lib/mishka_cms_core/accounts/user.ex:510
+#: lib/mishka_cms_core/runtime/resources/component.ex:718
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:677
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:493
+#: lib/mishka_cms_core/runtime/resources/layout.ex:601
+#: lib/mishka_cms_core/runtime/resources/media.ex:757
+#: lib/mishka_cms_core/runtime/resources/page.ex:704
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:440
+#: lib/mishka_cms_core/runtime/resources/site.ex:692
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:533
 #, elixir-autogen, icu-format
 msgid "This action cannot be undone."
 msgstr ""
@@ -3068,8 +2916,343 @@ msgid_plural "{$count} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mishka_cms_core/runtime/resources/media.ex:61
-#: lib/mishka_cms_core/runtime/resources/media.ex:519
+#: lib/mishka_cms_core/runtime/resources/media.ex:62
+#: lib/mishka_cms_core/runtime/resources/media.ex:520
 #, elixir-autogen, icu-format
 msgid "Audio"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:591
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Activate the selected site?}}\n* {{Activate {$count} selected sites?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:448
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Archive the selected JS hook?}}\n* {{Archive {$count} selected JS hooks?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/component.ex:673
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Archive the selected component?}}\n* {{Archive {$count} selected components?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:632
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Archive the selected error page?}}\n* {{Archive {$count} selected error pages?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/media.ex:713
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Archive the selected file?}}\n* {{Archive {$count} selected files?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/layout.ex:556
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Archive the selected layout?}}\n* {{Archive {$count} selected layouts?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/page.ex:661
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Archive the selected page?}}\n* {{Archive {$count} selected pages?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:392
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Archive the selected redirect?}}\n* {{Archive {$count} selected redirects?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:641
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Archive the selected site?}}\n* {{Archive {$count} selected sites?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:488
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Archive the selected stylesheet?}}\n* {{Archive {$count} selected stylesheets?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:616
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Deactivate the selected site?}}\n* {{Deactivate {$count} selected sites?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:487
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Permanently delete the selected JS hook?}}\n* {{Permanently delete {$count} selected JS hooks?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/component.ex:712
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Permanently delete the selected component?}}\n* {{Permanently delete {$count} selected components?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:671
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Permanently delete the selected error page?}}\n* {{Permanently delete {$count} selected error pages?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/media.ex:751
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Permanently delete the selected file?}}\n* {{Permanently delete {$count} selected files?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/layout.ex:595
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Permanently delete the selected layout?}}\n* {{Permanently delete {$count} selected layouts?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/page.ex:698
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Permanently delete the selected page?}}\n* {{Permanently delete {$count} selected pages?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:434
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Permanently delete the selected redirect?}}\n* {{Permanently delete {$count} selected redirects?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:686
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Permanently delete the selected site?}}\n* {{Permanently delete {$count} selected sites?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:527
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Permanently delete the selected stylesheet?}}\n* {{Permanently delete {$count} selected stylesheets?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:467
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Restore the selected JS hook?}}\n* {{Restore {$count} selected JS hooks?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/component.ex:692
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Restore the selected component?}}\n* {{Restore {$count} selected components?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:651
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Restore the selected error page?}}\n* {{Restore {$count} selected error pages?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/media.ex:732
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Restore the selected file?}}\n* {{Restore {$count} selected files?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/layout.ex:575
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Restore the selected layout?}}\n* {{Restore {$count} selected layouts?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/page.ex:679
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Restore the selected page?}}\n* {{Restore {$count} selected pages?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:413
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Restore the selected redirect?}}\n* {{Restore {$count} selected redirects?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:666
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Restore the selected site?}}\n* {{Restore {$count} selected sites?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:507
+#, elixir-autogen, icu-format
+msgid ".input {$count :number}\n.match $count\none {{Restore the selected stylesheet?}}\n* {{Restore {$count} selected stylesheets?}}"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:368
+#, elixir-autogen, icu-format
+msgid "Archive the JS hook “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/component.ex:593
+#, elixir-autogen, icu-format
+msgid "Archive the component “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:557
+#, elixir-autogen, icu-format
+msgid "Archive the error page “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/media.ex:661
+#, elixir-autogen, icu-format
+msgid "Archive the file “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:243
+#, elixir-autogen, icu-format
+msgid "Archive the head code entry “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/layout.ex:476
+#, elixir-autogen, icu-format
+msgid "Archive the layout “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/page.ex:581
+#, elixir-autogen, icu-format
+msgid "Archive the page “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:323
+#, elixir-autogen, icu-format
+msgid "Archive the redirect “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:517
+#, elixir-autogen, icu-format
+msgid "Archive the site “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:408
+#, elixir-autogen, icu-format
+msgid "Archive the stylesheet “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:484
+#, elixir-autogen, icu-format
+msgid "Permanently delete selected JS hooks?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/component.ex:709
+#, elixir-autogen, icu-format
+msgid "Permanently delete selected components?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:668
+#, elixir-autogen, icu-format
+msgid "Permanently delete selected error pages?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/media.ex:748
+#, elixir-autogen, icu-format
+msgid "Permanently delete selected files?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/layout.ex:592
+#, elixir-autogen, icu-format
+msgid "Permanently delete selected layouts?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/page.ex:695
+#, elixir-autogen, icu-format
+msgid "Permanently delete selected pages?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:431
+#, elixir-autogen, icu-format
+msgid "Permanently delete selected redirects?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:683
+#, elixir-autogen, icu-format
+msgid "Permanently delete selected sites?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:524
+#, elixir-autogen, icu-format
+msgid "Permanently delete selected stylesheets?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:410
+#, elixir-autogen, icu-format
+msgid "Permanently delete the JS hook “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/component.ex:635
+#, elixir-autogen, icu-format
+msgid "Permanently delete the component “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:599
+#, elixir-autogen, icu-format
+msgid "Permanently delete the error page “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/media.ex:688
+#, elixir-autogen, icu-format
+msgid "Permanently delete the file “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:281
+#, elixir-autogen, icu-format
+msgid "Permanently delete the head code entry “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/layout.ex:518
+#, elixir-autogen, icu-format
+msgid "Permanently delete the layout “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/page.ex:623
+#, elixir-autogen, icu-format
+msgid "Permanently delete the page “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:361
+#, elixir-autogen, icu-format
+msgid "Permanently delete the redirect “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:556
+#, elixir-autogen, icu-format
+msgid "Permanently delete the site “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:450
+#, elixir-autogen, icu-format
+msgid "Permanently delete the stylesheet “{$name}”? This cannot be undone."
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/js_hook.ex:389
+#, elixir-autogen, icu-format
+msgid "Restore the JS hook “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/component.ex:614
+#, elixir-autogen, icu-format
+msgid "Restore the component “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/error_page.ex:578
+#, elixir-autogen, icu-format
+msgid "Restore the error page “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:262
+#, elixir-autogen, icu-format
+msgid "Restore the head code entry “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/layout.ex:497
+#, elixir-autogen, icu-format
+msgid "Restore the layout “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/page.ex:602
+#, elixir-autogen, icu-format
+msgid "Restore the page “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/redirect.ex:342
+#, elixir-autogen, icu-format
+msgid "Restore the redirect “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/site.ex:539
+#, elixir-autogen, icu-format
+msgid "Restore the site “{$name}”?"
+msgstr ""
+
+#: lib/mishka_cms_core/runtime/resources/stylesheet.ex:429
+#, elixir-autogen, icu-format
+msgid "Restore the stylesheet “{$name}”?"
 msgstr ""

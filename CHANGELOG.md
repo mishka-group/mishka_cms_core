@@ -70,6 +70,7 @@
 - A right two-step code is no longer counted among the tries of an account: once one is accepted, from the app or a recovery code, the count of `security.totp_per_account` starts again from none. Setting up, making recovery codes and turning off in a row could lock a person out of their own cards for minutes (`MishkaCmsCore.Accounts.AuthRateLimit.forget_codes/2`)
 - A new authenticator is confirmed only while none is set up, and the card says so when one was set up in another tab. A code is accepted only while its authenticator is set up
 - An empty field of a new stylesheet, JS hook, layout, error page, file or folder is refused with a plain sentence on that field, such as "Write some CSS.": each field said "exactly 2 of name,content must be present"
+- The box that asks before a runtime record is archived, restored or deleted for good says which one, by the name its row shows, and a box for the rows picked says how many they are. The latter is the question window now, as on the Users table: a test that presses such a button answers it too
 
 # Changelog for MishkaCmsCore 0.0.10
 

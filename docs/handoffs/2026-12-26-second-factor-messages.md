@@ -14,9 +14,11 @@ SPDX-License-Identifier: Apache-2.0
   policy; a code is spent only while its authenticator is set up.
 - **Done:** each empty field of a new runtime record has its own sentence (`present` with a `message`, one field each). A list in
   `present` words the refusal for a programmer, so a create action a person fills in names its fields one by one.
+- **Done:** the row boxes of the runtime tables name the record (`Runtime.Helpers.short/1`), the bulk boxes the count. The bulk ones are
+  gervaz's question window, whose title is a function of the count: a `confirm` text cannot say it when the table does not know it.
 - **Looked at too:** turning off, an admin's turn-off, using and making recovery codes and starting a setup ask the account as stored, so
   they needed no change of their own.
-- **Checks:** `second_factor_test.exs`, `two_factor_test.exs`, `empty_fields_test.exs`.
+- **Checks:** `second_factor_test.exs`, `two_factor_test.exs`, `empty_fields_test.exs`, `confirm_names_test.exs`.
 - **Files for agents:** `CHANGELOG.md` and `usage-rules/settings.md` updated. No ADR, no shared file.
 - **Next:** nothing.
 - **Questions for the owner:** none.

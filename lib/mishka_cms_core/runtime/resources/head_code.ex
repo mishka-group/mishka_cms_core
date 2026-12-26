@@ -49,6 +49,7 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
   import Phoenix.Component, only: [sigil_H: 2]
   import MishkaGervaz.UIAdapters.Tailwind, only: [badge: 1, cell_stacked: 1]
 
+  alias MishkaCmsCore.Runtime.Helpers, as: RuntimeHelpers
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.HeadCodes
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantContext
@@ -237,7 +238,12 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
 
         action :delete do
           type :destroy
-          confirm fn _record -> dgettext("mishka_gervaz", "Archive this head code entry?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Archive the head code entry “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn _record, state ->
             state.archive_status == :active and HeadCodes.writes?(state.current_user)
@@ -251,7 +257,12 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
 
         action :unarchive do
           type :unarchive
-          confirm fn _record -> dgettext("mishka_gervaz", "Restore this head code entry?") end
+
+          confirm fn record ->
+            dgettext("mishka_gervaz", "Restore the head code entry “{$name}”?",
+              name: RuntimeHelpers.short(record.name)
+            )
+          end
 
           visible fn _record, state ->
             state.archive_status == :archived and HeadCodes.writes?(state.current_user)
@@ -266,10 +277,11 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
         action :permanent_destroy do
           type :permanent_destroy
 
-          confirm fn _record ->
+          confirm fn record ->
             dgettext(
               "mishka_gervaz",
-              "Permanently delete this head code entry? This cannot be undone."
+              "Permanently delete the head code entry “{$name}”? This cannot be undone.",
+              name: RuntimeHelpers.short(record.name)
             )
           end
 
