@@ -68,12 +68,21 @@ defmodule MishkaCmsCore.Agent.CoreActions do
 
   ## Rules
 
+  What visitors see asks first; what they do not see yet runs alone. An agent works freely on a
+  draft or on a record that is not active, and a person says yes when it goes live.
+
     * `:person` — what changes a person's sign-in or who is a master: removing a site for good (a
       master's alone, as the Sites page lets a master do it), removing or archiving a site,
       making a site the master, an account's removal, update (which may set its password),
       confirmation and turning off its authenticator; removing a record for good; and the captcha
       test, whose token only the widget in a person's browser hands out.
-    * `:ask` — every other destructive write: archiving a record, removing a draft, a translation
+    * `:ask` while it is active — making or changing a page, layout, component, error page, JS
+      hook, stylesheet or redirect: `{:ask, when: [active: [true]]}` holds for a call that makes
+      the record active, as a new one is unless the call says `active: false`, and for one that
+      changes an active record.
+    * `:ask` — what puts a record back in front of visitors (`unarchive` of those and of a media
+      file), a media file's own fields, which every page that shows it reads, a site's
+      configuration and switching a site on, and every other destructive write: archiving a record, removing a draft, a translation
       or a notification, restoring an old version, publishing a draft, switching a site off, and
       every change of who holds a permission or of which permissions there are, making an account
       (`invite`), which emails an address and may grant permissions, skipping a failed job, which
@@ -137,6 +146,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
     Redirect,
     Stylesheet
   ]
+  @live [Component, ErrorPage, JsHook, Layout, Page, Redirect, Stylesheet]
   @drafts [PageDraft, LayoutDraft, ErrorPageDraft]
   @site_rows @versioned ++ @drafts ++ [Setting, Translation, Site]
 
@@ -206,11 +216,19 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {action, rule} <- [destroy: :ask, publish: :ask],
              do: {resource, action, rule}
            ) ++
+           for(
+             resource <- @live,
+             action <- [:create, :update],
+             do: {resource, action, {:ask, when: [active: [true]]}}
+           ) ++
+           for(resource <- [Media | @live], do: {resource, :unarchive, :ask}) ++
            [
              {Site, :permanent_destroy, :person},
              {Site, :destroy, :person},
              {Site, :set_as_master, :person},
              {Site, :unset_as_master, :person},
+             {Site, :update, :ask},
+             {Site, :activate, :ask},
              {Site, :deactivate, :ask},
              {Translation, :destroy, :ask},
              {Translation, :purge_unused, :ask},
@@ -222,6 +240,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
              {SiteSetting, :redraw_share_cards, :ask},
              {SiteSetting, :test_captcha, :person},
              {UiKit, :upgrade, :ask},
+             {Media, :update, :ask},
              {Media, :upload_from_url, :ask},
              {Media, :replace_from_url, :ask},
              {Notification, :destroy, :ask},
