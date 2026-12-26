@@ -16,13 +16,15 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
   ## When the database does not answer
 
   A read that failed says nothing about a setting, so what is known stays, and it is read again every
-  half second until the database answers. A reload is the same: the table is changed once the rows
-  are read. A start whose first read fails is no start, so a server never answers as if nothing were set.
+  half second until the database answers, or until a broadcast, `put/3` or `delete/2` says what it is.
+  A reload is the same: the table is changed once the rows are read. A start whose first read fails
+  is no start, so a server never answers as if nothing were set.
 
   ## Telemetry
 
     * `[:mishka_cms, :settings, :unread]` for each read that failed, with the measurement `:count` and
-      the metadata `:site_id` and `:key`, or `key: :all` for a reload. The log says the first one.
+      the metadata `:site_id` and `:key`, or `key: :all` for a reload. The log has one line, once
+      the read after it fails too.
     * `[:mishka_cms, :settings, :read_again]` once everything that was unread is read, `:count` the
       number of reads that were open.
   """
@@ -151,7 +153,7 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
     for topic <- @topics, do: Phoenix.PubSub.subscribe(@pubsub, topic)
 
     case load_all() do
-      :ok -> {:ok, %{unread: []}}
+      :ok -> {:ok, %{unread: [], again: nil}}
       {:error, error} -> {:stop, error}
     end
   end
@@ -162,29 +164,29 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
       {:ok, stored} ->
         hold({site_id, key}, stored)
         written(site_id, key)
-        {:reply, :ok, state}
+        {:reply, :ok, known(state, {site_id, key})}
 
-      {:error, error} ->
-        {:reply, :ok, unread(state, {site_id, key}, error)}
+      {:error, _error} ->
+        {:reply, :ok, unread(state, {site_id, key})}
     end
   end
 
   def handle_call({:put, site_id, key, value}, _from, state) do
     :ets.insert(@table, {{site_id, key}, value})
     written(site_id, key)
-    {:reply, :ok, state}
+    {:reply, :ok, known(state, {site_id, key})}
   end
 
   def handle_call({:delete, site_id, key}, _from, state) do
     :ets.delete(@table, {site_id, key})
     written(site_id, key)
-    {:reply, :ok, state}
+    {:reply, :ok, known(state, {site_id, key})}
   end
 
   def handle_call(:refresh, _from, state) do
     case load_all() do
       :ok -> {:reply, :ok, state}
-      {:error, error} -> {:reply, :ok, unread(state, :all, error)}
+      {:error, _error} -> {:reply, :ok, unread(state, :all)}
     end
   end
 
@@ -195,7 +197,7 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
     MishkaCmsCore.Runtime.SiteAvailability.changed(nil)
     MishkaCmsCore.Runtime.RenderMetrics.switch_changed()
     MishkaCmsCore.Agent.Receipts.switch_changed()
-    {:reply, :ok, state}
+    {:reply, :ok, %{state | unread: []}}
   end
 
   # TAKES THE ROW OFF THE BROADCAST, AND DOES NOT GO BACK TO THE DATABASE FOR IT. Re-reading would
@@ -219,8 +221,9 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
         },
         state
       ) do
-    settle({Map.get(data, :site_id), key}, [value])
-    {:noreply, state}
+    entry = {Map.get(data, :site_id), key}
+    settle(entry, [value])
+    {:noreply, known(state, entry)}
   end
 
   def handle_info(
@@ -230,19 +233,23 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
         },
         state
       ) do
-    settle({Map.get(data, :site_id), key}, [])
-    {:noreply, state}
+    entry = {Map.get(data, :site_id), key}
+    settle(entry, [])
+    {:noreply, known(state, entry)}
   end
 
-  def handle_info(:read_again, %{unread: unread} = state) do
-    case read_again(unread) do
-      [] ->
-        :telemetry.execute([:mishka_cms, :settings, :read_again], %{count: length(unread)}, %{})
-        {:noreply, %{state | unread: []}}
+  def handle_info(:read_again, %{unread: []} = state), do: {:noreply, %{state | again: nil}}
 
-      still ->
+  def handle_info(:read_again, %{unread: unread, again: again} = state) do
+    case read_again(unread) do
+      :ok ->
+        :telemetry.execute([:mishka_cms, :settings, :read_again], %{count: length(unread)}, %{})
+        {:noreply, %{state | unread: [], again: nil}}
+
+      {:error, error, still} ->
+        if again != :told, do: tell(error)
         Process.send_after(self(), :read_again, @read_again_after)
-        {:noreply, %{state | unread: still}}
+        {:noreply, %{state | unread: still, again: :told}}
     end
   end
 
@@ -260,20 +267,22 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
     end
   end
 
-  # One timer and one log line for all that is unread at a time.
-  defp unread(%{unread: unread} = state, what, error) do
-    if unread == [] do
+  # One timer for all that is unread: `again` is `nil` when none runs, and `:told` once the log says
+  # that the database is away.
+  defp unread(%{unread: unread, again: again} = state, what) do
+    if is_nil(again), do: Process.send_after(self(), :read_again, @read_again_after)
+    count_unread(what)
+    %{state | unread: Enum.uniq(unread ++ [what]), again: again || :first}
+  end
+
+  defp known(%{unread: unread} = state, entry), do: %{state | unread: List.delete(unread, entry)}
+
+  defp tell(error),
+    do:
       Logger.warning(
         "[SettingsState] A setting could not be read, so what is known stays until the database " <>
           "answers: #{reason(error)}"
       )
-
-      Process.send_after(self(), :read_again, @read_again_after)
-    end
-
-    count_unread(what)
-    %{state | unread: Enum.uniq(unread ++ [what])}
-  end
 
   defp count_unread(:all), do: count_unread({nil, :all})
 
@@ -292,16 +301,16 @@ defmodule MishkaCmsCore.Runtime.States.SettingsState do
 
   # Answers what is still unread. It stops at the first read that fails: the next ones would each wait
   # for the same database, and so would whoever saves a setting.
-  defp read_again([]), do: []
+  defp read_again([]), do: :ok
 
   defp read_again([what | later] = unread) do
     case read(what) do
       :ok ->
         read_again(later)
 
-      {:error, _error} ->
+      {:error, error} ->
         count_unread(what)
-        unread
+        {:error, error, unread}
     end
   end
 

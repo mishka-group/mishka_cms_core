@@ -34,7 +34,7 @@ defmodule MishkaCmsCore.Runtime.States.SettingsStateTest do
 
   # The row alone, as a write whose broadcast never came.
   defp stored(site_id, value) do
-    {:ok, row, _untold} =
+    {:ok, row, untold} =
       Setting
       |> Ash.Changeset.for_create(
         :master_set,
@@ -43,7 +43,16 @@ defmodule MishkaCmsCore.Runtime.States.SettingsStateTest do
       )
       |> Ash.create(return_notifications?: true)
 
-    row
+    {row, untold}
+  end
+
+  defp told(untold, value),
+    do: for(note <- untold, do: put_in(note.data.value, %{"value" => value}))
+
+  # The look its timer brings, now.
+  defp read_again do
+    send(SettingsState, :read_again)
+    :sys.get_state(SettingsState)
   end
 
   test "a read that fails keeps the site's own value, and says so once", %{site: site, ref: ref} do
@@ -54,11 +63,11 @@ defmodule MishkaCmsCore.Runtime.States.SettingsStateTest do
     log =
       capture_log(fn ->
         :ok = SettingsState.refresh_key(site_id, @key)
-        :ok = SettingsState.refresh_key(site_id, @key)
+        for _read <- 1..4, do: assert_receive({@unread, ^ref, _count, %{key: @key}})
+        :sys.get_state(SettingsState)
       end)
 
     assert Settings.get(@key, true, site_id) == false
-    assert_received {@unread, ^ref, %{count: 1}, %{site_id: ^site_id, key: @key}}
     assert length(String.split(log, "[SettingsState]")) == 2
     assert log =~ "undefined_table"
     refute log =~ site_id
@@ -76,6 +85,40 @@ defmodule MishkaCmsCore.Runtime.States.SettingsStateTest do
 
     assert_receive {@read_again, ^ref, %{count: 1}, _what}
     assert Settings.get(@key, false, site.id) == true
+  end
+
+  # The database holds `false` for the key throughout, so a later read would bring that back.
+  test "what is said of an unread setting stands, and is not read over", %{site: %{id: site_id}} do
+    {_row, untold} = stored(site_id, false)
+    :ok = SettingsState.put(site_id, @key, %{"value" => "restored"})
+    snapshot = SettingsState.snapshot()
+
+    says = [
+      {fn -> SettingsState.put(site_id, @key, %{"value" => "put"}) end, "put"},
+      {fn -> SettingsState.delete(site_id, @key) end, nil},
+      {fn -> SettingsState.restore(snapshot) end, "restored"},
+      {fn -> untold |> told("broadcast") |> Ash.Notifier.notify() end, "broadcast"}
+    ]
+
+    for {say, value} <- says do
+      database(:gone)
+      :ok = SettingsState.refresh_key(site_id, @key)
+      say.()
+      database(:back)
+      read_again()
+      assert {value, Settings.get_own(@key, nil, site_id)} == {value, value}
+    end
+  end
+
+  test "a restore stands over a reload that failed", %{site: %{id: site_id}} do
+    :ok = SettingsState.put(site_id, @key, %{"value" => "restored"})
+    snapshot = SettingsState.snapshot()
+    database(:gone)
+    :ok = SettingsState.refresh()
+    :ok = SettingsState.restore(snapshot)
+    database(:back)
+    read_again()
+    assert Settings.get_own(@key, nil, site_id) == "restored"
   end
 
   test "a reload that fails keeps everything, and is done once the database answers", ctx do
