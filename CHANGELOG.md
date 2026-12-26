@@ -58,6 +58,7 @@
 - An editor kind's `load/1` may name the time zone its page's times are in (`zone`, in `MishkaCmsCore.Builder.Kind.Document`)
 - A searched list finds a row by the words it shows when they hold a name inside a sentence: a live entry stays in an Activity table searched for "Component created", and the settings' site picker finds "Acme (inactive)". The label holds invisible bidi marks round the name, which are left out of both sides now (`Localized.unmark/1`)
 - `Settings.per_site(key)` lists what each site itself set for one setting, from memory: a page of every site reads them at once instead of site by site
+- `AccessPermissions.covers_expr(held, required)` is `covers?/2` as an expression the database evaluates, so a read matches held permissions against asked ones row by row, wildcards included
 
 # Changelog for MishkaCmsCore 0.0.10
 

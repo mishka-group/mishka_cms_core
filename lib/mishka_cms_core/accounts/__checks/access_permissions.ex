@@ -77,6 +77,8 @@ defmodule MishkaCmsCore.Accounts.Checks.AccessPermissions do
   """
   use Ash.Policy.SimpleCheck
 
+  import Ash.Expr, only: [expr: 1]
+
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantContext
 
   @separator ":"
@@ -165,6 +167,28 @@ defmodule MishkaCmsCore.Accounts.Checks.AccessPermissions do
   """
   @spec covers?(String.t(), String.t()) :: boolean()
   def covers?(permission, action), do: permitted?(action: action, permission: permission)
+
+  @doc """
+  `covers?/2` as an expression the database evaluates, for a read that matches permissions row by
+  row: whether the held name `held` covers the required name `required`, each a string or an
+  expression of text.
+
+      Ash.Query.filter(Permission, ^AccessPermissions.covers_expr(expr(name), "admin:dashboard:code"))
+  """
+  @spec covers_expr(Ash.Expr.t() | String.t(), Ash.Expr.t() | String.t()) :: Ash.Expr.t()
+  def covers_expr(held, required) do
+    expr(
+      fragment(
+        "(? = ? OR ? = '*' OR (strpos(?, '*') > 0 AND ? ~ ('^' || regexp_replace(regexp_replace(regexp_replace(?, '([.^$|()\\[\\]{}*+\\?\\\\])', '\\\\\\1', 'g'), '(^|:)\\\\\\*(\\?=:)', '\\1[^:]*', 'g'), '(^|:)\\\\\\*$', '\\1.*') || '$')))",
+        ^held,
+        ^required,
+        ^held,
+        ^held,
+        ^required,
+        ^held
+      )
+    )
+  end
 
   @doc """
   The names among `names` that nothing `actor` holds covers (`covers?/2`): what the actor would
