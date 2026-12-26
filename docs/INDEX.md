@@ -61,6 +61,7 @@ errors, processes, telemetry, testing and performance.
 - [adr/README.md](adr/README.md): the decisions; the template is [adr/adr-template.md](adr/adr-template.md).
 - [artifacts/README.md](artifacts/README.md): illustrated guides; none yet.
 - [handoffs/README.md](handoffs/README.md): how a handoff is written.
+- [handoffs/2026-12-26-a-master-with-a-site-picked-names-a-master.md](handoffs/2026-12-26-a-master-with-a-site-picked-names-a-master.md): a master with one site picked may name an account of no site
 - [handoffs/2026-12-26-own-sign-in-settings.md](handoffs/2026-12-26-own-sign-in-settings.md): every admin reads and sets up their own two-step sign-in
 - [handoffs/2026-12-26-second-factor-messages.md](handoffs/2026-12-26-second-factor-messages.md): two-step sign-in says what is wrong at its box, and counts wrong codes alone
 - [handoffs/2026-12-25-a-masters-page-is-asked-about.md](handoffs/2026-12-25-a-masters-page-is-asked-about.md): `cms_core:page:before_create`
