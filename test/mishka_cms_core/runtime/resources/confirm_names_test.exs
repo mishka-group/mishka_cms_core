@@ -74,8 +74,7 @@ defmodule MishkaCmsCore.Runtime.Resources.ConfirmNamesTest do
 
   test "a bulk box says how many are picked, and asks for all when the table cannot tell" do
     for {resource, _kind, _field} <- @tables, resource != HeadCode do
-      many = asked_of_many(resource, 12)
-      assert length(many) >= 3
+      assert [_archive, _restore, _delete | _more] = many = asked_of_many(resource, 12)
       for box <- many, do: assert(box =~ " 12 selected ", inspect({resource, box}))
       for box <- asked_of_many(resource, 1), do: assert(box =~ " the selected ", box)
 
