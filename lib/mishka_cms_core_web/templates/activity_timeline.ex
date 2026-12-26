@@ -51,6 +51,7 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
   import MishkaGervaz.Helpers,
     only: [dynamic_component: 1, get_visible_columns: 2, translate_options: 1]
 
+  alias MishkaCmsCore.Runtime.TimeZones
   alias MishkaCmsCoreWeb.Templates.CardChrome
   alias MishkaGervaz.Table.Templates.Shared
 
@@ -443,9 +444,7 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
   defp day_label(nil), do: nil
 
   defp day_label(at) do
-    date = DateTime.to_date(at)
-
-    if date == Date.utc_today(),
+    if TimeZones.day(at) == TimeZones.today(),
       do: dgettext("mishka_gervaz", "Today · {$date}", date: upcase(at, :MMMd)),
       else: upcase(at, :yMMMd)
   end

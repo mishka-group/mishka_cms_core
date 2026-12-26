@@ -30,6 +30,7 @@ defmodule MishkaCmsCore.Dashboard.Widgets.CmsStatus do
   alias MishkaCmsCore.Dashboard.Widget
   alias MishkaCmsCore.Localized
   alias MishkaCmsCore.Runtime.States.{AssetsState, SiteState}
+  alias MishkaCmsCore.Runtime.TimeZones
   alias MishkaCmsCore.Settings
 
   @impl true
@@ -236,7 +237,7 @@ defmodule MishkaCmsCore.Dashboard.Widgets.CmsStatus do
   defp bar_color(_bar), do: "bg-[#d7d5f4]"
 
   defp compile_stats(scope) do
-    today = Date.utc_today()
+    today = TimeZones.today()
     counts = jobs_by_day(scope, Date.add(today, -13))
     week = for i <- -6..0, do: Map.get(counts, Date.add(today, i), 0)
     prev = for i <- -13..-7, do: Map.get(counts, Date.add(today, i), 0)
@@ -271,26 +272,27 @@ defmodule MishkaCmsCore.Dashboard.Widgets.CmsStatus do
       |> Localized.date(:E)
       |> String.first()
 
-  defp jobs_by_day(nil, start) do
-    from(j in Oban.Job,
-      where: fragment("?::date", j.inserted_at) >= ^start,
-      group_by: fragment("?::date", j.inserted_at),
-      select: {fragment("?::date", j.inserted_at), count()}
-    )
-    |> run_all()
-  end
-
   defp jobs_by_day(site_id, start) do
     from(j in Oban.Job,
-      where: fragment("?::date", j.inserted_at) >= ^start,
-      where: fragment("?->'data'->>'site_id' = ?", j.args, ^site_id),
-      group_by: fragment("?::date", j.inserted_at),
-      select: {fragment("?::date", j.inserted_at), count()}
+      where: j.inserted_at >= ^TimeZones.starts_at(start),
+      group_by: selected_as(:quarter),
+      select: {
+        selected_as(
+          fragment("floor(extract(epoch FROM ?) / 900)::bigint", j.inserted_at),
+          :quarter
+        ),
+        count()
+      }
     )
-    |> run_all()
+    |> of_site(site_id)
+    |> then(&Oban.Repo.all(Oban.config(), &1))
+    |> TimeZones.day_totals()
   end
 
-  defp run_all(query), do: Oban.config() |> Oban.Repo.all(query) |> Map.new()
+  defp of_site(query, nil), do: query
+
+  defp of_site(query, site_id),
+    do: where(query, [j], fragment("?->'data'->>'site_id' = ?", j.args, ^site_id))
 
   defp count_jobs(states, nil) do
     query = from(j in Oban.Job, where: j.state in ^states, select: count())

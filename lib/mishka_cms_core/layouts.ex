@@ -42,7 +42,7 @@ defmodule MishkaCmsCore.Layouts do
   }
 
   alias MishkaCmsCore.Localized
-  alias MishkaCmsCore.Runtime.Languages
+  alias MishkaCmsCore.Runtime.{Languages, TimeZones}
   alias MishkaCmsCore.Sidebar
   alias MishkaCmsCore.Sidebar.Group
   alias MishkaGervaz.UIAdapters.Tailwind
@@ -1721,7 +1721,7 @@ defmodule MishkaCmsCore.Layouts do
   2026, `"2026-2027"` in 2027, and so on.
   """
   @spec copyright_years(Date.t()) :: String.t()
-  def copyright_years(today \\ Date.utc_today())
+  def copyright_years(today \\ TimeZones.today())
 
   def copyright_years(%Date{year: year}) when year <= @first_year, do: "#{@first_year}"
   def copyright_years(%Date{year: year}), do: "#{@first_year}-#{year}"
