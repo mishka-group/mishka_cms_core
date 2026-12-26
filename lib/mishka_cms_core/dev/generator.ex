@@ -57,7 +57,8 @@ defmodule MishkaCmsCore.Dev.Generator do
         # that wants another mode asks for it.
         mode: :hybrid,
         frontend_domain: nil,
-        allowed_origins: []
+        allowed_origins: [],
+        time_zone: nil
       ],
       overrides: opts
     )

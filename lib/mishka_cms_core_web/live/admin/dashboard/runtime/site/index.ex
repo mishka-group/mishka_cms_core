@@ -8,6 +8,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
   alias MishkaGervaz.Table.Web.UrlSync
   alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed
   alias MishkaCmsCore.Runtime.SiteHealth
+  alias MishkaCmsCore.Runtime.TimeZones
   alias MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel
   alias MishkaCmsCore.Accounts.Helper
 
@@ -30,6 +31,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
       health: nil,
       loading?: false,
       form_record_id: nil,
+      form_defaults: nil,
       config_mounted?: false
     }
 
@@ -171,14 +173,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
     {:noreply, assign(socket, :site_modal, %{socket.assigns.site_modal | loading?: false})}
   end
 
-  # + Add Site → open the modal on Configuration with an empty form (no Overview tab).
+  # + Add Site → open the modal on Configuration with an empty form (no Overview tab). The button carries
+  # the browser's time zone (the `BrowserZone` hook), which the form starts with.
   @impl true
-  def handle_event("site_modal_add", _params, socket) do
+  def handle_event("site_modal_add", params, socket) do
     {:noreply,
      socket
      |> assign(:site_modal, %{
        default_site_modal()
        | active_tab: "configuration",
+         form_defaults: browser_zone(params),
          config_mounted?: true
      })
      |> show_site_modal()}
@@ -222,6 +226,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
 
   def handle_event("dismiss_failures", _params, socket),
     do: {:noreply, job_action(socket, :dismiss_failures, nil)}
+
+  defp browser_zone(params) do
+    case TimeZones.cast(params["time_zone"]) do
+      {:ok, zone} -> %{time_zone: zone}
+      {:error, _none} -> nil
+    end
+  end
 
   # The card's job buttons are `MishkaCmsCore.Runtime.Site`'s health actions, the ones an agent
   # runs: each reads the site as the viewer and touches only a failed compile job it lists.

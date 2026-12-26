@@ -481,6 +481,23 @@ describe("ContentParts", () => {
   });
 });
 
+// "Add Site" opens a form that starts with the browser's time zone, which only a script can read.
+describe("BrowserZone", () => {
+  test("puts the browser's zone on the click, and again after a patch took it off", () => {
+    document.body.innerHTML = `<button id="site-add"></button>`;
+    const hook = Object.create(AdminHooks.BrowserZone);
+    hook.el = document.getElementById("site-add");
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    hook.mounted();
+    expect(hook.el.getAttribute("phx-value-time_zone")).toBe(zone);
+
+    hook.el.removeAttribute("phx-value-time_zone");
+    hook.updated();
+    expect(hook.el.getAttribute("phx-value-time_zone")).toBe(zone);
+  });
+});
+
 // The preview modal's "Loading the preview…" sits behind the frame; a page with no background of its
 // own showed it through, so it goes when the frame has loaded, and comes back with a new frame.
 describe("PreviewFrame", () => {
