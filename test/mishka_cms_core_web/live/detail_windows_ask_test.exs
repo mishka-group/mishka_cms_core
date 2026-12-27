@@ -16,7 +16,7 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   import Phoenix.LiveViewTest
   import MishkaCmsCore.Test.Factory
 
-  alias MishkaCmsCore.Runtime.{HeadCode, Translation}
+  alias MishkaCmsCore.Runtime.{HeadCode, Stylesheet, Translation}
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Settings
 
@@ -29,6 +29,9 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   @guard "#admin-leave-guard"
   @users "/admin/dashboard/account/users"
   @permissions "/admin/dashboard/account/permissions"
+  @runtime "/admin/dashboard/runtime"
+  @preview "runtime-preview-modal"
+  @previewed [:page, :layout, :component, :error_page, :js_hook, :stylesheet]
   @question "#admin-question-dialog"
   @entry_form "#head_code_form-form"
   @code ~s(<meta name="verify" content="1">)
@@ -113,6 +116,39 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
 
   defp cancelled?(view, _window, gone), do: not has_element?(view, gone)
 
+  defp n, do: System.unique_integer([:positive])
+
+  defp record!(:page, site),
+    do: {@pages, create_page!(site_id: site.id, name: "probe-page-#{n()}", path: "/probe-#{n()}")}
+
+  defp record!(:layout, site),
+    do: {"#{@runtime}/layouts", create_layout!(site_id: site.id, name: "probe-layout#{n()}")}
+
+  defp record!(:component, site),
+    do:
+      {"#{@runtime}/components",
+       create_component!(site_id: site.id, name: "probe_component#{n()}")}
+
+  defp record!(:error_page, site),
+    do:
+      {"#{@runtime}/error-pages", create_error_page!(site_id: site.id, name: "probe-error#{n()}")}
+
+  defp record!(:js_hook, site),
+    do: {"#{@runtime}/js-hooks", create_js_hook!(site_id: site.id, name: "ProbeHook#{n()}")}
+
+  # Written as the builder writes its rows, so its CSS costs no Tailwind run.
+  defp record!(:stylesheet, site) do
+    sheet =
+      Ash.create!(Stylesheet, %{name: "probe-sheet#{n()}", content: ".a{}", format: :css},
+        action: :create,
+        tenant: site.id,
+        authorize?: false,
+        context: %{page_code: :builder}
+      )
+
+    {"#{@runtime}/stylesheets", sheet}
+  end
+
   defp word!(site) do
     key = "Hello #{System.unique_integer([:positive])}"
 
@@ -153,6 +189,17 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   defp open_window(:new_permission, conn, _site),
     do: conn |> visit(@permissions) |> press("button[phx-click=permission_modal_add]")
 
+  defp open_window(kind, conn, site) when kind in @previewed do
+    {path, record} = record!(kind, site)
+    conn |> visit(path) |> row_action("edit_preview_modal", record.id)
+  end
+
+  defp open_window(:new_stylesheet, conn, _site) do
+    view = visit(conn, "#{@runtime}/stylesheets")
+    render_click(view, "preview_add", %{})
+    settle(view)
+  end
+
   defp open_window(:translation, conn, site),
     do: conn |> visit(@translations) |> row_action("edit_translation", word!(site).id)
 
@@ -192,6 +239,7 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   # These two keep their form mounted, hidden while the window is closed.
   @user_drawn "div:not(.hidden) > #user_form-form-wrapper"
   @permission_drawn "div:not(.hidden) > #permission_form-form-wrapper"
+  @sheet_form "#stylesheet_form-form"
   @word_form "#translation_form-form"
   @row_form "#head-code-row-form-form"
   @page_form "#page-translation-form"
@@ -204,6 +252,13 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
         {:permission, "permission-details-modal", @permission_form, "name", @permission_drawn},
         {:new_permission, "permission-details-modal", @permission_form, "name",
          @permission_drawn},
+        {:page, @preview, "#page_form-form", "title", "#page_form-form"},
+        {:layout, @preview, "#layout_form-form", "name", "#layout_form-form"},
+        {:component, @preview, "#component_form-form", "name", "#component_form-form"},
+        {:error_page, @preview, "#error_page_form-form", "name", "#error_page_form-form"},
+        {:js_hook, @preview, "#js_hook_form-form", "name", "#js_hook_form-form"},
+        {:stylesheet, @preview, @sheet_form, "name", @sheet_form},
+        {:new_stylesheet, @preview, @sheet_form, "name", @sheet_form},
         {:translation, "translation-modal", @word_form, "value", "#translation-group"},
         {:head_code, "head-code-modal", @entry_form, "name", "#head-code-modal"},
         {:head_code_row, "head-code-modal", @row_form, "name", "#head-code-modal"},
@@ -248,16 +303,17 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
       end
 
       if field do
-        test "the form's Cancel closes at once while nothing is typed, else asks", %{
-          conn: conn,
-          site: site
-        } do
-          view = open_window(@window, conn, site)
+        test "the form's Cancel closes at once while nothing is typed", ctx do
+          view = open_window(@window, ctx.conn, ctx.site)
+
           press_cancel(view, @form)
           refute asks?(view)
           assert cancelled?(view, @window, @gone)
+        end
 
-          view = @window |> open_window(conn, site) |> typed(@window, @form, @field)
+        test "the form's Cancel asks before what was typed is lost", ctx do
+          view = @window |> open_window(ctx.conn, ctx.site) |> typed(@window, @form, @field)
+
           press_cancel(view, @form)
           assert asks?(view)
           keep(view)
@@ -305,6 +361,98 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
       press(view, "#site-details-modal button[aria-label=close]")
       refute asks?(view)
     end
+  end
+
+  # The Code tab's editor is no gervaz form: the preview window says itself what it holds.
+  describe "the preview window's code" do
+    @source "#runtime-preview-modal form[phx-change=preview_code_change]"
+
+    defp open_code(conn, path, record) do
+      conn
+      |> visit(path)
+      |> row_action("show_preview_modal", record.id)
+      |> press("##{@preview} button[phx-value-tab=code]")
+    end
+
+    defp code(view, source) do
+      view |> form(@source, %{source: source}) |> render_change()
+      settle(view)
+    end
+
+    test "is asked about by the close button, a link and the editor's Cancel", ctx do
+      {path, sheet} = record!(:stylesheet, ctx.site)
+
+      view = ctx.conn |> open_code(path, sheet) |> press("#runtime-preview-edit-code")
+      assert has_element?(view, "#{@guard}[data-armed=false]")
+
+      code(view, ".typed { color: red; }")
+      assert has_element?(view, "#{@guard}[data-armed=true]")
+
+      press(view, "##{@preview}-close")
+      assert asks?(view)
+      keep(view)
+
+      press(view, "button[phx-click=preview_cancel_edit]")
+      assert has_element?(view, @question, "What you typed in the code is lost.")
+      keep(view)
+      assert view |> element("#{@source} textarea") |> render() =~ ".typed"
+
+      view |> press("button[phx-click=preview_cancel_edit]") |> discard()
+      refute has_element?(view, @source)
+
+      press(view, "##{@preview}-close")
+      refute asks?(view)
+      refute has_element?(view, "##{@preview} #runtime-preview-source")
+    end
+
+    test "typed back to what is stored is nothing to ask about", ctx do
+      {path, sheet} = record!(:stylesheet, ctx.site)
+      view = ctx.conn |> open_code(path, sheet) |> press("#runtime-preview-edit-code")
+
+      view |> code(".typed {}") |> code(sheet.content) |> press("##{@preview}-close")
+      refute asks?(view)
+    end
+
+    test "of a page is asked about before a new draft takes it away", ctx do
+      {path, page} = record!(:page, ctx.site)
+      view = ctx.conn |> open_code(path, page) |> press("#runtime-preview-edit-code")
+
+      view |> code("<p>typed</p>") |> press("button[phx-click=preview_new_draft]")
+      assert asks?(view)
+
+      discard(view)
+      refute view |> element("#{@source} textarea") |> render() =~ "typed"
+      assert has_element?(view, "#{@guard}[data-armed=false]")
+    end
+
+    test "saved leaves nothing to ask about", ctx do
+      {path, sheet} = record!(:stylesheet, ctx.site)
+      view = ctx.conn |> open_code(path, sheet) |> press("#runtime-preview-edit-code")
+
+      view |> code(".typed {}") |> element(@source) |> render_submit(%{source: ".typed {}"})
+      settle(view)
+
+      press(view, "##{@preview}-close")
+      refute asks?(view)
+    end
+  end
+
+  test "a page's window asks before a head code entry it names takes its place", ctx do
+    {path, page} = record!(:page, ctx.site)
+    entry = entry!(ctx.site, "Probe")
+
+    view = ctx.conn |> visit(path) |> row_action("edit_preview_modal", page.id)
+
+    view
+    |> type("#page_form-form", "title", "typed")
+    |> press("#runtime-preview-head-code-#{entry.id}")
+
+    assert asks?(view)
+    refute has_element?(view, "#head-code-modal")
+
+    discard(view)
+    assert has_element?(view, "#head-code-modal")
+    refute has_element?(view, "#page_form-form")
   end
 
   describe "a word's window" do

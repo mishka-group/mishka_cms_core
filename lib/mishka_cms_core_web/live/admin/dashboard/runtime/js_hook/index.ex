@@ -7,6 +7,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.JsHook.Index do
   use MishkaCmsCore.ExtensionLiveView
 
   on_mount MishkaCmsCore.Accounts.AdminSite
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Leave}
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers
   alias MishkaGervaz.Table.Web.UrlSync
@@ -111,10 +112,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.JsHook.Index do
   @impl true
   def handle_event("preview_set_tab", %{"tab" => tab}, socket),
     do: {:noreply, PreviewHelpers.set_tab(socket, tab)}
-
-  @impl true
-  def handle_event("close_preview_modal", _params, socket),
-    do: {:noreply, PreviewHelpers.close(socket)}
 
   @impl true
   def handle_event("preview_versions_page", %{"page" => page}, socket),

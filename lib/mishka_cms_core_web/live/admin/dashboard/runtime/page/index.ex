@@ -76,7 +76,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
         tenant_load: [:site, :tenant_layout]
       )
 
-    socket = PreviewHelpers.setup(socket)
+    socket = PreviewHelpers.setup(socket, closed: &window_closed/2)
 
     socket =
       MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed.setup(socket,
@@ -97,8 +97,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
       |> assign(:head_code, nil)
       |> assign(:head_code_site_id, head_code_site(socket.assigns.current_user, session))
       |> assign(:head_code_writer?, HeadCodes.writes?(socket.assigns.current_user))
-      |> Windows.attach(closed: &window_closed/2)
-      |> Leave.attach()
 
     {:ok,
      new_socket
@@ -173,7 +171,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
 
     case Section.editor_url("page", result.id) do
       nil -> {:noreply, created(socket)}
-      url -> {:noreply, redirect(socket, to: url)}
+      url -> {:noreply, PreviewHelpers.open_editor(socket, url)}
     end
   end
 
@@ -311,10 +309,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
     do: {:noreply, PreviewHelpers.set_preview_state(socket, state)}
 
   @impl true
-  def handle_event("close_preview_modal", _params, socket),
-    do: {:noreply, PreviewHelpers.close(socket)}
-
-  @impl true
   def handle_event("preview_versions_page", %{"page" => page}, socket),
     do: {:noreply, PreviewHelpers.versions_paginate(socket, page)}
 
@@ -376,11 +370,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
 
   # A page's Configuration tab names the entries that reach it; each opens here, on its form.
   def handle_event("head_code_edit", %{"id" => id}, socket) do
+    edit = fn asked ->
+      asked |> PreviewHelpers.dismiss() |> open_head_code() |> head_code_form(id)
+    end
+
     {:noreply,
-     socket
-     |> PreviewHelpers.close()
-     |> open_head_code()
-     |> head_code_form(id)}
+     Windows.before_loss(socket, gettext("What you typed in this window is lost."), edit)}
   end
 
   ## Add translation

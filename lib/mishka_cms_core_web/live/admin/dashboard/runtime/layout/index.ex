@@ -12,6 +12,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Layout.Index do
   use MishkaCmsCore.ExtensionLiveView
 
   on_mount MishkaCmsCore.Accounts.AdminSite
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Leave}
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive
   alias MishkaCmsCore.Runtime.Authoring.Section
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers
@@ -70,7 +71,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Layout.Index do
 
     case Section.editor_url("layout", result.id) do
       nil -> {:noreply, created(socket)}
-      url -> {:noreply, redirect(socket, to: url)}
+      url -> {:noreply, PreviewHelpers.open_editor(socket, url)}
     end
   end
 
@@ -204,10 +205,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Layout.Index do
   @impl true
   def handle_event("preview_discard_draft", params, socket),
     do: {:noreply, PreviewHelpers.discard_draft(socket, params["id"])}
-
-  @impl true
-  def handle_event("close_preview_modal", _params, socket),
-    do: {:noreply, PreviewHelpers.close(socket)}
 
   @impl true
   def handle_event("preview_versions_page", %{"page" => page}, socket),

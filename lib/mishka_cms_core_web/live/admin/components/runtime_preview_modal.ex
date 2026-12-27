@@ -58,6 +58,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
   import MishkaCmsCore.Runtime.Helpers, only: [short: 1]
 
   alias MishkaCmsCoreWeb.Live.Admin.Components.DetailModal
+  alias MishkaCmsCoreWeb.Live.Admin.Windows
   alias MishkaCmsCoreWeb.Templates.VersionHistory
   import DetailModal, only: [detail: 1, status_row: 1, metric: 1, datetime: 1]
 
@@ -159,7 +160,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
       tabs={@tabs}
       tab_event="preview_set_tab"
       tab_style={:folder}
-      close_event="close_preview_modal"
+      request_close={Windows.ask_close(@modal_id, :modal)}
     >
       <:subtitle :if={@record}>
         <p dir="ltr" class="truncate text-xs text-zinc-400 rtl:text-right">{subtitle(@record)}</p>
@@ -422,6 +423,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
             record_id={@form_record_id}
             hidden_fields={@form_hidden}
             defaults={@form_defaults}
+            notify_dirty
           />
           <.page_head_code :if={@resource == MishkaCmsCore.Runtime.Page and @record} page={@record} />
         </div>

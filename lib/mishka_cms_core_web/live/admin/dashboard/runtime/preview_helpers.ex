@@ -23,7 +23,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
       def handle_event("preview_set_tab", %{"tab" => t}, s),
         do: {:noreply, PreviewHelpers.set_tab(s, t)}
 
-  Render the modal once per page with `<RuntimePreviewModal.modal preview={@preview} />`.
+  Render the modal once per page with `<RuntimePreviewModal.modal preview={@preview} />`, and last in
+  the page the two parts that ask: `<Leave.guard changed?={Leave.changed?(assigns)}
+  question={@question} />` and `<Ask.window question={@question} />`.
+
+  ## What was typed is asked about
+
+  The modal is a window of `MishkaCmsCoreWeb.Live.Admin.Windows`, which `setup/2` attaches with
+  `MishkaCmsCoreWeb.Live.Admin.Leave`: while the Configuration form or the Code tab's editor holds
+  changes, closing the modal or leaving the page asks "Discard your changes?" first. The editor is no
+  gervaz form, so this module says itself when it holds changes, and its Cancel, another draft, "New
+  draft" and Publish ask before they drop them.
 
   ## One modal, and everything in it is lazy
 
@@ -65,7 +75,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   """
   use Gettext, backend: MishkaCmsCore.Gettext
 
-  import Phoenix.LiveView, only: [push_event: 3, put_flash: 3, attach_hook: 4]
+  import Phoenix.LiveView, only: [put_flash: 3, attach_hook: 4, redirect: 2]
   import Phoenix.Component, only: [assign: 3]
   require Ash.Query
 
@@ -80,6 +90,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   alias MishkaCmsCore.Runtime.Compilers.Helpers, as: CompilerHelpers
   alias MishkaCmsCore.Runtime.Resources.Actions.RuntimeArtifacts
   alias MishkaCmsCore.Runtime.Handlers.ModuleCompilerHandler
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Leave, Windows}
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive
   alias MishkaCmsCore.Runtime.RenderMetrics
   alias MishkaCmsCore.Runtime.Resources.Changes.SignCode
@@ -90,6 +101,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   @host_endpoint Application.compile_env!(:mishka_cms_core, :endpoint)
 
   @modal_id "runtime-preview-modal"
+  @code_form "runtime-preview-code"
   @versions_per_page 5
   @drafts_per_page 5
   @metrics_every :timer.seconds(5)
@@ -328,12 +340,23 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   signals that drive the expand row: oban job events and the lazy `__runtime_compiled__`
   broadcast, so a page that compiles on a first visitor request flips to "Live" in the modal
   too.
+
+  It attaches `Windows` and `Leave` as well, so a page with this modal does not. Its own windows'
+  `closed:` (`MishkaCmsCoreWeb.Live.Admin.Windows.attach/2`) is given here, as `closed:`.
   """
-  def setup(socket) do
+  @spec setup(Phoenix.LiveView.Socket.t(), keyword()) :: Phoenix.LiveView.Socket.t()
+  def setup(socket, opts \\ []) do
+    closed = Keyword.get(opts, :closed, fn socket, _id -> socket end)
+
     socket
     |> assign(:preview, @empty)
+    |> Windows.attach(closed: &window_closed(&1, &2, closed))
+    |> Leave.attach()
     |> attach_hook(:preview_status, :handle_info, &status_hook/2)
   end
+
+  defp window_closed(socket, @modal_id, _closed), do: assign(socket, :preview, @empty)
+  defp window_closed(socket, id, closed), do: closed.(socket, id)
 
   defp status_hook(
          %Phoenix.Socket.Broadcast{event: "oban_activity", payload: %{__oban__: true, job: job}},
@@ -363,6 +386,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
     end
   end
 
+  defp status_hook({:preview_open_editor, url}, socket), do: {:halt, redirect(socket, to: url)}
   defp status_hook(_message, socket), do: {:cont, socket}
 
   defp refresh_status(socket, match?) do
@@ -407,7 +431,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
         has_config?: configurable?(config.resource, actor),
         config_mounted?: tab == "configuration"
     })
-    |> exec_modal_js(&MishkaCmsCore.CoreComponents.show_modal/1)
+    |> forget_typed(config.resource)
+    |> Windows.open(@modal_id, :modal)
     |> MishkaGervaz.Messages.start_async(:load_preview, fn -> load(id, actor, config) end)
   end
 
@@ -443,7 +468,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
         form_hidden: (for_editor? && [:active]) || [],
         form_defaults: (for_editor? && %{"active" => false}) || nil
     })
-    |> exec_modal_js(&MishkaCmsCore.CoreComponents.show_modal/1)
+    |> forget_typed(config.resource)
+    |> Windows.open(@modal_id, :modal)
+  end
+
+  # Opening takes the form and the editor of the record before away, and a form that is gone does not
+  # say that it holds nothing any more.
+  defp forget_typed(socket, resource) do
+    for form <- [@code_form, MishkaGervaz.Resource.Info.Form.component_id(resource)],
+        do: send(self(), {:form_dirty, form, false})
+
+    socket
   end
 
   @doc """
@@ -491,8 +526,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
 
   def loaded(socket, {:exit, _reason}) do
     socket
-    |> exec_modal_js(&MishkaCmsCore.CoreComponents.hide_modal/1)
-    |> assign(:preview, @empty)
+    |> dismiss()
     |> put_flash(:error, gettext("Failed to load preview"))
   end
 
@@ -847,8 +881,29 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   defp editor_source(%{draft: draft}) when not is_nil(draft), do: RuntimePreview.source(draft)
   defp editor_source(%{record: record}), do: RuntimePreview.source(record)
 
-  @doc "Leave edit mode."
-  def cancel_edit(socket), do: put_preview(socket, &%{&1 | editing?: false, edit_label: nil})
+  @doc "Leave edit mode, after \"Discard your changes?\" while the editor holds changes."
+  def cancel_edit(socket) do
+    before_code_loss(socket, fn asked ->
+      put_preview(asked, &%{&1 | editing?: false, edit_label: nil})
+    end)
+  end
+
+  # Runs `run`, which takes the Code tab's editor or what is typed in it away: at once while it holds
+  # no changes, else once Discard is pressed.
+  defp before_code_loss(%{assigns: %{preview: preview}} = socket, run) do
+    case code_typed?(preview) do
+      true -> Ask.discard(socket, gettext("What you typed in the code is lost."), run)
+      false -> run.(socket)
+    end
+  end
+
+  # Whether the Code tab's editor holds something other than what it was opened with.
+  defp code_typed?(%{editing?: true} = p), do: p.edit_source != editor_source(p) or relabelled?(p)
+  defp code_typed?(_not_editing), do: false
+
+  defp relabelled?(%{edit_label: nil}), do: false
+  defp relabelled?(%{edit_label: label, draft: %{label: stored}}), do: label != (stored || "")
+  defp relabelled?(%{edit_label: label}), do: label != ""
 
   @doc """
   Save the Code tab's edit straight to the record, for a resource with no drafts — a JS Hook, a
@@ -949,7 +1004,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
         socket
 
       draft ->
-        put_preview(socket, &show_draft(&1, draft))
+        before_code_loss(socket, fn asked ->
+          put_preview(asked, &show_draft(%{&1 | edit_label: nil}, draft))
+        end)
     end
   end
 
@@ -975,7 +1032,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   def new_draft(%{assigns: %{preview: %{writable?: false, resource: resource}}} = socket),
     do: put_flash(socket, :error, refusal(resource))
 
-  def new_draft(socket) do
+  def new_draft(socket), do: before_code_loss(socket, &blank_draft/1)
+
+  defp blank_draft(socket) do
     put_preview(socket, fn p ->
       %{
         p
@@ -1143,7 +1202,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
   def publish_draft(%{assigns: %{preview: %{writable?: false, resource: resource}}} = socket),
     do: put_flash(socket, :error, refusal(resource))
 
-  def publish_draft(socket) do
+  def publish_draft(socket), do: before_code_loss(socket, &publish/1)
+
+  defp publish(socket) do
     preview = socket.assigns.preview
 
     case do_publish(preview.draft, socket.assigns.current_user) do
@@ -1384,25 +1445,33 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers do
 
   defp subscribe_topic(topic), do: apply(@host_endpoint, :subscribe, [topic])
 
-  @doc "Clear preview state (the modal close button also hides it client-side)."
-  def close(socket), do: assign(socket, :preview, @empty)
-
-  @doc "Server-initiated close (e.g. after a successful Configuration-form save): hide AND reset."
+  @doc "Closes the modal and forgets what it showed, asking nothing (e.g. after a save)."
   def dismiss(socket) do
     socket
-    |> exec_modal_js(&MishkaCmsCore.CoreComponents.hide_modal/1)
+    |> Windows.close(@modal_id)
     |> assign(:preview, @empty)
+  end
+
+  @doc """
+  Closes the modal and opens the visual editor at `url`, a page load. The page draws itself closed
+  first: a browser that still sees a form with changes would ask before it leaves.
+  """
+  @spec open_editor(Phoenix.LiveView.Socket.t(), String.t()) :: Phoenix.LiveView.Socket.t()
+  def open_editor(socket, url) do
+    send(self(), {:preview_open_editor, url})
+    dismiss(socket)
   end
 
   defp update_preview(socket, key, value),
     do: assign(socket, :preview, Map.put(socket.assigns.preview, key, value))
 
-  defp put_preview(socket, fun),
-    do: assign(socket, :preview, fun.(socket.assigns.preview))
+  # The Code tab's editor is no gervaz form, so what it holds is told to `Windows` here.
+  defp put_preview(%{assigns: %{preview: before}} = socket, fun) do
+    preview = fun.(before)
+    typed? = code_typed?(preview)
 
-  defp exec_modal_js(socket, build_js) do
-    js = build_js.(@modal_id)
-    push_event(socket, "gervaz:exec-js", %{target: @modal_id, js: Jason.encode!(js.ops)})
+    if typed? != code_typed?(before), do: send(self(), {:form_dirty, @code_form, typed?})
+    assign(socket, :preview, preview)
   end
 
   # OPENING THE MODAL RENDERS NOTHING. Building the preview document runs the record for real — a
