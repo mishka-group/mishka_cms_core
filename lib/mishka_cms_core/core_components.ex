@@ -880,6 +880,12 @@ defmodule MishkaCmsCore.CoreComponents do
   attr :id, :string, required: true
   attr :show, :boolean, default: false
   attr :on_cancel, JS, default: %JS{}
+
+  attr :request_close, JS,
+    default: nil,
+    doc:
+      "what the X, Escape and a press beside the modal run instead of `on_cancel` and closing it (`MishkaCmsCoreWeb.Live.Admin.Windows.ask_close/2`)"
+
   attr :width_class, :string, default: "max-w-3xl"
   attr :padding_class, :string, default: "p-6"
   slot :inner_block, required: true
@@ -890,7 +896,7 @@ defmodule MishkaCmsCore.CoreComponents do
       id={@id}
       phx-mounted={@show && show_modal(@id)}
       phx-remove={hide_modal(@id)}
-      data-cancel={JS.exec(@on_cancel, "phx-remove")}
+      data-cancel={@request_close || JS.exec(@on_cancel, "phx-remove")}
       class="relative z-50 hidden"
     >
       <div
@@ -910,9 +916,11 @@ defmodule MishkaCmsCore.CoreComponents do
           <div class={["w-full p-4 sm:p-6 lg:py-8", @width_class]}>
             <.focus_wrap
               id={"#{@id}-container"}
-              phx-window-keydown={JS.exec("data-cancel", to: "##{@id}")}
+              phx-window-keydown={@request_close || JS.exec("data-cancel", to: "##{@id}")}
               phx-key="escape"
-              phx-click-away={close_outside("##{@id}", "data-cancel")}
+              phx-click-away={
+                close_outside("##{@id}", "data-cancel", @request_close && "close_window")
+              }
               class={[
                 "shadow-zinc-700/10 ring-zinc-700/10 relative hidden overflow-hidden rounded-2xl bg-white shadow-lg ring-1 transition",
                 "[&:has([aria-expanded=true])]:overflow-visible",
@@ -921,7 +929,7 @@ defmodule MishkaCmsCore.CoreComponents do
             >
               <div class="absolute top-4 end-4">
                 <button
-                  phx-click={JS.exec("data-cancel", to: "##{@id}")}
+                  phx-click={@request_close || JS.exec("data-cancel", to: "##{@id}")}
                   type="button"
                   class="-m-3 flex-none p-3 opacity-50 hover:opacity-70"
                   aria-label={gettext("close")}

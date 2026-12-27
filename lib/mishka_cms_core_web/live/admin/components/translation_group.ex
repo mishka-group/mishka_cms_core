@@ -385,6 +385,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup do
           resource={Translation}
           current_user={@current_user}
           record_id={@picked.id}
+          notify_dirty
         />
 
         <div :if={!@writable?} id={@id <> "-read-only"} class="space-y-2">

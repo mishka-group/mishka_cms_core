@@ -45,4 +45,7 @@ SPDX-License-Identifier: Apache-2.0
       <MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed.feed setup={@activity_feed} />
     </:filter_actions>
   </.live_component>
+
+  <Leave.guard changed?={Leave.changed?(assigns)} question={@question} />
+  <Ask.window question={@question} />
 </div>

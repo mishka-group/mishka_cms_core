@@ -53,9 +53,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.RuntimeStatusLive
   alias MishkaCmsCore.Runtime.{HeadCode, HeadCodes, Languages, Page, PageEditions}
   alias MishkaCmsCore.Runtime.Authoring.Section
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Leave, Windows}
   alias MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal
   alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.PreviewHelpers
   alias MishkaGervaz.Table.Web.UrlSync
+
+  @translation_modal "page-translation-modal"
 
   @impl true
   def mount(_params, session, socket) do
@@ -90,9 +93,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
       |> assign(:page_title, gettext("Listing Pages"))
       |> assign(:url_state, nil)
       |> assign(:translation, nil)
+      |> assign(:translation_modal, @translation_modal)
       |> assign(:head_code, nil)
       |> assign(:head_code_site_id, head_code_site(socket.assigns.current_user, session))
       |> assign(:head_code_writer?, HeadCodes.writes?(socket.assigns.current_user))
+      |> Windows.attach(closed: &window_closed/2)
+      |> Leave.attach()
 
     {:ok,
      new_socket
@@ -120,9 +126,25 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
   def handle_info({:form_cancelled, HeadCode}, socket),
     do: {:noreply, head_code_form(socket, nil)}
 
+  # The table has unfolded the row by now, and the row open before took its form away. Over an entry
+  # still being typed above the table, the row folds again until the reader has answered.
   def handle_info({:head_code_expand, id}, socket) do
-    case socket.assigns.head_code_writer? do
-      true ->
+    typed? = Windows.dirty?(socket.assigns, HeadCodeModal.form_id())
+
+    case {socket.assigns.head_code_writer?, typed?} do
+      {true, true} ->
+        unfold = fn discarded ->
+          discarded |> head_code_form(nil) |> head_code_rows(HeadCodeModal.expand_row(id))
+        end
+
+        {:noreply,
+         socket
+         |> head_code_rows(HeadCodeModal.collapse_row())
+         |> Windows.before_loss(entry_lost(), unfold)}
+
+      {true, false} ->
+        send(self(), {:form_dirty, HeadCodeModal.row_form_id(), false})
+
         send_update(MishkaGervaz.Table.Web.Live,
           id: HeadCodeModal.table_id(),
           expanded_html: HeadCodeModal.entry_form(id, socket.assigns.current_user)
@@ -130,7 +152,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
 
         {:noreply, head_code_form(socket, nil)}
 
-      false ->
+      {false, _typed} ->
         send_update(MishkaGervaz.Table.Web.Live,
           id: HeadCodeModal.table_id(),
           expanded_error: :forbidden
@@ -185,7 +207,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
     case readable_page(id, socket.assigns.current_user) do
       {:ok, page} ->
         {:noreply,
-         assign(socket, :translation, translation(page, PageEditions.language_suggestions(page)))}
+         socket
+         |> assign(:translation, translation(page, PageEditions.language_suggestions(page)))
+         |> Windows.open(@translation_modal, :drawn)}
 
       _gone ->
         {:noreply, put_flash(socket, :error, gettext("That page is no longer there."))}
@@ -255,7 +279,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
   def handle_event("translation_change", %{"translation" => params}, socket) do
     case socket.assigns.translation do
       nil -> {:noreply, socket}
-      translation -> {:noreply, assign(socket, :translation, follow(translation, params))}
+      translation -> {:noreply, typed(socket, follow(translation, params))}
     end
   end
 
@@ -266,10 +290,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
       translation -> {:noreply, create_translation(socket, translation, params)}
     end
   end
-
-  @impl true
-  def handle_event("translation_cancel", _params, socket),
-    do: {:noreply, assign(socket, :translation, nil)}
 
   @impl true
   def handle_event("preview_force_compile", _params, socket),
@@ -351,20 +371,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
   @impl true
   def handle_event("head_code_open", _params, socket), do: {:noreply, open_head_code(socket)}
 
-  def handle_event("head_code_close", _params, socket),
-    do: {:noreply, assign(socket, :head_code, nil)}
-
-  def handle_event("head_code_add", _params, socket) do
-    if socket.assigns.head_code && socket.assigns.head_code.form,
-      do:
-        send_update(MishkaGervaz.Form.Web.Live,
-          id: MishkaGervaz.Resource.Info.Form.component_id(HeadCode),
-          record_id: nil,
-          reset: true
-        )
-
-    {:noreply, head_code_form(socket, :new)}
-  end
+  def handle_event("head_code_add", _params, socket),
+    do: {:noreply, Windows.before_loss(socket, entry_lost(), &new_head_code/1)}
 
   # A page's Configuration tab names the entries that reach it; each opens here, on its form.
   def handle_event("head_code_edit", %{"id" => id}, socket) do
@@ -386,14 +394,22 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
 
   defp translation(page, languages) do
     language = List.first(languages)
+    form = translation_form(page, language)
 
     %{
       page: page,
       languages: languages,
       error: nil,
       unreachable: unreachable_language(%{page: page}, language),
-      form: translation_form(page, language)
+      form: form,
+      opened_with: form.params
     }
+  end
+
+  # This form is no gervaz form, so the page says itself whether it holds changes.
+  defp typed(socket, %{form: form, opened_with: opened_with} = translation) do
+    send(self(), {:form_dirty, @translation_modal, form.params != opened_with})
+    assign(socket, :translation, translation)
   end
 
   # A `lang` CAPTURE ANSWERS ONLY THE SITE'S LANGUAGES — `WebRunTimeMetaDataState` passes the pattern
@@ -444,7 +460,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
          ) do
       {:ok, created} ->
         socket
-        |> assign(:translation, nil)
+        |> Windows.close(@translation_modal)
         |> put_flash(
           :success,
           gettext("Translation created as inactive — translate it, then activate it to go live.")
@@ -475,17 +491,43 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
   defp refuse_translation(socket, translation, message),
     do: assign(socket, :translation, %{translation | error: message})
 
+  defp window_closed(socket, @translation_modal), do: assign(socket, :translation, nil)
+  defp window_closed(socket, _head_code), do: assign(socket, :head_code, nil)
+
   defp open_head_code(socket) do
     case socket.assigns.head_code do
       nil ->
-        assign(socket, :head_code, %{
+        socket
+        |> assign(:head_code, %{
           form: nil,
           extensions: HeadCodes.from_extensions(socket.assigns.head_code_site_id)
         })
+        |> Windows.open(HeadCodeModal.modal_id(), :drawn)
 
       _open ->
         socket
     end
+  end
+
+  defp new_head_code(socket) do
+    if socket.assigns.head_code && socket.assigns.head_code.form,
+      do:
+        send_update(MishkaGervaz.Form.Web.Live,
+          id: HeadCodeModal.form_id(),
+          record_id: nil,
+          reset: true
+        )
+
+    socket |> head_code_rows(HeadCodeModal.collapse_row()) |> head_code_form(:new)
+  end
+
+  defp entry_lost, do: gettext("What you typed for this entry is lost.")
+
+  defp head_code_rows(socket, js) do
+    push_event(socket, "gervaz:exec-js", %{
+      target: HeadCodeModal.table_id(),
+      js: Jason.encode!(js.ops)
+    })
   end
 
   defp head_code_form(%{assigns: %{head_code: %{} = head_code}} = socket, form) do

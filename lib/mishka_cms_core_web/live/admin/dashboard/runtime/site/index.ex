@@ -6,7 +6,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
   @moduledoc false
   use MishkaCmsCore.ExtensionLiveView
   alias MishkaGervaz.Table.Web.UrlSync
-  alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed
+  alias MishkaCmsCoreWeb.Live.Admin.Components.{ActivityFeed, SiteDetailsModal}
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Leave, Windows}
   alias MishkaCmsCore.Runtime.SiteHealth
   alias MishkaCmsCore.Runtime.TimeZones
   alias MishkaCmsCoreWeb.Live.Admin.Components.SiteHealthPanel
@@ -17,8 +18,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
     "cancel_job" => :cancel_job,
     "delete_job" => :delete_job
   }
-
-  @site_modal_id "site-details-modal"
 
   # `config_mounted?` gates the Configuration tab's form: `MishkaGervaz.Form.Web.Live` reads the row
   # and every relation's options the moment it mounts, so mounting it with the modal charged a click
@@ -35,22 +34,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
       config_mounted?: false
     }
 
-  # The Site form now lives inside the unified details modal's Configuration tab, so a successful
-  # save / cancel closes that modal (not the old standalone form modal).
-  defp close_form_modal(socket) do
-    socket
-    |> assign(:site_modal, default_site_modal())
-    |> hide_site_modal()
-  end
-
-  defp show_site_modal(socket),
-    do: exec_site_modal_js(socket, MishkaCmsCore.CoreComponents.show_modal(@site_modal_id))
-
-  defp hide_site_modal(socket),
-    do: exec_site_modal_js(socket, MishkaCmsCore.CoreComponents.hide_modal(@site_modal_id))
-
-  defp exec_site_modal_js(socket, js),
-    do: push_event(socket, "gervaz:exec-js", %{target: @site_modal_id, js: Jason.encode!(js.ops)})
+  defp show_site_modal(socket), do: Windows.open(socket, SiteDetailsModal.modal_id(), :modal)
+  defp close_site_modal(socket), do: Windows.close(socket, SiteDetailsModal.modal_id())
+  defp site_modal_closed(socket, _id), do: assign(socket, :site_modal, default_site_modal())
 
   @impl true
   def mount(_params, _session, socket) do
@@ -72,6 +58,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
     new_socket =
       socket
       |> MishkaGervaz.Table.Realtime.attach()
+      |> Windows.attach(closed: &site_modal_closed/2)
+      |> Leave.attach()
       |> assign(:page_title, gettext("Listing Sites"))
       |> assign(:show_modal, false)
       |> assign(:selected_record, nil)
@@ -91,7 +79,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
   def handle_info({:form_saved, :create, _result}, socket) do
     {:noreply,
      socket
-     |> close_form_modal()
+     |> close_site_modal()
      |> put_flash(:success, gettext("Site created successfully"))}
   end
 
@@ -99,13 +87,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
   def handle_info({:form_saved, :update, _result}, socket) do
     {:noreply,
      socket
-     |> close_form_modal()
+     |> close_site_modal()
      |> put_flash(:success, gettext("Site updated successfully"))}
   end
 
   @impl true
   def handle_info({:form_cancelled, _resource}, socket) do
-    {:noreply, close_form_modal(socket)}
+    {:noreply, close_site_modal(socket)}
   end
 
   @impl true
@@ -200,9 +188,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index do
          config_mounted?: modal.config_mounted? or tab == "configuration"
      })}
   end
-
-  def handle_event("close_site_modal", _params, socket),
-    do: {:noreply, socket |> assign(:site_modal, default_site_modal()) |> hide_site_modal()}
 
   # Master-only management actions, now buttons inside the modal (were row actions). Each runs the
   # Ash update on the open record, then reloads the modal (record + health); the table refreshes via

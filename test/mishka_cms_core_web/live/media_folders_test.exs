@@ -386,6 +386,10 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
     thumb = Derivatives.url(media.relative_path, :thumb)
     assert thumb =~ "/variants/"
 
+    # The save, then the gallery's read of the new row.
+    render_async(view)
+    render_async(view)
+
     [[src]] = Regex.scan(~r/src="([^"]*)"/, render(view), capture: :all_but_first)
     assert String.starts_with?(src, thumb <> "?v=")
     assert length(String.split(src, "?")) == 2

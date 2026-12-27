@@ -57,6 +57,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
         ...
       </Windows.drawer>
 
+  ## A window of the admin's own
+
+  A window drawn with `MishkaCmsCore.CoreComponents.modal/1` or
+  `MishkaCmsCoreWeb.Live.Admin.Components.DetailModal.shell/1` is kept the same way: give it
+  `request_close={Windows.ask_close(id, :modal)}` and open it with `open(socket, id, :modal)`. One
+  the page draws only while it is open (`:if`, with `show`) is a `:drawn` one in both calls: opening
+  it only counts it, and the page stops drawing it in `attach/2`'s `closed:`, which hears every
+  close of a window, whoever closed it:
+
+      Windows.attach(socket, closed: fn socket, "price-window" -> assign(socket, :price, nil) end)
+
+  What a button inside a window would take away, another record in the same form, is asked about
+  with `before_loss/3`.
+
   ## An inline form on a tab
 
   A form drawn in a page's tab, not in a window (a record's Settings tab), is guarded the same way
@@ -76,11 +90,21 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   import Phoenix.LiveView, only: [attach_hook: 4, push_event: 3, push_patch: 2]
   use Gettext, backend: MishkaCmsCore.Gettext
 
+  alias MishkaCmsCore.CoreComponents
   alias MishkaCmsCoreWeb.Live.Admin.Ask
   alias MishkaGervaz.UIAdapters.Tailwind
   alias Phoenix.LiveView.JS
 
   @close :mishka_cms_close_window
+  @before_loss :mishka_cms_before_loss
+
+  @kinds %{"window" => :window, "drawer" => :drawer, "modal" => :modal, "drawn" => :drawn}
+
+  @typedoc """
+  How a window is shown and hidden: gervaz's window or drawer, the admin's own modal, or one the
+  page draws only while it is open.
+  """
+  @type kind :: :window | :drawer | :modal | :drawn
 
   @doc """
   Puts the window hooks on the page, and `Ask` when the page did not attach it. `opts`:
@@ -89,7 +113,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
       is left to the page and not counted (`[]`)
     * `:start_over` - the assign (a number in the window forms' component ids) `discard/2` adds
       one to (`nil`)
-
+    * `:closed` - `fn socket, id -> socket end`, run after the window `id` closed: what the page
+      keeps for an open window goes there (`nil`)
     * `:inline` - prefixes of form ids drawn inline in a tab: their changes are counted for a tab
       change (`inline_dirty?/1`) and their `{:form_dirty, ...}` still reaches the page (`[]`)
 
@@ -102,11 +127,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     socket
     |> with_ask()
     |> assign(:window_start_over, Keyword.get(opts, :start_over))
+    |> assign(:window_closed, Keyword.get(opts, :closed))
     |> assign(:dirty_forms, MapSet.new())
     |> assign(:dirty_inline, MapSet.new())
     |> assign(:open_windows, [])
     |> assign(:window_escape, nil)
-    |> assign(:drawers, MapSet.new())
+    |> assign(:window_kinds, %{})
     |> attach_hook(:mishka_cms_windows, :handle_event, &window_event/3)
     |> attach_hook(:mishka_cms_windows, :handle_info, &window_info(&1, &2, prefixes))
   end
@@ -114,9 +140,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   defp with_ask(%{assigns: %{question: _question}} = socket), do: socket
   defp with_ask(socket), do: Ask.attach(socket)
 
-  @doc "The `request_close` of the window `id`: its close button, backdrop and Escape ask the page."
-  @spec ask_close(String.t()) :: JS.t()
-  def ask_close(id), do: JS.push("close_window", value: %{id: id})
+  @doc """
+  The `request_close` of the window `id`: its close button, backdrop and Escape ask the page. `kind`
+  is the one it is opened with (`open/3`).
+  """
+  @spec ask_close(String.t(), kind()) :: JS.t()
+  def ask_close(id, kind \\ :window)
+  def ask_close(id, :window), do: JS.push("close_window", value: %{id: id})
+  def ask_close(id, kind), do: JS.push("close_window", value: %{id: id, kind: kind})
 
   @doc "Adds to `js` the push that counts the window `id` as open (`open?/2`)."
   @spec opened(JS.t(), String.t()) :: JS.t()
@@ -149,6 +180,27 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   def dirty?(%{dirty_forms: dirty}), do: MapSet.size(dirty) > 0
   def dirty?(_assigns), do: false
 
+  @doc "Whether the form `form_id`, in a window of the page, holds changes."
+  @spec dirty?(map(), String.t()) :: boolean()
+  def dirty?(%{dirty_forms: dirty}, form_id), do: MapSet.member?(dirty, form_id)
+  def dirty?(_assigns, _form_id), do: false
+
+  @doc """
+  Runs `run` (`fn socket -> socket end`), which takes away what a form in an open window holds: at
+  once while none holds changes, else after "Discard your changes?" is answered with Discard, `body`
+  saying what is lost. It is decided one message later, so a change made right before the press
+  counts.
+  """
+  @spec before_loss(
+          Phoenix.LiveView.Socket.t(),
+          String.t(),
+          (Phoenix.LiveView.Socket.t() -> Phoenix.LiveView.Socket.t())
+        ) :: Phoenix.LiveView.Socket.t()
+  def before_loss(socket, body, run) when is_binary(body) and is_function(run, 1) do
+    send(self(), {@before_loss, body, run})
+    socket
+  end
+
   @doc "Whether an inline form of the page (`attach/2`'s `inline:`) holds changes."
   @spec inline_dirty?(map()) :: boolean()
   def inline_dirty?(%{dirty_inline: dirty}), do: MapSet.size(dirty) > 0
@@ -175,9 +227,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     end
   end
 
-  @doc "Shows the window `id`, or the drawer `id` when `kind` is `:drawer`."
-  @spec open(Phoenix.LiveView.Socket.t(), String.t(), :window | :drawer) ::
-          Phoenix.LiveView.Socket.t()
+  @doc "Shows the window `id`, a gervaz window unless `kind` says otherwise, and counts it as open."
+  @spec open(Phoenix.LiveView.Socket.t(), String.t(), kind()) :: Phoenix.LiveView.Socket.t()
   def open(socket, id, kind \\ :window) do
     socket
     |> track_open(id)
@@ -185,7 +236,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     |> exec(id, show_js(kind, id))
   end
 
-  @doc "Hides the window or the drawer `id` and forgets that its forms held changes."
+  @doc """
+  Hides the window `id`, forgets that its forms held changes, and runs the page's `closed:`
+  (`attach/2`).
+  """
   @spec close(Phoenix.LiveView.Socket.t(), String.t()) :: Phoenix.LiveView.Socket.t()
   def close(socket, id) do
     kind = kind_of(socket, id)
@@ -194,27 +248,32 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     |> forget_dirty()
     |> track_closed(id)
     |> exec(id, hide_js(kind, id))
+    |> tell_closed(id)
   end
+
+  defp tell_closed(%{assigns: %{window_closed: closed}} = socket, id)
+       when is_function(closed, 2),
+       do: closed.(socket, id)
+
+  defp tell_closed(socket, _id), do: socket
 
   defp hide(socket, id), do: exec(socket, id, hide_js(kind_of(socket, id), id))
 
   defp show_js(:drawer, id), do: Tailwind.show_drawer(id)
   defp show_js(:window, id), do: Tailwind.show_window(id)
+  defp show_js(:modal, id), do: CoreComponents.show_modal(id)
+  defp show_js(:drawn, _id), do: nil
   defp hide_js(:drawer, id), do: Tailwind.hide_drawer(id)
   defp hide_js(:window, id), do: Tailwind.hide_window(id)
+  defp hide_js(:modal, id), do: CoreComponents.hide_modal(id)
+  defp hide_js(:drawn, _id), do: nil
 
-  defp remember_kind(%{assigns: %{drawers: drawers}} = socket, id, :drawer),
-    do: assign(socket, :drawers, MapSet.put(drawers, id))
+  defp remember_kind(%{assigns: %{window_kinds: kinds}} = socket, id, kind),
+    do: assign(socket, :window_kinds, Map.put(kinds, id, kind))
 
   defp remember_kind(socket, _id, _kind), do: socket
 
-  defp kind_of(%{assigns: %{drawers: drawers}}, id) do
-    case MapSet.member?(drawers, id) do
-      true -> :drawer
-      false -> :window
-    end
-  end
-
+  defp kind_of(%{assigns: %{window_kinds: %{} = kinds}}, id), do: Map.get(kinds, id, :window)
   defp kind_of(_socket, _id), do: :window
 
   @doc """
@@ -286,6 +345,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
 
   defp forget_dirty(socket), do: socket
 
+  defp window_event("close_window", %{"kind" => kind, "id" => id} = params, socket)
+       when is_map_key(@kinds, kind) and is_binary(id) do
+    known = remember_kind(socket, id, @kinds[kind])
+    window_event("close_window", Map.delete(params, "kind"), known)
+  end
+
   defp window_event("close_window", %{"id" => id, "key" => "Escape"}, socket)
        when is_binary(id) do
     %{assigns: %{window_escape: %{top: top}}} = heard = hear_escape(socket, id)
@@ -351,10 +416,19 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     end
   end
 
+  defp window_info({@before_loss, body, run}, socket, _prefixes) do
+    case dirty?(socket.assigns) do
+      true -> {:halt, Ask.discard(socket, body, &(&1 |> forget_dirty() |> run.()))}
+      false -> {:halt, run.(socket)}
+    end
+  end
+
   defp window_info(_message, socket, _prefixes), do: {:cont, socket}
 
   defp mark(dirty, form_id, true), do: MapSet.put(dirty, form_id)
   defp mark(dirty, form_id, _clean), do: MapSet.delete(dirty, form_id)
+
+  defp exec(socket, _id, nil), do: socket
 
   defp exec(socket, id, js),
     do: push_event(socket, "gervaz:exec-js", %{target: id, js: Jason.encode!(js.ops)})

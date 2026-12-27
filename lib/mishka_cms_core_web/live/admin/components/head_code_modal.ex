@@ -19,6 +19,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
   `form` is the form drawn above the table: `:new` from "Add entry", or an entry id when a page's
   Configuration tab opens one before the table is there to unfold.
 
+  Both forms tell the page when they hold changes, so closing the modal, "Add entry" and unfolding a
+  row over a new entry ask first (`MishkaCmsCoreWeb.Live.Admin.Windows`).
+
   See `MishkaCmsCore.Runtime.HeadCode` for the table and the form, and
   `MishkaCmsCore.Runtime.HeadCodes` for what reaches a page.
   """
@@ -28,6 +31,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
   import MishkaCmsCore.CoreComponents, only: [button: 1]
 
   alias MishkaCmsCore.Runtime.HeadCode
+  alias MishkaCmsCoreWeb.Live.Admin.Windows
   alias Phoenix.LiveView.JS
 
   @modal_id "head-code-modal"
@@ -44,10 +48,23 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
 
   @doc """
   Folds the entries table's open row: what Cancel and a save on its inline form run, and what
-  "Add entry" runs first, so only one form is ever open.
+  "Add entry" has the Pages screen run, so only one form is ever open.
   """
   @spec collapse_row(JS.t()) :: JS.t()
   def collapse_row(js \\ %JS{}), do: JS.push(js, "close_expanded", target: "#" <> @table_id)
+
+  @doc "Unfolds the entries table's row of the entry `id`, as a press on its caret does."
+  @spec expand_row(JS.t(), String.t()) :: JS.t()
+  def expand_row(js \\ %JS{}, id),
+    do: JS.push(js, "expand_row", target: "#" <> @table_id, value: %{id: id})
+
+  @doc "The component id of the form in the unfolded row."
+  @spec row_form_id() :: String.t()
+  def row_form_id, do: @row_form_id
+
+  @doc "The component id of the form above the table."
+  @spec form_id() :: String.t()
+  def form_id, do: MishkaGervaz.Resource.Info.Form.component_id(HeadCode)
 
   @doc """
   The edit form an entry's row unfolds to. The Pages screen sends it to the entries table as the
@@ -66,6 +83,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
         resource={HeadCode}
         current_user={@current_user}
         record_id={@record_id}
+        notify_dirty
       />
     </div>
     """
@@ -80,13 +98,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
       assigns
       |> assign(:modal_id, @modal_id)
       |> assign(:table_id, @table_id)
-      |> assign(:form_id, MishkaGervaz.Resource.Info.Form.component_id(HeadCode))
+      |> assign(:form_id, form_id())
 
     ~H"""
     <MishkaCmsCore.CoreComponents.modal
       id={@modal_id}
       show
-      on_cancel={JS.push("head_code_close")}
+      request_close={Windows.ask_close(@modal_id, :drawn)}
       width_class="max-w-4xl"
     >
       <div id="head-code">
@@ -108,7 +126,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
             :if={@writable?}
             type="button"
             id="head-code-add"
-            phx-click={collapse_row() |> JS.push("head_code_add")}
+            phx-click="head_code_add"
             icon="hero-plus"
           >
             {gettext("Add entry")}
@@ -125,6 +143,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
             resource={HeadCode}
             current_user={@current_user}
             record_id={if @head_code.form == :new, do: nil, else: @head_code.form}
+            notify_dirty
           />
         </div>
 

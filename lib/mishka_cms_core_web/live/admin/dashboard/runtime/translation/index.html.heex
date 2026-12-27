@@ -43,7 +43,7 @@ SPDX-License-Identifier: Apache-2.0
     active_tab="edit"
     tabs={[]}
     tab_event="noop"
-    close_event="close_translation_modal"
+    request_close={Windows.ask_close(@modal_id, :modal)}
   >
     <div class="max-h-[72vh] overflow-y-auto px-6 py-5">
       <MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup.translation_group
@@ -60,6 +60,7 @@ SPDX-License-Identifier: Apache-2.0
         resource={MishkaCmsCore.Runtime.Translation}
         current_user={@current_user}
         record_id={nil}
+        notify_dirty
       />
     </div>
   </MishkaCmsCoreWeb.Live.Admin.Components.DetailModal.shell>
@@ -72,7 +73,7 @@ SPDX-License-Identifier: Apache-2.0
     active_tab="list"
     tabs={[]}
     tab_event="noop"
-    close_event="close_unused_modal"
+    request_close={Windows.ask_close(@unused_modal_id, :modal)}
   >
     <div :if={@unused_ids} class="max-h-[72vh] space-y-4 overflow-y-auto px-6 py-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -111,4 +112,7 @@ SPDX-License-Identifier: Apache-2.0
     current_user={@current_user}
     url_state={@url_state}
   />
+
+  <Leave.guard changed?={Leave.changed?(assigns)} question={@question} />
+  <Ask.window question={@question} />
 </div>
