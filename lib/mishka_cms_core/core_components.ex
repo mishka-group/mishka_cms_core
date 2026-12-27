@@ -953,7 +953,6 @@ defmodule MishkaCmsCore.CoreComponents do
   `way_out`, the attribute's name by default. A table's own filter and page size are not such
   fields. The box is asked as it stands at the press.
   """
-  @spec close_outside(String.t(), String.t(), String.t() | nil) :: JS.t()
   def close_outside(box, attribute, way_out \\ nil) do
     kept = ":has(#{@field}):has([phx-click*='#{way_out || attribute}'])"
     JS.exec(attribute, to: "#{box}:not(#{kept})")
