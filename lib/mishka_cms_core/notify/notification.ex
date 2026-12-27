@@ -479,6 +479,11 @@ defmodule MishkaCmsCore.Notify.Notification do
       authorize_if expr(user_id == ^actor(:id))
     end
 
+    # A producer's own, through `Notify.restate/2` and `Notify.withdraw/1` (`authorize?: false`).
+    policy action([:restate, :withdraw]) do
+      forbid_if always()
+    end
+
     # Each row it marks is the reader's own, through `mark_read` and the policy above.
     policy action(:mark_all_read) do
       authorize_if actor_present()

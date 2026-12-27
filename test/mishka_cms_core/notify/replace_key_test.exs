@@ -164,6 +164,18 @@ defmodule MishkaCmsCore.Test.Notify.ReplaceKeyTest do
       assert titles(user) == ["a return"]
     end
 
+    test "neither is the reader's own, on their own row", %{site: site, user: user} do
+      tell(site, [user], "3 orders")
+      own = [actor: user, tenant: site.id]
+      [row] = Ash.read!(Notification, own)
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               row |> Ash.Changeset.for_update(:restate, %{title: "Mine"}, own) |> Ash.update()
+
+      assert {:error, %Ash.Error.Forbidden{}} = Ash.destroy(row, own ++ [action: :withdraw])
+      assert titles(user) == ["3 orders"]
+    end
+
     test "names its site, always" do
       assert_raise KeyError, fn -> Notify.withdraw(type: @type_, replace_key: "orders") end
     end
