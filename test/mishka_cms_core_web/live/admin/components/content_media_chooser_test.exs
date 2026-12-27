@@ -262,10 +262,10 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
 
     file =
       file_input(view, "#chooser-upload", :file, [
-        %{name: "cover.png", content: Files.png("cover bytes"), type: "image/png"}
+        %{name: "My Cover.png", content: Files.png("cover bytes"), type: "image/png"}
       ])
 
-    render_upload(file, "cover.png")
+    render_upload(file, "My Cover.png")
     render_async(view, @await)
 
     [media] = Ash.read!(Media, tenant: ctx.site.id, authorize?: false)
@@ -322,6 +322,23 @@ defmodule MishkaCmsCoreWeb.Test.ContentMediaChooserTest do
 
     assert render(view) =~ "HEIC photos cannot be read by this site yet"
     assert [] = Ash.read!(Media, tenant: ctx.site.id, authorize?: false)
+  end
+
+  test "a file of a name the site's library holds already is refused with the words that say so",
+       ctx do
+    picture!(ctx.site, "my-cover")
+    view = open(ctx, %{})
+
+    file =
+      file_input(view, "#chooser-upload", :file, [
+        %{name: "My Cover.png", content: Files.png("another cover"), type: "image/png"}
+      ])
+
+    render_upload(file, "My Cover.png")
+    render_async(view, @await)
+
+    assert has_element?(view, "p", ~r/A file named ".?my-cover.?" is in Media Manager already/u)
+    assert [_the_first] = Ash.read!(Media, tenant: ctx.site.id, authorize?: false)
   end
 
   test "a master's upload goes to the record's site", ctx do

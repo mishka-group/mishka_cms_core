@@ -19,7 +19,6 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
 
   import Phoenix.LiveViewTest
   import MishkaCmsCore.Test.Factory
-  import MishkaCmsCore.Test.PressOutside
 
   alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
   alias MishkaCmsCore.Localized
@@ -289,7 +288,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
   end
 
   describe "a new folder" do
-    test "keeps its window and the typed name at a press beside it", %{conn: conn, site: site} do
+    test "asks before a press beside its window takes the typed name", %{conn: conn, site: site} do
       view = conn |> tenant_conn(site) |> open()
 
       view |> element("#media-add-category") |> render_click()
@@ -298,7 +297,8 @@ defmodule MishkaCmsCoreWeb.Test.MediaFoldersTest do
       |> element("#media_category_form-form")
       |> render_change(%{"form" => %{"name" => "Spring"}})
 
-      assert press_outside(render(view), "#media-category-form-modal-container") == []
+      view |> element("#media-category-form-modal-backdrop") |> render_click()
+      assert has_element?(view, "#admin-question", "Discard your changes?")
       assert has_element?(view, "#media_category_form-form input[value=spring]")
     end
 

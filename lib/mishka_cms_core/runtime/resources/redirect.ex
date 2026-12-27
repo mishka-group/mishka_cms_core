@@ -68,6 +68,8 @@ defmodule MishkaCmsCore.Runtime.Redirect do
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.Redirects
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantContext
+  alias MishkaCmsCoreWeb.Live.Admin.Windows
+  alias MishkaGervaz.UIAdapters.Tailwind
 
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
@@ -304,7 +306,10 @@ defmodule MishkaCmsCore.Runtime.Redirect do
       row_actions do
         action :edit do
           type :edit
-          js fn _record -> MishkaCmsCore.CoreComponents.show_modal(@form_modal) end
+
+          js fn _record ->
+            @form_modal |> Windows.opened() |> Tailwind.show_window(@form_modal)
+          end
 
           visible fn _record, state ->
             state.archive_status == :active and Redirects.writes?(state.current_user)

@@ -41,6 +41,7 @@ What another package may call. A module that is not here and has `@moduledoc fal
 | live updates, "Pause live", a countdown, copy | `MishkaCmsCoreWeb.Live.Admin.LivePage` |
 | the page of one record | `MishkaCmsCoreWeb.Live.Admin.RecordPage` |
 | windows and drawers that ask before they lose a form | `MishkaCmsCoreWeb.Live.Admin.Windows` |
+| the same question before a link, Back or a closed tab leaves the page | `MishkaCmsCoreWeb.Live.Admin.Leave` |
 | a confirm, with a reason or a word to type | `MishkaCmsCoreWeb.Live.Admin.Ask` |
 | a block that loads by itself | `MishkaCmsCoreWeb.Live.Admin.Panel` |
 | picked rows, names of address keys, steps | `MishkaCmsCoreWeb.Live.Admin.Picked`, `UrlNames` and `Stepper` beside it |

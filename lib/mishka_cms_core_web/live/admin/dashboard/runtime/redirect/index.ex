@@ -20,6 +20,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Redirect.Index do
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.{Redirect, Redirects}
   alias MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Leave, Windows}
+  alias MishkaCmsCoreWeb.UIAdapters.Admin
   alias MishkaGervaz.Table.Web.UrlSync
 
   @form_modal "redirect-form-modal"
@@ -36,6 +38,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Redirect.Index do
       |> assign(:current_user, user)
       |> ActivityFeed.setup(resources: [Redirect], feed_id: "redirects-activity")
       |> MishkaGervaz.Table.Realtime.attach()
+      |> Windows.attach()
+      |> Leave.attach()
 
     {:ok,
      socket
@@ -59,7 +63,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Redirect.Index do
       reset: true
     )
 
-    {:noreply, modal(socket, MishkaCmsCore.CoreComponents.show_modal(@form_modal))}
+    {:noreply, Windows.open(socket, @form_modal)}
   end
 
   @impl true
@@ -76,8 +80,5 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Redirect.Index do
 
   def handle_info(_message, socket), do: {:noreply, socket}
 
-  defp close_form(socket), do: modal(socket, MishkaCmsCore.CoreComponents.hide_modal(@form_modal))
-
-  defp modal(socket, js),
-    do: push_event(socket, "gervaz:exec-js", %{target: @form_modal, js: Jason.encode!(js.ops)})
+  defp close_form(socket), do: Windows.close(socket, @form_modal)
 end

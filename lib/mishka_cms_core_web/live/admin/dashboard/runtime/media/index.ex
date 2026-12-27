@@ -21,6 +21,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   At the top level, All media, the gallery shows every file of every folder, newest first; a folder
   shows only its own. Each card names its folder by the whole path to it.
 
+  A file chosen and not uploaded yet, and what is typed in either form, is asked about before it is
+  lost: by the folder window's close button and Escape (`MishkaCmsCoreWeb.Live.Admin.Windows`), and
+  by a link off the page (`MishkaCmsCoreWeb.Live.Admin.Leave`). Another folder keeps the upload form.
+
   The folder is the only thing the rail reads again for: the gallery's own filters, sort and page
   patch the same URL and leave it as it is.
   """
@@ -35,6 +39,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
   alias MishkaCmsCore.Runtime.Media.Derivatives
   alias MishkaCmsCoreWeb.Live.Admin.Components.MediaMove
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Leave, Windows}
+  alias MishkaCmsCoreWeb.UIAdapters.Admin
   alias MishkaGervaz.Table.Web.UrlSync
 
   @category_form_modal "media-category-form-modal"
@@ -43,20 +49,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   defp category_form_component_id,
     do: MishkaGervaz.Resource.Info.Form.component_id(MediaCategory)
 
-  # The category Add/Edit form lives in a centered modal driven by the same `gervaz:exec-js` bridge the
-  # blog and document card pages use, rather than crammed into the narrow rail. The element stays
-  # rendered and JS is pushed to it, so it fades the way every other admin modal does.
+  @media_form "media_form"
+
   defp privacy_flash(socket, nil), do: socket
   defp privacy_flash(socket, notice), do: put_flash(socket, :notice, notice)
-
-  defp open_modal(socket, id),
-    do: exec_modal_js(socket, id, MishkaCmsCore.CoreComponents.show_modal(id))
-
-  defp close_modal(socket, id),
-    do: exec_modal_js(socket, id, MishkaCmsCore.CoreComponents.hide_modal(id))
-
-  defp exec_modal_js(socket, id, js),
-    do: push_event(socket, "gervaz:exec-js", %{target: id, js: Jason.encode!(js.ops)})
 
   @pubsub_topics ~w(created updated destroyed)
   @categories_page_size 20
@@ -94,6 +90,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
       |> stream(:archived_categories, [])
 
     socket = if connected?(socket), do: subscribe_to_pubsub(socket, user), else: socket
+    socket = socket |> Windows.attach(inline: [@media_form]) |> Leave.attach()
 
     # The media table places its own rows (`realtime`); the page hears them too, for its folders.
     new_socket = MishkaGervaz.Table.Realtime.attach(socket, halt: false)
@@ -140,14 +137,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
     {:noreply,
      socket
      |> assign(:editing_category, nil)
-     |> open_modal(@category_form_modal)}
+     |> Windows.open(@category_form_modal)}
   end
 
   def handle_event("cancel_category_form", _params, socket) do
     {:noreply,
      socket
      |> assign(:editing_category, nil)
-     |> close_modal(@category_form_modal)}
+     |> Windows.close(@category_form_modal)}
   end
 
   def handle_event("edit_category", %{"id" => id}, socket) do
@@ -160,7 +157,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
     {:noreply,
      socket
      |> assign(:editing_category, id)
-     |> open_modal(@category_form_modal)}
+     |> Windows.open(@category_form_modal)}
   end
 
   def handle_event("move_category", %{"id" => id}, socket) do
@@ -203,7 +200,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
     socket =
       socket
       |> assign(:category_archive_status, new_status)
-      |> close_modal(@category_form_modal)
+      |> Windows.close(@category_form_modal)
       |> assign(:editing_category, nil)
 
     new_socket =
@@ -359,7 +356,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
     {:noreply,
      socket
      |> assign(:editing_category, nil)
-     |> close_modal(@category_form_modal)
+     |> Windows.close(@category_form_modal)
      |> put_flash(:success, gettext("Saved successfully"))}
   end
 
@@ -367,7 +364,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
     {:noreply,
      socket
      |> assign(:editing_category, nil)
-     |> close_modal(@category_form_modal)
+     |> Windows.close(@category_form_modal)
      |> put_flash(:success, gettext("Saved successfully"))}
   end
 
@@ -375,7 +372,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
     {:noreply,
      socket
      |> assign(:editing_category, nil)
-     |> close_modal(@category_form_modal)}
+     |> Windows.close(@category_form_modal)}
   end
 
   def handle_info({:row_action, "preview", %{"id" => id}}, socket) do
