@@ -14,7 +14,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
   import Phoenix.LiveViewTest
 
   alias MishkaCmsCore.CoreComponents
-  alias MishkaCmsCoreWeb.Live.Admin.Ask
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Windows}
   alias MishkaCmsCoreWeb.Live.Admin.Components.{DetailModal, SkipQuestion}
 
   defp modal(body) do
@@ -105,6 +105,50 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
                |> LazyHTML.query("button[aria-label=close]")
                |> LazyHTML.attribute("phx-click")
     end
+  end
+
+  test "a window the page closes sends its request, and with a field a press beside it does not" do
+    request = Windows.ask_close("box", :modal)
+    field = ~s(<input name="name">)
+
+    boxes = fn body ->
+      assigns = %{body: Phoenix.HTML.raw(body), request: request}
+
+      [
+        rendered_to_string(~H"""
+        <CoreComponents.modal id="box" request_close={@request}>{@body}</CoreComponents.modal>
+        """),
+        rendered_to_string(~H"""
+        <DetailModal.shell
+          id="box"
+          icon="hero-map-pin"
+          title="A site"
+          active_tab="one"
+          tab_event="tab"
+          request_close={@request}
+        >
+          {@body}
+        </DetailModal.shell>
+        """)
+      ]
+    end
+
+    for html <- boxes.(field) do
+      page = LazyHTML.from_document(html)
+      assert press_outside(html, "#box-container") == []
+
+      for {box, binding} <- [
+            {"[phx-key=escape]", "phx-window-keydown"},
+            {"button[aria-label=close]", "phx-click"}
+          ] do
+        assert [js] = page |> LazyHTML.query(box) |> LazyHTML.attribute(binding)
+        assert [["push", %{"event" => "close_window", "value" => value}]] = JSON.decode!(js)
+        assert value == %{"id" => "box", "kind" => "modal"}
+      end
+    end
+
+    for html <- boxes.("<p>Archived</p>"),
+        do: assert(press_outside(html, "#box-container") == ["push"])
   end
 
   test "a details window whose form holds changes stays" do

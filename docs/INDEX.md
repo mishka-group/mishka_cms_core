@@ -61,6 +61,7 @@ errors, processes, telemetry, testing and performance.
 - [adr/README.md](adr/README.md): the decisions; the template is [adr/adr-template.md](adr/adr-template.md).
 - [artifacts/README.md](artifacts/README.md): illustrated guides; none yet.
 - [handoffs/README.md](handoffs/README.md): how a handoff is written.
+- [handoffs/2026-12-27-detail-windows-ask.md](handoffs/2026-12-27-detail-windows-ask.md): the windows of a site, a word, the head code and a page's translation ask too
 - [handoffs/2026-12-27-ask-before-discarding.md](handoffs/2026-12-27-ask-before-discarding.md): which pages ask before a chosen file or typed words are lost
 - [handoffs/2026-12-27-needs-of-the-picked-site.md](handoffs/2026-12-27-needs-of-the-picked-site.md): whose site "What needs you", the status card and the sidebar's numbers are about
 - [handoffs/2026-12-27-bell-of-the-picked-site.md](handoffs/2026-12-27-bell-of-the-picked-site.md): which notifications the bell, the inbox and "Mark all read" are about

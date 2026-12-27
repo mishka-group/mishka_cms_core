@@ -41,6 +41,8 @@ What another package may call. A module that is not here and has `@moduledoc fal
 | live updates, "Pause live", a countdown, copy | `MishkaCmsCoreWeb.Live.Admin.LivePage` |
 | the page of one record | `MishkaCmsCoreWeb.Live.Admin.RecordPage` |
 | windows and drawers that ask before they lose a form | `MishkaCmsCoreWeb.Live.Admin.Windows` |
+| the same in core's `modal/1` and `DetailModal.shell/1` | `request_close={Windows.ask_close(id, :modal)}`, `Windows.open(socket, id, :modal)` |
+| the same before a button replaces the form in an open window | `Windows.before_loss/3` |
 | the same question before a link, Back or a closed tab leaves the page | `MishkaCmsCoreWeb.Live.Admin.Leave` |
 | a confirm, with a reason or a word to type | `MishkaCmsCoreWeb.Live.Admin.Ask` |
 | a block that loads by itself | `MishkaCmsCoreWeb.Live.Admin.Panel` |

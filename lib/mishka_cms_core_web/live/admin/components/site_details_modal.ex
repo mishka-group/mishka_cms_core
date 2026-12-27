@@ -11,7 +11,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
   the runtime preview modal via `MishkaCmsCoreWeb.Live.Admin.Components.DetailModal` — this module only
   supplies Site's two tabs + content. Driven by the parent's `@site_modal` map (`record`, `active_tab`,
   `health`, `loading?`, `form_record_id`); the form's `record_id` flows through the template (NOT
-  `send_update`) so a parent re-render can't reset it. See the parent
+  `send_update`) so a parent re-render can't reset it. The parent keeps the modal with
+  `MishkaCmsCoreWeb.Live.Admin.Windows`, which asks before what was typed in the form is lost. See
   MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Site.Index.
   """
   use Phoenix.Component
@@ -20,6 +21,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
   alias MishkaCmsCore.Helpers
   alias MishkaCmsCore.Runtime.{Idna, Site}
   alias MishkaCmsCoreWeb.Live.Admin.Components.{DetailModal, SiteHealthPanel}
+  alias MishkaCmsCoreWeb.Live.Admin.Windows
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
   import MishkaCmsCore.Runtime.Helpers, only: [short: 1]
@@ -37,6 +39,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
     {"overview", gettext_noop("Overview"), "hero-presentation-chart-line"},
     {"configuration", gettext_noop("Configuration"), "hero-cog-6-tooth"}
   ]
+
+  @doc "The modal's DOM id."
+  @spec modal_id() :: String.t()
+  def modal_id, do: @modal_id
 
   attr :site_modal, :map, required: true
   attr :current_user, :any, default: nil
@@ -67,7 +73,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
       active_tab={@active_tab}
       tabs={@tabs}
       tab_event="site_modal_set_tab"
-      close_event="close_site_modal"
+      request_close={Windows.ask_close(@modal_id, :modal)}
     >
       <:title_prefix :if={@record && @record.master}>
         <svg
@@ -156,6 +162,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
             current_user={@current_user}
             record_id={@form_record_id}
             defaults={@form_defaults}
+            notify_dirty
           />
         </div>
       </div>

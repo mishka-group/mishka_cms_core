@@ -232,7 +232,7 @@ new one has a `@doc`, a test and its line in `usage-rules/api.md`:
 | Parts another extension adds | `MishkaCmsCoreWeb.Live.Admin.PageParts`, `MishkaCmsCore.Test.PagePartsCase` |
 | Record page frame, tabs in the address, a record that is not here | `MishkaCmsCoreWeb.Live.Admin.RecordPage` |
 | A block that reads by itself, with "Try again" | `MishkaCmsCoreWeb.Live.Admin.Panel` |
-| Window, drawer, discard guard | `MishkaCmsCoreWeb.Live.Admin.Windows` (`drawer/1`, `open(socket, id, :drawer)`) |
+| Window, drawer, discard guard | `MishkaCmsCoreWeb.Live.Admin.Windows` (`drawer/1`, `open(socket, id, :drawer)`; `:modal` or `:drawn` for `modal/1` and `DetailModal.shell/1` with `request_close`; `before_loss/3` for a button that takes a form away) |
 | "Discard your changes?" on the way off a page: a link, Back, a closed tab | `MishkaCmsCoreWeb.Live.Admin.Leave` (`attach/1`, `guard/1`), after `Windows.attach` |
 | Confirm, a reason, a word to type | `MishkaCmsCoreWeb.Live.Admin.Ask` (`reason:`, `answer:`) |
 | Address names, picked rows | `UrlNames`, `Picked` (same folder) |

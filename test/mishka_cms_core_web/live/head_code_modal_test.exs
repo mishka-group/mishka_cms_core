@@ -239,7 +239,7 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
     assert has_element?(view, "#head-codes-table", "Plausible EU")
   end
 
-  test "Add entry folds an open row before it opens the new form", %{conn: conn, site: site} do
+  test "Add entry folds an open row and opens the new form", %{conn: conn, site: site} do
     entry = entry!(site)
 
     view = conn |> log_in(admin!(["*"])) |> open() |> open_head_code() |> unfold(entry)
@@ -248,6 +248,9 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
     settle(view)
 
     assert has_element?(view, "#head-code-form")
+    assert_push_event(view, "gervaz:exec-js", %{target: "head-codes-table", js: js})
+    assert pushes_fold?(Jason.decode!(js))
+    fold(view)
     refute has_element?(view, "#head-code-row-form-#{entry.id}")
   end
 

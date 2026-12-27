@@ -548,6 +548,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       user = create_user_with_permissions!(permissions, site_id: site.id)
 
       socket = %Phoenix.LiveView.Socket{
+        router: MishkaCmsWeb.Router,
         assigns: %{__changed__: %{}, flash: %{}, current_user: user},
         private: %{lifecycle: %Phoenix.LiveView.Lifecycle{}, live_temp: %{}}
       }
@@ -1314,7 +1315,7 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
              "the list's row did not hear of the save"
     end
 
-    test "text typed for one language stays with it when another is picked", %{
+    test "text typed for one language and discarded is not in another's form", %{
       view: view,
       site: site,
       key: key
@@ -1327,6 +1328,8 @@ defmodule MishkaCmsCoreWeb.Test.TranslationIndexTest do
       |> render_change(%{"_target" => ["form", "value"], "form" => %{"value" => "שלום"}})
 
       view |> element("#translation-group-language-en") |> render_click()
+      settle(view)
+      view |> element("#admin-question-dialog") |> render_submit()
       settle(view)
 
       assert has_text?(view, "#translation-group-form", "EN")

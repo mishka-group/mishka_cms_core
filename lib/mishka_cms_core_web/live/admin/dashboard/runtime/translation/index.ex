@@ -21,6 +21,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
 
   alias MishkaCmsCore.Runtime
   alias MishkaCmsCore.Runtime.{Translation, Translations}
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Leave, Windows}
   alias MishkaCmsCoreWeb.Live.Admin.Components.TranslationGroup
   alias MishkaGervaz.Table.Web.UrlSync
 
@@ -43,6 +44,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
       |> assign(:unused_table_id, @unused_table_id)
       |> assign(:unused_ids, nil)
       |> MishkaGervaz.Table.Realtime.attach()
+      |> Windows.attach(closed: &window_closed/2)
+      |> Leave.attach()
 
     {:ok, assign(socket, :writable?, writable?(socket))}
   end
@@ -60,7 +63,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
     socket = TranslationGroup.open(socket, id)
 
     {:noreply,
-     if(socket.assigns.translation_group, do: open_modal(socket, @modal_id), else: socket)}
+     if(socket.assigns.translation_group,
+       do: Windows.open(socket, @modal_id, :modal),
+       else: socket
+     )}
   end
 
   def handle_info({:row_action, "delete_translation_key", %{"id" => id}}, socket) do
@@ -89,7 +95,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
       {:noreply,
        socket |> TranslationGroup.saved() |> put_flash(:success, gettext("Translation saved"))}
 
-  def handle_info({:form_cancelled, _resource}, socket), do: {:noreply, close_modal(socket)}
+  def handle_info({:form_cancelled, _resource}, socket),
+    do: {:noreply, Windows.close(socket, @modal_id)}
 
   def handle_info({:put_flash, kind, message}, socket),
     do: {:noreply, put_flash(socket, kind, message)}
@@ -104,20 +111,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
       reset: true
     )
 
-    {:noreply, socket |> TranslationGroup.close() |> open_modal(@modal_id)}
+    {:noreply, socket |> TranslationGroup.close() |> Windows.open(@modal_id, :modal)}
   end
 
   def handle_event("translation_pick", %{"id" => id}, socket),
-    do: {:noreply, TranslationGroup.pick(socket, id)}
+    do: {:noreply, before_another(socket, &TranslationGroup.pick(&1, id))}
 
   def handle_event("translation_add_language", %{"language" => language}, socket),
-    do: {:noreply, TranslationGroup.add_language(socket, language)}
+    do: {:noreply, before_another(socket, &TranslationGroup.add_language(&1, language))}
 
   def handle_event("translation_plural_template", _params, socket),
     do: {:noreply, TranslationGroup.start_plural(socket)}
-
-  def handle_event("close_translation_modal", _params, socket),
-    do: {:noreply, close_modal(socket)}
 
   def handle_event("translations_sync", _params, socket) do
     case sync(socket.assigns.current_user) do
@@ -143,7 +147,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
         {:error, _refused} -> []
       end
 
-    {:noreply, socket |> assign(:unused_ids, ids) |> open_modal(@unused_modal_id)}
+    {:noreply, socket |> assign(:unused_ids, ids) |> Windows.open(@unused_modal_id, :modal)}
   end
 
   def handle_event("translations_purge_unused", _params, socket) do
@@ -155,14 +159,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
 
     {:noreply,
      socket
-     |> close_unused()
+     |> Windows.close(@unused_modal_id)
      |> put_flash(
        :success,
        gettext("{$removed} unused translation(s) removed", removed: removed)
      )}
   end
-
-  def handle_event("close_unused_modal", _params, socket), do: {:noreply, close_unused(socket)}
 
   def handle_event("noop", _params, socket), do: {:noreply, socket}
 
@@ -205,24 +207,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Translation.Index do
     end
   end
 
-  defp open_modal(socket, id) do
-    push_event(socket, "gervaz:exec-js", %{
-      target: id,
-      js: Jason.encode!(MishkaCmsCore.CoreComponents.show_modal(id).ops)
-    })
-  end
+  defp window_closed(socket, @modal_id), do: TranslationGroup.close(socket)
+  defp window_closed(socket, @unused_modal_id), do: assign(socket, :unused_ids, nil)
 
-  defp hide_modal_by(socket, id) do
-    push_event(socket, "gervaz:exec-js", %{
-      target: id,
-      js: Jason.encode!(MishkaCmsCore.CoreComponents.hide_modal(id).ops)
-    })
-  end
-
-  defp close_modal(socket), do: socket |> TranslationGroup.close() |> hide_modal_by(@modal_id)
-
-  defp close_unused(socket),
-    do: socket |> assign(:unused_ids, nil) |> hide_modal_by(@unused_modal_id)
+  # The window holds one form, which another language takes over.
+  defp before_another(socket, run),
+    do: Windows.before_loss(socket, gettext("What you typed for this language is lost."), run)
 
   # The sentence comes from this library's gettext catalog, and its one piece of markup is the
   # `code` tag written here.

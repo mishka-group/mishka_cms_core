@@ -64,9 +64,9 @@ SPDX-License-Identifier: Apache-2.0
 
   <.modal
     :if={@translation}
-    id="page-translation-modal"
+    id={@translation_modal}
     show
-    on_cancel={JS.push("translation_cancel")}
+    request_close={Windows.ask_close(@translation_modal, :drawn)}
     width_class="max-w-md"
   >
     <div id="page-translation">
@@ -182,4 +182,7 @@ SPDX-License-Identifier: Apache-2.0
       <MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed.feed setup={@activity_feed} />
     </:filter_actions>
   </.live_component>
+
+  <Leave.guard changed?={Leave.changed?(assigns)} question={@question} />
+  <Ask.window question={@question} />
 </div>
