@@ -959,8 +959,8 @@ defmodule MishkaCmsCore.Runtime.Compilers.ComponentCompiler do
 
       %{
         name: "format_date",
-        args: "date, format \\\\ :short",
-        code: "Calendar.strftime(date, format)"
+        args: "date, format \\\\ :medium",
+        code: "MishkaCmsCore.Localized.date(date, format)"
       }
 
   This generates a helper function that can be called within the component template.

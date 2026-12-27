@@ -385,6 +385,60 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
     assert Settings.get("site.title") == global_before
   end
 
+  describe "the site's time zone" do
+    test "a master finds one by its city and saves it for the site alone", %{
+      conn: conn,
+      site: site
+    } do
+      conn = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(conn, @path)
+
+      assert has_element?(view, "#picked-site-time_zone", "Etc/UTC")
+      pick_scope(view, site.id)
+      pick_zone(view, "berlin", "Europe/Berlin")
+
+      assert has_element?(view, "#picked-site-time_zone", "Europe/Berlin")
+      assert Settings.get("site.time_zone", nil, site.id) == "Etc/UTC"
+
+      view |> form("#settings-form") |> render_submit()
+
+      assert Settings.get("site.time_zone", nil, site.id) == "Europe/Berlin"
+      assert Settings.get("site.time_zone") == "Etc/UTC"
+    end
+
+    test "a site admin sets the one of their own site", %{conn: conn, site: site} do
+      conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
+      {:ok, view, _html} = live(conn, @path)
+
+      pick_zone(view, "+09:00", "Asia/Tokyo")
+      view |> form("#settings-form") |> render_submit()
+
+      assert Settings.get("site.time_zone", nil, site.id) == "Asia/Tokyo"
+      assert Settings.get("site.time_zone") == "Etc/UTC"
+    end
+
+    test "a forged one is not saved", %{conn: conn, site: site} do
+      conn = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
+      {:ok, view, _html} = live(conn, @path)
+
+      render_submit(view, "save", %{"settings" => %{"site.time_zone" => "Mars/Olympus"}})
+
+      assert has_element?(view, "#settings-form", "Choose a time zone from the list.")
+      assert Settings.get("site.time_zone", nil, site.id) == "Etc/UTC"
+    end
+
+    defp pick_zone(view, words, zone) do
+      view |> element("#set-site-time_zone-button") |> render_click()
+      render_async(view)
+      view |> with_target("#set-site-time_zone") |> render_change("search", %{"query" => words})
+      render_async(view)
+
+      view
+      |> element(~s(#set-site-time_zone [role="option"]), zone)
+      |> render_click()
+    end
+  end
+
   describe "the site's logo, favicon and app icon" do
     test "a site's view offers Media Manager under each address; Global takes an address alone",
          %{conn: conn, site: site} do

@@ -16,6 +16,7 @@ defmodule MishkaCmsCoreWeb.Test.SiteIndexTest do
   import MishkaCmsCore.Test.Factory
 
   alias MishkaCmsCore.Accounts.LiveSockets
+  alias MishkaCmsCore.Runtime.Site
   alias MishkaCmsCore.Runtime.States.{SettingsState, SiteState, ViewerState}
   alias MishkaCmsCore.Settings
 
@@ -72,6 +73,35 @@ defmodule MishkaCmsCoreWeb.Test.SiteIndexTest do
     send(view.pid, {:row_action, "show_site_modal", %{"id" => site.id}})
     _handled = :sys.get_state(view.pid)
     render_async(view)
+  end
+
+  # The button carries the zone of the browser (the `BrowserZone` hook of `assets/js/admin_hooks.js`).
+  test "Add Site starts with the browser's time zone, and the new site keeps it", %{conn: conn} do
+    view = open(conn)
+    view |> element("#site-add") |> render_click(%{"time_zone" => "Asia/Tokyo"})
+    render_async(view)
+
+    assert has_element?(view, ~s(input[name="form[time_zone]"][value="Asia/Tokyo"]))
+
+    view
+    |> form("#site_form-form-wrapper form", form: %{name: "Clock Shop", host: "clock-shop.test"})
+    |> render_submit()
+
+    render_async(view)
+
+    assert [site] =
+             Enum.filter(Ash.read!(Site, authorize?: false), &(&1.host == "clock-shop.test"))
+
+    assert Settings.get("site.time_zone", nil, site.id) == "Asia/Tokyo"
+  end
+
+  test "Add Site opens without a zone the browser could not name", %{conn: conn} do
+    view = open(conn)
+    view |> element("#site-add") |> render_click(%{"time_zone" => "Mars/Olympus"})
+    render_async(view)
+
+    assert has_element?(view, ~s(input[name="form[name]"]))
+    refute has_element?(view, ~s(input[name="form[time_zone]"][value="Mars/Olympus"]))
   end
 
   test "the master site's row offers no Delete, another site's does", %{

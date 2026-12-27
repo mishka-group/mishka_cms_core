@@ -790,6 +790,26 @@ defmodule MishkaCmsCore.Runtime.Site do
           end
         end
 
+        field :time_zone, :select do
+          virtual true
+          show_on :create
+          readonly fn state -> !state.master_user? end
+          mode :search
+          page_size 20
+          options &MishkaCmsCore.Runtime.TimeZones.choices/0
+
+          ui do
+            label fn -> dgettext("mishka_gervaz", "Time zone of this site") end
+
+            description fn ->
+              dgettext(
+                "mishka_gervaz",
+                "Your browser's, until you pick another. Schedules and \"today\" on the site follow it. Change it later in Settings, General."
+              )
+            end
+          end
+        end
+
         field :allowed_origins do
           readonly fn state -> !state.master_user? end
           add_label fn -> dgettext("mishka_gervaz", "Add Origin") end
@@ -816,6 +836,10 @@ defmodule MishkaCmsCore.Runtime.Site do
           ui do
             columns 3
           end
+        end
+
+        group :clock do
+          fields [:time_zone]
         end
 
         group :settings do
@@ -1033,6 +1057,10 @@ defmodule MishkaCmsCore.Runtime.Site do
     create :create do
       primary? true
 
+      argument :time_zone, :string do
+        description "The IANA name of the site's time zone, such as Europe/Berlin; left out, the site follows the Global one"
+      end
+
       change Changes.SiteAddresses
 
       validate present([:name])
@@ -1044,6 +1072,7 @@ defmodule MishkaCmsCore.Runtime.Site do
       validate {MishkaCmsCore.Runtime.Resources.Validations.MasterSiteStays, on: :create}
 
       change Changes.SiteTitleFromName
+      change Changes.SiteTimeZone
       change Changes.InternalName
 
       description "Creates site with validated name and host domain, ensuring unique identification"

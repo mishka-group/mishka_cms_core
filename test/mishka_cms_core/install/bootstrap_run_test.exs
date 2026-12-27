@@ -67,6 +67,7 @@ defmodule MishkaCmsCore.Install.BootstrapRunTest do
       password: @password,
       site_name: "My CMS",
       host: "example.com",
+      time_zone: "Europe/Berlin",
       settings: %{"site.title" => "My CMS", "mailer.from" => "hello@example.com"},
       parts: %{"mishka_seed_probe" => ["pages", "samples"]},
       answers: %{"mishka_seed_probe" => %{"answer" => "42"}}
@@ -89,6 +90,13 @@ defmodule MishkaCmsCore.Install.BootstrapRunTest do
     assert Settings.get_own("mailer.from", nil, site.id) == "hello@example.com"
     assert Settings.get("mailer.from") == nil
     assert Settings.get("site.title") == "My CMS"
+  end
+
+  test "the site starts on the clock of the browser it was installed from", %{
+    install: %{site: site}
+  } do
+    assert Settings.get_own("site.time_zone", nil, site.id) == "Europe/Berlin"
+    assert Settings.get("site.time_zone", "Etc/UTC") == "Etc/UTC"
   end
 
   test "runs a plugin's chosen production parts on the new site, never a dev-only one", %{

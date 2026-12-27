@@ -7,7 +7,7 @@
 // parts of a content component in its settings drawer, the media thumbnails, a widget's bounded
 // number fields, the sidebar's scroll position, the preview modal's frame, a countdown, and a wide
 // drawing's pan and zoom box (`PanZoom`, which an extension's page may mount too); `index.js` hands
-// all ten to the host's admin bundle.
+// all eleven to the host's admin bundle.
 //
 // `sortablejs` is a peer dependency (package.json): it comes from the host's own
 // `assets/node_modules`, which the host's esbuild profile puts on `NODE_PATH`.
@@ -401,6 +401,23 @@ const PreviewFrame = {
   },
 };
 
+// THE BROWSER'S TIME ZONE on the click of a button: its `phx-click` carries `time_zone`, the IANA name,
+// so a form it opens can start with it ("Add Site"). A hook because only a script can ask the
+// browser, and `Phoenix.LiveView.JS` cannot. Nothing is sent before the click. A patch takes the
+// attribute off again, so it is put back.
+const BrowserZone = {
+  mounted() {
+    this.tell();
+  },
+  updated() {
+    this.tell();
+  },
+  tell() {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone) this.el.setAttribute("phx-value-time_zone", zone);
+  },
+};
+
 // A COUNTDOWN TO AN END TIME THE SERVER SENT ONCE: a card's expiry, a run's time limit. A hook
 // because `Phoenix.LiveView.JS` cannot tick, and a server that sent a new number every second would
 // cost a message per second per open page. The element is `<time datetime="<ISO end>">`, drawn by
@@ -779,6 +796,7 @@ if (typeof window !== "undefined")
   window.addEventListener("phx:page-loading-stop", () => scrollToLateTarget());
 
 export default {
+  BrowserZone,
   Countdown,
   PanZoom,
   PreviewFrame,

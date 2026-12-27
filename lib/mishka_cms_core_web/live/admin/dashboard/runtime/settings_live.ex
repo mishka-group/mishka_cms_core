@@ -225,6 +225,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
      assign(socket, dirty?: true, field_errors: errors, form: to_form(merged, as: :settings))}
   end
 
+  # A choice of a searched list reaches the form as the field's own change does.
+  def handle_event("pick:" <> key, %{"value" => value}, socket),
+    do: handle_event("validate", %{"settings" => %{key => value}}, socket)
+
   # A save that would shut the admin making it out — sign them out, or leave them unable to sign in
   # again — is refused whole by the save action, judged on the tab as it will stand, before anything
   # is written.
@@ -819,6 +823,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp option_label(value) when is_binary(value), do: Settings.text(value)
   defp option_label(value), do: value
 
+  # A searched list is a button; one nobody here may change is text.
+  defp labelled(%{options: options} = definition, true) when is_function(options),
+    do: "set-#{dom_id(definition.key)}-button"
+
+  defp labelled(definition, _editable), do: "set-#{dom_id(definition.key)}"
+
+  # A value the list does not hold any more is shown as it is stored.
+  defp picked(definition, value) do
+    Enum.find(definition.options.(), %{id: value, label: value}, &(&1.id == value))
+  end
+
   defp html_input_type(:integer), do: "number"
   defp html_input_type(_), do: "text"
 
@@ -840,7 +855,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp field(assigns) do
     ~H"""
     <label
-      for={"set-#{dom_id(@definition.key)}"}
+      for={labelled(@definition, @editable)}
       class="mb-2 flex flex-wrap items-center gap-[9px] text-[13px] font-semibold text-[#3a382f]"
     >
       {field_label(@definition, @active_scope)}
@@ -848,6 +863,36 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     </label>
 
     <%= cond do %>
+      <% is_function(@definition.options, 0) -> %>
+        <% option = picked(@definition, @form[@definition.key].value) %>
+        <input type="hidden" name={field_name(@definition)} value={option.id} disabled={!@editable} />
+        <.live_component
+          :if={@editable}
+          module={SearchPicker}
+          id={"set-#{dom_id(@definition.key)}"}
+          read={&SearchPicker.from_list(@definition.options.(), &1, &2, &3)}
+          value={option.id}
+          label={option.label}
+          aria_label={field_label(@definition, @active_scope)}
+          event={"pick:" <> @definition.key}
+          param="value"
+          class="h-[46px] rounded-xl px-[15px] text-[13px]"
+        />
+        <div
+          :if={!@editable}
+          id={"set-#{dom_id(@definition.key)}"}
+          class={[input_class(), "flex h-[46px] items-center px-[15px] opacity-70"]}
+        >
+          {option.label}
+        </div>
+        <p
+          :if={option[:sub]}
+          id={"picked-#{dom_id(@definition.key)}"}
+          dir="ltr"
+          class="mt-2 text-start text-[12px] font-semibold text-[#6d6a63]"
+        >
+          {option.sub}
+        </p>
       <% @definition.type == :select -> %>
         <div class="relative">
           <select

@@ -4,7 +4,8 @@
 
 defmodule MishkaCmsCore.Dev.GeneratorNamesEveryAttributeTest do
   @moduledoc """
-  Every generator in `MishkaCmsCore.Dev.Generator` names every attribute its action accepts.
+  Every generator in `MishkaCmsCore.Dev.Generator` names every attribute its action accepts, and
+  every public argument it takes.
 
   An attribute a generator says nothing about is INVENTED by `Ash.Generator` from its type, and what
   the type allows is not what the resource accepts. The reported case: `dev_layout_with_tenant/2`
@@ -62,11 +63,13 @@ defmodule MishkaCmsCore.Dev.GeneratorNamesEveryAttributeTest do
     assert length(funs) >= 16, "the source walk found only #{inspect(funs)}"
   end
 
-  test "no generator leaves an accepted attribute for Ash to invent" do
+  test "no generator leaves an accepted attribute or a public argument for Ash to invent" do
     unnamed =
       for {fun, resource, action, opts} <- generators(),
-          attribute <- Ash.Resource.Info.action(resource, action).accept -- named(fun, opts),
-          do: "#{fun} → #{inspect(resource)}.#{attribute}"
+          taken = Ash.Resource.Info.action(resource, action),
+          asked = for(argument <- taken.arguments, argument.public?, do: argument.name),
+          input <- (taken.accept ++ asked) -- named(fun, opts),
+          do: "#{fun} → #{inspect(resource)}.#{input}"
 
     assert unnamed == [],
            "these are invented at random on every call — name each one:\n" <>

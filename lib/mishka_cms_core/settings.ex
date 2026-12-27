@@ -126,7 +126,7 @@ defmodule MishkaCmsCore.Settings do
           source: :core | :extension | :plugin,
           scope: scope(),
           editable?: boolean(),
-          options: [String.t()],
+          options: [term()] | (-> [map()]),
           min: integer() | nil,
           max: integer() | nil,
           attention_on_default: boolean(),
@@ -699,7 +699,10 @@ defmodule MishkaCmsCore.Settings do
   `:source` (`:core` | `:extension` | `:plugin`, default `:core`), `:scope`
   (`:global` one value for all sites, read-only to tenants | `:site` each tenant owns its own |
   `:both` a global default a site may override | `:master` global AND master-only, hidden from
-  tenants; default `:global`), `:editable?` (default `true`), `:options` (choices for a `:select`),
+  tenants; default `:global`), `:editable?` (default `true`), `:options` (choices for a `:select`, or for a `:string` a zero-arity
+  function answering `%{id: value, label: label, sub: second_line}` maps, which the settings page
+  offers as a list with a search, as `site.time_zone` does: `:validate` still decides what may be
+  stored),
   `:attention_on_default` (default `false`) — set it when the default is only a placeholder an admin
   is expected to replace, and the settings page marks the tab with a red dot until they do —
   `:permission` (default `nil` = `admin:dashboard:setting`; one name or a list of them, where
@@ -930,6 +933,21 @@ defmodule MishkaCmsCore.Settings do
         description:
           gettext_noop(
             "A short line about the site. SEO tags read it as \\{\\{site.tagline\\}\\}, in the page's language when Translations has it."
+          )
+      ),
+      # Read for every time a page shows, see `MishkaCmsCore.Runtime.TimeZones`.
+      define("site.time_zone", :string,
+        default: MishkaCmsCore.Runtime.TimeZones.default(),
+        trim: true,
+        options: &MishkaCmsCore.Runtime.TimeZones.options/0,
+        validate: &MishkaCmsCore.Runtime.TimeZones.cast/1,
+        category: "general",
+        scope: :both,
+        label: gettext_noop("Time zone of this site"),
+        global_label: gettext_noop("Time zone of a site that sets none"),
+        description:
+          gettext_noop(
+            "Schedules, daily budgets and \"today\" on this site follow it. Times on its pages are shown in it."
           )
       ),
       define("site.logo", :image,

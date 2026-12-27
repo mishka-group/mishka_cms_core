@@ -22,6 +22,7 @@ defmodule MishkaCmsCore.Dashboard.Widgets.RecentActivity do
   alias MishkaCmsCore.Activity.Helpers
   alias MishkaCmsCore.Activity.Query, as: Activity
   alias MishkaCmsCore.Activity.Sources.{EventLog, Oban, PaperTrail, RuntimeDraft}
+  alias MishkaCmsCore.Runtime.TimeZones
 
   # The same sources `Activity.Query` unions — each knows its own topics (and scopes them by the
   # viewer), so archiving a post anywhere lands here without a refresh.
@@ -144,10 +145,10 @@ defmodule MishkaCmsCore.Dashboard.Widgets.RecentActivity do
   end
 
   defp today_count(entries) do
-    today = Date.utc_today()
+    today = TimeZones.today()
 
     Enum.count(entries, fn e ->
-      match?(%DateTime{}, e.inserted_at) and DateTime.to_date(e.inserted_at) == today
+      match?(%DateTime{}, e.inserted_at) and TimeZones.day(e.inserted_at) == today
     end)
   end
 
