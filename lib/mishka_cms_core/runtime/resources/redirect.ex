@@ -628,6 +628,8 @@ defmodule MishkaCmsCore.Runtime.Redirect do
         features :all
       end
 
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks
+
       hooks do
         on_init &Redirects.tick_match_query/2
         before_save fn params, _state -> Redirects.clear_unmatched_query(params) end

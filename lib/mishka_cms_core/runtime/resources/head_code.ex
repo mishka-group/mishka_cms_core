@@ -451,11 +451,12 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
         ui_adapter MishkaCmsCoreWeb.UIAdapters.Admin
       end
 
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks
+
       hooks do
         on_cancel fn state -> state end
 
         js do
-          on_cancel fn _id -> HeadCodeModal.collapse_row() end
           after_save fn _id -> HeadCodeModal.collapse_row() end
         end
       end

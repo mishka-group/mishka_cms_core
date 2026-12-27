@@ -864,6 +864,8 @@ defmodule MishkaCmsCore.Runtime.Site do
         debounce 300
       end
 
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks
+
       hooks do
         on_validate fn params, state ->
           updated_params =

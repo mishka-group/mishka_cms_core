@@ -31,8 +31,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   (`MishkaCmsCoreWeb.Live.Admin.Ask`): Discard hides it, Keep editing leaves it open. A
   `close_window` for a window the page does not track (every window binds Escape, hidden ones too,
   and a window still drawn after a LiveView reconnect is no longer tracked) hides it at once and
-  asks nothing, so Cancel, the close button and Escape always close the window drawn. A form's own
-  Cancel asks nothing: the page answers gervaz's `{:form_cancelled, resource}` with `close/2`, and
+  asks nothing, so Cancel, the close button and Escape always close the window drawn.
+
+  A form's own Cancel asks the same question while the form holds changes, in a window or out of
+  one, when its resource names `MishkaCmsCoreWeb.Live.Admin.CancelAsks`; without it a gervaz form
+  cancels at once. The page answers gervaz's `{:form_cancelled, resource}` with `close/2`, and
   closes the window with `close/2` after a save too.
 
   A gervaz form keeps what was typed while its window is hidden. A page that opens a window with
@@ -89,16 +92,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
   """
 
   use Phoenix.Component
-  import Phoenix.LiveView, only: [attach_hook: 4, push_event: 3, push_patch: 2]
+  import Phoenix.LiveView, only: [attach_hook: 4, push_event: 3, push_patch: 2, send_update: 2]
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.CoreComponents
-  alias MishkaCmsCoreWeb.Live.Admin.Ask
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, CancelAsks}
   alias MishkaGervaz.UIAdapters.Tailwind
   alias Phoenix.LiveView.JS
 
   @close :mishka_cms_close_window
   @before_loss :mishka_cms_before_loss
+  @form_cancel CancelAsks.asked()
 
   @kinds %{"window" => :window, "drawer" => :drawer, "modal" => :modal, "drawn" => :drawn}
 
@@ -448,7 +452,28 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Windows do
     end
   end
 
+  defp window_info({@form_cancel, form}, socket, _prefixes) do
+    body = gettext("What you typed or chose in this form is lost.")
+    {:halt, Ask.discard(socket, body, &cancel_form(&1, form))}
+  end
+
   defp window_info(_message, socket, _prefixes), do: {:cont, socket}
+
+  # What the form's Cancel does: it starts over, and the page is told where the form tells it.
+  defp cancel_form(socket, %{id: id, tells: resource, record_id: record_id, step: step}) do
+    send_update(MishkaGervaz.Form.Web.Live,
+      id: id,
+      record_id: record_id,
+      reset: true,
+      open_step: step
+    )
+
+    if resource, do: send(self(), {:form_cancelled, resource})
+
+    socket
+    |> update(:dirty_forms, &MapSet.delete(&1, id))
+    |> update(:dirty_inline, &MapSet.delete(&1, id))
+  end
 
   defp mark(dirty, form_id, true), do: MapSet.put(dirty, form_id)
   defp mark(dirty, form_id, _clean), do: MapSet.delete(dirty, form_id)

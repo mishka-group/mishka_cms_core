@@ -124,7 +124,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
   end
 
   def handle_info({:form_cancelled, HeadCode}, socket),
-    do: {:noreply, head_code_form(socket, nil)}
+    do: {:noreply, socket |> head_code_rows(HeadCodeModal.collapse_row()) |> head_code_form(nil)}
 
   # The table has unfolded the row by now, and the row open before took its form away. Over an entry
   # still being typed above the table, the row folds again until the reader has answered.

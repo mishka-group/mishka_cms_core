@@ -183,11 +183,6 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
     settle(view)
   end
 
-  defp folds_the_row?(button_html) do
-    [js] = button_html |> LazyHTML.from_fragment() |> LazyHTML.attribute("phx-click")
-    pushes_fold?(Jason.decode!(js))
-  end
-
   defp pushes_fold?(ops),
     do: ["push", %{"event" => "close_expanded", "target" => "#head-codes-table"}] in ops
 
@@ -208,10 +203,10 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
     assert has_element?(view, "#head-codes-table #head-code-row-form-#{second.id}")
     refute has_element?(view, "#head-code-row-form-#{first.id}")
 
-    assert view
-           |> element("#head-code-row-form-form button", "Cancel")
-           |> render()
-           |> folds_the_row?()
+    view |> element("#head-code-row-form-form button", "Cancel") |> render_click()
+    settle(view)
+    assert_push_event(view, "gervaz:exec-js", %{target: "head-codes-table", js: js})
+    assert pushes_fold?(Jason.decode!(js))
 
     fold(view)
 

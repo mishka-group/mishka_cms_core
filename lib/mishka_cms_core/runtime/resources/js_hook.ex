@@ -693,6 +693,8 @@ defmodule MishkaCmsCore.Runtime.JsHook do
         ui_adapter MishkaCmsCoreWeb.UIAdapters.Admin
       end
 
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks
+
       hooks do
         on_cancel fn state -> state end
       end

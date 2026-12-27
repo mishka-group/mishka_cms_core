@@ -77,6 +77,11 @@ defmodule MishkaCmsCoreWeb.Test.UnsavedChangesTest do
     settle(view)
   end
 
+  defp cancel(view, form) do
+    view |> element("#{form}-wrapper button", "Cancel") |> render_click()
+    settle(view)
+  end
+
   defp type(view, form, params) do
     view
     |> form(form, %{"form" => params})
@@ -202,12 +207,77 @@ defmodule MishkaCmsCoreWeb.Test.UnsavedChangesTest do
         assert_hides(view, @window)
       end
 
+      test "the form's Cancel asks too, and closes at once while nothing is typed", ctx do
+        view = ctx |> visit(@path) |> press(@add) |> cancel(@form)
+        refute has_element?(view, @question)
+        assert_hides(view, @window)
+
+        view |> press(@add) |> type(@form, %{@field => "/spring"}) |> cancel(@form)
+        assert has_element?(view, @question, "What you typed or chose in this form is lost.")
+        refute_hides(view, @window)
+
+        press(view, "#{@question} [phx-click=question_cancel]")
+        assert view |> element("#{@form} [name='form[#{@field}]']") |> render() =~ "spring"
+
+        cancel(view, @form)
+        view |> element(@question) |> render_submit()
+        settle(view)
+        assert_hides(view, @window)
+        refute view |> element("#{@form} [name='form[#{@field}]']") |> render() =~ "spring"
+      end
+
       test "a link off the page asks too", ctx do
         view = ctx |> visit(@path) |> press(@add) |> type(@form, %{@field => "/spring"})
 
         leave(view, %{"to" => "/admin/dashboard"})
         assert has_element?(view, @question, "What you typed in this window is lost.")
       end
+    end
+  end
+
+  describe "Cancel of the media library's form" do
+    @description "#{@upload} [name='form[description]']"
+
+    defp edit(view, media) do
+      press(view, "button[title='Edit'][phx-click*='#{media.id}']")
+    end
+
+    test "asks before a typed Description is lost, for a site's admin and for a master", ctx do
+      media = create_media!(site_id: ctx.site.id, description: "Before")
+
+      for user <- [ctx.admin, ctx.master] do
+        view = ctx.conn |> visit(user, @medias) |> edit(media)
+        assert view |> element(@description) |> render() =~ "Before"
+
+        view |> type(@upload, %{"description" => "After"}) |> cancel(@upload)
+        assert has_element?(view, @question, "Discard your changes?")
+
+        press(view, "#{@question} [phx-click=question_cancel]")
+        assert view |> element(@description) |> render() =~ "After"
+
+        cancel(view, @upload)
+        view |> element(@question) |> render_submit()
+        settle(view)
+
+        assert view |> element(@description) |> render() =~ "Before"
+        assert has_element?(view, "#{@guard}[data-armed=false]")
+      end
+    end
+
+    test "asks before a chosen file is lost", ctx do
+      view = ctx |> visit(@medias) |> choose("cover.png", "image/png") |> cancel(@upload)
+      assert has_element?(view, @question, "What you typed or chose in this form is lost.")
+
+      view |> element(@question) |> render_submit()
+      refute view |> settle() |> has_element?(@upload, "cover.png")
+      assert has_element?(view, "#{@guard}[data-armed=false]")
+    end
+
+    test "asks nothing while nothing changed", ctx do
+      media = create_media!(site_id: ctx.site.id, description: "Before")
+      view = ctx |> visit(@medias) |> edit(media) |> cancel(@upload)
+
+      refute has_element?(view, @question)
     end
   end
 

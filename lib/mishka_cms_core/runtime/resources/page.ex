@@ -1375,6 +1375,8 @@ defmodule MishkaCmsCore.Runtime.Page do
         features :all
       end
 
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks
+
       hooks do
         on_cancel fn state -> state end
       end

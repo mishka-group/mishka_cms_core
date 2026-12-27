@@ -43,6 +43,7 @@ What another package may call. A module that is not here and has `@moduledoc fal
 | windows and drawers that ask before they lose a form | `MishkaCmsCoreWeb.Live.Admin.Windows` |
 | the same in core's `modal/1` and `DetailModal.shell/1` | `request_close={Windows.ask_close(id, :modal)}`, `Windows.open(socket, id, :modal)` |
 | the same before a button replaces the form in an open window | `Windows.before_loss/3` |
+| the same before a gervaz form's own Cancel drops what was typed | `events MishkaCmsCoreWeb.Live.Admin.CancelAsks` in the resource's `form` |
 | the same question before a link, Back or a closed tab leaves the page | `MishkaCmsCoreWeb.Live.Admin.Leave` |
 | a confirm, with a reason or a word to type | `MishkaCmsCoreWeb.Live.Admin.Ask` |
 | a block that loads by itself | `MishkaCmsCoreWeb.Live.Admin.Panel` |

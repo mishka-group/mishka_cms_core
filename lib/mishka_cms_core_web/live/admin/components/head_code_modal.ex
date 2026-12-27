@@ -47,8 +47,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
   def table_id, do: @table_id
 
   @doc """
-  Folds the entries table's open row: what Cancel and a save on its inline form run, and what
-  "Add entry" has the Pages screen run, so only one form is ever open.
+  Folds the entries table's open row: what a save on its inline form runs, and what the Pages screen
+  runs for that form's Cancel and for "Add entry", so only one form is ever open.
   """
   @spec collapse_row(JS.t()) :: JS.t()
   def collapse_row(js \\ %JS{}), do: JS.push(js, "close_expanded", target: "#" <> @table_id)

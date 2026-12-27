@@ -30,6 +30,7 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   @users "/admin/dashboard/account/users"
   @permissions "/admin/dashboard/account/permissions"
   @question "#admin-question-dialog"
+  @entry_form "#head_code_form-form"
   @code ~s(<meta name="verify" content="1">)
 
   setup %{conn: conn} do
@@ -87,17 +88,6 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
     settle(view)
   end
 
-  defp form_component(view, form) do
-    [cid] =
-      view
-      |> element(form)
-      |> render()
-      |> LazyHTML.from_fragment()
-      |> LazyHTML.attribute("phx-target")
-
-    cid
-  end
-
   defp discard(view) do
     view |> element(@question) |> render_submit()
     settle(view)
@@ -106,6 +96,22 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   defp keep(view), do: press(view, "#{@question} [phx-click=question_cancel]")
 
   defp asks?(view), do: has_element?(view, @question, "Discard your changes?")
+
+  defp press_cancel(view, form) do
+    view |> element("#{form}-wrapper button", "Cancel") |> render_click()
+    settle(view)
+  end
+
+  # The head code window stays open over its list: only the form goes, a row's by folding the row.
+  defp cancelled?(view, :head_code, _gone),
+    do: has_element?(view, "#head-code-modal") and not has_element?(view, @entry_form)
+
+  defp cancelled?(view, :head_code_row, _gone) do
+    assert_push_event(view, "gervaz:exec-js", %{target: "head-codes-table", js: js})
+    js =~ "close_expanded"
+  end
+
+  defp cancelled?(view, _window, gone), do: not has_element?(view, gone)
 
   defp word!(site) do
     key = "Hello #{System.unique_integer([:positive])}"
@@ -187,7 +193,6 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   @user_drawn "div:not(.hidden) > #user_form-form-wrapper"
   @permission_drawn "div:not(.hidden) > #permission_form-form-wrapper"
   @word_form "#translation_form-form"
-  @entry_form "#head_code_form-form"
   @row_form "#head-code-row-form-form"
   @page_form "#page-translation-form"
 
@@ -240,6 +245,30 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
         discard(view)
         refute asks?(view)
         refute has_element?(view, @gone)
+      end
+
+      if field do
+        test "the form's Cancel closes at once while nothing is typed, else asks", %{
+          conn: conn,
+          site: site
+        } do
+          view = open_window(@window, conn, site)
+          press_cancel(view, @form)
+          refute asks?(view)
+          assert cancelled?(view, @window, @gone)
+
+          view = @window |> open_window(conn, site) |> typed(@window, @form, @field)
+          press_cancel(view, @form)
+          assert asks?(view)
+          keep(view)
+          assert view |> element("#{@form} [name='form[#{@field}]']") |> render() =~ "typed"
+          assert has_element?(view, "#{@guard}[data-armed=true]")
+
+          press_cancel(view, @form)
+          discard(view)
+          assert cancelled?(view, @window, @gone)
+          assert has_element?(view, "#{@guard}[data-armed=false]")
+        end
       end
 
       test "a link off the page asks too", %{conn: conn, site: site} do
@@ -387,9 +416,8 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
       for {window, form} <- [{:head_code, @entry_form}, {:head_code_row, @row_form}] do
         view = window |> open_window(ctx.conn, ctx.site) |> type(form, "name", "New")
 
-        # The button folds the table's row as well, which LiveViewTest would send to the form too.
-        view |> with_target(form_component(view, form)) |> render_click("cancel", %{})
-        view |> settle() |> press("#head-code-modal button[aria-label=close]")
+        press_cancel(view, form)
+        view |> discard() |> press("#head-code-modal button[aria-label=close]")
 
         refute asks?(view), "#{window} still counted"
         refute has_element?(view, "#head-code-modal")
