@@ -15,21 +15,25 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
   form stays mounted across the view/edit toggle. See the parent
   MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index.
 
-  The form is mounted with `notify_dirty`, and while it holds what was typed (`form_dirty?`) the
-  close button asks "Discard your changes?" first, and Escape and a click outside leave the window
-  open, as in gervaz's own windows.
+  The parent keeps the modal with `MishkaCmsCoreWeb.Live.Admin.Windows`, which asks before what was
+  typed in the form is lost.
   """
   use Phoenix.Component
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.Accounts.{Permission, User}
   alias MishkaCmsCoreWeb.Live.Admin.Components.DetailModal
+  alias MishkaCmsCoreWeb.Live.Admin.Windows
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
   import DetailModal, only: [datetime: 1]
 
   @modal_id "user-details-modal"
   @head_button "inline-flex h-9 items-center gap-[7px] rounded-[10px] border border-[#ecebe6] bg-white px-[13px] text-[12px] font-semibold transition-colors"
+
+  @doc "The modal's DOM id."
+  @spec modal_id() :: String.t()
+  def modal_id, do: @modal_id
 
   attr :user_modal, :map, required: true
   attr :current_user, :any, default: nil
@@ -44,10 +48,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
       |> assign(:edit_mode?, Map.get(um, :edit_mode?) == true)
       |> assign(:loading?, Map.get(um, :loading?) == true)
       |> assign(:form_record_id, Map.get(um, :form_record_id))
-      |> assign(
-        :form_dirty?,
-        Map.get(um, :edit_mode?) == true and Map.get(um, :form_dirty?) == true
-      )
       |> assign(:allowed, Map.get(um, :allowed, []))
       |> assign(:turn_off?, Map.get(um, :turn_off?) == true)
       |> assign(:turn_off_error, Map.get(um, :turn_off_error))
@@ -71,8 +71,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.UserDetailsModal do
       active_tab="view"
       tabs={[]}
       tab_event="noop"
-      close_event="close_user_modal"
-      confirm_close={@form_dirty?}
+      request_close={Windows.ask_close(@modal_id, :modal)}
     >
       <:subtitle>
         <span class="text-xs text-zinc-500">{gettext("View and manage user information")}</span>

@@ -27,6 +27,8 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   @pages "/admin/dashboard/runtime/pages"
   @await 5_000
   @guard "#admin-leave-guard"
+  @users "/admin/dashboard/account/users"
+  @permissions "/admin/dashboard/account/permissions"
   @question "#admin-question-dialog"
   @code ~s(<meta name="verify" content="1">)
 
@@ -130,6 +132,21 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
     settle(view)
   end
 
+  defp open_window(:user, conn, site) do
+    user = create_user!(site_id: site.id)
+    conn |> visit(@users) |> row_action("edit_user_modal", user.id)
+  end
+
+  defp open_window(:new_user, conn, _site), do: conn |> visit(@users) |> press("#add-user")
+
+  defp open_window(:permission, conn, _site) do
+    permission = create_permission!(name: "admin:probe:#{System.unique_integer([:positive])}")
+    conn |> visit(@permissions) |> row_action("edit_permission_modal", permission.id)
+  end
+
+  defp open_window(:new_permission, conn, _site),
+    do: conn |> visit(@permissions) |> press("button[phx-click=permission_modal_add]")
+
   defp open_window(:translation, conn, site),
     do: conn |> visit(@translations) |> row_action("edit_translation", word!(site).id)
 
@@ -164,6 +181,11 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   defp typed(view, _window, form, field), do: type(view, form, field, "typed")
 
   @site_form "#site_form-form"
+  @user_form "#user_form-form"
+  @permission_form "#permission_form-form"
+  # These two keep their form mounted, hidden while the window is closed.
+  @user_drawn "div:not(.hidden) > #user_form-form-wrapper"
+  @permission_drawn "div:not(.hidden) > #permission_form-form-wrapper"
   @word_form "#translation_form-form"
   @entry_form "#head_code_form-form"
   @row_form "#head-code-row-form-form"
@@ -172,6 +194,11 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   for {window, id, form, field, gone} <- [
         {:site, "site-details-modal", @site_form, "name", @site_form},
         {:new_site, "site-details-modal", @site_form, "name", @site_form},
+        {:user, "user-details-modal", @user_form, "email", @user_drawn},
+        {:new_user, "user-details-modal", @user_form, "email", @user_drawn},
+        {:permission, "permission-details-modal", @permission_form, "name", @permission_drawn},
+        {:new_permission, "permission-details-modal", @permission_form, "name",
+         @permission_drawn},
         {:translation, "translation-modal", @word_form, "value", "#translation-group"},
         {:head_code, "head-code-modal", @entry_form, "name", "#head-code-modal"},
         {:head_code_row, "head-code-modal", @row_form, "name", "#head-code-modal"},
@@ -200,6 +227,7 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
         site: site
       } do
         view = @window |> open_window(conn, site) |> typed(@window, @form, @field)
+        assert has_element?(view, @gone)
 
         press(view, @close)
         assert asks?(view)

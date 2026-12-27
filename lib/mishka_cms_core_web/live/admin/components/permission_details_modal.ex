@@ -14,20 +14,24 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.PermissionDetailsModal do
   form's `record_id` flows through the template so the view/edit toggle keeps it mounted. See the parent
   MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index.
 
-  The form is mounted with `notify_dirty`, and while it holds what was typed (`form_dirty?`) the
-  close button asks "Discard your changes?" first, and Escape and a click outside leave the window
-  open, as in gervaz's own windows.
+  The parent keeps the modal with `MishkaCmsCoreWeb.Live.Admin.Windows`, which asks before what was
+  typed in the form is lost.
   """
   use Phoenix.Component
   use Gettext, backend: MishkaCmsCore.Gettext
 
   alias MishkaCmsCore.Accounts.Permission
   alias MishkaCmsCoreWeb.Live.Admin.Components.DetailModal
+  alias MishkaCmsCoreWeb.Live.Admin.Windows
 
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
   import DetailModal, only: [datetime: 1]
 
   @modal_id "permission-details-modal"
+
+  @doc "The modal's DOM id."
+  @spec modal_id() :: String.t()
+  def modal_id, do: @modal_id
 
   attr :permission_modal, :map, required: true
   attr :current_user, :any, default: nil
@@ -42,10 +46,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.PermissionDetailsModal do
       |> assign(:edit_mode?, Map.get(pm, :edit_mode?) == true)
       |> assign(:loading?, Map.get(pm, :loading?) == true)
       |> assign(:form_record_id, Map.get(pm, :form_record_id))
-      |> assign(
-        :form_dirty?,
-        Map.get(pm, :edit_mode?) == true and Map.get(pm, :form_dirty?) == true
-      )
       |> assign(:form_id, MishkaGervaz.Resource.Info.Form.component_id(Permission))
       |> assign(:master?, master_user?(Map.get(assigns, :current_user)))
 
@@ -59,8 +59,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.PermissionDetailsModal do
       active_tab="view"
       tabs={[]}
       tab_event="noop"
-      close_event="close_permission_modal"
-      confirm_close={@form_dirty?}
+      request_close={Windows.ask_close(@modal_id, :modal)}
     >
       <:subtitle>
         <span class="text-xs text-zinc-500">{gettext("View and manage permission information")}</span>
