@@ -18,6 +18,10 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
   the bell, not two per notification: a broadcast that arrives while the bell is being read only
   asks for one more read once that one answers.
 
+  What it counts and lists is `MishkaCmsCore.Notify.shown/2`, the same as the page opens and on each
+  broadcast: this hook runs before `MishkaCmsCore.Accounts.AdminSite` hands the page a master as the
+  picked site's admin, so it asks for the pick and not for the page user's `site_id`.
+
   The badge counts **unread** notifications (`read_at IS NULL`); reading (per row, all, or by opening)
   decrements it live.
 
@@ -161,10 +165,10 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
   defp read_one(nil, _id), do: :ok
 
   defp read_one(user, id) do
-    case Ash.get(Notification, id, actor: user, tenant: user.site_id) do
+    case Ash.get(Notification, id, actor: user) do
       {:ok, %{read_at: nil} = record} ->
         record
-        |> Ash.Changeset.for_update(:mark_read, %{}, actor: user, tenant: user.site_id)
+        |> Ash.Changeset.for_update(:mark_read, %{}, actor: user, tenant: record.site_id)
         |> Ash.update!()
 
       _ ->
@@ -172,17 +176,19 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
     end
   end
 
-  @doc "The current user's unread-notification count (0 when signed out)."
+  @doc "How many unread notifications the current user is shown (0 when signed out)."
   def unread_count(nil), do: 0
 
   def unread_count(user) do
     Notification
+    |> Notify.shown(user)
     |> Ash.Query.for_read(:unread_count)
-    |> Ash.count!(actor: user, tenant: user.site_id)
+    |> Ash.count!(actor: user)
   end
 
   @doc """
-  The current user's notifications for the bell dropdown (empty when signed out), in one read.
+  The notifications the current user is shown in the bell dropdown (empty when signed out), in one
+  read.
   Unread rows take priority — the newest unread first, then recent already-read rows only fill the
   remaining slots.
   """
@@ -190,9 +196,10 @@ defmodule MishkaCmsCore.Notify.LiveHooks do
 
   def recent(user) do
     Notification
+    |> Notify.shown(user)
     |> Ash.Query.sort(read?: :asc)
     |> Ash.Query.for_read(:feed)
-    |> Ash.read!(actor: user, tenant: user.site_id, page: [limit: @recent_limit])
+    |> Ash.read!(actor: user, page: [limit: @recent_limit])
     |> Map.get(:results)
   end
 end

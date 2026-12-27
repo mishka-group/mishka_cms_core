@@ -26,6 +26,8 @@ defmodule MishkaCmsCore.Notify do
 
   require Ash.Query
 
+  alias MishkaCmsCore.Accounts.AdminSite
+
   resources do
     resource MishkaCmsCore.Notify.Notification do
       define :get_notification, action: :read, get_by: :id
@@ -37,8 +39,31 @@ defmodule MishkaCmsCore.Notify do
                          )
 
   @doc """
-  Marks every one of `user`'s unread notifications read, in one `UPDATE`, then says so in one
-  broadcast on the account's `notification:<user_id>:updated` topic, whatever the number of rows:
+  `query` over the notifications `user` is shown, which the bell counts and lists, the inbox pages
+  and `mark_all_read/1` reads:
+
+    * a master with a site picked in the top bar (`MishkaCmsCore.Accounts.AdminSite.chosen/1`) has
+      that site's and those of no site, on a page that follows the pick and on one that does not;
+    * a master on All sites has every one of theirs;
+    * a site user has their own site's.
+
+  The actor's policy keeps each to their own rows. It runs no query.
+  """
+  @spec shown(Ash.Query.t() | module(), map() | nil) :: Ash.Query.t()
+  def shown(query, user) do
+    if AdminSite.master?(user),
+      do: query |> Ash.Query.set_tenant(nil) |> of_pick(AdminSite.chosen(user), AdminSite.all()),
+      else: Ash.Query.set_tenant(query, user && user.site_id)
+  end
+
+  defp of_pick(query, all, all), do: query
+
+  defp of_pick(query, picked, _all),
+    do: Ash.Query.filter(query, is_nil(site_id) or site_id == ^picked)
+
+  @doc """
+  Marks every unread notification `user` is shown (`shown/2`) read, in one `UPDATE`, then says so in
+  one broadcast on the account's `notification:<user_id>:updated` topic, whatever the number of rows:
   the bell of every page the account has open counts again, and an open inbox loads its first page
   again (`MishkaCmsCore.Notify.LiveHooks`). No-op when signed out. Backs both the topbar bell's
   "Mark all read" and the inbox page's.
@@ -48,15 +73,20 @@ defmodule MishkaCmsCore.Notify do
 
   def mark_all_read(user) do
     MishkaCmsCore.Notify.Notification
+    |> shown(user)
     |> Ash.Query.for_read(:feed)
     |> Ash.Query.filter(is_nil(read_at))
-    |> Ash.bulk_update(:mark_read, %{},
+    |> read_all(user)
+    |> announce_all_read(user)
+  end
+
+  defp read_all(unread, user) do
+    Ash.bulk_update(unread, :mark_read, %{},
       actor: user,
-      tenant: user.site_id,
+      tenant: unread.tenant,
       strategy: :atomic,
       return_errors?: true
     )
-    |> announce_all_read(user)
   end
 
   defp announce_all_read(%Ash.BulkResult{status: :error}, _user), do: :ok
