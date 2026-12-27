@@ -42,8 +42,17 @@ defmodule MishkaCmsCore.Notify.Delivery do
   audience through the Oban job args, an `{:under, prefix}` as `%{"under" => prefix}`, and
   `{:under, :surface}` as the dashboard's, where notifications are read.
 
+  ## One row that stays true
+
+  With a `:replace_key` each recipient has one unread row of that type and key on a site: the
+  database holds it (`one_unread` of `MishkaCmsCore.Notify.Notification`), so two deliveries at the
+  same moment leave one row too, with the words of the one written last. `restate/2` changes the
+  words of those rows where they are, and `withdraw/1` takes them away.
+
   See `MishkaCmsCore.Notify` (the public facade).
   """
+
+  import Ecto.Query, only: [where: 3]
 
   require Logger
   require Ash.Query
@@ -57,7 +66,10 @@ defmodule MishkaCmsCore.Notify.Delivery do
 
   @bulk_batch 500
   @stream_batch 500
-  @content_keys [:type, :title, :body, :icon, :severity, :link, :source, :metadata]
+  @content_keys [:type, :title, :body, :icon, :severity, :link, :source, :metadata, :replace_key]
+  # What a delivery gives an unread row of its key: all it says, as new.
+  @renewed (@content_keys -- [:type, :replace_key]) ++
+             [:actor_id, :seen_at, :inserted_at, :updated_at]
 
   @doc """
   Deliver a notification. Two forms:
@@ -78,7 +90,9 @@ defmodule MishkaCmsCore.Notify.Delivery do
   least `:type` and `:title`.
   Other opts: `:site_id` (the originating site; `nil` = platform-level), `:actor` (`%User{}` / id →
   `actor_id`), `:except` (user id / [ids] to drop — pass the actor so they aren't notified of their
-  own action), `:dedup_key` (Oban `unique`).
+  own action), `:dedup_key` (Oban `unique`), `:replace_key` (a text of at most 200 characters: the
+  recipient's unread row of this type and key gets the new words and comes to the top; a row that
+  was read is left alone, and a new one is written).
 
   Returns `{:ok, %{delivered: n}}` (inline) / `{:ok, :queued}` (deferred) / `{:error, reason}`.
   """
@@ -93,6 +107,80 @@ defmodule MishkaCmsCore.Notify.Delivery do
          {:ok, attrs} <- before_deliver(attrs, audience) do
       do_deliver(audience, attrs, opts)
     end
+  end
+
+  @doc """
+  Gives the unread rows of a key new words where they are: no row is written, none comes to the
+  top. `attrs` holds what changes, of `:title`, `:body`, `:link` and `:metadata`; `opts` are those
+  of `withdraw/1`.
+  """
+  @spec restate(map(), keyword()) :: :ok | {:error, term()}
+  def restate(attrs, opts) when is_map(attrs) and is_list(opts) do
+    opts
+    |> unread_of()
+    |> Ash.bulk_update(:restate, attrs, bulk_options())
+    |> answer()
+  end
+
+  @doc """
+  Takes back the unread rows of a key, those of a delivery that is still in the queue too.
+
+  `opts`: `:type`, `:replace_key` and `:site_id` name the rows, all three required; a `:site_id` of
+  `nil` is only the rows of no site. `:users` (ids) narrows them to these recipients, and leaves
+  what is in the queue. Read rows stay.
+  """
+  @spec withdraw(keyword()) :: :ok | {:error, term()}
+  def withdraw(opts) when is_list(opts) do
+    rows = unread_of(opts)
+    if is_nil(opts[:users]), do: cancel_queued(opts)
+
+    rows
+    |> Ash.bulk_destroy(:withdraw, %{}, bulk_options())
+    |> answer()
+  end
+
+  defp bulk_options,
+    do: [
+      strategy: [:atomic, :stream],
+      authorize?: false,
+      notify?: true,
+      return_errors?: true
+    ]
+
+  defp answer(%Ash.BulkResult{status: :success}), do: :ok
+  defp answer(%Ash.BulkResult{errors: errors}), do: {:error, errors}
+
+  # A row that was read has no key any more, so these are unread ones.
+  defp unread_of(opts) do
+    type = Keyword.fetch!(opts, :type)
+    replace_key = Keyword.fetch!(opts, :replace_key)
+
+    Notification
+    |> Ash.Query.filter(type == ^type and replace_key == ^replace_key)
+    |> of_site(Keyword.fetch!(opts, :site_id))
+    |> of_users(opts[:users])
+  end
+
+  defp of_site(query, nil), do: Ash.Query.filter(query, is_nil(site_id))
+  defp of_site(query, site_id), do: Ash.Query.set_tenant(query, site_id)
+
+  defp of_users(query, nil), do: query
+  defp of_users(query, ids), do: Ash.Query.filter(query, user_id in ^ids)
+
+  # Rows of a delivery that is not written yet would come after they were taken back.
+  defp cancel_queued(opts) do
+    args = %{
+      "site_id" => opts[:site_id],
+      "attrs" => %{"type" => opts[:type], "replace_key" => opts[:replace_key]}
+    }
+
+    {:ok, _cancelled} =
+      FanoutWorker
+      |> inspect()
+      |> then(&where(Oban.Job, [job], job.worker == ^&1 and fragment("? @> ?", job.args, ^args)))
+      |> Oban.cancel_all_jobs()
+
+    :ok
   end
 
   @audience_opts [:user, :users, :tenant_permissions, :master_permissions, :masters, :site_admins]
@@ -217,14 +305,19 @@ defmodule MishkaCmsCore.Notify.Delivery do
     |> Enum.reduce(0, fn {site_id, group}, acc ->
       rows = Enum.map(group, fn user -> Map.put(attrs, :user_id, user.id) end)
 
-      Ash.bulk_create(rows, Notification, :deliver,
-        tenant: site_id,
-        authorize?: false,
-        return_records?: false,
-        return_errors?: true,
-        batch_size: @bulk_batch,
-        transaction: :batch,
-        notify?: true
+      Ash.bulk_create(
+        rows,
+        Notification,
+        :deliver,
+        [
+          tenant: site_id,
+          authorize?: false,
+          return_records?: false,
+          return_errors?: true,
+          batch_size: @bulk_batch,
+          transaction: :batch,
+          notify?: true
+        ] ++ in_place_of_unread(attrs)
       )
       |> case do
         %Ash.BulkResult{status: :success} ->
@@ -240,6 +333,11 @@ defmodule MishkaCmsCore.Notify.Delivery do
     end)
   end
 
+  defp in_place_of_unread(%{replace_key: "" <> _key}),
+    do: [upsert?: true, upsert_identity: :one_unread, upsert_fields: @renewed]
+
+  defp in_place_of_unread(_attrs), do: []
+
   # The notification's site = the event's site. Explicit opts wins (may be nil = platform-level);
   # otherwise derive it from a site-scoped audience.
   defp notification_site(audience, opts) do
@@ -254,15 +352,27 @@ defmodule MishkaCmsCore.Notify.Delivery do
     attrs = Map.new(attrs)
 
     cond do
-      blank?(attrs[:type]) -> {:error, :missing_type}
-      blank?(attrs[:title]) -> {:error, :missing_title}
-      true -> {:ok, attrs |> Map.put_new(:severity, :info) |> put_actor(opts[:actor])}
+      blank?(attrs[:type]) ->
+        {:error, :missing_type}
+
+      blank?(attrs[:title]) ->
+        {:error, :missing_title}
+
+      true ->
+        {:ok,
+         attrs
+         |> Map.put_new(:severity, :info)
+         |> put_actor(opts[:actor])
+         |> put_key(opts[:replace_key])}
     end
   end
 
   defp put_actor(attrs, nil), do: attrs
   defp put_actor(attrs, %{id: id}), do: Map.put(attrs, :actor_id, id)
   defp put_actor(attrs, id) when is_binary(id), do: Map.put(attrs, :actor_id, id)
+
+  defp put_key(attrs, nil), do: attrs
+  defp put_key(attrs, key), do: Map.put(attrs, :replace_key, to_string(key))
 
   defp stringify_content(attrs) do
     for {k, v} <- Map.take(attrs, [:actor_id | @content_keys]), into: %{}, do: {to_string(k), v}

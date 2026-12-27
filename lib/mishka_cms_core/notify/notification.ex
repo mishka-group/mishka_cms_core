@@ -24,6 +24,11 @@ defmodule MishkaCmsCore.Notify.Notification do
   receives a given type is a per-site boolean Setting (`MishkaCmsCore.Notify.setting_key/1`),
   checked once at delivery — not stored here.
 
+  A delivery with a `replace_key` keeps one unread row of that key and type for each recipient on a
+  site (`one_unread`): the next one gives it the new words and brings it to the top. A row that is
+  read lets its key go, so nothing replaces it or takes it back any more, also when it is marked
+  unread again.
+
   Delivered exclusively through `MishkaCmsCore.Notify.deliver/3` (system-internal,
   `authorize?: false`). See `MishkaCmsCore.Notify`, `MishkaCmsCore.Notify.Delivery`.
   """
@@ -63,12 +68,15 @@ defmodule MishkaCmsCore.Notify.Notification do
     :source,
     :metadata,
     :user_id,
-    :actor_id
+    :actor_id,
+    :replace_key
   ]
 
   postgres do
     table "cms_notifications"
     repo Application.compile_env!(:mishka_cms_core, :repo)
+
+    identity_wheres_to_sql one_unread: "replace_key IS NOT NULL"
 
     references do
       reference :user, on_delete: :delete
@@ -413,6 +421,7 @@ defmodule MishkaCmsCore.Notify.Notification do
       accept []
       require_atomic? false
       change set_attribute(:read_at, &DateTime.utc_now/0)
+      change set_attribute(:replace_key, nil)
     end
 
     action :mark_all_read, :boolean do
@@ -443,6 +452,15 @@ defmodule MishkaCmsCore.Notify.Notification do
       description "Recipient removes their own row."
     end
 
+    update :restate do
+      description "System-internal: new words for a row that is still unread. Only reached via Notify.restate/2."
+      accept [:title, :body, :link, :metadata]
+    end
+
+    destroy :withdraw do
+      description "System-internal: its producer takes an unread row back. Only reached via Notify.withdraw/1."
+    end
+
     destroy :prune do
       description "System retention sweep (actor-less; called authorize?: false from the worker)."
     end
@@ -459,6 +477,11 @@ defmodule MishkaCmsCore.Notify.Notification do
     policy action_type([:read, :update, :destroy]) do
       forbid_unless actor_present()
       authorize_if expr(user_id == ^actor(:id))
+    end
+
+    # A producer's own, through `Notify.restate/2` and `Notify.withdraw/1` (`authorize?: false`).
+    policy action([:restate, :withdraw]) do
+      forbid_if always()
     end
 
     # Each row it marks is the reader's own, through `mark_read` and the policy above.
@@ -478,6 +501,8 @@ defmodule MishkaCmsCore.Notify.Notification do
     publish :mark_unread, [:user_id, "updated"]
     publish :mark_seen, [:user_id, "updated"]
     publish :destroy, [:user_id, "updated"]
+    publish :restate, [:user_id, "updated"]
+    publish :withdraw, [:user_id, "updated"]
   end
 
   multitenancy do
@@ -543,6 +568,12 @@ defmodule MishkaCmsCore.Notify.Notification do
       description "nil = rendered bold/unread."
     end
 
+    attribute :replace_key, :string do
+      constraints max_length: 200
+
+      description "The producer's word for what the row is about, while it is unread; nil once read."
+    end
+
     create_timestamp :inserted_at
     update_timestamp :updated_at
   end
@@ -580,6 +611,15 @@ defmodule MishkaCmsCore.Notify.Notification do
     calculate :read?, :boolean, expr(not is_nil(read_at)) do
       public? true
       description "true once the recipient has read the notification."
+    end
+  end
+
+  identities do
+    identity :one_unread, [:site_id, :user_id, :type, :replace_key] do
+      description "One unread row of a key for each recipient on a site."
+      all_tenants? true
+      nils_distinct? false
+      where expr(not is_nil(replace_key))
     end
   end
 

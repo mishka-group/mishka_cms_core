@@ -171,6 +171,32 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPageTest do
     assert attribute(named, "[data-testid=record-more]", "aria-label") == "Workflow actions"
   end
 
+  test "the More actions menu opens where it stays on the screen, with 44px items on a phone" do
+    assigns = %{}
+
+    doc =
+      rendered_to_string(~H"""
+      <RecordPage.more id="w-more"><button>Duplicate</button></RecordPage.more>
+      """)
+      |> LazyHTML.from_fragment()
+
+    menu = classes(doc, "[data-testid=record-more-menu]")
+
+    assert MapSet.member?(classes(doc, "#w-more"), "[anchor-scope:--record-more]")
+
+    assert MapSet.member?(
+             classes(doc, "[data-testid=record-more]"),
+             "[anchor-name:--record-more]"
+           )
+
+    for class <-
+          ~w(absolute right-0 max-[640px]:[&>*]:min-h-11
+          supports-[anchor-scope:none]:fixed
+          supports-[anchor-scope:none]:[position-anchor:--record-more]
+          supports-[anchor-scope:none]:[position-try-fallbacks:flip-inline,flip-block,flip-block_flip-inline]),
+        do: assert(MapSet.member?(menu, class))
+  end
+
   defp classes(doc, selector) do
     doc
     |> LazyHTML.query(selector)
