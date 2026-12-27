@@ -129,6 +129,30 @@ defmodule MishkaCmsCore.Test.Accounts.AdminSiteTest do
     assert AdminSite.master?(AdminSite.acting(master, site_b.id))
   end
 
+  test "what every page says alike is asked for the pick, wherever the page itself works", %{
+    master: master,
+    site_a: site_a,
+    site_b: site_b
+  } do
+    assert AdminSite.as_chosen(master) == master
+    assert AdminSite.as_chosen(AdminSite.acting(master, site_b.id)).site_id == nil
+
+    :ok = AdminSite.keep(master, site_a.id)
+
+    for page_user <- [master, AdminSite.acting(master, site_b.id)] do
+      assert %{site_id: picked} = viewer = AdminSite.as_chosen(page_user)
+      assert picked == site_a.id
+      assert AdminSite.master?(viewer)
+    end
+
+    following = mount(master).current_user
+    assert AdminSite.as_chosen(following) == following
+
+    admin = create_user!(site_id: site_b.id)
+    assert AdminSite.as_chosen(admin) == admin
+    assert AdminSite.as_chosen(nil) == nil
+  end
+
   test "a site user keeps its own site and may not pick another", %{
     site_a: site_a,
     site_b: site_b

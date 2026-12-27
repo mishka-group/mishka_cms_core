@@ -39,7 +39,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
   the page after that event is answered with the redrawn sidebar.
 
   It keeps `@sidebar_counts`, the numbers entries show (`MishkaCmsCore.Sidebar.Counts`) for the
-  viewer's site (`MishkaCmsCore.Sidebar.counts/1`, a master with no site reads the sum, and an entry's
+  viewer's site (`MishkaCmsCore.Sidebar.counts/1`, a master on All sites reads the sum, and an entry's
   `count_permissions` say who reads its number): read from memory when
   the page opens, then read again on each count the page hears.
 
@@ -72,6 +72,12 @@ defmodule MishkaCmsCore.Layouts.Nav do
   are collected once, and each collection emits `[:mishka_cms, :topbar_needs, :refreshed]` from the
   page's own process. The bell's unread notifications are `MishkaCmsCore.Notify.LiveHooks`'s.
 
+  The needs, the status card and the sidebar's numbers are about the site the viewer looks at and
+  not about the page: their plugins get `current_user` as `MishkaCmsCore.Accounts.AdminSite.as_chosen/1`
+  has them, the picked site's admin for a master with a site picked, so a page that does not follow
+  the pick (the dashboard, the inbox) says what every other page does. The top bar's own events
+  (`"topbar:items"`, `"topbar:bands"`, `"topbar:status"`, `"topbar:search"`) get the page's user.
+
   Loading the permissions here rather than where they are used matters: `MishkaCmsCore.Sidebar` asks
   whether the viewer may see each nav entry, once per entry, through `AccessPermissions.match?/3`,
   which loads an unloaded actor — so without this the chrome would issue a query on every render.
@@ -79,6 +85,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
   import Phoenix.LiveView, only: [attach_hook: 4, connected?: 1, put_private: 3, redirect: 2]
   import Phoenix.Component, only: [assign: 2, assign: 3]
 
+  alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Layouts.{TopbarBands, TopbarItems, TopbarNeeds, TopbarSearch}
   alias MishkaCmsCore.Layouts.{SidebarStatus, TopbarStatus}
   alias MishkaCmsCore.Runtime.{Languages, TimeZones}
@@ -131,7 +138,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
         admin_language: language,
         admin_languages:
           Languages.admin_choices(site_id(session),
-            master: MishkaCmsCore.Accounts.AdminSite.master?(socket.assigns[:current_user])
+            master: AdminSite.master?(socket.assigns[:current_user])
           ),
         footer_credit: Sidebar.credit(socket.view),
         footer_shown: Sidebar.footer?(socket.view)
@@ -200,7 +207,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
   defp reread_languages(socket, site_id) do
     choices =
       Languages.admin_choices(site_id,
-        master: MishkaCmsCore.Accounts.AdminSite.master?(socket.assigns[:current_user])
+        master: AdminSite.master?(socket.assigns[:current_user])
       )
 
     :telemetry.execute(@languages_refreshed, %{count: length(choices)}, %{
@@ -231,7 +238,8 @@ defmodule MishkaCmsCore.Layouts.Nav do
       view: socket.view
     }
 
-    status = SidebarStatus.collect(context)
+    viewer = %{context | current_user: viewer(socket)}
+    status = SidebarStatus.collect(viewer)
     section = Sidebar.section(path)
 
     assign(socket,
@@ -240,9 +248,9 @@ defmodule MishkaCmsCore.Layouts.Nav do
       topbar_bands: TopbarBands.collect(context),
       topbar_status: TopbarStatus.collect(context),
       topbar_placeholder: TopbarSearch.placeholder(context),
-      topbar_needs: TopbarNeeds.collect(context),
+      topbar_needs: TopbarNeeds.collect(viewer),
       sidebar_status: status,
-      sidebar_status_card: SidebarStatus.card(status, context),
+      sidebar_status_card: SidebarStatus.card(status, viewer),
       sidebar_status_now: DateTime.utc_now(),
       topbar_site: site,
       topbar_section: section,
@@ -262,7 +270,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
 
   defp needs_message({:topbar_needs_changed, site_id}, socket) do
     cond do
-      not TopbarNeeds.concerns?(socket.assigns[:current_user], site_id) ->
+      not TopbarNeeds.concerns?(viewer(socket), site_id) ->
         {:halt, socket}
 
       socket.private[:needs_refresh_pending] ->
@@ -275,13 +283,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
   end
 
   defp needs_message(:topbar_needs_refresh, socket) do
-    needs =
-      TopbarNeeds.collect(%{
-        current_user: socket.assigns[:current_user],
-        current_site: socket.assigns[:topbar_site],
-        current_path: socket.assigns[:current_path],
-        view: socket.view
-      })
+    needs = socket |> viewer_context() |> TopbarNeeds.collect()
 
     :telemetry.execute(@needs_refreshed, %{total: TopbarNeeds.total(needs)}, %{view: socket.view})
 
@@ -307,7 +309,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
 
   defp status_message({:sidebar_status_changed, site_id}, socket) do
     cond do
-      not SidebarStatus.concerns?(socket.assigns[:current_user], site_id) ->
+      not SidebarStatus.concerns?(viewer(socket), site_id) ->
         {:halt, socket}
 
       socket.private[:status_refresh_pending] ->
@@ -320,13 +322,7 @@ defmodule MishkaCmsCore.Layouts.Nav do
   end
 
   defp status_message(:sidebar_status_refresh, socket) do
-    context = %{
-      current_user: socket.assigns[:current_user],
-      current_site: socket.assigns[:topbar_site],
-      current_path: socket.assigns[:current_path],
-      view: socket.view
-    }
-
+    context = viewer_context(socket)
     lines = SidebarStatus.collect(context)
 
     :telemetry.execute(@status_refreshed, %{lines: length(lines)}, %{view: socket.view})
@@ -354,9 +350,19 @@ defmodule MishkaCmsCore.Layouts.Nav do
 
   defp status_message(_message, socket), do: {:cont, socket}
 
-  # The numbers of the viewer's own site. Read when the path changes, after every `on_mount` of the
-  # page has run, so a page that scopes its user to a site (an extension's) is read as that site.
-  defp viewer_counts(socket), do: Sidebar.counts(socket.assigns[:current_user])
+  defp viewer_counts(socket), do: socket |> viewer() |> Sidebar.counts()
+
+  # What is not the page's own is asked for the site its viewer looks at, on every page alike.
+  defp viewer(socket), do: AdminSite.as_chosen(socket.assigns[:current_user])
+
+  defp viewer_context(socket) do
+    %{
+      current_user: viewer(socket),
+      current_site: socket.assigns[:topbar_site],
+      current_path: socket.assigns[:current_path],
+      view: socket.view
+    }
+  end
 
   defp follow_sidebar(socket) do
     socket = assign(socket, sidebar_version: 0, sidebar_counts: viewer_counts(socket))
