@@ -180,7 +180,7 @@ defmodule MishkaCmsCore.Agent.CoreActions do
           {Setting, :all,
            "read and written through MishkaCmsCore.Runtime.SiteSetting, which casts each value by its definition and never answers a secret"},
           {Translation, [:register], "written when a template is saved, refused to every actor"},
-          {Notification, [:deliver, :prunable, :prune],
+          {Notification, [:deliver, :restate, :withdraw, :prunable, :prune],
            "written by MishkaCmsCore.Notify.deliver/2 and swept by the retention worker"},
           {Delivery, [:record, :mark, :prunable, :prune],
            "written by MishkaCmsCore.Mail.deliver/2 and swept by the retention worker"},

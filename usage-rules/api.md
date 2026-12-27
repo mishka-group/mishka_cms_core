@@ -21,6 +21,7 @@ What another package may call. A module that is not here and has `@moduledoc fal
 | the site a master works on | `MishkaCmsCore.Accounts.AdminSite`, as an `on_mount` |
 | send an email | `MishkaCmsCore.Mail`: `email/2`, `deliver/2` |
 | tell a person | `MishkaCmsCore.Notify.deliver/3` |
+| remind a person in one row that stays true | `Notify.deliver/2` with `replace_key:`, then `Notify.restate/2` or `Notify.withdraw/1` when the work changes or is done |
 | set up an extension on a site | `MishkaCmsCore.Runtime.ExtensionProvision`: `missing/2`, `ensure!/4`; its components: `MishkaCmsCore.Runtime.ExtensionKit` |
 | words, languages, numbers and dates | `MishkaCmsCore.Gettext`, `MishkaCmsCore.Localized`, `MishkaCmsCore.Runtime.Languages`, `MishkaCmsCore.Runtime.Translations` |
 | fetch an address somebody typed | `MishkaCmsCore.Runtime.SafeFetch`: `check/2`, `request/2`, `download/2` |

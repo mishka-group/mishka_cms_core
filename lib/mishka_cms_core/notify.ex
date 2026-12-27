@@ -91,6 +91,15 @@ defmodule MishkaCmsCore.Notify do
         actor: comment.author
       )
 
+  A producer that reminds people names what the notice is about with `replace_key:`, so a person has
+  one unread row of it and not one more each time:
+
+      Notify.deliver(%{type: "shop:order:waits", title: "3 orders wait for you"},
+        users: [id],
+        site_id: site_id,
+        replace_key: "orders"
+      )
+
   Small audiences are written inline; large / unbounded ones are streamed by an Oban job. See
   `MishkaCmsCore.Notify.Delivery` for both call forms, all audience opts, and `attrs`.
   """
@@ -98,6 +107,28 @@ defmodule MishkaCmsCore.Notify do
   # `Delivery.deliver/2` rather than being routed to `deliver/3` with a defaulted last arg.
   defdelegate deliver(attrs_or_audience, opts_or_attrs), to: MishkaCmsCore.Notify.Delivery
   defdelegate deliver(audience, attrs, opts), to: MishkaCmsCore.Notify.Delivery
+
+  @doc """
+  Gives the unread rows of a `replace_key` new words without telling anybody again: the row stays
+  where it is in the bell, and who has read it hears nothing. `users:` narrows it to these
+  recipients.
+
+      Notify.restate(%{title: "2 orders wait for you"},
+        type: "shop:order:waits",
+        replace_key: "orders",
+        site_id: site_id,
+        users: [id]
+      )
+  """
+  defdelegate restate(attrs, opts), to: MishkaCmsCore.Notify.Delivery
+
+  @doc """
+  Takes back the unread rows of a `replace_key` on one site, once the work they are about is done;
+  open bells count again. Rows that were read stay. `users:` narrows it to these recipients.
+
+      Notify.withdraw(type: "shop:order:waits", replace_key: "orders", site_id: site_id)
+  """
+  defdelegate withdraw(opts), to: MishkaCmsCore.Notify.Delivery
 
   @doc """
   Whether a notification's `link` is a file to download rather than a page to open: its

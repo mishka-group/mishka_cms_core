@@ -240,6 +240,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
   The "More actions" button and its menu, opened and closed in the browser
   (`Phoenix.LiveView.JS`): a press outside or Escape closes it.
 
+  The menu ends where its button ends, and opens to the other side, or upwards, where it would
+  leave the screen (CSS anchor positioning; a browser without it keeps the first place). On a phone
+  its items are 44px tall, as the buttons around it.
+
   With `icon_only` the button is a square with three dots (⋮) in place of its words, which stay
   its `aria-label` and `title`, for a head whose title row needs the room.
   """
@@ -253,7 +257,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
     assigns = assign(assigns, :words, assigns.label || gettext("More actions"))
 
     ~H"""
-    <div class="relative" id={@id}>
+    <div class="relative [anchor-scope:--record-more]" id={@id}>
       <button
         type="button"
         aria-haspopup="menu"
@@ -263,7 +267,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
         phx-click={toggle_menu(@id)}
         data-testid="record-more"
         class={[
-          "inline-flex h-10 items-center rounded-[11px] border border-[#ecebe6] bg-white text-[#3a382f] hover:bg-[#f7f6f3]",
+          "inline-flex h-10 items-center rounded-[11px] border border-[#ecebe6] bg-white text-[#3a382f] hover:bg-[#f7f6f3] [anchor-name:--record-more]",
           more_class(@icon_only)
         ]}
       >
@@ -290,7 +294,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
         phx-window-keydown={close_menu(@id)}
         phx-key="escape"
         data-testid="record-more-menu"
-        class="absolute right-0 z-30 mt-1.5 flex min-w-[220px] flex-col rounded-[13px] border border-[#ecebe6] bg-white p-1.5 shadow-[0_18px_40px_rgba(23,22,26,0.14)] [&>*]:rounded-[9px] [&>*]:px-3 [&>*]:py-2 [&>*]:text-left [&>*]:text-[12.5px] [&>*]:font-semibold [&>*]:text-[#3a382f] [&>*:hover]:bg-[#f7f6f3]"
+        class={[
+          "absolute right-0 z-30 mt-1.5 flex min-w-[220px] flex-col rounded-[13px] border border-[#ecebe6] bg-white p-1.5 shadow-[0_18px_40px_rgba(23,22,26,0.14)] [&>*]:rounded-[9px] [&>*]:px-3 [&>*]:py-2 [&>*]:text-left [&>*]:text-[12.5px] [&>*]:font-semibold [&>*]:text-[#3a382f] [&>*:hover]:bg-[#f7f6f3]",
+          "max-[640px]:[&>*]:min-h-11 max-[640px]:[&>*]:py-[13px]",
+          "supports-[anchor-scope:none]:fixed supports-[anchor-scope:none]:top-[anchor(bottom)] supports-[anchor-scope:none]:right-[anchor(right)] supports-[anchor-scope:none]:[position-anchor:--record-more] supports-[anchor-scope:none]:[position-try-fallbacks:flip-inline,flip-block,flip-block_flip-inline]"
+        ]}
       >
         {render_slot(@inner_block)}
       </div>
