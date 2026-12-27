@@ -121,6 +121,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
                 "Tags every public page of a site carries in its head, such as an analytics script or a verification tag. Admin and editor pages never get them."
               )}
             </p>
+            <p id="head-code-site" class="mt-1.5 text-[12px] font-semibold text-[#3a382f]">
+              {whose(@current_user)}
+            </p>
           </div>
           <.button
             :if={@writable?}
@@ -189,6 +192,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
     </MishkaCmsCore.CoreComponents.modal>
     """
   end
+
+  # An entry is always one site's: the picked one's, or on All sites the one its row names.
+  defp whose(%{site_id: nil}),
+    do: gettext("The entries of every site. Each one is for the site its row names.")
+
+  defp whose(%{site: %{name: name}}) when is_binary(name),
+    do: gettext("The entries of {$site}. No other site gets them.", site: name)
+
+  defp whose(_of_a_site), do: gettext("The entries of this site. No other site gets them.")
 
   # One line a reader recognises the item by: its tag and its attributes, and the start of a
   # script's code.

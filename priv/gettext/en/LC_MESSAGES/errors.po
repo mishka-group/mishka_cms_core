@@ -1395,62 +1395,64 @@ msgstr ""
 msgid "Enter where this rule sends or serves the address."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:381
+#: lib/mishka_cms_core/runtime/head_codes.ex:382
 #, elixir-autogen, icu-format
 msgid "Add at least one page path, such as /pricing."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:519
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:535
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:549
 #, elixir-autogen, icu-format
 msgid "Cannot edit an archived entry. Restore it first."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:373
+#: lib/mishka_cms_core/runtime/head_codes.ex:374
 #, elixir-autogen, icu-format
 msgid "Each origin is https:// and a host, with an optional port, and nothing after it."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:364
+#: lib/mishka_cms_core/runtime/head_codes.ex:365
 #, elixir-autogen, icu-format
 msgid "Nothing in this code can go in a page's head. Use script, meta, link or noscript tags."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/head_code.ex:619
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:656
+#: lib/mishka_cms_core/runtime/resources/head_code.ex:673
 #, elixir-autogen, icu-format
 msgid "This entry is not archived."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:459
+#: lib/mishka_cms_core/runtime/head_codes.ex:460
 #, elixir-autogen, icu-format
 msgid "This site already has %{count} head code entries, the most it may hold."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:354
+#: lib/mishka_cms_core/runtime/head_codes.ex:355
 #, elixir-autogen, icu-format
 msgid "Head code can hold at most %{size} KB."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:387
+#: lib/mishka_cms_core/runtime/head_codes.ex:388
 #, elixir-autogen, icu-format
 msgid "The %{attribute} \"%{value}\" of the %{tag} tag cannot stay: it must be an http(s) address or a path on this site, such as /js/app.js."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:394
+#: lib/mishka_cms_core/runtime/head_codes.ex:395
 #, elixir-autogen, icu-format
 msgid "The %{attribute} of the %{tag} tag cannot stay: a page's head runs no inline handler. Put the code in a script tag."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:415
+#: lib/mishka_cms_core/runtime/head_codes.ex:416
 #, elixir-autogen, icu-format
 msgid "The %{tag} tag has an attribute named %{attribute}, which is not a valid name. Remove it."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:408
+#: lib/mishka_cms_core/runtime/head_codes.ex:409
 #, elixir-autogen, icu-format
 msgid "The http-equiv of the %{tag} tag cannot stay: it could change the page's security headers. Remove it."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/head_codes.ex:401
+#: lib/mishka_cms_core/runtime/head_codes.ex:402
 #, elixir-autogen, icu-format
 msgid "The nonce of the %{tag} tag cannot stay: the page gives each script its own. Remove it."
 msgstr ""

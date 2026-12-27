@@ -9742,22 +9742,22 @@ msgstr ""
 msgid "Show or hide the entries under {$label}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:132
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:135
 #, elixir-autogen, icu-format
 msgid "Add entry"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:185
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:188
 #, elixir-autogen, icu-format
 msgid "Allowed origins"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:138
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:141
 #, elixir-autogen, icu-format
 msgid "Edit entry"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:162
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:165
 #, elixir-autogen, icu-format
 msgid "From extensions"
 msgstr ""
@@ -9780,12 +9780,12 @@ msgstr ""
 msgid "Head code entry updated"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:138
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:141
 #, elixir-autogen, icu-format
 msgid "New entry"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:168
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:171
 #, elixir-autogen, icu-format
 msgid "No extension adds anything to this site's head."
 msgstr ""
@@ -9806,7 +9806,7 @@ msgstr ""
 msgid "Tags every public page of a site carries in its head, such as an analytics script or a verification tag. Admin and editor pages never get them."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:151
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:154
 #, elixir-autogen, icu-format
 msgid "Your entries"
 msgstr ""
@@ -11161,4 +11161,19 @@ msgstr ""
 #: lib/mishka_cms_core_web/live/admin/leave.ex:114
 #, elixir-autogen, icu-format
 msgid "What you typed or chose on this page is lost."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:198
+#, elixir-autogen, icu-format
+msgid "The entries of every site. Each one is for the site its row names."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:203
+#, elixir-autogen, icu-format
+msgid "The entries of this site. No other site gets them."
+msgstr ""
+
+#: lib/mishka_cms_core_web/live/admin/components/head_code_modal.ex:201
+#, elixir-autogen, icu-format
+msgid "The entries of {$site}. No other site gets them."
 msgstr ""
