@@ -44,6 +44,7 @@ defmodule MishkaCmsCore.Accounts.RecoveryCode do
 
     policy always() do
       description "An account's own codes, made and cleared by its own actions"
+      forbid_unless actor_present()
       authorize_if expr(user_id == ^actor(:id))
     end
   end

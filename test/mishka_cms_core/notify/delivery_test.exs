@@ -14,6 +14,8 @@ defmodule MishkaCmsCore.Test.Notify.DeliveryTest do
   alias MishkaCmsCore.Notify
   alias MishkaCmsCore.Notify.Notification
 
+  require Ash.Query
+
   @content %{type: "test:event:created", title: "Something happened", severity: :info}
 
   # ── helpers ────────────────────────────────────────────────────────────────
@@ -253,6 +255,25 @@ defmodule MishkaCmsCore.Test.Notify.DeliveryTest do
 
       assert length(feed(alice)) == 1
       assert feed(bob) == []
+    end
+
+    test "nobody signed in is refused every notification, read or changed" do
+      site = create_site!()
+      user = create_user!(site_id: site.id)
+      Notify.deliver({:user, user.id}, @content)
+      [n] = feed(user)
+      nobody = [actor: nil, tenant: site.id]
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Ash.read(Notification, [authorize_with: :error] ++ nobody)
+
+      assert {:error, %Ash.Error.Forbidden{}} =
+               Notification
+               |> Ash.Query.filter(id == ^n.id)
+               |> Ash.bulk_update(:mark_read, %{}, [return_errors?: true] ++ nobody)
+               |> then(&{&1.status, List.first(&1.errors)})
+
+      assert [%{read_at: nil}] = feed(user)
     end
 
     test "a user cannot mark another user's notification read" do

@@ -127,8 +127,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.MediaTest do
     |> Ash.create!(authorize?: false)
   end
 
-  # Each error of the response as `{pointer, code}` — what was refused, and why. An input the action
-  # does not take at all comes back without a pointer.
+  # Each error of the response as `{pointer, code}`: the field that was refused, and why.
   defp refusals(response) do
     response.resp_body
     |> Jason.decode!()
@@ -502,8 +501,17 @@ defmodule MishkaCmsCoreWeb.Api.Json.MediaTest do
       site2: site2,
       tenant_admin: tenant_admin
     } do
+      dir = Path.join(System.tmp_dir!(), "json_media_#{System.unique_integer([:positive])}")
+      Application.put_env(:mishka_cms_core, :media_static_dir, dir)
+
+      on_exit(fn ->
+        Application.delete_env(:mishka_cms_core, :media_static_dir)
+        File.rm_rf(dir)
+      end)
+
       token = sign_in_tenant(tenant_admin)
       own = create_media_via_ash(%{name: "Own Picture"}, site.id)
+      rows = Ash.count!(MishkaCmsCore.Runtime.Media, action: :master_read, authorize?: false)
 
       # Another site's file, and the admin's own under a second spelling of its path — named as the
       # attribute, or as the private argument the server hands it over in.
@@ -511,10 +519,7 @@ defmodule MishkaCmsCoreWeb.Api.Json.MediaTest do
             "/uploads/#{site2.id}/media/uncategorized/theirs.png",
             String.replace(own.relative_path, "/uploads/", "/uploads/./")
           ],
-          {attribute, refusal} <- [
-            {"relative_path", {"/data/attributes/relative_path", "invalid_body"}},
-            {"stored_path", {nil, "no_such_input"}}
-          ] do
+          attribute <- ["relative_path", "stored_path"] do
         response =
           make_api_request(
             @tenant_path,
@@ -538,10 +543,15 @@ defmodule MishkaCmsCoreWeb.Api.Json.MediaTest do
 
         assert response.status in [400, 422], "#{path} was accepted as #{attribute}"
 
-        assert refusal in refusals(response),
+        assert {"/data/attributes/#{attribute}", "invalid_body"} in refusals(response),
                "#{attribute}: #{inspect(refusals(response))}"
 
         refute media_named?("tenant-media")
+
+        assert Ash.count!(MishkaCmsCore.Runtime.Media, action: :master_read, authorize?: false) ==
+                 rows
+
+        refute File.exists?(dir)
       end
     end
 

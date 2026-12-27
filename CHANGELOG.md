@@ -78,6 +78,8 @@
 - An empty field of a new stylesheet, JS hook, layout, error page, file or folder is refused with a plain sentence on that field, such as "Write some CSS.": each field said "exactly 2 of name,content must be present"
 - The box that asks before a runtime record is archived, restored or deleted for good says which one, by the name its row shows, and a box for the rows picked says how many they are. The latter is the question window now, as on the Users table: a test that presses such a button answers it too
 - Every other question of core's admin names its record as well: a user is confirmed or deleted by email, a permission, a notification, a draft and a word of the translations by name, a media folder, a version, a failed job and a saved key in the page's own box, and a site before it goes offline. Users, permissions, notifications and drafts picked together are counted. The row button that archives says "Archive", not "Delete", with the box icon the files already had, so a test that presses `button[title="Delete"]` on a runtime table presses `"Archive"` now. `Runtime.Authoring.Drafts.name/1` is what a draft is called
+- Needs ash 3.43.0 and ash_json_api 1.9.0, with their safety fixes
+- A caller without an account is refused the shared settings, and an account's own notifications and recovery codes, in every read and change, as before ash 3.43 (`forbid_unless actor_present()`)
 
 # Changelog for MishkaCmsCore 0.0.10
 
