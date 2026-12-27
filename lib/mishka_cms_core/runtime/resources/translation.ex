@@ -479,6 +479,8 @@ defmodule MishkaCmsCore.Runtime.Translation do
         features :all
       end
 
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks
+
       # WITHOUT IT A CANCEL NEVER LEAVES THE FORM. Gervaz sends `{:form_cancelled, resource}` to the
       # page only when this hook exists, so both the admin page and the editor's sheet would keep the
       # form open — and reset it to an empty create.

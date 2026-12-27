@@ -8,10 +8,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
 
   alias MishkaGervaz.Table.Web.UrlSync
   alias MishkaCmsCore.Accounts.{SecondFactor, User}
-  alias MishkaCmsCoreWeb.Live.Admin.Ask
-  alias MishkaCmsCoreWeb.Live.Admin.Components.SecurityCards
+  alias MishkaCmsCoreWeb.Live.Admin.{Ask, Leave, Windows}
+  alias MishkaCmsCoreWeb.Live.Admin.Components.{SecurityCards, UserDetailsModal}
 
-  @user_modal_id "user-details-modal"
   @modal_actions [:confirm_by_admin, :turn_off_totp]
 
   defp default_user_modal,
@@ -20,7 +19,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
       edit_mode?: false,
       loading?: false,
       form_record_id: nil,
-      form_dirty?: false,
       allowed: [],
       turn_off?: false,
       turn_off_error: nil,
@@ -28,17 +26,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
       own_two_step?: false
     }
 
-  defp show_user_modal(socket),
-    do: exec_user_modal_js(socket, MishkaCmsCore.CoreComponents.show_modal(@user_modal_id))
-
-  defp hide_user_modal(socket),
-    do: exec_user_modal_js(socket, MishkaCmsCore.CoreComponents.hide_modal(@user_modal_id))
-
-  defp exec_user_modal_js(socket, js),
-    do: push_event(socket, "gervaz:exec-js", %{target: @user_modal_id, js: Jason.encode!(js.ops)})
-
-  defp close_user_modal(socket),
-    do: socket |> assign(:user_modal, default_user_modal()) |> hide_user_modal()
+  defp show_user_modal(socket), do: Windows.open(socket, UserDetailsModal.modal_id(), :modal)
+  defp close_user_modal(socket), do: Windows.close(socket, UserDetailsModal.modal_id())
+  defp user_modal_closed(socket, _id), do: assign(socket, :user_modal, default_user_modal())
 
   @impl true
   def mount(_params, _session, socket) do
@@ -49,7 +39,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
       |> assign(:page_title, gettext("Users"))
       |> assign(:user_modal, default_user_modal())
       |> assign(:url_state, nil)
-      |> Ask.attach()
+      |> Windows.attach(closed: &user_modal_closed/2)
+      |> Leave.attach()
       |> MishkaGervaz.Table.Realtime.attach()
 
     {:ok, new_socket}
@@ -98,13 +89,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
      |> put_flash(:success, dgettext("mishka_gervaz", "User updated successfully"))}
   end
 
-  # The form says each time it comes to hold typed changes, or holds none again, so the window asks
-  # before it closes over them.
-  @impl true
-  def handle_info({:form_dirty, _form_id, dirty?}, socket),
-    do:
-      {:noreply, assign(socket, :user_modal, %{socket.assigns.user_modal | form_dirty?: dirty?})}
-
   # Cancel closes the modal, as on every other page — opened from a row's Edit or from the details.
   # Going back to the details would show them over a form Gervaz has already emptied.
   @impl true
@@ -145,14 +129,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.User.Index do
 
   def handle_event("user_modal_toggle_edit", _params, socket),
     do: {:noreply, assign(socket, :user_modal, %{socket.assigns.user_modal | edit_mode?: true})}
-
-  def handle_event("close_user_modal", %{"ask" => _ask}, socket),
-    do:
-      {:noreply,
-       Ask.discard(socket, gettext("What you typed for this user is lost."), &close_user_modal/1)}
-
-  def handle_event("close_user_modal", _params, socket),
-    do: {:noreply, close_user_modal(socket)}
 
   # TURNING SOMEONE'S TWO-STEP OFF ASKS THE ADMIN'S OWN CODE: the button opens that step, and the
   # step's form runs `turn_off_totp` with it.

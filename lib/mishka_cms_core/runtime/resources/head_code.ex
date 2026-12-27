@@ -25,10 +25,12 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
 
   ## Who writes them
 
-  The code runs for every visitor of the site, so writing an entry is a master's alone: every write
-  action requires a master (`TenantContext`, `require_master: true`) holding
-  `admin:dashboard:runtime:head_code`. Dashboard admins under the request's surface read their own
-  site's entries.
+  The code runs for every visitor of the site, so writing an entry is a master's alone
+  (`MishkaCmsCore.Accounts.Checks.Master`), one holding `admin:dashboard:runtime:head_code`. A master
+  on All sites writes any site's through the `master_` actions; one with a site picked in the admin
+  top bar writes that site's alone, through the actions that take its tenant. Nobody of a site
+  writes one, whatever they hold. Dashboard admins under the request's surface read their own site's
+  entries.
 
   A site holds at most `MishkaCmsCore.Runtime.HeadCodes.max_entries/0` entries, and an entry's code
   at most `MishkaCmsCore.Runtime.HeadCodes.max_code_bytes/0` bytes.
@@ -50,7 +52,7 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
   import MishkaGervaz.UIAdapters.Tailwind, only: [badge: 1, cell_stacked: 1]
 
   alias MishkaCmsCore.Runtime.Helpers, as: RuntimeHelpers
-  alias MishkaCmsCore.Accounts.Checks.AccessPermissions
+  alias MishkaCmsCore.Accounts.Checks.{AccessPermissions, Master}
   alias MishkaCmsCore.Runtime.HeadCodes
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantContext
   alias MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal
@@ -72,7 +74,7 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
 
   archive do
     exclude_read_actions [:archived, :get_archived, :master_get_archived, :master_archived]
-    exclude_destroy_actions [:master_permanent_destroy]
+    exclude_destroy_actions [:permanent_destroy, :master_permanent_destroy]
   end
 
   paper_trail do
@@ -81,7 +83,14 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
     store_action_name? true
     store_action_inputs? true
     ignore_attributes [:inserted_at, :updated_at, :archived_at]
-    ignore_actions [:master_unarchive, :master_permanent_destroy]
+
+    ignore_actions [
+      :unarchive,
+      :master_unarchive,
+      :permanent_destroy,
+      :master_permanent_destroy
+    ]
+
     attributes_as_attributes [:site_id]
     create_version_on_destroy? true
     only_when_changed? true
@@ -107,14 +116,14 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
         actions do
           read {:master_read, :read}
           get {:master_get, :read}
-          destroy :master_destroy
+          destroy {:master_destroy, :destroy}
         end
 
         archive do
           read_action {:master_archived, :archived}
           get_action {:master_get_archived, :get_archived}
-          restore_action :master_unarchive
-          destroy_action :master_permanent_destroy
+          restore_action {:master_unarchive, :unarchive}
+          destroy_action {:master_permanent_destroy, :permanent_destroy}
         end
 
         preload do
@@ -322,9 +331,9 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
 
       source do
         actions do
-          create :master_create
-          update :master_update
-          read :master_get
+          create {:master_create, :create}
+          update {:master_update, :update}
+          read {:master_get, :read}
         end
       end
 
@@ -451,11 +460,12 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
         ui_adapter MishkaCmsCoreWeb.UIAdapters.Admin
       end
 
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks
+
       hooks do
         on_cancel fn state -> state end
 
         js do
-          on_cancel fn _id -> HeadCodeModal.collapse_row() end
           after_save fn _id -> HeadCodeModal.collapse_row() end
         end
       end
@@ -491,6 +501,15 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
 
     default_accept @admin_fields
 
+    create :create do
+      validate {TenantContext, require_master: false}
+      validate &HeadCodes.check_room/2, only_when_valid?: true, before_action?: true
+
+      change &Ash.Changeset.force_change_attribute(&1, :site_id, &2.tenant)
+
+      description "Creates a head code entry for the site the call is for; refused to the accounts of a site"
+    end
+
     create :master_create do
       primary? true
       accept [:site_id | @admin_fields]
@@ -505,6 +524,18 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
       end
 
       description "Creates a head code entry for a site (master users)"
+    end
+
+    update :update do
+      require_atomic? false
+
+      validate {TenantContext, require_master: false}
+
+      validate absent(:archived_at) do
+        message dgettext_noop("errors", "Cannot edit an archived entry. Restore it first.")
+      end
+
+      description "Updates a head code entry of the site the call is for; refused to the accounts of a site"
     end
 
     update :master_update do
@@ -593,6 +624,14 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
       description "Retrieves one archived head code entry (master users)"
     end
 
+    destroy :destroy do
+      require_atomic? false
+
+      validate {TenantContext, require_master: false}
+
+      description "Archives a head code entry of the site the call is for; refused to the accounts of a site"
+    end
+
     destroy :master_destroy do
       primary? true
       multitenancy :bypass
@@ -605,6 +644,22 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
       end
 
       description "Archives a head code entry (master users)"
+    end
+
+    update :unarchive do
+      accept []
+      require_atomic? false
+
+      validate {TenantContext, require_master: false}
+
+      validate present(:archived_at) do
+        message dgettext_noop("errors", "This entry is not archived.")
+      end
+
+      change set_attribute(:archived_at, nil)
+      atomic_upgrade_with :archived
+
+      description "Restores an archived head code entry of the site the call is for; refused to the accounts of a site"
     end
 
     update :master_unarchive do
@@ -622,6 +677,14 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
       atomic_upgrade_with :master_archived
 
       description "Restores an archived head code entry (master users)"
+    end
+
+    destroy :permanent_destroy do
+      require_atomic? false
+
+      validate {TenantContext, require_master: false}
+
+      description "Permanently removes a head code entry of the site the call is for and its versions; refused to the accounts of a site"
     end
 
     destroy :master_permanent_destroy do
@@ -650,7 +713,7 @@ defmodule MishkaCmsCore.Runtime.HeadCode do
 
     # The code runs for every visitor of the site, so only a master writes it.
     policy action_type([:create, :update, :destroy]) do
-      authorize_if actor_attribute_equals(:site_id, nil)
+      authorize_if Master
     end
 
     policy action_type([:read, :create, :update, :destroy]) do

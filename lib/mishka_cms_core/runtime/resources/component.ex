@@ -1105,7 +1105,7 @@ defmodule MishkaCmsCore.Runtime.Component do
 
       # The options it draws are fewer than a declaration holds, and a save keeps the rest — see
       # `MishkaCmsCoreWeb.Forms.ComponentSubmit`.
-      events do
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks do
         submit MishkaCmsCoreWeb.Forms.ComponentSubmit
       end
 

@@ -7,42 +7,25 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
   use MishkaCmsCore.ExtensionLiveView
   alias MishkaGervaz.Table.Web.UrlSync
   alias MishkaCmsCore.Accounts.Permission
-  alias MishkaCmsCoreWeb.Live.Admin.Ask
-
-  @permission_modal_id "permission-details-modal"
+  alias MishkaCmsCoreWeb.Live.Admin.Components.PermissionDetailsModal
+  alias MishkaCmsCoreWeb.Live.Admin.{Leave, Windows}
 
   defp default_permission_modal,
     do: %{
       record: nil,
       edit_mode?: false,
       loading?: false,
-      form_record_id: nil,
-      form_dirty?: false
+      form_record_id: nil
     }
 
   defp show_permission_modal(socket),
-    do:
-      exec_permission_modal_js(
-        socket,
-        MishkaCmsCore.CoreComponents.show_modal(@permission_modal_id)
-      )
-
-  defp hide_permission_modal(socket),
-    do:
-      exec_permission_modal_js(
-        socket,
-        MishkaCmsCore.CoreComponents.hide_modal(@permission_modal_id)
-      )
-
-  defp exec_permission_modal_js(socket, js),
-    do:
-      push_event(socket, "gervaz:exec-js", %{
-        target: @permission_modal_id,
-        js: Jason.encode!(js.ops)
-      })
+    do: Windows.open(socket, PermissionDetailsModal.modal_id(), :modal)
 
   defp close_permission_modal(socket),
-    do: socket |> assign(:permission_modal, default_permission_modal()) |> hide_permission_modal()
+    do: Windows.close(socket, PermissionDetailsModal.modal_id())
+
+  defp permission_modal_closed(socket, _id),
+    do: assign(socket, :permission_modal, default_permission_modal())
 
   @impl true
   def mount(_params, _session, socket) do
@@ -53,7 +36,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
       |> assign(:page_title, gettext("Listing Permissions"))
       |> assign(:permission_modal, default_permission_modal())
       |> assign(:url_state, nil)
-      |> Ask.attach()
+      |> Windows.attach(closed: &permission_modal_closed/2)
+      |> Leave.attach()
       |> MishkaGervaz.Table.Realtime.attach()
 
     {:ok, new_socket}
@@ -85,14 +69,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
      |> close_permission_modal()
      |> put_flash(:success, gettext("Permission saved successfully"))}
   end
-
-  # The form says each time it comes to hold typed changes, or holds none again, so the window asks
-  # before it closes over them.
-  @impl true
-  def handle_info({:form_dirty, _form_id, dirty?}, socket),
-    do:
-      {:noreply,
-       assign(socket, :permission_modal, %{socket.assigns.permission_modal | form_dirty?: dirty?})}
 
   # Cancel closes the modal, as on every other page — opened from a row's Edit or from the details.
   # Going back to the details would show them over a form Gervaz has already emptied.
@@ -133,18 +109,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Account.Permission.Index do
      |> assign(:permission_modal, %{default_permission_modal() | edit_mode?: true})
      |> show_permission_modal()}
   end
-
-  def handle_event("close_permission_modal", %{"ask" => _ask}, socket),
-    do:
-      {:noreply,
-       Ask.discard(
-         socket,
-         gettext("What you typed for this permission is lost."),
-         &close_permission_modal/1
-       )}
-
-  def handle_event("close_permission_modal", _params, socket),
-    do: {:noreply, close_permission_modal(socket)}
 
   def handle_event("noop", _params, socket), do: {:noreply, socket}
 

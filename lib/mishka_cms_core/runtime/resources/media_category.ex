@@ -192,6 +192,8 @@ defmodule MishkaCmsCore.Runtime.MediaCategory do
         features :all
       end
 
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks
+
       # A CANCEL CLOSES THE MODAL. Gervaz sends `{:form_cancelled, resource}` to the page only when
       # this hook exists; without it Cancel emptied the form and left the modal open.
       hooks do

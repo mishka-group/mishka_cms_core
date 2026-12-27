@@ -981,6 +981,8 @@ defmodule MishkaCmsCore.Runtime.Media do
       presentation do
         features :all
       end
+
+      events MishkaCmsCoreWeb.Live.Admin.CancelAsks
     end
   end
 

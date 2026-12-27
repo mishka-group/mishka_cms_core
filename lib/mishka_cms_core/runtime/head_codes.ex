@@ -74,6 +74,7 @@ defmodule MishkaCmsCore.Runtime.HeadCodes do
 
   require Ash.Query
 
+  alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Runtime.Languages
   alias MishkaCmsCore.Runtime.States.{SiteState, WebRunTimeMetaDataState}
@@ -153,18 +154,18 @@ defmodule MishkaCmsCore.Runtime.HeadCodes do
   def form_scope(_state), do: :all
 
   @doc """
-  Whether `user` writes head code: a master (no `site_id`) holding
+  Whether `user` writes head code: a master (`MishkaCmsCore.Accounts.AdminSite.master?/1`, one with
+  a site picked in the admin top bar too, who writes that site's) holding
   `admin:dashboard:runtime:head_code`. The code runs for every visitor of the site, so a site user
   writes none for now, whatever it holds.
   """
   @spec writes?(map() | nil) :: boolean()
-  def writes?(%{site_id: nil} = user),
-    do:
+  def writes?(user) do
+    AdminSite.master?(user) and
       AccessPermissions.match?(AccessPermissions.with_permissions(user), %{},
         permissions: ["admin:dashboard:runtime:head_code"]
       )
-
-  def writes?(_user), do: false
+  end
 
   @doc """
   The items `code` keeps, or `:error` when it keeps none. See the moduledoc for what is kept.

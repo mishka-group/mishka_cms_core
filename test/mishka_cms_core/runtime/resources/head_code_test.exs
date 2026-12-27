@@ -13,6 +13,7 @@ defmodule MishkaCmsCore.Runtime.HeadCodeTest do
   """
   use MishkaCmsCore.DataCase, async: false
 
+  alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaCmsCore.Runtime.{HeadCode, HeadCodes}
   alias MishkaCmsCore.Runtime.Handlers.BootHandler
   alias MishkaCmsCore.Runtime.States.SiteState
@@ -101,6 +102,109 @@ defmodule MishkaCmsCore.Runtime.HeadCodeTest do
                  actor: master
                )
     end
+  end
+
+  # A master who picked a site in the admin top bar works as that site's admin.
+  describe "a master with a site picked" do
+    defp write_as(actor, site, attrs \\ %{}) do
+      HeadCode
+      |> Ash.Changeset.for_create(
+        :create,
+        Map.merge(%{name: "Plausible", code: @plausible, published: true}, attrs),
+        actor: actor,
+        tenant: site.id
+      )
+      |> Ash.create()
+    end
+
+    # Every write of an entry that is there, as `actor` under the tenant `site`.
+    defp writes(entry, actor, site) do
+      opts = [actor: actor, tenant: site.id]
+
+      [
+        entry |> Ash.Changeset.for_update(:update, %{name: "Taken"}, opts) |> Ash.update(),
+        entry |> Ash.Changeset.for_destroy(:destroy, %{}, opts) |> Ash.destroy(),
+        entry |> Ash.Changeset.for_update(:unarchive, %{}, opts) |> Ash.update(),
+        entry |> Ash.Changeset.for_destroy(:permanent_destroy, %{}, opts) |> Ash.destroy()
+      ]
+    end
+
+    test "writes, archives and restores that site's entries", ctx do
+      acting = AdminSite.acting(ctx.master, ctx.site.id)
+      assert HeadCodes.writes?(acting)
+
+      assert {:ok, entry} = write_as(acting, ctx.site)
+      assert entry.site_id == ctx.site.id
+      assert [%{tag: "script"}] = head(ctx.site, "/")
+      assert head(ctx.other, "/") == []
+
+      opts = [actor: acting, tenant: ctx.site.id]
+
+      assert {:ok, %{name: "Plausible EU"} = entry} =
+               entry
+               |> Ash.Changeset.for_update(:update, %{name: "Plausible EU"}, opts)
+               |> Ash.update()
+
+      assert :ok = entry |> Ash.Changeset.for_destroy(:destroy, %{}, opts) |> Ash.destroy()
+      assert head(ctx.site, "/") == []
+
+      assert [archived] =
+               HeadCode |> Ash.Query.for_read(:archived, %{}, opts) |> Ash.read!() |> rows()
+
+      assert {:ok, %{archived_at: nil}} =
+               archived |> Ash.Changeset.for_update(:unarchive, %{}, opts) |> Ash.update()
+
+      assert [%{tag: "script"}] = head(ctx.site, "/")
+    end
+
+    test "changes no other site's, under either tenant", ctx do
+      acting = AdminSite.acting(ctx.master, ctx.site.id)
+      entry = write!(ctx.other, ctx.master, %{})
+
+      assert {:error, _refused} = write_as(acting, ctx.other)
+
+      for tenant <- [ctx.site, ctx.other],
+          answer <- writes(entry, acting, tenant),
+          do: assert({:error, _refused} = answer)
+
+      assert fresh!(entry, ctx.master).name == "Plausible"
+      assert [%{tag: "script"}] = head(ctx.other, "/")
+    end
+
+    test "without the section writes none", ctx do
+      acting =
+        ["admin:dashboard:runtime:page"]
+        |> create_user_with_permissions!()
+        |> AdminSite.acting(ctx.site.id)
+
+      refute HeadCodes.writes?(acting)
+      assert {:error, %Ash.Error.Forbidden{}} = write_as(acting, ctx.site)
+    end
+
+    test "leaves a site's admin with no write, whatever they hold", ctx do
+      entry = write!(ctx.site, ctx.master, %{})
+
+      for permissions <- [["*"], ["admin:dashboard:runtime:head_code"]] do
+        admin = create_user_with_permissions!(permissions, site_id: ctx.site.id)
+        refute HeadCodes.writes?(admin)
+
+        assert {:error, %Ash.Error.Forbidden{}} = write_as(admin, ctx.site)
+
+        for answer <- writes(entry, admin, ctx.site),
+            do: assert({:error, _refused} = answer)
+
+        for action <- [:update, :destroy, :unarchive, :permanent_destroy],
+            do: refute(Ash.can?({entry, action}, admin, tenant: ctx.site.id))
+
+        assert [%{id: id}] =
+                 HeadCode |> Ash.read!(actor: admin, tenant: ctx.site.id) |> rows()
+
+        assert id == entry.id
+      end
+    end
+
+    defp rows(%{results: rows}), do: rows
+    defp rows(rows), do: rows
   end
 
   describe "what an entry may hold" do

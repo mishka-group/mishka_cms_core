@@ -13,13 +13,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
     `CoreComponents.show_modal/hide_modal`), header (gradient icon box + title + slots), and the
     segmented tab bar. Closing pushes `close_event` after hiding, and Escape does the same, as does a
     press beside the modal while it holds no field (`MishkaCmsCore.CoreComponents.close_outside/3`).
-    With `confirm_close` true, such as while a form in it holds changes, the close button sends
-    `close_event` with `"ask" => "1"` instead of closing, so the page asks "Discard your changes?" in
-    the admin question window (`MishkaCmsCoreWeb.Live.Admin.Ask.discard/3`) and closes the modal on
-    Discard; Escape and click-away leave the modal open.
     With `request_close` (`MishkaCmsCoreWeb.Live.Admin.Windows.ask_close/2`) the close button, Escape
     and a press beside it run that instead of closing: `Windows` closes the modal, after its question
-    when a form in it holds changes, and `close_event` and `confirm_close` are not used.
+    when a form in it holds changes, and `close_event` is not used.
   - `detail/1`, `status_row/1`, `metric/1`, `datetime/1` — the card primitives shared by every tab.
   """
   use Phoenix.Component
@@ -44,11 +40,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   attr :request_close, JS,
     default: nil,
     doc: "what the close button, Escape and a press beside the modal run instead of closing it"
-
-  attr :confirm_close, :any,
-    default: nil,
-    doc:
-      "truthy to have the close button send `close_event` with `\"ask\" => \"1\"` for the page to ask first; `nil` or `false` closes at once"
 
   slot :title_prefix
   slot :subtitle
@@ -82,7 +73,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
         <div class="flex min-h-full items-start justify-center px-5 py-[5vh]">
           <.focus_wrap
             id={"#{@id}-container"}
-            phx-click-away={@dismiss_js && close_outside("##{@id}-container", "data-close", @way_out)}
+            phx-click-away={close_outside("##{@id}-container", "data-close", @way_out)}
             data-close={@dismiss_js}
             class={[
               "relative hidden w-full rounded-[20px] bg-white shadow-[0_30px_80px_rgba(20,18,26,0.4)] transition",
@@ -131,8 +122,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
               <button
                 id={"#{@id}-close"}
                 type="button"
-                phx-click={@dismiss_js || @close_event}
-                phx-value-ask={!@dismiss_js && "1"}
+                phx-click={@dismiss_js}
                 aria-label={gettext("close")}
                 class="grid size-9 shrink-0 place-items-center rounded-[10px] border border-[#ecebe6] bg-white text-[#8a877f] transition-colors hover:bg-[#f7f6f3] hover:text-[#1b1a18]"
               >
@@ -178,7 +168,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   end
 
   defp dismiss_js(%{request_close: %JS{} = request}), do: request
-  defp dismiss_js(%{confirm_close: confirm}) when confirm not in [nil, false], do: nil
   defp dismiss_js(%{id: id, close_event: event}), do: close(id, event)
 
   defp tab_class(active?) do

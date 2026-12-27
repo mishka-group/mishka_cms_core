@@ -449,8 +449,12 @@ describe("a kind's code box", () => {
     textarea.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     expect(blurred).toHaveBeenCalledTimes(1);
 
+    // What Escape on an admin window dispatches: the focus stays, the typing goes.
+    content.dispatchEvent(new CustomEvent("focusout", { bubbles: true, detail: {} }));
+    expect(blurred).toHaveBeenCalledTimes(2);
+
     hook.destroyed();
     leave(document.body);
-    expect(blurred).toHaveBeenCalledTimes(1);
+    expect(blurred).toHaveBeenCalledTimes(2);
   });
 });

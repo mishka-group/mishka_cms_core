@@ -25,8 +25,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
     """)
   end
 
-  defp detail(body, confirm_close \\ nil) do
-    assigns = %{body: Phoenix.HTML.raw(body), confirm_close: confirm_close}
+  defp detail(body) do
+    assigns = %{body: Phoenix.HTML.raw(body)}
 
     rendered_to_string(~H"""
     <DetailModal.shell
@@ -36,7 +36,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
       active_tab="one"
       tab_event="tab"
       close_event="close_box"
-      confirm_close={@confirm_close}
     >
       {@body}
     </DetailModal.shell>
@@ -142,17 +141,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
             {"button[aria-label=close]", "phx-click"}
           ] do
         assert [js] = page |> LazyHTML.query(box) |> LazyHTML.attribute(binding)
-        assert [["push", %{"event" => "close_window", "value" => value}]] = JSON.decode!(js)
+
+        assert ["push", %{"event" => "close_window", "value" => value}] =
+                 js |> JSON.decode!() |> List.last()
+
         assert value == %{"id" => "box", "kind" => "modal"}
       end
     end
 
     for html <- boxes.("<p>Archived</p>"),
-        do: assert(press_outside(html, "#box-container") == ["push"])
-  end
-
-  test "a details window whose form holds changes stays" do
-    assert press_outside(detail("", true), "#box-container") == []
+        do: assert(html |> press_outside("#box-container") |> List.last() == "push")
   end
 
   test "a question with a reason is closed by its Cancel, not by a press beside it" do

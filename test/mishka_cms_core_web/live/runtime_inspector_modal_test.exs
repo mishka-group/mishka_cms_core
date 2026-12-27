@@ -1408,6 +1408,7 @@ defmodule MishkaCmsCoreWeb.Test.RuntimeInspectorModalTest do
       assert view |> element("#preview-code-save-form textarea") |> render() =~ "/* typed */"
 
       view |> element("button[phx-click=preview_cancel_edit]") |> render_click()
+      view |> element("#admin-question-dialog") |> render_submit()
       view |> element("#runtime-preview-edit-code") |> render_click()
 
       refute view |> element("#preview-code-save-form textarea") |> render() =~ "/* typed */"

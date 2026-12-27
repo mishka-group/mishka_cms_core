@@ -14,7 +14,7 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
   import Phoenix.LiveViewTest
   import MishkaCmsCore.Test.Factory
 
-  alias MishkaCmsCore.Accounts.{Permission, User, UserPermission}
+  alias MishkaCmsCore.Accounts.{AdminSite, Permission, User, UserPermission}
   alias MishkaCmsCore.Runtime.{HeadCode, HeadCodes}
   alias MishkaCmsCore.Runtime.States.SiteState
   alias MishkaCmsCore.Test.Plugins.HeadCodeItems
@@ -183,11 +183,6 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
     settle(view)
   end
 
-  defp folds_the_row?(button_html) do
-    [js] = button_html |> LazyHTML.from_fragment() |> LazyHTML.attribute("phx-click")
-    pushes_fold?(Jason.decode!(js))
-  end
-
   defp pushes_fold?(ops),
     do: ["push", %{"event" => "close_expanded", "target" => "#head-codes-table"}] in ops
 
@@ -208,10 +203,10 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
     assert has_element?(view, "#head-codes-table #head-code-row-form-#{second.id}")
     refute has_element?(view, "#head-code-row-form-#{first.id}")
 
-    assert view
-           |> element("#head-code-row-form-form button", "Cancel")
-           |> render()
-           |> folds_the_row?()
+    view |> element("#head-code-row-form-form button", "Cancel") |> render_click()
+    settle(view)
+    assert_push_event(view, "gervaz:exec-js", %{target: "head-codes-table", js: js})
+    assert pushes_fold?(Jason.decode!(js))
 
     fold(view)
 
@@ -294,6 +289,72 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
     settle(view)
 
     assert has_element?(view, "#head-code-form")
+  end
+
+  describe "a master with a site picked in the top bar" do
+    setup %{conn: conn, site: site} do
+      master = admin!(["*"])
+      :ok = AdminSite.keep(master, site.id)
+      other = create_site!(name: "Shop", host: "shop.test", active: true)
+
+      {:ok, conn: log_in(conn, master), master: master, other: other}
+    end
+
+    test "sees whose entries these are, and only the picked site's", ctx do
+      mine = entry!(ctx.site)
+      theirs = entry!(ctx.other, %{name: "Shop pixel"})
+      view = ctx.conn |> open() |> open_head_code()
+
+      assert view |> element("#head-code-site") |> render() |> unmarked() =~
+               "The entries of localhost. No other site gets them."
+
+      assert has_element?(view, "#head-codes-table", mine.name)
+      refute has_element?(view, "#head-codes-table", theirs.name)
+    end
+
+    test "adds an entry for that site with no site to choose, and edits it", ctx do
+      view = ctx.conn |> open() |> open_head_code()
+      view |> element("#head-code-add") |> render_click()
+      settle(view)
+      refute has_element?(view, "#head_code_form-form [name='form[site_id]']")
+
+      view
+      |> form("#head_code_form-form", %{"form" => %{"name" => "Plausible", "code" => @plausible}})
+      |> render_submit()
+
+      settle(view)
+
+      assert [entry] = Ash.read!(HeadCode, action: :read_any, authorize?: false)
+      assert entry.site_id == ctx.site.id
+
+      view = ctx.conn |> open() |> open_head_code() |> unfold(entry)
+
+      view
+      |> form("#head-code-row-form-form", %{"form" => %{"name" => "Plausible EU"}})
+      |> render_submit()
+
+      settle(view)
+
+      assert Ash.get!(HeadCode, entry.id, tenant: ctx.site.id, authorize?: false).name ==
+               "Plausible EU"
+    end
+
+    test "opens no other site's entry", ctx do
+      theirs = entry!(ctx.other, %{name: "Shop pixel"})
+      view = open(ctx.conn)
+
+      render_click(view, "head_code_edit", %{"id" => theirs.id})
+      settle(view)
+
+      assert has_element?(view, "#head-code-form")
+      refute render(view) =~ "Shop pixel"
+    end
+  end
+
+  test "a master on All sites reads that the entries are every site's", %{conn: conn} do
+    view = conn |> log_in(admin!(["*"])) |> open() |> open_head_code()
+
+    assert has_element?(view, "#head-code-site", "The entries of every site.")
   end
 
   test "a site admin is not offered head code", %{conn: conn, site: site} do
