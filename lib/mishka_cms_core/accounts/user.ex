@@ -396,7 +396,18 @@ defmodule MishkaCmsCore.Accounts.User do
       end
 
       filters do
-        filter :search, :text, fields: [:email, :name]
+        # Each word is in the name or the address, in any order: a name nobody gave is read from the
+        # address, so "lena fischer" finds lena-fischer@… too.
+        filter :search, :text do
+          apply fn query, text, _state ->
+            text
+            |> String.split()
+            |> Enum.map(&Ash.CiString.new/1)
+            |> Enum.reduce(query, fn word, query ->
+              Ash.Query.filter(query, contains(email, ^word) or contains(name, ^word))
+            end)
+          end
+        end
 
         filter :site_id, :relation do
           mode :search_multi
@@ -2295,6 +2306,7 @@ defmodule MishkaCmsCore.Accounts.User do
              :generate_recovery_codes
            ]) do
       description "Only the account itself sets up or turns off its authenticator, or makes its recovery codes"
+      forbid_unless actor_present()
       authorize_if expr(id == ^actor(:id))
     end
 
@@ -2478,6 +2490,7 @@ defmodule MishkaCmsCore.Accounts.User do
     # actor it RUNS with, so the record is always the runner's own.
     bypass action(:read_current_user) do
       description "Users can read their own record for password change"
+      forbid_unless actor_present()
       authorize_if expr(id == ^actor(:id))
     end
 

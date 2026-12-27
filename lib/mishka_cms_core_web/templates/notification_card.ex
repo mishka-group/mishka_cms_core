@@ -346,6 +346,7 @@ defmodule MishkaCmsCoreWeb.Templates.NotificationCard do
       |> assign(:name, "select_all_notification_card")
       |> assign(:value, "all")
       |> assign(:checked, assigns.state.select_all?)
+      |> assign(:disabled, CardChrome.nothing_to_select?(assigns.state))
       |> assign(:class, "gervaz-select-all-checkbox size-4 accent-[#5b57d6] cursor-pointer")
       |> assign(:label, dgettext("mishka_gervaz", "Select all"))
 

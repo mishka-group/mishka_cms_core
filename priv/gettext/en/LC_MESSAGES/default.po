@@ -17,8 +17,8 @@ msgid "Actions"
 msgstr ""
 
 #: lib/mishka_cms_core/core_components.ex:96
-#: lib/mishka_cms_core/core_components.ex:924
-#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:124
+#: lib/mishka_cms_core/core_components.ex:927
+#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:128
 #, elixir-autogen, icu-format
 msgid "close"
 msgstr ""
@@ -58,7 +58,7 @@ msgstr ""
 msgid ".input {$count :number}\n.match $count\none {{{$count} component}}\n* {{{$count} components}}"
 msgstr ""
 
-#: lib/mishka_cms_core/install/bootstrap.ex:332
+#: lib/mishka_cms_core/install/bootstrap.ex:338
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$count} component installed}}\n* {{{$count} components installed}}"
 msgstr ""
@@ -425,12 +425,12 @@ msgstr ""
 msgid "{$name}: {$message}"
 msgstr ""
 
-#: lib/mishka_cms_core/install/bootstrap.ex:351
+#: lib/mishka_cms_core/install/bootstrap.ex:357
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{{$pages} page, {$components} components}}\n* {{{$pages} pages, {$components} components}}"
 msgstr ""
 
-#: lib/mishka_cms_core/install/bootstrap.ex:369
+#: lib/mishka_cms_core/install/bootstrap.ex:375
 #, elixir-autogen, icu-format
 msgid "{$pages} sign-in pages, {$translations} translated words"
 msgstr ""
@@ -1302,13 +1302,13 @@ msgstr ""
 msgid "CSS Bundle"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:190
+#: lib/mishka_cms_core_web/live/admin/ask.ex:186
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1034
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:338
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1230
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1277
 #: lib/mishka_cms_core_web/live/admin/components/site_health_panel.ex:318
-#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:105
+#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:100
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:306
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:283
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:308
@@ -1556,7 +1556,7 @@ msgstr ""
 msgid "Compiling"
 msgstr ""
 
-#: lib/mishka_cms_core/install/bootstrap.ex:143
+#: lib/mishka_cms_core/install/bootstrap.ex:149
 #, elixir-autogen, icu-format
 msgid "Compiling the site runtime"
 msgstr ""
@@ -2297,7 +2297,7 @@ msgstr ""
 msgid "Fill in the form, then open the editor"
 msgstr ""
 
-#: lib/mishka_cms_core/install/bootstrap.ex:144
+#: lib/mishka_cms_core/install/bootstrap.ex:150
 #, elixir-autogen, icu-format
 msgid "Finishing up"
 msgstr ""
@@ -2659,7 +2659,7 @@ msgstr ""
 msgid "Install it on this site"
 msgstr ""
 
-#: lib/mishka_cms_core/install/bootstrap.ex:321
+#: lib/mishka_cms_core/install/bootstrap.ex:327
 #, elixir-autogen, icu-format
 msgid ".input {$count :number}\n.match $count\none {{Installing {$count} component…}}\n* {{Installing {$count} components…}}"
 msgstr ""
@@ -3094,7 +3094,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2749
+#: lib/mishka_cms_core/accounts/user.ex:2762
 #, elixir-autogen, icu-format
 msgid "Logged out successfully"
 msgstr ""
@@ -6468,7 +6468,7 @@ msgstr ""
 msgid "larger than {$size}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:271
+#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:275
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:234
 #, elixir-autogen, icu-format
 msgid "live"
@@ -9084,7 +9084,7 @@ msgstr ""
 msgid "That kit's name is not valid — use lowercase letters, numbers, - and _, start with a letter or a number, and stay within 64 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2744
+#: lib/mishka_cms_core/accounts/user.ex:2757
 #, elixir-autogen, icu-format
 msgid "You could not be logged out. Try again."
 msgstr ""
@@ -9949,7 +9949,7 @@ msgstr ""
 msgid "Not saved. Line {$line} is above the first marker, so it is in no error page. Move it below a marker such as <!-- 404 -->, or remove it."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:83
+#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:78
 #, elixir-autogen, icu-format
 msgid "Reason (optional)"
 msgstr ""
@@ -9986,7 +9986,7 @@ msgstr ""
 msgid "This template does not compile."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:92
+#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:87
 #, elixir-autogen, icu-format
 msgid "Why it is not tried again"
 msgstr ""
@@ -10334,7 +10334,7 @@ msgstr ""
 msgid "Last answer"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:257
+#: lib/mishka_cms_core_web/live/admin/ask.ex:253
 #, elixir-autogen, icu-format
 msgid "Please say why, in a few words."
 msgstr ""

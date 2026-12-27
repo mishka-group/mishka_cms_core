@@ -64,6 +64,37 @@ defmodule MishkaCmsCore.Agent.CoreActionsTest do
     assert rules["runtime:page:read"] == nil
   end
 
+  test "what visitors see asks first, what they do not see yet runs alone" do
+    maps = served()
+
+    for record <- ~w(page layout component error_page js_hook stylesheet redirect) do
+      for action <- ~w(create update),
+          do:
+            assert(
+              %{rule: :ask, rule_when: %{active: [true]}} = maps["runtime:#{record}:#{action}"],
+              record
+            )
+
+      assert %{rule_on: %{active: [true]}} = maps["runtime:#{record}:update"], record
+
+      assert %{rule: :ask, rule_when: nil, rule_on: nil} = maps["runtime:#{record}:unarchive"],
+             record
+    end
+
+    for name <- ~w(runtime:media:update runtime:media:unarchive runtime:site:update
+                   runtime:site:activate runtime:page_draft:publish),
+        do: assert(%{rule: :ask, rule_when: nil} = maps[name], name)
+
+    for name <- ~w(runtime:page_draft:create runtime:page_draft:update runtime:layout_draft:create
+                   runtime:layout_draft:update runtime:error_page_draft:update),
+        do: assert(%{rule: nil} = maps[name], name)
+
+    for draft <- ~w(page_draft layout_draft error_page_draft) do
+      assert %{alone: true} = maps["runtime:#{draft}:update"], draft
+      assert %{alone: false, rule: :ask} = maps["runtime:#{draft}:publish"], draft
+    end
+  end
+
   test "the settings page's, the translation page's and the preview's work are a site's own, with a twin" do
     maps = served()
 

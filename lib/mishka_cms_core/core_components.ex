@@ -873,6 +873,9 @@ defmodule MishkaCmsCore.CoreComponents do
   Its rounded box clips what it holds, but not while a control inside is expanded
   (`aria-expanded="true"`): a form's relation list opened on the last field ran past the box's
   bottom edge, and the box cut it off.
+
+  Its X and Escape close it. A press beside it does only while it holds no field
+  (`close_outside/3`), so nothing typed in it is lost.
   """
   attr :id, :string, required: true
   attr :show, :boolean, default: false
@@ -909,7 +912,7 @@ defmodule MishkaCmsCore.CoreComponents do
               id={"#{@id}-container"}
               phx-window-keydown={JS.exec("data-cancel", to: "##{@id}")}
               phx-key="escape"
-              phx-click-away={JS.exec("data-cancel", to: "##{@id}")}
+              phx-click-away={close_outside("##{@id}", "data-cancel")}
               class={[
                 "shadow-zinc-700/10 ring-zinc-700/10 relative hidden overflow-hidden rounded-2xl bg-white shadow-lg ring-1 transition",
                 "[&:has([aria-expanded=true])]:overflow-visible",
@@ -935,6 +938,24 @@ defmodule MishkaCmsCore.CoreComponents do
       </div>
     </div>
     """
+  end
+
+  @field Enum.map_join(
+           ~w|input:not([type=hidden]) select textarea [contenteditable]|,
+           ", ",
+           &"#{&1}:not([phx-change=filter] *):not([phx-change=change_page_size] *)"
+         )
+
+  @doc """
+  What a press beside a window does, for its `phx-click-away`: it runs the `Phoenix.LiveView.JS`
+  that `box`, a CSS selector, holds in `attribute`, unless the box holds a field, whose typed text
+  would be lost without a word, and a button of its own that closes it: one whose `phx-click` holds
+  `way_out`, the attribute's name by default. A table's own filter and page size are not such
+  fields. The box is asked as it stands at the press.
+  """
+  def close_outside(box, attribute, way_out \\ nil) do
+    kept = ":has(#{@field}):has([phx-click*='#{way_out || attribute}'])"
+    JS.exec(attribute, to: "#{box}:not(#{kept})")
   end
 
   @doc """

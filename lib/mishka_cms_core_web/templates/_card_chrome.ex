@@ -437,12 +437,21 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
         name={"select_all_#{@static.stream_name}"}
         value="all"
         checked={@state.select_all?}
+        disabled={nothing_to_select?(@state)}
         class="gervaz-select-all-checkbox size-4 cursor-pointer rounded accent-[#5b57d6]"
         label={dgettext("mishka_gervaz", "Select all")}
       />
     </div>
     """
   end
+
+  @doc """
+  Whether the "Select all" box of a list has nothing to pick: the list has no row. A box still on
+  over an empty list stays open, so it can be put off.
+  """
+  @spec nothing_to_select?(map()) :: boolean()
+  def nothing_to_select?(%{total_count: 0, select_all?: false}), do: true
+  def nothing_to_select?(_state), do: false
 
   @doc """
   How many records the table holds in total — the `24 items` over the grid, `1 item` for one.

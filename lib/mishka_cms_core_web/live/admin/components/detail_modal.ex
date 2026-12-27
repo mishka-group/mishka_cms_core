@@ -11,7 +11,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
 
   - `shell/1` — the modal wrapper (`<id>` / `-bg` / `-container` family driven by
     `CoreComponents.show_modal/hide_modal`), header (gradient icon box + title + slots), and the
-    segmented tab bar. Closing pushes `close_event` after hiding, and Escape / click-away do the same.
+    segmented tab bar. Closing pushes `close_event` after hiding, and Escape does the same, as does a
+    press beside the modal while it holds no field (`MishkaCmsCore.CoreComponents.close_outside/3`).
     With `confirm_close` true, such as while a form in it holds changes, the close button sends
     `close_event` with `"ask" => "1"` instead of closing, so the page asks "Discard your changes?" in
     the admin question window (`MishkaCmsCoreWeb.Live.Admin.Ask.discard/3`) and closes the modal on
@@ -24,7 +25,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   alias MishkaCmsCore.Localized
   alias Phoenix.LiveView.JS
 
-  import MishkaCmsCore.CoreComponents, only: [icon: 1]
+  import MishkaCmsCore.CoreComponents, only: [close_outside: 3, icon: 1]
 
   attr :id, :string, required: true
   attr :icon, :string, required: true
@@ -71,7 +72,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
         <div class="flex min-h-full items-start justify-center px-5 py-[5vh]">
           <.focus_wrap
             id={"#{@id}-container"}
-            phx-click-away={@dismiss_js}
+            phx-click-away={
+              @dismiss_js && close_outside("##{@id}-container", "data-close", @close_event)
+            }
+            data-close={@dismiss_js}
             class={[
               "relative hidden w-full rounded-[20px] bg-white shadow-[0_30px_80px_rgba(20,18,26,0.4)] transition",
               @max_width

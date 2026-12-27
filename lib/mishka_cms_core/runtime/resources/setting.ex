@@ -218,6 +218,7 @@ defmodule MishkaCmsCore.Runtime.Setting do
     # `MishkaCmsCore.Runtime.Resources.Preparations.SiteWithGlobals` for the actor a shared-rows read
     # was built with. System reads pass `authorize?: false`.
     policy action_type(:read) do
+      forbid_unless actor_present()
       authorize_if actor_attribute_equals(:site_id, nil)
       authorize_if expr(is_nil(site_id) or site_id == ^actor(:site_id))
     end
