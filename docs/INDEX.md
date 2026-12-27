@@ -61,6 +61,7 @@ errors, processes, telemetry, testing and performance.
 - [adr/README.md](adr/README.md): the decisions; the template is [adr/adr-template.md](adr/adr-template.md).
 - [artifacts/README.md](artifacts/README.md): illustrated guides; none yet.
 - [handoffs/README.md](handoffs/README.md): how a handoff is written.
+- [handoffs/2026-12-27-cancel-and-a-quick-escape-ask.md](handoffs/2026-12-27-cancel-and-a-quick-escape-ask.md): a form's Cancel, an Escape right after typing and the preview window ask too
 - [handoffs/2026-12-27-detail-windows-ask.md](handoffs/2026-12-27-detail-windows-ask.md): the windows of a site, a word, the head code and a page's translation ask too
 - [handoffs/2026-12-27-ask-before-discarding.md](handoffs/2026-12-27-ask-before-discarding.md): which pages ask before a chosen file or typed words are lost
 - [handoffs/2026-12-27-head-code-of-the-picked-site.md](handoffs/2026-12-27-head-code-of-the-picked-site.md): a master with a site picked writes that site's head code
