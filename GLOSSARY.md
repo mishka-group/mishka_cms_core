@@ -7,6 +7,7 @@ One word for one thing. The words of a tenant are the host's too.
 | Site | a tenant of the CMS; its rows carry `site_id` |
 | Master user | a user with no `site_id`: reaches every site, limited by permissions |
 | Site user | a user of one site: reads and writes only that site |
+| Clock of a site | its time zone (`site.time_zone`): what its times, its "today" and its schedules follow |
 | Global record | a row with no `site_id`, seen by every site and written only by a master |
 | Runtime | the part that turns rows (pages, layouts, components, error pages) into modules and serves them |
 | Artifact | a compiled module or bundle the runtime keeps, so a restart need not build it again |

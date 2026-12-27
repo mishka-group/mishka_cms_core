@@ -22,6 +22,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   use Phoenix.Component
   use Gettext, backend: MishkaCmsCore.Gettext
 
+  alias MishkaCmsCore.Localized
   alias Phoenix.LiveView.JS
 
   import MishkaCmsCore.CoreComponents, only: [close_outside: 3, icon: 1]
@@ -288,6 +289,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
     """
   end
 
-  def datetime(%DateTime{} = dt), do: Calendar.strftime(dt, "%Y-%m-%d %H:%M")
+  def datetime(%DateTime{} = dt), do: Localized.gervaz_date(dt, "%Y-%m-%d %H:%M")
   def datetime(_), do: "—"
 end

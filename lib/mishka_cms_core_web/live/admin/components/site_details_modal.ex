@@ -53,6 +53,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
       |> assign(:loading?, Map.get(sm, :loading?) == true)
       |> assign(:form_record_id, Map.get(sm, :form_record_id))
       |> assign(:config_mounted?, Map.get(sm, :config_mounted?) == true)
+      |> assign(:form_defaults, Map.get(sm, :form_defaults))
       |> assign(:form_id, MishkaGervaz.Resource.Info.Form.component_id(Site))
       |> assign(:master?, master_user?(Map.get(assigns, :current_user)))
       |> assign(:tabs, visible_tabs(sm.record))
@@ -154,6 +155,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SiteDetailsModal do
             resource={Site}
             current_user={@current_user}
             record_id={@form_record_id}
+            defaults={@form_defaults}
           />
         </div>
       </div>

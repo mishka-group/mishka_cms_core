@@ -31,6 +31,7 @@ defmodule MishkaCmsCoreWeb.Templates.VersionHistory do
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
   alias MishkaCmsCore.Accounts.Helper
+  alias MishkaCmsCore.Localized
 
   @doc """
   Chip colours for the action a version came from.
@@ -210,7 +211,7 @@ defmodule MishkaCmsCoreWeb.Templates.VersionHistory do
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-['Space_Grotesk'] text-[12.5px] font-semibold text-[#1b1a18]">
-                  {Calendar.strftime(version.version_inserted_at, "%Y-%m-%d %H:%M:%S")}
+                  {Localized.gervaz_date(version.version_inserted_at, "%Y-%m-%d %H:%M:%S")}
                 </span>
 
                 <span
@@ -266,7 +267,7 @@ defmodule MishkaCmsCoreWeb.Templates.VersionHistory do
                 data-confirm={
                   gettext(
                     "Restore the version of {$time}? What is there now is replaced.",
-                    time: Calendar.strftime(version.version_inserted_at, "%Y-%m-%d %H:%M:%S")
+                    time: Localized.gervaz_date(version.version_inserted_at, "%Y-%m-%d %H:%M:%S")
                   )
                 }
                 class="inline-flex h-8 items-center gap-1.5 rounded-[9px] border border-[#c9e6d5] bg-[#eaf7ef] px-2.5 text-[11.5px] font-semibold text-[#177a53] transition-colors hover:bg-[#ddf1e5]"

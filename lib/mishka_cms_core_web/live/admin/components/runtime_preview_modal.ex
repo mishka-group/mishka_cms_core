@@ -49,6 +49,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
   use Phoenix.Component
   use Gettext, backend: MishkaCmsCore.Gettext
 
+  alias MishkaCmsCore.Localized
   alias MishkaCmsCore.Runtime.RuntimePreview
   alias MishkaCmsCore.Runtime.{Component, ErrorPage, JsHook, Layout, Stylesheet}
   alias MishkaCmsCoreWeb.Live.Admin.Components.RuntimeStatusTimeline
@@ -1523,7 +1524,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.RuntimePreviewModal do
 
   defp draft_title(draft) do
     updated = Map.get(draft, :updated_at) || Map.get(draft, :inserted_at)
-    stamp = if updated, do: " · " <> Calendar.strftime(updated, "%Y-%m-%d %H:%M"), else: ""
+    stamp = if updated, do: " · " <> Localized.gervaz_date(updated, "%Y-%m-%d %H:%M"), else: ""
     "#{draft_label(draft)}#{stamp}"
   end
 

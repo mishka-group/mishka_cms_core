@@ -52,6 +52,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed do
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
   alias MishkaCmsCore.Activity.Helpers
+  alias MishkaCmsCore.Localized
   alias MishkaCmsCoreWeb.Templates.ActivityTimeline
   alias Phoenix.LiveView.AsyncResult
   alias Phoenix.LiveView.JS
@@ -429,10 +430,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed do
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <time
-                  datetime={Calendar.strftime(entry.inserted_at, "%Y-%m-%dT%H:%M:%S")}
+                  datetime={Calendar.strftime(entry.inserted_at, "%Y-%m-%dT%H:%M:%SZ")}
                   class="font-['Space_Grotesk'] text-[11px] font-medium text-[#8a877f]"
                 >
-                  {Calendar.strftime(entry.inserted_at, "%Y-%m-%d %H:%M:%S")}
+                  {Localized.gervaz_date(entry.inserted_at, "%Y-%m-%d %H:%M:%S")}
                 </time>
 
                 <span class={[
@@ -549,7 +550,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ActivityFeed do
           <span class="text-[11.5px] font-medium text-[#a8a5a0]">
             <%= if @activity_last_updated_at do %>
               {gettext("Last updated: {$time}",
-                time: Calendar.strftime(@activity_last_updated_at, "%H:%M:%S")
+                time: Localized.gervaz_date(@activity_last_updated_at, "%H:%M:%S")
               )}
             <% else %>
               {gettext("Track changes across your resources")}

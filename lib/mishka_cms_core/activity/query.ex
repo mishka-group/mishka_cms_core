@@ -70,6 +70,7 @@ defmodule MishkaCmsCore.Activity.Query do
   alias MishkaCmsCore.Activity.Behaviours.UnionSource
   alias MishkaCmsCore.Activity.{Discovery, Helpers}
   alias MishkaCmsCore.Activity.Sources.{EventLog, Mail, Oban, RuntimeDraft, PaperTrail}
+  alias MishkaCmsCore.Runtime.TimeZones
 
   require Logger
 
@@ -200,7 +201,8 @@ defmodule MishkaCmsCore.Activity.Query do
   How many entries fall on each day, as `%{~D[2026-07-16] => 15}` — the "15 events" beside a day's
   heading in the timeline.
 
-  Takes the same opts as `counts/1`. One GROUP BY over the same UNION, so the figure is the day's REAL
+  A day is the one of the clock the process tells time on (`MishkaCmsCore.Runtime.TimeZones.current/0`),
+  as the headings are. Takes the same opts as `counts/1`. One GROUP BY over the same UNION, so the figure is the day's REAL
   total rather than however much of that day happens to be loaded — the log pages with `load_more`, and
   a heading that counted only the loaded rows would keep changing as you scroll.
   """
@@ -226,20 +228,20 @@ defmodule MishkaCmsCore.Activity.Query do
 
   # sobelow_skip ["SQL.Query"]
   defp per_day(union, scope, resource, search) do
+    params = params([@max_cap, @max_cap, 0, resource, search], scope, union)
+
     sql = """
-    SELECT day, COUNT(*) FROM (
-      SELECT inserted_at::date AS day FROM (
+    SELECT quarter, COUNT(*) FROM (
+      SELECT floor(extract(epoch FROM inserted_at) / 900)::bigint AS quarter FROM (
       #{Enum.join(union.sql, "\n  UNION ALL\n")}
       ) t
       LIMIT $2 OFFSET $3
     ) capped
-    GROUP BY day
+    GROUP BY quarter
     """
 
-    params = params([@max_cap, @max_cap, 0, resource, search], scope, union)
-
     case Ecto.Adapters.SQL.query(@repo, sql, params) do
-      {:ok, %{rows: rows}} -> Map.new(rows, fn [day, total] -> {day, total} end)
+      {:ok, %{rows: rows}} -> rows |> Enum.map(&List.to_tuple/1) |> TimeZones.day_totals()
       other -> log_failure("sparkline", other, %{})
     end
   end
