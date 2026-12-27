@@ -284,9 +284,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
     %{current_user: user, site_id: site_id} = socket.assigns
     folder = destination_id(socket.assigns)
 
-    [result] =
+    [{result, name}] =
       consume_uploaded_entries(socket, :file, fn %{path: path}, entry ->
-        {:ok, upload(user, site_id, path, entry.client_name, folder)}
+        {:ok, {upload(user, site_id, path, entry.client_name, folder), entry.client_name}}
       end)
 
     case result do
@@ -301,21 +301,38 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ContentMediaChooser do
         {:noreply, new_socket}
 
       {:error, reason} ->
-        {:noreply, assign(socket, failure: refusal(reason), notice: nil)}
+        {:noreply, assign(socket, failure: refusal(reason, name), notice: nil)}
     end
   end
 
   defp handle_progress(:file, _entry, socket), do: {:noreply, socket}
 
   # Why the library would not take the file, in the words the upload refused it with (too many
-  # pixels, a HEIC photo, a file that is not the picture it is named as).
-  defp refusal(%Ash.Error.Invalid{
-         errors: [%Ash.Error.Changes.InvalidAttribute{field: :file, message: message} | _]
-       })
+  # pixels, a HEIC photo, a file that is not the picture it is named as). A name the site's library
+  # holds already, as its names are one a site, says so.
+  defp refusal(
+         %Ash.Error.Invalid{
+           errors: [%Ash.Error.Changes.InvalidAttribute{field: :file, message: message} | _]
+         },
+         _name
+       )
        when is_binary(message),
        do: message
 
-  defp refusal(_reason), do: gettext("The file could not be added to Media Manager.")
+  defp refusal(%Ash.Error.Invalid{errors: errors}, name) do
+    case Enum.any?(errors, &match?(%{field: :name}, &1)) do
+      true ->
+        gettext(
+          "A file named \"{$name}\" is in Media Manager already. Pick it there, or rename the file.",
+          name: Media.upload_name(name)
+        )
+
+      false ->
+        refusal(nil, name)
+    end
+  end
+
+  defp refusal(_reason, _name), do: gettext("The file could not be added to Media Manager.")
 
   defp upload(%{site_id: nil} = user, site_id, path, name, folder) do
     Media

@@ -17,14 +17,20 @@ SPDX-License-Identifier: Apache-2.0
     </:actions>
   </.header>
 
-  <.modal id={@form_modal}>
+  <Admin.window
+    id={@form_modal}
+    request_close={Windows.ask_close(@form_modal)}
+    class="sm:w-[min(768px,calc(100vw-48px))]"
+    body_class="px-6 py-5"
+  >
     <.live_component
       module={MishkaGervaz.Form.Web.Live}
       id={MishkaGervaz.Resource.Info.Form.component_id(MishkaCmsCore.Runtime.Redirect)}
       resource={MishkaCmsCore.Runtime.Redirect}
       current_user={@current_user}
+      notify_dirty
     />
-  </.modal>
+  </Admin.window>
 
   <.live_component
     module={MishkaGervaz.Table.Web.Live}
@@ -37,4 +43,7 @@ SPDX-License-Identifier: Apache-2.0
       <ActivityFeed.feed setup={@activity_feed} />
     </:filter_actions>
   </.live_component>
+
+  <Leave.guard changed?={Leave.changed?(assigns)} question={@question} />
+  <Ask.window question={@question} />
 </div>

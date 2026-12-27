@@ -195,6 +195,7 @@ defmodule MishkaCmsCoreWeb.Test.MediaCategoriesTest do
       user = create_user_with_permissions!(permissions, site_id: site.id)
 
       socket = %Phoenix.LiveView.Socket{
+        router: MishkaCmsWeb.Router,
         private: %{lifecycle: %Phoenix.LiveView.Lifecycle{}},
         assigns: %{__changed__: %{}, flash: %{}, current_user: user}
       }

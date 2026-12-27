@@ -28,6 +28,7 @@ SPDX-License-Identifier: Apache-2.0
       resource={MishkaCmsCore.Runtime.Media}
       current_user={@current_user}
       defaults={form_defaults(@folder_id, @trail, @is_master, :media_category_id)}
+      notify_dirty
     />
   </div>
 
@@ -405,16 +406,22 @@ SPDX-License-Identifier: Apache-2.0
     </main>
   </div>
 
-  <%!-- Folder Form Modal (MishkaGervaz): a new folder starts inside the one open --%>
-  <.modal id="media-category-form-modal">
+  <%!-- Folder Form Window (MishkaGervaz): a new folder starts inside the one open --%>
+  <Admin.window
+    id="media-category-form-modal"
+    request_close={Windows.ask_close("media-category-form-modal")}
+    class="sm:w-[min(768px,calc(100vw-48px))]"
+    body_class="px-6 py-5"
+  >
     <.live_component
       module={MishkaGervaz.Form.Web.Live}
       id={MishkaGervaz.Resource.Info.Form.component_id(MishkaCmsCore.Runtime.MediaCategory)}
       resource={MishkaCmsCore.Runtime.MediaCategory}
       current_user={@current_user}
       defaults={form_defaults(@folder_id, @trail, @is_master, :parent_id)}
+      notify_dirty
     />
-  </.modal>
+  </Admin.window>
 
   <.live_component
     module={MishkaCmsCoreWeb.Live.Admin.Components.MediaMove}
@@ -466,4 +473,7 @@ SPDX-License-Identifier: Apache-2.0
       <p dir="auto" class="text-white text-center mt-2">{@preview_media.name}</p>
     </div>
   </div>
+
+  <Leave.guard changed?={Leave.changed?(assigns)} question={@question} />
+  <Ask.window question={@question} />
 </div>
