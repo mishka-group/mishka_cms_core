@@ -61,6 +61,7 @@ errors, processes, telemetry, testing and performance.
 - [adr/README.md](adr/README.md): the decisions; the template is [adr/adr-template.md](adr/adr-template.md).
 - [artifacts/README.md](artifacts/README.md): illustrated guides; none yet.
 - [handoffs/README.md](handoffs/README.md): how a handoff is written.
+- [handoffs/2026-12-27-needs-of-the-picked-site.md](handoffs/2026-12-27-needs-of-the-picked-site.md): whose site "What needs you", the status card and the sidebar's numbers are about
 - [handoffs/2026-12-27-bell-of-the-picked-site.md](handoffs/2026-12-27-bell-of-the-picked-site.md): which notifications the bell, the inbox and "Mark all read" are about
 - [handoffs/2026-12-26-a-master-with-a-site-picked-names-a-master.md](handoffs/2026-12-26-a-master-with-a-site-picked-names-a-master.md): a master with one site picked may name an account of no site
 - [handoffs/2026-12-26-site-time-zone.md](handoffs/2026-12-26-site-time-zone.md): the time zone of a site, and the clock every time is told on

@@ -110,6 +110,21 @@ defmodule MishkaCmsCore.Accounts.AdminSite do
     do: Ash.Resource.put_metadata(%{master | site_id: site_id}, @acting, true)
 
   @doc """
+  `user` as a page that follows the pick has them, for what every page says alike, whether it follows
+  the pick or not (the bell's needs, the sidebar's numbers and status card): a master as the admin of
+  the site they picked, a master of no site on All sites, also on a page that works in a site of its
+  own; a site user and nobody as they are. No query; `site` is the page's own, loaded only where the
+  page loaded it.
+  """
+  @spec as_chosen(map() | nil) :: map() | nil
+  def as_chosen(user), do: as_chosen(user, chosen(user))
+
+  defp as_chosen(%{site_id: site_id} = user, site_id), do: user
+  defp as_chosen(master, @all), do: %{master | site_id: nil}
+  defp as_chosen(master, site_id) when is_binary(site_id), do: acting(master, site_id)
+  defp as_chosen(nobody, nil), do: nobody
+
+  @doc """
   The site `user`'s admin pages show: a site user's own site; for a master, the active site they
   picked, else `"all"` (All sites, nothing picked, or a picked site that is gone or inactive);
   `nil` for nobody.

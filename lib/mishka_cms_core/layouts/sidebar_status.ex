@@ -52,7 +52,7 @@ defmodule MishkaCmsCore.Layouts.SidebarStatus do
       %{
         lines: [line],
         checked: false,          # set to true by a plugin that ran its check
-        current_user: user,      # with :permissions loaded; a master has no site_id
+        current_user: user,      # with :permissions loaded; a master has the picked site's site_id, none on All sites
         current_site: site,      # the site the request resolved to, or nil
         current_path: "/admin/dashboard/...",
         view: module(),

@@ -57,7 +57,7 @@ defmodule MishkaCmsCore.Layouts.TopbarNeeds do
 
       %{
         needs: [item],           # the core's failed-job items are already there for a viewer who may see them
-        current_user: user,      # with :permissions loaded; a master has no site_id
+        current_user: user,      # with :permissions loaded; a master has the picked site's site_id, none on All sites
         current_site: site,      # the site the request resolved to, or nil
         current_path: "/admin/dashboard/...",
         view: module()
