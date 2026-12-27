@@ -12,8 +12,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SkipQuestion do
   gervaz's own question (`MishkaGervaz.Question`, a row action's `confirm`) has no free-text field:
   its field holds a word that must be typed as written before the button answers. So the page that
   skips draws this window itself, while it holds the item being skipped, and answers its two
-  events: `on_confirm` (the form's submit, with `%{"reason" => text}`) and `on_cancel` (Cancel, the
-  backdrop and Escape). Nothing in it is JavaScript but `Phoenix.LiveView.JS.focus/1` on the field.
+  events: `on_confirm` (the form's submit, with `%{"reason" => text}`) and `on_cancel` (Cancel and
+  Escape; a press beside it keeps the reason typed). Nothing in it is JavaScript but `Phoenix.LiveView.JS.focus/1` on the field.
 
       <SkipQuestion.window
         :if={@skip_job}
@@ -54,12 +54,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SkipQuestion do
       phx-target={@target}
       class="fixed inset-0 z-[60] flex items-center justify-center px-6 py-8 max-[640px]:items-end max-[640px]:p-0"
     >
-      <div
-        aria-hidden="true"
-        phx-click={@on_cancel}
-        phx-target={@target}
-        class="absolute inset-0 bg-[#17161a]/40"
-      />
+      <div aria-hidden="true" class="absolute inset-0 bg-[#17161a]/40" />
       <form
         id={@id <> "-dialog"}
         role="dialog"

@@ -64,9 +64,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
   `answer`, `answer_label`, `confirm_label`, `loading_label`, `cancel_label`) about `subject`
   (what its functions are given), keeping `run` and its `params` for when it is answered.
 
-  With `cancel_event:` in `confirm`, closing the window (its Cancel, the backdrop or Escape) runs
-  that event of the page with the same `params` instead of only closing it: a choice of two ways,
-  both of which leave the page.
+  With `cancel_event:` in `confirm`, closing the window (its Cancel, Escape, or the backdrop of a
+  question with no reason to write) runs that event of the page with the same `params` instead of
+  only closing it: a choice of two ways, both of which leave the page.
   """
   @spec ask(Phoenix.LiveView.Socket.t(), keyword(), term(), run(), map()) ::
           Phoenix.LiveView.Socket.t()
@@ -130,11 +130,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
       phx-key="escape"
       class="fixed inset-0 z-[60] flex items-center justify-center px-6 py-8 max-[640px]:items-end max-[640px]:p-0"
     >
-      <div
-        aria-hidden="true"
-        phx-click="question_cancel"
-        class="absolute inset-0 bg-[#17161a]/40"
-      />
+      <div aria-hidden="true" class="absolute inset-0 bg-[#17161a]/40" />
       <form
         id={@id <> "-dialog"}
         role="alertdialog"
