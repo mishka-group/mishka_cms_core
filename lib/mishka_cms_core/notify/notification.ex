@@ -10,9 +10,10 @@ defmodule MishkaCmsCore.Notify.Notification do
   (`user_id == actor(:id)`) and the feed is a single indexed lookup. Notifications are
   transient personal state — no archival, no PaperTrail versions (like `Accounts.Token`).
 
-  Tenancy: `site_id` is the **recipient's** site (`nil` for master users, who read
-  unscoped and are still confined to their own rows by the policy). The site an event
-  *concerns* is carried in `metadata` for display, never in `site_id`.
+  Tenancy: `site_id` is the recipient's own site, and for a master the site the event concerns
+  (`nil` when it concerns none), so a master's rows come from every site
+  (`MishkaCmsCore.Notify.Delivery`). `MishkaCmsCore.Notify.shown/2` says which of them the bell and
+  the inbox show, and the policy keeps everybody to their own.
 
   Two nullable timestamps drive the standard UX with zero extra machinery:
 
@@ -320,6 +321,13 @@ defmodule MishkaCmsCore.Notify.Notification do
         visible fn record, user -> record.user_id == user.id end
       end
 
+      # The rows the bell counts. Rows that arrive or change live are read through it too.
+      hooks do
+        on_load fn query, state ->
+          {:cont, MishkaCmsCore.Notify.shown(query, state.current_user)}
+        end
+      end
+
       empty_state message: dgettext_noop("mishka_gervaz", "You have no notifications."),
                   icon: "hero-bell"
 
@@ -425,7 +433,7 @@ defmodule MishkaCmsCore.Notify.Notification do
     end
 
     action :mark_all_read, :boolean do
-      description "Marks every one of the reader's unread notifications as read, as the bell's and the inbox's Mark all read do. Answers true."
+      description "Marks every unread notification the reader's bell and inbox show as read, as their Mark all read does. Answers true."
 
       run fn _input, context ->
         :ok = MishkaCmsCore.Notify.mark_all_read(context.actor)

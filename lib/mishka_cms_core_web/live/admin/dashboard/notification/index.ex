@@ -9,9 +9,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Notification.Index do
   A thin shell over a MishkaGervaz table: the table (columns, filters, row/bulk actions, pagination,
   the card template) is declared on the `MishkaCmsCore.Notify.Notification` resource, so the inbox
   gets Ash-backed filtering/sorting/pagination for free and the per-user policy keeps a user to their
-  own rows. Mark-read/unread and delete run as the resource's Ash actions through Gervaz — no
-  per-action wiring here; reading a row decrements the topbar bell's unread badge. The table's
-  `realtime` follows the account's notifications, which `MishkaCmsCore.Notify.LiveHooks` hands it: a
+  own rows. It lists what the bell counts (`MishkaCmsCore.Notify.shown/2`): with a site picked in the
+  top bar, a master has that site's notifications and those of no site. Mark-read/unread and delete
+  run as the resource's Ash actions through Gervaz — no per-action wiring here; reading a row
+  decrements the topbar bell's unread badge. The table's `realtime` follows the account's notifications, which `MishkaCmsCore.Notify.LiveHooks` hands it: a
   notification arriving, read or removed in another tab, and "Mark all read".
 
   See `MishkaCmsCore.Notify.Notification` (the `mishka_gervaz` block) and
