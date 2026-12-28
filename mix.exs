@@ -110,7 +110,7 @@ defmodule MishkaCmsCore.MixProject do
       {:telemetry_metrics, "~> 1.2"},
       {:telemetry_poller, "~> 1.3"},
       {:esbuild, "~> 0.10"},
-      {:tailwind, "~> 0.5"},
+      {:tailwind, "~> 0.5.3"},
       {:igniter_js, "~> 0.5"},
       {:igniter_css, "~> 1.2"},
       {:ex_brotli, "~> 0.6"},
