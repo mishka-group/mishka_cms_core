@@ -36,6 +36,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
   why, in a few words."; otherwise the answer runs the kept event with the words in its params as
   `"reason"` (an empty text when none was given). A question that asks why runs a page event, not a
   function.
+
+  Its Cancel and Escape ask "Discard your changes?" while words stand in the box, over the question:
+  Keep editing goes back to it with the words, Discard closes both. With an empty box it closes at
+  once, and one with a `cancel_event:` runs that event as it is, since its Cancel is a choice.
   """
 
   use Phoenix.Component
@@ -117,7 +121,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
   attr :question, :map, default: nil
   attr :id, :string, default: "admin-question"
 
+  attr :under?, :boolean,
+    default: false,
+    doc: "whether another question is open over this one and hears Escape alone"
+
   @spec window(map()) :: Phoenix.LiveView.Rendered.t()
+  def window(%{question: %{over: %{}}} = assigns) do
+    assigns = assign(assigns, :ui, @ui)
+
+    ~H"""
+    <.window question={@question.over} id={@id} under? />
+    <Question.window question={@question} id={@id <> "-discard"} ui={@ui} />
+    """
+  end
+
   def window(%{question: %{reason: %{}}} = assigns) do
     ~H"""
     <div
@@ -126,7 +143,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
       data-tone={@question.tone}
       phx-hook="MishkaGervaz.UIAdapters.Tailwind.QuestionFocus"
       data-focus={"#" <> @id <> "-reason"}
-      phx-window-keydown="question_cancel"
+      phx-window-keydown={!@under? && "question_cancel"}
       phx-key="escape"
       class="fixed inset-0 z-[60] flex items-center justify-center px-6 py-8 max-[640px]:items-end max-[640px]:p-0"
     >
@@ -215,6 +232,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
   defp tone_class(:info), do: "bg-[linear-gradient(140deg,#625ee0,#4f4bcc)] hover:opacity-95"
   defp tone_class(_danger), do: "bg-[#b3445c] hover:bg-[#9c3a50]"
 
+  defp answer("question_cancel", _params, %{assigns: %{question: %{over: under}}} = socket),
+    do: {:halt, assign(socket, :question, under)}
+
   defp answer(
          "question_cancel",
          _params,
@@ -223,6 +243,21 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
        when is_binary(event) do
     closed = assign(socket, :question, nil)
     {:halt, run(closed, %{question | event: event})}
+  end
+
+  defp answer(
+         "question_cancel",
+         _params,
+         %{assigns: %{question: %{reason: %{}} = asked}} = socket
+       ) do
+    case String.trim(asked.typed || "") do
+      "" ->
+        {:halt, assign(socket, :question, nil)}
+
+      _words ->
+        body = gettext("What you typed in this window is lost.")
+        {:halt, socket |> discard(body, & &1) |> over(asked)}
+    end
   end
 
   defp answer("question_cancel", _params, socket), do: {:halt, assign(socket, :question, nil)}
@@ -272,6 +307,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
 
   defp answer(event, _params, socket) when event in @events, do: {:halt, socket}
   defp answer(_event, _params, socket), do: {:cont, socket}
+
+  defp over(%{assigns: %{question: question}} = socket, asked),
+    do: assign(socket, :question, Map.put(question, :over, asked))
 
   defp run(socket, %{event: run}) when is_function(run, 1), do: run.(socket)
 
