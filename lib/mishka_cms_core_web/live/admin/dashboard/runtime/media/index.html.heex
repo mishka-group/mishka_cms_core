@@ -20,6 +20,8 @@ SPDX-License-Identifier: Apache-2.0
     :if={@media_writer?}
     id="media-upload-card"
     tabindex="-1"
+    phx-window-keydown={cancel_upload()}
+    phx-key="Escape"
     class="mb-6 scroll-mt-[80px] rounded-[16px] border border-[#ecebe6] bg-white p-[18px] shadow-[0_1px_2px_rgba(30,28,24,0.04)] focus:outline-none"
   >
     <.live_component

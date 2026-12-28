@@ -24,6 +24,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   A file chosen and not uploaded yet, and what is typed in either form, is asked about before it is
   lost: by the folder window's close button and Escape (`MishkaCmsCoreWeb.Live.Admin.Windows`), and
   by a link off the page (`MishkaCmsCoreWeb.Live.Admin.Leave`). Another folder keeps the upload form.
+  Its Cancel, and Escape while the focus is in it, ask too and make it a new upload again.
 
   The folder is the only thing the rail reads again for: the gallery's own filters, sort and page
   patch the same URL and leave it as it is.
@@ -33,7 +34,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
   on_mount MishkaCmsCore.Accounts.AdminSite
   require Ash.Query
   import MishkaCmsCore.Runtime.Helpers, only: [short: 1]
-  alias Phoenix.LiveView.AsyncResult
+  alias Phoenix.LiveView.{AsyncResult, JS}
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Accounts.User
   alias MishkaCmsCore.Runtime.{Media, MediaCategory}
@@ -50,6 +51,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
     do: MishkaGervaz.Resource.Info.Form.component_id(MediaCategory)
 
   @media_form "media_form"
+
+  # Escape presses the form's own Cancel, after a change its focused field still waits to send. Only
+  # while the focus is in the card: an Escape for a window, or in the gallery's search, is not its.
+  defp cancel_upload do
+    "media-upload-card"
+    |> Windows.send_typing()
+    |> JS.dispatch("click",
+      to: ~s(#media-upload-card:focus-within [phx-click*='"event":"cancel"'])
+    )
+  end
 
   defp privacy_flash(socket, nil), do: socket
   defp privacy_flash(socket, notice), do: put_flash(socket, :notice, notice)
@@ -367,6 +378,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Media.Index do
      |> Windows.close(@category_form_modal)
      |> put_flash(:success, gettext("Saved successfully"))}
   end
+
+  # The upload form stands in the page: it is a new upload again, and nothing closes.
+  def handle_info({:form_cancelled, Media}, socket), do: {:noreply, socket}
 
   def handle_info({:form_cancelled, _resource}, socket) do
     {:noreply,
