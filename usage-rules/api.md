@@ -44,7 +44,9 @@ What another package may call. A module that is not here and has `@moduledoc fal
 | the same in core's `modal/1` and `DetailModal.shell/1` | `request_close={Windows.ask_close(id, :modal)}`, `Windows.open(socket, id, :modal)` |
 | the same before a button replaces the form in an open window | `Windows.before_loss/3` |
 | the same before a gervaz form's own Cancel drops what was typed | `events MishkaCmsCoreWeb.Live.Admin.CancelAsks` in the resource's `form`, with the hook `on_cancel fn state -> state end` |
-| the same question before a link, Back or a closed tab leaves the page | `MishkaCmsCoreWeb.Live.Admin.Leave` |
+| the same question before a link, Back or a closed tab leaves the page | `MishkaCmsCoreWeb.Live.Admin.Leave`, with `attach(params: ["tab"])` where the page's query draws the form |
+| the same before an event of the page opens another address of it | `Leave.open/2` |
+| a form the page draws anew counts no more; a page load after a save asks nothing | `Leave.forget/1`, `Leave.let_go/1` |
 | a confirm, with a reason or a word to type | `MishkaCmsCoreWeb.Live.Admin.Ask` |
 | a block that loads by itself | `MishkaCmsCoreWeb.Live.Admin.Panel` |
 | picked rows, names of address keys, steps | `MishkaCmsCoreWeb.Live.Admin.Picked`, `UrlNames` and `Stepper` beside it |
