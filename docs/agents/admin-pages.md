@@ -234,9 +234,9 @@ new one has a `@doc`, a test and its line in `usage-rules/api.md`:
 | A block that reads by itself, with "Try again" | `MishkaCmsCoreWeb.Live.Admin.Panel` |
 | Window, drawer, discard guard | `MishkaCmsCoreWeb.Live.Admin.Windows` (`drawer/1`, `open(socket, id, :drawer)`; `:modal` or `:drawn` for `modal/1` and `DetailModal.shell/1` with `request_close`; `before_loss/3` for a button that takes a form away) |
 | A form's Cancel that asks before it drops what was typed | `MishkaCmsCoreWeb.Live.Admin.CancelAsks`, named by the resource's `form` (`events`, with the `on_cancel` hook), on a page with `Windows` and a form with `notify_dirty` |
-| "Discard your changes?" on the way off a page: a link, Back, a closed tab | `MishkaCmsCoreWeb.Live.Admin.Leave` (`attach/1`, `guard/1`), after `Windows.attach` |
+| "Discard your changes?" on the way off a page: a link, Back, a closed tab | `MishkaCmsCoreWeb.Live.Admin.Leave` (`attach/2`, `guard/1`), after `Windows.attach`; `params:` names the query parameters that draw a form (`tab`), `changed?:` and `discarded:` are for a page that keeps what is typed itself, `open/2` is for an address an event opens, `forget/1` for a form drawn anew, `let_go/1` for a page load after a save |
 | Confirm, a reason, a word to type | `MishkaCmsCoreWeb.Live.Admin.Ask` (`reason:`, `answer:`) |
-| Address names, picked rows | `UrlNames`, `Picked` (same folder) |
+| Address names, picked rows | `UrlNames` (`others:` names any parameter of the table's `url_sync` it has no name for), `Picked` (same folder) |
 | Sidebar count | `MishkaCmsCore.Sidebar.Counts` |
 | A file handed to the browser | `MishkaCmsCoreWeb.DownloadController` |
 | Overview cards | `MishkaCmsCore.Dashboard.Widget` |

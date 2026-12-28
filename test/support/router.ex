@@ -61,6 +61,16 @@ defmodule MishkaCmsCore.TestRouter do
     plug MishkaCmsCore.Runtime.Plugs.LanguagePlug, live_view: MishkaCmsWeb.RuntimeLive
   end
 
+  # A page of its own, with no site behind it.
+  pipeline :page do
+    plug :route_accepts, ["html"]
+    plug :fetch_session
+    plug :fetch_live_flash
+    plug :put_root_layout, html: {MishkaCmsCore.TestLayouts, :root}
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+  end
+
   # The CMS's `:extension_api` pipeline, less its host-only install and offline gates: the site
   # from the host, a session read and never written, no CSRF check and no sign-in.
   # sobelow_skip ["Config.CSRF"]
@@ -122,6 +132,15 @@ defmodule MishkaCmsCore.TestRouter do
       session: {MishkaCmsCore.Runtime.LocaleRouting, :admin_session, []},
       on_mount: {MishkaCmsCore.LiveUserAuth, :live_user_required} do
       live "/", MishkaCmsCore.Test.BoardLensHostLive
+    end
+  end
+
+  # A page with forms that asks before it is left; it needs no site and nobody signed in.
+  scope "/_leave" do
+    pipe_through [:page]
+
+    live_session :test_leave do
+      live "/:kind", MishkaCmsCore.Test.LeaveHostLive
     end
   end
 

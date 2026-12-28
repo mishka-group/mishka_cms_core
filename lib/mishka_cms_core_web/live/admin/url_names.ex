@@ -29,6 +29,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.UrlNames do
     * `:filters` - the table's filters, each read from the parameter of the same name
     * `:template` - `{param, %{word => template name}}`: the parameter that picks the template
     * `:page`, `:page_size` - the parameters of the page and its size
+    * `:others` - any other parameter of the table's `url_sync`, by the name gervaz gives it after the
+      prefix, each `{param, %{word => value}}` as `:template` is: `[sort: {"order", %{"newest" =>
+      "inserted_at:desc"}}]` reads `?order=newest` as `?wf_sort=inserted_at:desc`. A word that is not
+      named reads as missing
     * `:defaults` - a value a parameter takes when the address leaves it out
 
   `query/1` writes a map of such parameters back as an address's query, without the empty ones.
@@ -47,9 +51,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.UrlNames do
 
     params
     |> filters(prefix, Keyword.get(names, :filters, []))
-    |> put(prefix <> "_template", template(params, Keyword.get(names, :template)))
+    |> put(prefix <> "_template", value(params, Keyword.get(names, :template)))
     |> put(prefix <> "_page", Map.get(params, Keyword.get(names, :page, "page")))
     |> put(prefix <> "_page_size", Map.get(params, Keyword.get(names, :page_size, "per")))
+    |> others(params, prefix, Keyword.get(names, :others, []))
     |> UrlSync.decode(uri, resource)
   end
 
@@ -70,9 +75,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.UrlNames do
         do: {"#{prefix}_filter_#{name}", value}
   end
 
-  defp template(_params, nil), do: nil
+  defp others(own, params, prefix, names) do
+    for {name, words} <- names,
+        reduce: own,
+        do: (own -> put(own, "#{prefix}_#{name}", value(params, words)))
+  end
 
-  defp template(params, {param, words}) do
+  defp value(_params, nil), do: nil
+
+  defp value(params, {param, words}) do
     case Map.fetch(words, Map.get(params, param)) do
       {:ok, name} -> to_string(name)
       :error -> nil
