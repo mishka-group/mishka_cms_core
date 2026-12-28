@@ -1058,7 +1058,7 @@ msgstr ""
 msgid "Applying essential settings"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:243
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:245
 #, elixir-autogen, icu-format
 msgid "Archive"
 msgstr ""
@@ -1696,7 +1696,7 @@ msgid "Could not load activity"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:274
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:135
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:137
 #, elixir-autogen, icu-format
 msgid "Could not load folders"
 msgstr ""
@@ -2307,7 +2307,7 @@ msgstr ""
 msgid "Focus first"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:91
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:93
 #, elixir-autogen, icu-format
 msgid "Folders"
 msgstr ""
@@ -3032,7 +3032,7 @@ msgid "Live sync enabled"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:814
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:388
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:390
 #, elixir-autogen, icu-format
 msgid "Load more"
 msgstr ""
@@ -3063,8 +3063,8 @@ msgstr ""
 msgid "Loading versions…"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:277
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:386
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:279
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:388
 #, elixir-autogen, icu-format
 msgid "Loading..."
 msgstr ""
@@ -3247,7 +3247,7 @@ msgstr ""
 msgid "Media Category"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:67
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:78
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:9
 #, elixir-autogen, icu-format
 msgid "Media Library"
@@ -3979,7 +3979,7 @@ msgstr ""
 msgid "Performance Metrics"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:368
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:370
 #, elixir-autogen, icu-format
 msgid "Permanently Delete"
 msgstr ""
@@ -4394,7 +4394,7 @@ msgstr ""
 msgid "Reset your password"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:353
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:355
 #: lib/mishka_cms_core_web/templates/version_history.ex:275
 #, elixir-autogen, icu-format
 msgid "Restore"
@@ -4524,9 +4524,9 @@ msgstr ""
 msgid "Saved automatically"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:349
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:360
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:368
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:371
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:379
 #, elixir-autogen, icu-format
 msgid "Saved successfully"
 msgstr ""
@@ -5888,12 +5888,12 @@ msgstr ""
 msgid "Versions"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:115
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:117
 #, elixir-autogen, icu-format
 msgid "View Active"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:116
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:118
 #, elixir-autogen, icu-format
 msgid "View Archived"
 msgstr ""
@@ -8266,13 +8266,13 @@ msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:945
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:953
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:48
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:52
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:50
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:54
 #, elixir-autogen, icu-format
 msgid "All media"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:306
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:308
 #, elixir-autogen, icu-format
 msgid "Could not load archived folders"
 msgstr ""
@@ -8282,24 +8282,24 @@ msgstr ""
 msgid "Could not save."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:189
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:200
 #, elixir-autogen, icu-format
 msgid "Folder archived."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:260
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:271
 #, elixir-autogen, icu-format
 msgid "Folder deleted for good."
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:932
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:227
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:38
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:40
 #, elixir-autogen, icu-format
 msgid "Folder path"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:239
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.ex:250
 #, elixir-autogen, icu-format
 msgid "Folder restored."
 msgstr ""
@@ -8319,22 +8319,22 @@ msgstr ""
 msgid "It is already here."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:279
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:281
 #, elixir-autogen, icu-format
 msgid "Load more folders"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:301
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:303
 #, elixir-autogen, icu-format
 msgid "Loading archived folders..."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:131
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:133
 #, elixir-autogen, icu-format
 msgid "Loading folders..."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:231
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:233
 #, elixir-autogen, icu-format
 msgid "Move"
 msgstr ""
@@ -8359,18 +8359,18 @@ msgstr ""
 msgid "Moved “{$name}” to the top level."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:100
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:102
 #, elixir-autogen, icu-format
 msgid "New folder here"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:326
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:328
 #, elixir-autogen, icu-format
 msgid "No archived folders"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:283
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:169
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:171
 #, elixir-autogen, icu-format
 msgid "No folders in here."
 msgstr ""
@@ -8380,7 +8380,7 @@ msgstr ""
 msgid "Open the folder it goes in, then press Move here."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:211
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:213
 #, elixir-autogen, icu-format
 msgid "Rename"
 msgstr ""
@@ -8390,17 +8390,17 @@ msgstr ""
 msgid "Saving…"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:58
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:60
 #, elixir-autogen, icu-format
 msgid "That folder is no longer in the library."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:157
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:159
 #, elixir-autogen, icu-format
 msgid "Up one level"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:291
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:293
 #, elixir-autogen, icu-format
 msgid "Viewing archived folders"
 msgstr ""
@@ -10285,7 +10285,7 @@ msgid "Keep editing"
 msgstr ""
 
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/page/index.ex:378
-#: lib/mishka_cms_core_web/live/admin/leave.ex:113
+#: lib/mishka_cms_core_web/live/admin/leave.ex:221
 #: lib/mishka_cms_core_web/live/admin/windows.ex:356
 #, elixir-autogen, icu-format
 msgid "What you typed in this window is lost."
@@ -11073,7 +11073,7 @@ msgstr ""
 msgid "An authenticator is already set up. Turn it off to set up another one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:241
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:243
 #, elixir-autogen, icu-format
 msgid "Archive the folder “{$name}”?"
 msgstr ""
@@ -11093,7 +11093,7 @@ msgstr ""
 msgid "Delete the job “{$job}”?"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:363
+#: lib/mishka_cms_core_web/live/admin/dashboard/runtime/media/index.html.heex:365
 #, elixir-autogen, icu-format
 msgid "Permanently delete the folder “{$name}”? This cannot be undone."
 msgstr ""
@@ -11158,7 +11158,7 @@ msgstr ""
 msgid "What you typed or chose in this form is lost."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/leave.ex:114
+#: lib/mishka_cms_core_web/live/admin/leave.ex:222
 #, elixir-autogen, icu-format
 msgid "What you typed or chose on this page is lost."
 msgstr ""
