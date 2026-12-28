@@ -37,6 +37,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
   use Phoenix.Component
   use Gettext, backend: MishkaCmsCore.Gettext
 
+  alias MishkaCmsCore.Localized
   alias MishkaCmsCoreWeb.Live.Admin.PageParts
   alias Phoenix.LiveView.JS
 
@@ -223,7 +224,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPage do
           ]}
           data-testid={"#{@testid}-#{tab.key}-count"}
         >
-          {tab.count}
+          {Localized.number(tab.count)}
         </span>
       </.dynamic_tag>
     </nav>

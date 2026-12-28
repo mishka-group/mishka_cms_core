@@ -71,6 +71,18 @@ defmodule MishkaCmsCoreWeb.Live.Admin.RecordPageTest do
     assert text(doc, "#body") == "The tab's body"
   end
 
+  test "a tab's count of a thousand or more is written in the reader's language" do
+    assigns = %{}
+
+    html =
+      rendered_to_string(~H"""
+      <RecordPage.tabs tabs={[%{key: "calls", label: "Calls", count: 1229, patch: "?"}]} tab="calls" />
+      """)
+
+    assert html |> LazyHTML.from_fragment() |> text("[data-testid=record-tabs-calls-count]") ==
+             "1,229"
+  end
+
   test "a record that is not here says so and links back to its list" do
     assigns = %{}
 

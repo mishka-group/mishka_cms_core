@@ -33,7 +33,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Leave do
   A link or Back that changes one of them, or the path, asks; one that keeps them all goes at once,
   over an open window too, which stays as it was. Once such an address opened, the inline forms of
   the one before are gone and count no more, and a question that was open over it goes too, with the
-  window it was about: that is a second Back.
+  window it was about. A second Back does not get there: the guard keeps the page, and the question
+  open, while something typed would go with it.
 
   ## What a page does itself
 
