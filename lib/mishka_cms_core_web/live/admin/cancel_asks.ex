@@ -24,6 +24,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.CancelAsks do
         submit MyExtension.PriceSubmit
       end
 
+  Give the form the `on_cancel` hook (`on_cancel fn state -> state end`) with it: a form without one
+  tells the page nothing, and Cancel of an edit opens the same record again.
+
   A client command of the form's Cancel (`hooks`' `js on_cancel`) runs on the press, before anybody
   is asked: what closes the form belongs to the page's `{:form_cancelled, resource}`.
   """

@@ -238,6 +238,14 @@ defmodule MishkaCmsCoreWeb.Test.UnsavedChangesTest do
   describe "Cancel of the media library's form" do
     @description "#{@upload} [name='form[description]']"
 
+    @name "#{@upload} [name='form[name]']"
+
+    # A new upload takes files; a file's name is in the form of an edit alone.
+    defp assert_new_upload(view) do
+      refute has_element?(view, @name)
+      assert has_element?(view, "#{@upload} input[type=file]")
+    end
+
     defp edit(view, media) do
       press(view, "button[title='Edit'][phx-click*='#{media.id}']")
     end
@@ -259,8 +267,9 @@ defmodule MishkaCmsCoreWeb.Test.UnsavedChangesTest do
         view |> element(@question) |> render_submit()
         settle(view)
 
-        assert view |> element(@description) |> render() =~ "Before"
+        assert_new_upload(view)
         assert has_element?(view, "#{@guard}[data-armed=false]")
+        assert view |> edit(media) |> element(@description) |> render() =~ "Before"
       end
     end
 
@@ -273,11 +282,34 @@ defmodule MishkaCmsCoreWeb.Test.UnsavedChangesTest do
       assert has_element?(view, "#{@guard}[data-armed=false]")
     end
 
-    test "asks nothing while nothing changed", ctx do
+    test "asks nothing while nothing changed, and takes the file out of the form", ctx do
       media = create_media!(site_id: ctx.site.id, description: "Before")
-      view = ctx |> visit(@medias) |> edit(media) |> cancel(@upload)
+      view = ctx |> visit(@medias) |> edit(media)
+      assert has_element?(view, @name)
 
+      cancel(view, @upload)
       refute has_element?(view, @question)
+      assert_new_upload(view)
+    end
+
+    test "is pressed by Escape in the form, once what was typed is sent", ctx do
+      media = create_media!(site_id: ctx.site.id, description: "Before")
+      view = ctx |> visit(@medias) |> edit(media)
+
+      assert [["dispatch", blur], ["dispatch", _focusout], ["dispatch", click]] =
+               view
+               |> element("#media-upload-card[phx-key=Escape]")
+               |> render()
+               |> LazyHTML.from_fragment()
+               |> LazyHTML.attribute("phx-window-keydown")
+               |> hd()
+               |> JSON.decode!()
+
+      assert %{"event" => "blur", "to" => "#media-upload-card " <> _field} = blur
+      assert %{"event" => "click", "to" => "#media-upload-card:focus-within " <> button} = click
+
+      view |> element("#media-upload-card #{button}", "Cancel") |> render_click()
+      view |> settle() |> assert_new_upload()
     end
   end
 

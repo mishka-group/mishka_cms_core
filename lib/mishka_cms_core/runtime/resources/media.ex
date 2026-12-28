@@ -983,6 +983,11 @@ defmodule MishkaCmsCore.Runtime.Media do
       end
 
       events MishkaCmsCoreWeb.Live.Admin.CancelAsks
+
+      # With it Cancel of an edit takes the file out of the form, which is a new upload again.
+      hooks do
+        on_cancel fn state -> state end
+      end
     end
   end
 
