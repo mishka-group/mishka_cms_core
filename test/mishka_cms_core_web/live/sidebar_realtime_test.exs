@@ -365,6 +365,19 @@ defmodule MishkaCmsCoreWeb.Test.SidebarRealtimeTest do
 
       assert shown_count(view) == "7"
     end
+
+    test "a thousand or more is written in the reader's language, for a screen reader too",
+         %{site: site} do
+      Counts.put("nested.inbox", 1096)
+      :sys.get_state(Counts)
+      on_exit(fn -> Counts.put("nested.inbox", 0) end)
+
+      view = open("localhost", "many@example.com", site.id, @other_page)
+
+      assert shown_count(view) == "1,096"
+      said = "1,096 messages not read"
+      assert has_element?(view, "#{@chip}[title='#{said}'][aria-label='#{said}']")
+    end
   end
 
   describe "a count that belongs to a site" do
