@@ -1302,7 +1302,7 @@ msgstr ""
 msgid "CSS Bundle"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:186
+#: lib/mishka_cms_core_web/live/admin/ask.ex:203
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1051
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:338
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1232
@@ -1924,7 +1924,7 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:109
+#: lib/mishka_cms_core_web/live/admin/ask.ex:113
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:365
 #, elixir-autogen, icu-format
 msgid "Discard"
@@ -3094,7 +3094,7 @@ msgstr ""
 msgid "Locked"
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2764
+#: lib/mishka_cms_core/accounts/user.ex:2796
 #, elixir-autogen, icu-format
 msgid "Logged out successfully"
 msgstr ""
@@ -9084,7 +9084,7 @@ msgstr ""
 msgid "That kit's name is not valid — use lowercase letters, numbers, - and _, start with a letter or a number, and stay within 64 characters."
 msgstr ""
 
-#: lib/mishka_cms_core/accounts/user.ex:2759
+#: lib/mishka_cms_core/accounts/user.ex:2791
 #, elixir-autogen, icu-format
 msgid "You could not be logged out. Try again."
 msgstr ""
@@ -10248,7 +10248,7 @@ msgstr ""
 msgid "This sign-in link was used already or has ended. Send yourself a new one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:106
+#: lib/mishka_cms_core_web/live/admin/ask.ex:110
 #, elixir-autogen, icu-format
 msgid "Discard your changes?"
 msgstr ""
@@ -10279,13 +10279,14 @@ msgstr ""
 msgid "The list could not be read."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:110
+#: lib/mishka_cms_core_web/live/admin/ask.ex:114
 #, elixir-autogen, icu-format
 msgid "Keep editing"
 msgstr ""
 
+#: lib/mishka_cms_core_web/live/admin/ask.ex:258
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/page/index.ex:378
-#: lib/mishka_cms_core_web/live/admin/leave.ex:221
+#: lib/mishka_cms_core_web/live/admin/leave.ex:222
 #: lib/mishka_cms_core_web/live/admin/windows.ex:356
 #, elixir-autogen, icu-format
 msgid "What you typed in this window is lost."
@@ -10336,7 +10337,7 @@ msgstr ""
 msgid "Last answer"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:253
+#: lib/mishka_cms_core_web/live/admin/ask.ex:288
 #, elixir-autogen, icu-format
 msgid "Please say why, in a few words."
 msgstr ""
@@ -10378,7 +10379,7 @@ msgstr ""
 msgid "Tries"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:91
+#: lib/mishka_cms_core_web/live/admin/ask.ex:95
 #, elixir-autogen, icu-format
 msgid "Why"
 msgstr ""
@@ -10469,7 +10470,7 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/record_page.ex:257
+#: lib/mishka_cms_core_web/live/admin/record_page.ex:258
 #, elixir-autogen, icu-format
 msgid "More actions"
 msgstr ""
@@ -10484,7 +10485,7 @@ msgstr ""
 msgid "This part could not be read."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/record_page.ex:139
+#: lib/mishka_cms_core_web/live/admin/record_page.ex:140
 #, elixir-autogen, icu-format
 msgid "Trail"
 msgstr ""
@@ -11158,7 +11159,7 @@ msgstr ""
 msgid "What you typed or chose in this form is lost."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/leave.ex:222
+#: lib/mishka_cms_core_web/live/admin/leave.ex:223
 #, elixir-autogen, icu-format
 msgid "What you typed or chose on this page is lost."
 msgstr ""

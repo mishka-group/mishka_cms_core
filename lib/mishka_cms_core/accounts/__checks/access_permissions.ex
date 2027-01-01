@@ -79,6 +79,8 @@ defmodule MishkaCmsCore.Accounts.Checks.AccessPermissions do
 
   import Ash.Expr, only: [expr: 1]
 
+  require Ash.Query
+
   alias MishkaCmsCore.Runtime.Resources.Validations.TenantContext
 
   @separator ":"
@@ -167,6 +169,21 @@ defmodule MishkaCmsCore.Accounts.Checks.AccessPermissions do
   """
   @spec covers?(String.t(), String.t()) :: boolean()
   def covers?(permission, action), do: permitted?(action: action, permission: permission)
+
+  @doc """
+  The accounts of `query` that may do what the permission of `id` opens: they hold it, or a wildcard
+  above it (`covers?/2`). Nobody for an id of no permission. One query for the permission's name.
+  """
+  @spec holding(Ash.Query.t(), String.t()) :: Ash.Query.t()
+  def holding(query, id) do
+    case Ash.get(MishkaCmsCore.Accounts.Permission, id, authorize?: false, error?: false) do
+      {:ok, %{name: required}} ->
+        Ash.Query.filter(query, exists(permissions, ^covers_expr(expr(name), required)))
+
+      _none ->
+        Ash.Query.filter(query, false)
+    end
+  end
 
   @doc """
   `covers?/2` as an expression the database evaluates, for a read that matches permissions row by
