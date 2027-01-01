@@ -48,7 +48,8 @@ defmodule MishkaCmsCore.Test.Plugins.NestedMenu do
                     parent: "nested",
                     order: (index + 1) * 10,
                     permissions: [(name == "secret" && "admin:dashboard:probe_secret") || @shop],
-                    count_permissions: @count_permissions[name]
+                    count_permissions: @count_permissions[name],
+                    count_label: (name == "inbox" && "messages not read") || nil
                   }
                   | Enum.map(Enum.with_index(Map.get(@grandchildren, name, [])), fn {sub, at} ->
                       %{

@@ -416,10 +416,42 @@ defmodule MishkaCmsCore.Accounts.User do
           min_chars 1
           page_size 15
           restricted true
+          include_nil dgettext_noop("mishka_gervaz", "Global")
+
+          # "Global" is the accounts of no site, the masters.
+          apply fn query, picked, _state ->
+            {global, ids} =
+              picked |> List.wrap() |> Enum.split_with(&(&1 in ["__nil__", :nil_value]))
+
+            case global do
+              [] -> Ash.Query.filter(query, site_id in ^ids)
+              _global -> Ash.Query.filter(query, is_nil(site_id) or site_id in ^ids)
+            end
+          end
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Site") end
             placeholder fn -> dgettext("mishka_gervaz", "Search sites...") end
+          end
+        end
+
+        # Who may do what the permission opens: a wildcard above it (`*`, `admin:*`) counts too.
+        filter :holds, :relation do
+          virtual true
+          resource MishkaCmsCore.Accounts.Permission
+          mode :search
+          display_field :name
+          search_field :name
+          min_chars 1
+          page_size 15
+
+          apply fn query, id, _state ->
+            MishkaCmsCore.Accounts.Checks.AccessPermissions.holding(query, id)
+          end
+
+          ui do
+            label fn -> dgettext("mishka_gervaz", "Permission") end
+            placeholder fn -> dgettext("mishka_gervaz", "Search permissions...") end
           end
         end
       end

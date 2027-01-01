@@ -794,19 +794,19 @@ defmodule MishkaCmsCore.Layouts do
   attr :label, :string, default: nil, doc: "what the number counts, the item's `count_label`"
 
   defp count_chip(%{count: {number, tone}} = assigns) when is_integer(number) and number > 0 do
-    assigns = assign(assigns, number: number, tone: tone)
+    assigns = assign(assigns, shown: Localized.number(number), tone: tone)
 
     ~H"""
     <span
       data-count={@key}
-      title={@label && "#{@number} #{@label}"}
-      aria-label={@label && "#{@number} #{@label}"}
+      title={@label && "#{@shown} #{@label}"}
+      aria-label={@label && "#{@shown} #{@label}"}
       class={[
         "shrink-0 rounded-full px-[7px] py-px text-[10px] font-extrabold leading-[1.45]",
         (@tone == :attention && "bg-[#fdf3dc] text-[#8a5a00]") || "bg-[#eceae4] text-[#3a382f]"
       ]}
     >
-      {Localized.number(@number)}
+      {@shown}
     </span>
     """
   end

@@ -95,7 +95,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.LeaveTest do
       refute armed?(view)
     end
 
-    test "a second Back takes the question along, and the window it was about", %{conn: conn} do
+    test "an address that opens under the question takes it along, and the window it was about",
+         %{conn: conn} do
       view = conn |> visit(@named) |> typed_window() |> back(@named <> "?new=1")
       assert asks?(view)
 

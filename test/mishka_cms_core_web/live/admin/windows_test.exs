@@ -113,6 +113,48 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowsTest do
       refute has_element?(view, "[data-role=admin-question]")
       assert state(view) =~ "left=7:Replaced"
     end
+
+    test "asks before Cancel or Escape takes the words, and Keep editing brings them back",
+         %{view: view} do
+      render_click(view, "archive")
+      render_change(view, "question_typed", %{"reason" => "Replaced"})
+      render_click(view, "question_cancel", %{})
+
+      assert has_element?(view, "[data-role=gervaz-question]", "Discard your changes?")
+      assert has_element?(view, "[data-role=admin-question-reason]", "Replaced")
+
+      # Escape belongs to the question on top: the window under it hears none.
+      refute has_element?(view, "[data-role=admin-question][phx-window-keydown]")
+
+      render_click(view, "question_cancel", %{})
+      refute has_element?(view, "[data-role=gervaz-question]")
+      assert has_element?(view, "[data-role=admin-question-reason]", "Replaced")
+
+      render_submit(view, "question_confirm", %{"reason" => "Replaced"})
+      assert state(view) =~ "left=7:Replaced"
+    end
+
+    test "Discard closes both and runs nothing", %{view: view} do
+      render_click(view, "archive")
+      render_change(view, "question_typed", %{"reason" => "Replaced"})
+      render_click(view, "question_cancel", %{})
+      render_submit(view, "question_confirm", %{})
+
+      refute has_element?(view, "[data-role=gervaz-question]")
+      refute has_element?(view, "[data-role=admin-question]")
+      assert state(view) =~ "left=0"
+    end
+
+    test "closes at once with nothing typed, spaces alone included", %{view: view} do
+      for typed <- [nil, "   "] do
+        render_click(view, "archive")
+        if typed, do: render_change(view, "question_typed", %{"reason" => typed})
+        render_click(view, "question_cancel", %{})
+
+        refute has_element?(view, "[data-role=gervaz-question]")
+        refute has_element?(view, "[data-role=admin-question]")
+      end
+    end
   end
 
   describe "a question" do
