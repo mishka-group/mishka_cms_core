@@ -61,7 +61,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
   @translation_modal "page-translation-modal"
 
   @impl true
-  def mount(_params, session, socket) do
+  def mount(_params, _session, socket) do
     socket = assign_new(socket, :current_user, fn -> nil end)
     socket = PreviewHelpers.assign_access(socket, MishkaCmsCore.Runtime.Page)
 
@@ -95,7 +95,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
       |> assign(:translation, nil)
       |> assign(:translation_modal, @translation_modal)
       |> assign(:head_code, nil)
-      |> assign(:head_code_site_id, head_code_site(socket.assigns.current_user, session))
       |> assign(:head_code_writer?, HeadCodes.writes?(socket.assigns.current_user))
 
     {:ok,
@@ -495,7 +494,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
         socket
         |> assign(:head_code, %{
           form: nil,
-          extensions: HeadCodes.from_extensions(socket.assigns.head_code_site_id)
+          extensions: HeadCodeModal.from_extensions(socket.assigns.current_user)
         })
         |> Windows.open(HeadCodeModal.modal_id(), :drawn)
 
@@ -533,12 +532,6 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index do
   end
 
   defp head_code_form(socket, _form), do: socket
-
-  # The site whose extensions the modal lists: a site user's own, else the site the admin is served
-  # on.
-  defp head_code_site(%{site_id: site_id}, _session) when is_binary(site_id), do: site_id
-  defp head_code_site(_user, %{"current_site" => %{id: site_id}}), do: site_id
-  defp head_code_site(_user, _session), do: nil
 
   defp created(socket),
     do:

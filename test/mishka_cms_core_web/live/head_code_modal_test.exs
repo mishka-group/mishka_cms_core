@@ -249,7 +249,7 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
     refute has_element?(view, "#head-code-row-form-#{entry.id}")
   end
 
-  test "lists what extensions add, apart from the site's own", %{conn: conn, site: site} do
+  defp add_from_an_extension do
     {:ok, _} =
       Event.write(%{
         name: HeadCodeItems,
@@ -260,13 +260,69 @@ defmodule MishkaCmsCoreWeb.Test.HeadCodeModalTest do
 
     :ok = EventHandler.do_compile("runtime:page:head", :start, false)
     on_exit(fn -> Event.unregister(:name, HeadCodeItems, false) end)
+  end
 
+  defp second_site! do
+    site = create_site!(name: "second-site", host: "second.test", active: true)
+
+    SiteState.save(%{
+      id: site.id,
+      name: site.name,
+      host: site.host,
+      priority: site.priority,
+      active: true,
+      master: false
+    })
+
+    site
+  end
+
+  defp extensions_of(site), do: "#head-code-extension-sites-site-#{site.id}"
+
+  test "lists what extensions add to every site on All sites, apart from a site's own", %{
+    conn: conn,
+    site: site
+  } do
+    add_from_an_extension()
     entry!(site)
+    other = second_site!()
 
     view = conn |> log_in(admin!(["*"])) |> open() |> open_head_code()
 
-    assert has_element?(view, "#head-code-extensions", "extension-verify")
+    for listed <- [site, other] do
+      assert has_element?(view, extensions_of(listed) <> " [data-role=site-name]", listed.name)
+      assert has_element?(view, extensions_of(listed), "extension-verify")
+    end
+
     refute has_element?(view, "#head-code-extensions", "plausible.io/js/script.js")
+  end
+
+  test "says for each site on All sites that no extension adds anything", %{
+    conn: conn,
+    site: site
+  } do
+    view = conn |> log_in(admin!(["*"])) |> open() |> open_head_code()
+
+    assert has_element?(
+             view,
+             extensions_of(site) <> " [data-role=site-note]",
+             "No extension adds"
+           )
+  end
+
+  test "lists the picked site's extensions alone for a master with one picked", %{
+    conn: conn,
+    site: site
+  } do
+    add_from_an_extension()
+    other = second_site!()
+    master = admin!(["*"])
+    :ok = AdminSite.keep(master, other.id)
+
+    view = conn |> log_in(master) |> open() |> open_head_code()
+    assert has_element?(view, "#head-code-extensions", "extension-verify")
+    refute has_element?(view, "#head-code-extension-sites")
+    refute has_element?(view, extensions_of(site))
   end
 
   test "a page's Configuration tab names the entries that reach it, each opening its form", %{
