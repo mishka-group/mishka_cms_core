@@ -169,7 +169,7 @@ defmodule MishkaCmsCoreWeb.Test.AccountUserSavedTest do
 
       send(view.pid, {:row_action, "edit_user_modal", %{"id" => other.id}})
       render_async(view)
-      view |> element("#user-details-modal [phx-click*='close_window']") |> render_click()
+      view |> element("#user-details-modal-close") |> render_click()
 
       view |> element("#add-user") |> render_click()
 
