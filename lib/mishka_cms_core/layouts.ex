@@ -179,6 +179,10 @@ defmodule MishkaCmsCore.Layouts do
   folded by hand. The branch of the open page is open, and so is the group holding it. Under 980px
   the menu is drawn as one level at a time instead, each level a list `JS` shows or hides, starting
   at the level of the open page.
+
+  There the menu slides in over the page. Escape and a press beside it close it, and the focus goes
+  back to the menu button. The overlay has `data-open` while it is open, so an Escape with the menu
+  closed leaves the focus where it is.
   """
   attr :current_path, :string, default: nil
   attr :current_user, :any, default: nil
@@ -343,14 +347,27 @@ defmodule MishkaCmsCore.Layouts do
 
     <div
       id="admin-nav-overlay"
-      phx-click={
-        JS.remove_class("max-[980px]:translate-x-0!", to: "#admin-sidebar")
-        |> JS.hide(to: "#admin-nav-overlay")
-      }
+      data-close={close_drawer()}
+      phx-click={JS.exec("data-close")}
+      phx-window-keydown={JS.exec("data-close", to: "#admin-nav-overlay[data-open]")}
+      phx-key="Escape"
       class="fixed inset-0 z-[85] hidden bg-[rgba(20,18,26,0.42)]"
     >
     </div>
     """
+  end
+
+  defp open_drawer do
+    JS.add_class("max-[980px]:translate-x-0!", to: "#admin-sidebar")
+    |> JS.show(to: "#admin-nav-overlay")
+    |> JS.set_attribute({"data-open", "true"}, to: "#admin-nav-overlay")
+  end
+
+  defp close_drawer do
+    JS.remove_class("max-[980px]:translate-x-0!", to: "#admin-sidebar")
+    |> JS.hide(to: "#admin-nav-overlay")
+    |> JS.remove_attribute("data-open", to: "#admin-nav-overlay")
+    |> JS.focus(to: "#admin-menu-button")
   end
 
   @inbox "/admin/dashboard/notifications"
@@ -927,10 +944,7 @@ defmodule MishkaCmsCore.Layouts do
         type="button"
         id="admin-menu-button"
         aria-label={gettext("Open menu")}
-        phx-click={
-          JS.add_class("max-[980px]:translate-x-0!", to: "#admin-sidebar")
-          |> JS.show(to: "#admin-nav-overlay")
-        }
+        phx-click={open_drawer()}
         title={gettext("Open menu")}
         class={[
           "hidden size-[39px] shrink-0 items-center justify-center rounded-[11px] border border-[#ecebe6] bg-white text-[#5c5a54] pointer-coarse:size-11 max-[980px]:flex!",

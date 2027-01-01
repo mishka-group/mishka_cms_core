@@ -249,6 +249,13 @@ SPDX-License-Identifier: Apache-2.0
                                 active_scope={@active_scope}
                                 editable={editable}
                               />
+                              <.reset_button
+                                definition={definition}
+                                editable={editable}
+                                active_scope={@active_scope}
+                                value={@form[definition.key].value}
+                                own={@own}
+                              />
                             </div>
                             <div
                               :if={definition.description}
@@ -273,6 +280,7 @@ SPDX-License-Identifier: Apache-2.0
                                   secret_hints={@secret_hints}
                                   field_errors={@field_errors}
                                   current_user={@current_user}
+                                  own={@own}
                                 />
                               </div>
                             </div>
@@ -304,6 +312,13 @@ SPDX-License-Identifier: Apache-2.0
                                 definition={definition}
                                 active_scope={@active_scope}
                                 editable={editable}
+                              />
+                              <.reset_button
+                                definition={definition}
+                                editable={editable}
+                                active_scope={@active_scope}
+                                value={@form[definition.key].value}
+                                own={@own}
                               />
                             </div>
                             <div
@@ -344,6 +359,7 @@ SPDX-License-Identifier: Apache-2.0
                           secret_hints={@secret_hints}
                           field_errors={@field_errors}
                           current_user={@current_user}
+                          own={@own}
                         />
                       <% end %>
                     </div>

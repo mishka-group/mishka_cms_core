@@ -1292,6 +1292,12 @@ defmodule MishkaCmsCore.Runtime.Site do
     publish :permanent_destroy, [[nil, :_pkey], "destroyed"]
   end
 
+  preparations do
+    prepare fn query, _context ->
+      MishkaCmsCore.Accounts.Checks.AccountWithheld.loaded(query)
+    end
+  end
+
   # A Phoenix Only site answers no cross-origin request, so it keeps no origin to allow: whatever
   # writes the site, the form, the JSON:API or code, a switch back to Hybrid or API Only starts
   # with none instead of the ones it had before.

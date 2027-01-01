@@ -18,6 +18,7 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
   alias MishkaCmsCore.Accounts.User
 
+  require Ash.Expr
   require Ash.Query
 
   @account_fields [:email, :name, :confirmed_at, :site_id, :permission_values]
@@ -495,6 +496,24 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
       end
     end
 
+    test "only an admin counts what the account holds", %{user: user, site: site} do
+      admin = create_user_with_permissions!(["admin:dashboard:*"], site_id: site.id)
+      reader = create_user_with_permissions!(["probe:role"], site_id: site.id)
+
+      for {recipient, count} <- [{admin, 1}, {reader, 0}] do
+        caused_by(user, recipient, site)
+
+        assert [%{calculations: asked}] =
+                 MishkaCmsCore.Notify.Notification
+                 |> Ash.Query.for_read(:feed, %{}, actor: recipient, tenant: site.id)
+                 |> Ash.Query.filter(type == "test:caused")
+                 |> Ash.Query.calculate(:held, :integer, Ash.Expr.expr(count(actor.permissions)))
+                 |> Ash.read!(actor: recipient, tenant: site.id, page: false)
+
+        assert asked == %{held: count}
+      end
+    end
+
     test "the user area matches on what the account holds; another area matches nothing", %{
       user: user,
       site: site
@@ -559,21 +578,42 @@ defmodule MishkaCmsCore.Accounts.UserAccountFieldsTest do
       assert [_header, _claims, _signature] = String.split(signed_in.__metadata__.token, ".")
     end
 
-    test "the actor read back from a token is whole, permissions included", %{site: site} do
-      holder =
-        create_user_with_permissions!(["admin:api:*"], site_id: site.id)
+    for {who, permissions} <- [
+          {"master", ["admin:dashboard:*"]},
+          {"master", ["*"]},
+          {"site admin", ["admin:api:user", "admin:dashboard:*"]}
+        ] do
+      test "a #{who} read back from a token is whole and holds #{Enum.join(permissions, ", ")}",
+           %{site: site} do
+        site_id = if unquote(who) == "master", do: nil, else: site.id
+        holder = create_user_with_permissions!(unquote(permissions), site_id: site_id)
+
+        assert {:ok, actor} =
+                 holder
+                 |> AshAuthentication.user_to_subject()
+                 |> AshAuthentication.subject_to_user(User, tenant: site_id)
+
+        assert actor.email == holder.email
+        assert actor.site_id == site_id
+        assert actor.permissions |> Enum.map(& &1.name) |> Enum.sort() == unquote(permissions)
+        assert Enum.sort(actor.permission_values) == unquote(permissions)
+
+        assert AccessPermissions.match?(actor, %{shared: %{admin_surface: :dashboard}},
+                 permissions: ["admin:dashboard:runtime:page"]
+               )
+      end
+    end
+
+    test "an account read back from a token shows no other account's permissions", %{site: site} do
+      holder = create_user_with_permissions!(["probe:role"], site_id: site.id)
+      create_user_with_permissions!(["secret:role:other"], site_id: site.id)
 
       assert {:ok, actor} =
-               AshAuthentication.subject_to_user(
-                 AshAuthentication.user_to_subject(holder),
-                 User,
-                 tenant: site.id
-               )
+               holder
+               |> AshAuthentication.user_to_subject()
+               |> AshAuthentication.subject_to_user(User, tenant: site.id)
 
-      assert actor.email == holder.email
-      assert actor.site_id == site.id
-      assert actor.permission_values == ["admin:api:*"]
-      assert AccessPermissions.match?(actor, @api, permissions: ["admin:api:*"])
+      assert Enum.map(actor.permissions, & &1.name) == ["probe:role"]
     end
 
     test "loading the site onto the signed-in user with no actor keeps the account", %{

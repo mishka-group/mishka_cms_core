@@ -365,6 +365,39 @@ defmodule MishkaCmsCoreWeb.Test.TopbarPhoneTest do
 
       assert String.to_integer(past_edge) > String.to_integer(blur)
     end
+
+    test "closes on Escape while it is open, and the focus goes back to the menu button" do
+      user = create_user_with_permissions!(["admin:dashboard:*"])
+
+      overlay =
+        (&Layouts.sidebar/1)
+        |> render_component(current_user: user, current_path: "/admin/dashboard")
+        |> attrs("#admin-nav-overlay")
+
+      opens = topbar(section: nil) |> attr("#admin-menu-button", "phx-click") |> JSON.decode!()
+
+      assert ["set_attr", %{"attr" => ["data-open", "true"], "to" => "#admin-nav-overlay"}] in opens
+
+      assert overlay["phx-key"] == "Escape"
+
+      assert [["exec", %{"attr" => "data-close", "to" => "#admin-nav-overlay[data-open]"}]] =
+               JSON.decode!(overlay["phx-window-keydown"])
+
+      assert [["exec", %{"attr" => "data-close"}]] = JSON.decode!(overlay["phx-click"])
+
+      closes = JSON.decode!(overlay["data-close"])
+      assert ["focus", %{"to" => "#admin-menu-button"}] in closes
+      assert ["remove_attr", %{"attr" => "data-open", "to" => "#admin-nav-overlay"}] in closes
+      assert Enum.any?(closes, &match?(["remove_class", %{"to" => "#admin-sidebar"}], &1))
+      assert Enum.any?(closes, &match?(["hide", %{"to" => "#admin-nav-overlay"}], &1))
+    end
+  end
+
+  defp attrs(html, selector) do
+    [attributes] =
+      html |> LazyHTML.from_fragment() |> LazyHTML.query(selector) |> LazyHTML.attributes()
+
+    Map.new(attributes)
   end
 
   defp topbar(assigns) do

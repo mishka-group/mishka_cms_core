@@ -427,6 +427,45 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert Settings.get("site.time_zone", nil, site.id) == "Etc/UTC"
     end
 
+    test "is reset alone on a site, and what is typed in the other fields stays", %{
+      conn: conn,
+      site: site
+    } do
+      {:ok, _} = Settings.put("site.time_zone", "Europe/Berlin", site_id: site.id)
+      {:ok, _} = Settings.put("site.title", "Our Title", site_id: site.id)
+
+      admin = log_in(conn, create_admin("tenant.admin@example.com", site.id), false)
+      {:ok, view, _html} = live(admin, @path)
+
+      refute has_element?(view, "#reset-site-tagline")
+      view |> form("#settings-form", settings: %{"site.tagline" => "Typed"}) |> render_change()
+      assert has_element?(view, "#reset-site-time_zone[data-confirm]", "Reset")
+      view |> element("#reset-site-time_zone") |> render_click()
+
+      assert Settings.get_own("site.time_zone", :none, site.id) == :none
+      assert Settings.get_own("site.title", :none, site.id) == "Our Title"
+      assert has_element?(view, "#picked-site-time_zone", "Etc/UTC")
+      refute has_element?(view, "#reset-site-time_zone")
+      assert has_element?(view, ~s(#set-site-tagline[value="Typed"]))
+      assert has_element?(view, "#settings-dirty")
+    end
+
+    test "is reset in Global by a master, once it is saved", %{conn: conn} do
+      {:ok, _} = Settings.put("site.time_zone", "Asia/Tokyo")
+      master = log_in(conn, create_admin("boss@example.com", nil))
+      {:ok, view, _html} = live(master, @path)
+
+      refute has_element?(view, "#reset-site-time_zone[data-confirm]")
+      view |> element("#reset-site-time_zone") |> render_click()
+
+      assert has_element?(view, "#picked-site-time_zone", "Etc/UTC")
+      refute has_element?(view, "#reset-site-time_zone")
+      assert Settings.get("site.time_zone") == "Asia/Tokyo"
+
+      view |> form("#settings-form") |> render_submit()
+      assert Settings.get("site.time_zone") == "Etc/UTC"
+    end
+
     defp pick_zone(view, words, zone) do
       view |> element("#set-site-time_zone-button") |> render_click()
       render_async(view)
@@ -1406,6 +1445,9 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       {:ok, view, _html} = live(admin, @path <> "?tab=media")
       view |> form("#settings-form", settings: %{key => "60"}) |> render_submit()
       assert Settings.get_own(key, nil, site.id) == 60
+      refute has_element?(view, "#reset-media-provider")
+      render_click(view, "reset_setting", %{"key" => "media.provider"})
+      assert Settings.get_own("media.provider", nil, site.id) == "memory"
 
       view |> form("#settings-form", settings: %{key => ""}) |> render_submit()
       assert Settings.get_own(key, :none, site.id) == :none
@@ -2007,6 +2049,9 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       render_click(view, "clear_secret", %{"key" => "auth.providers.google.client_secret"})
       render_click(view, "reset", %{})
+      refute has_element?(view, "#reset-security-captcha-provider")
+      render_click(view, "reset_setting", %{"key" => "security.captcha.provider"})
+      render_click(view, "reset_setting", %{"key" => "no.such.setting"})
 
       assert Settings.get_own("auth.providers.google.enabled", false, site.id) == true
       assert Settings.get_own("auth.providers.google.client_id", nil, site.id) == "an-id"

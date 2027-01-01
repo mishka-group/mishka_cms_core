@@ -940,7 +940,7 @@ msgstr ""
 msgid "File source not supported"
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:1409
+#: lib/mishka_cms_core/runtime/resources/site.ex:1415
 #, elixir-autogen, icu-format
 msgid "Host must be unique."
 msgstr ""
@@ -1001,7 +1001,7 @@ msgstr ""
 msgid "Preview token collision."
 msgstr ""
 
-#: lib/mishka_cms_core/runtime/resources/site.ex:1404
+#: lib/mishka_cms_core/runtime/resources/site.ex:1410
 #, elixir-autogen, icu-format
 msgid "Site name must be unique."
 msgstr ""

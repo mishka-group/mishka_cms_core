@@ -45,6 +45,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   in view, and once drawn it stays as the admin left it, through every later change of the page. A
   refused value is said under its field, whatever the tab.
 
+  A setting that differs from what it would be without it has a Reset of its own beside its name
+  (`changed?/3`). On a site it takes the site's own value away at once, as the tab's Reset does for
+  every setting, and keeps what is typed in the other fields; in Global it fills the default in for
+  Save. A secret has Remove instead, and one declared `reset: false` has neither.
+
   A `:secret` setting (a provider's API key) is never drawn back: its field is empty, says the
   last four characters of what is stored, and a save that leaves it empty keeps the stored one. The
   Email tab adds a test email to any address, through the site's provider, and the email history
@@ -283,6 +288,16 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     end
   end
 
+  def handle_event("reset_setting", %{"key" => key}, socket) do
+    with %{} = definition <- resettable(socket, key),
+         site_id when is_binary(site_id) <- write_scope(socket) do
+      reset_one(socket, site_id, definition)
+    else
+      :not_here -> {:noreply, socket}
+      nil -> {:noreply, fill_default(socket, key)}
+    end
+  end
+
   @doc """
   A setting changed somewhere. The global `setting:updated` topic carries EVERY site's writes, so a
   tenant drops the ones outside its reach (`reaches?/2`) rather than re-reading for a site it cannot
@@ -319,6 +334,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       active_panel: nil,
       fields: [],
       per_site_only?: false,
+      own: nil,
       form: to_form(%{}, as: :settings),
       field_errors: %{},
       secret_hints: %{},
@@ -346,6 +362,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       fields: fields,
       per_site_only?: fields == [] and per_site_tab?(socket, tab),
       field_groups: group_fields(fields),
+      own: own_keys(socket.assigns.active_scope, fields),
       form: to_form(values, as: :settings),
       field_errors: %{},
       secret_hints: secret_hints(socket, fields),
@@ -481,6 +498,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   # user's own for a `:user` setting, `""` for a stored secret, which never goes into the form.
   defp read_value(socket, definition),
     do: SiteSettings.current(definition, socket.assigns.active_scope, socket.assigns.current_user)
+
+  defp own_keys(site_id, fields) when is_binary(site_id) do
+    for {%{key: key}, true} <- fields,
+        Settings.get_own(key, :__none__, site_id) != :__none__,
+        into: MapSet.new(),
+        do: key
+  end
+
+  defp own_keys(nil, _fields), do: nil
 
   # Whether the global value holds an OR-ed setting on for the site in view, whatever the site set.
   defp held_globally?(%{resolve: :any} = definition, site_id) when is_binary(site_id),
@@ -739,6 +765,60 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     assign(socket, dirty?: true, form: to_form(values, as: :settings))
   end
 
+  defp resettable(socket, key) do
+    Enum.find_value(socket.assigns.fields, :not_here, fn {definition, editable} ->
+      definition.key == key and editable and resets?(definition) and definition
+    end)
+  end
+
+  defp reset_one(socket, site_id, %{key: key} = definition) do
+    case reset_settings(socket, site_id, [key]) do
+      {:ok, _reset} ->
+        new_socket =
+          socket
+          |> put_flash(
+            :success,
+            gettext("“{$setting}” was reset.", setting: field_label(definition, site_id))
+          )
+          |> select_tab(socket.assigns.active_tab)
+          |> keep_typed(socket.assigns, key)
+
+        {:noreply, new_socket}
+
+      {:error, error} ->
+        {:noreply, refused(socket, error)}
+    end
+  end
+
+  defp keep_typed(socket, %{dirty?: false}, _key), do: socket
+
+  defp keep_typed(socket, before, key) do
+    values = Map.merge(socket.assigns.form.params, Map.delete(before.form.params, key))
+
+    assign(socket,
+      dirty?: true,
+      field_errors: Map.delete(before.field_errors, key),
+      form: to_form(values, as: :settings)
+    )
+  end
+
+  defp fill_default(%{assigns: assigns} = socket, key) do
+    values = Map.put(assigns.form.params, key, Settings.definition(key).default)
+
+    assign(socket,
+      dirty?: true,
+      field_errors: Map.delete(assigns.field_errors, key),
+      form: to_form(values, as: :settings)
+    )
+  end
+
+  defp changed?(%{scope: :user, default: default}, value, _own), do: differs?(value, default)
+  defp changed?(%{default: default}, value, nil), do: differs?(value, default)
+  defp changed?(%{key: key}, _value, own), do: MapSet.member?(own, key)
+
+  defp differs?(value, default),
+    do: to_string(input_value(value)) != to_string(input_value(default))
+
   defp resets?(%{type: :secret}), do: false
   defp resets?(definition), do: Map.get(definition, :reset, true)
 
@@ -849,18 +929,28 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   attr :secret_hints, :map, required: true
   attr :field_errors, :map, required: true
   attr :current_user, :any, required: true
+  attr :own, :any, required: true
 
   # One setting that is not a switch: its label, its input by type, a refused value's note and its
   # description — on its own, or under the table row of the switch it belongs to (`:under`).
   defp field(assigns) do
     ~H"""
-    <label
-      for={labelled(@definition, @editable)}
-      class="mb-2 flex flex-wrap items-center gap-[9px] text-[13px] font-semibold text-[#3a382f]"
-    >
-      {field_label(@definition, @active_scope)}
-      <.scope_badge definition={@definition} active_scope={@active_scope} editable={@editable} />
-    </label>
+    <div class="mb-2 flex flex-wrap items-center gap-[9px]">
+      <label
+        for={labelled(@definition, @editable)}
+        class="flex flex-wrap items-center gap-[9px] text-[13px] font-semibold text-[#3a382f]"
+      >
+        {field_label(@definition, @active_scope)}
+        <.scope_badge definition={@definition} active_scope={@active_scope} editable={@editable} />
+      </label>
+      <.reset_button
+        definition={@definition}
+        editable={@editable}
+        active_scope={@active_scope}
+        value={@form[@definition.key].value}
+        own={@own}
+      />
+    </div>
 
     <%= cond do %>
       <% is_function(@definition.options, 0) -> %>
@@ -1042,6 +1132,45 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     </span>
     """
   end
+
+  attr :definition, :map, required: true
+  attr :editable, :boolean, required: true
+  attr :active_scope, :any, required: true
+  attr :value, :any, required: true
+  attr :own, :any, required: true, doc: "the keys the site in view holds itself; `nil` in Global"
+
+  defp reset_button(assigns) do
+    ~H"""
+    <button
+      :if={@editable and resets?(@definition) and changed?(@definition, @value, @own)}
+      type="button"
+      id={"reset-#{dom_id(@definition.key)}"}
+      phx-click="reset_setting"
+      phx-value-key={@definition.key}
+      data-confirm={reset_question(@definition, @active_scope)}
+      aria-label={gettext("Reset {$setting}", setting: field_label(@definition, @active_scope))}
+      class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold text-[#5b57d6] hover:bg-[#f2f1fc] pointer-coarse:min-h-11"
+    >
+      <.icon name="hero-arrow-path" class="size-[12px]" /> {gettext("Reset")}
+    </button>
+    """
+  end
+
+  defp reset_question(_definition, nil), do: nil
+  defp reset_question(%{scope: :user}, _site_id), do: nil
+
+  defp reset_question(%{scope: :both, resolve: resolve} = definition, site_id)
+       when resolve != :own,
+       do:
+         gettext("Reset “{$setting}”? This site then uses the Global value.",
+           setting: field_label(definition, site_id)
+         )
+
+  defp reset_question(definition, site_id),
+    do:
+      gettext("Reset “{$setting}” to its default on this site?",
+        setting: field_label(definition, site_id)
+      )
 
   attr :definition, :map, required: true
   attr :editable, :boolean, required: true
