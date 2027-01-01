@@ -59,6 +59,8 @@ defmodule MishkaCmsCore.Accounts.User do
   require Logger
   use MishkaGervaz.Messages, backend: MishkaCmsCore.Gettext
 
+  alias MishkaCmsCoreWeb.Templates.SiteCell
+
   @admin_fields [:email, :name]
 
   # The account actions that take `permission_ids`: changing what an account holds through them takes
@@ -419,15 +421,7 @@ defmodule MishkaCmsCore.Accounts.User do
           include_nil dgettext_noop("mishka_gervaz", "Global")
 
           # "Global" is the accounts of no site, the masters.
-          apply fn query, picked, _state ->
-            {global, ids} =
-              picked |> List.wrap() |> Enum.split_with(&(&1 in ["__nil__", :nil_value]))
-
-            case global do
-              [] -> Ash.Query.filter(query, site_id in ^ids)
-              _global -> Ash.Query.filter(query, is_nil(site_id) or site_id in ^ids)
-            end
-          end
+          apply fn query, picked, _state -> SiteCell.of_sites(query, picked) end
 
           ui do
             label fn -> dgettext("mishka_gervaz", "Site") end

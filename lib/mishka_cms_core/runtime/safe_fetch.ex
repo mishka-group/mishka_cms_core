@@ -83,43 +83,19 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
 
   alias MishkaCmsCore.Runtime.Idna
 
-  import Bitwise
-
   @defaults [max_bytes: 10_000_000, timeout: 15_000, content_types: nil, max_redirects: 3]
 
-  @blocked_v4 [
-    {{0, 0, 0, 0}, 8},
-    {{10, 0, 0, 0}, 8},
-    {{100, 64, 0, 0}, 10},
-    {{127, 0, 0, 0}, 8},
-    {{169, 254, 0, 0}, 16},
-    {{172, 16, 0, 0}, 12},
-    {{192, 0, 0, 0}, 24},
-    {{192, 0, 2, 0}, 24},
-    {{192, 88, 99, 0}, 24},
-    {{192, 168, 0, 0}, 16},
-    {{198, 18, 0, 0}, 15},
-    {{198, 51, 100, 0}, 24},
-    {{203, 0, 113, 0}, 24},
-    {{224, 0, 0, 0}, 4},
-    {{240, 0, 0, 0}, 4}
-  ]
-
-  @blocked_v6 [
-    {{0, 0, 0, 0, 0, 0, 0, 0}, 96},
-    {{0, 0, 0, 0, 0, 0xFFFF, 0, 0}, 96},
-    {{0, 0, 0, 0, 0xFFFF, 0, 0, 0}, 96},
-    {{0x64, 0xFF9B, 0, 0, 0, 0, 0, 0}, 96},
-    {{0x64, 0xFF9B, 1, 0, 0, 0, 0, 0}, 48},
-    {{0x100, 0, 0, 0, 0, 0, 0, 0}, 64},
-    {{0x2001, 0, 0, 0, 0, 0, 0, 0}, 23},
-    {{0x2001, 0xDB8, 0, 0, 0, 0, 0, 0}, 32},
-    {{0x2002, 0, 0, 0, 0, 0, 0, 0}, 16},
-    {{0xFC00, 0, 0, 0, 0, 0, 0, 0}, 7},
-    {{0xFE80, 0, 0, 0, 0, 0, 0, 0}, 10},
-    {{0xFEC0, 0, 0, 0, 0, 0, 0, 0}, 10},
-    {{0xFF00, 0, 0, 0, 0, 0, 0, 0}, 8}
-  ]
+  # The ranges of IANA's IPv4 and IPv6 special-purpose registries a request must not reach, and
+  # Azure's host address.
+  @blocked Enum.map(
+             ~w(0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 168.63.129.16/32 169.254.0.0/16
+                172.16.0.0/12 192.0.0.0/24 192.0.2.0/24 192.88.99.0/24 192.168.0.0/16 198.18.0.0/15
+                198.51.100.0/24 203.0.113.0/24 224.0.0.0/4 240.0.0.0/4
+                ::/96 ::ffff:0:0/96 ::ffff:0:0:0/96 64:ff9b::/96 64:ff9b:1::/48 100::/64
+                100:0:0:1::/64 2001::/23 2001:db8::/32 2002::/16 3fff::/20 5f00::/16 fc00::/7
+                fe80::/10 fec0::/10 ff00::/8),
+             &InetCidr.parse_cidr!/1
+           )
 
   @redirects [301, 302, 303, 307, 308]
 
@@ -480,26 +456,10 @@ defmodule MishkaCmsCore.Runtime.SafeFetch do
   refuses, IPv4 and IPv6, and for anything that is not an address.
   """
   @spec public?(term()) :: boolean()
-  def public?({_a, _b, _c, _d} = address), do: not Enum.any?(@blocked_v4, &within?(address, &1))
-
-  def public?({_a, _b, _c, _d, _e, _f, _g, _h} = address),
-    do: not Enum.any?(@blocked_v6, &within?(address, &1))
-
-  def public?(_address), do: false
-
-  defp within?(address, {block, bits}) do
-    shift = width(address) - bits
-    number(address) >>> shift == number(block) >>> shift
+  def public?(address) do
+    (InetCidr.v4?(address) or InetCidr.v6?(address)) and
+      not Enum.any?(@blocked, &InetCidr.contains?(&1, address))
   end
-
-  defp width(address) when tuple_size(address) == 4, do: 32
-  defp width(_address), do: 128
-
-  defp number(address) when tuple_size(address) == 4,
-    do: address |> Tuple.to_list() |> Enum.reduce(0, &(&2 <<< 8 ||| &1))
-
-  defp number(address),
-    do: address |> Tuple.to_list() |> Enum.reduce(0, &(&2 <<< 16 ||| &1))
 
   defp target(uri, address) do
     literal = address |> :inet.ntoa() |> to_string()

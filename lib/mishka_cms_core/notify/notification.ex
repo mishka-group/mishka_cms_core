@@ -47,6 +47,17 @@ defmodule MishkaCmsCore.Notify.Notification do
   import Phoenix.Component, only: [sigil_H: 2, link: 1]
   import MishkaCmsCore.CoreComponents, only: [icon: 1]
 
+  alias MishkaCmsCore.Accounts.AdminSite
+  alias MishkaCmsCoreWeb.Templates.SiteCell
+
+  @doc """
+  Whether the inbox of `state`'s viewer holds every site's notifications: a master's with no site
+  picked. The page is handed the master as they signed in, so the pick is asked for.
+  """
+  @spec every_site?(map()) :: boolean()
+  def every_site?(state),
+    do: SiteCell.shown?(state) and AdminSite.chosen(state.current_user) == AdminSite.all()
+
   @doc """
   Validate + sanitize notification `attrs` through the GuardedStruct pipeline (strip HTML, trim,
   validate) WITHOUT a DB write — the same pipeline `:deliver` runs on write. Returns
@@ -108,6 +119,10 @@ defmodule MishkaCmsCore.Notify.Notification do
           read :feed
           get :read
           destroy :destroy
+        end
+
+        preload do
+          master [:site]
         end
       end
 
@@ -178,10 +193,47 @@ defmodule MishkaCmsCore.Notify.Notification do
             type :datetime
           end
         end
+
+        column :site do
+          static true
+          requires [:site]
+          label &SiteCell.label/0
+          visible &__MODULE__.every_site?/1
+
+          render fn record ->
+            assigns = %{name: SiteCell.name(record)}
+
+            ~H"""
+            <span
+              :if={@name != ""}
+              data-role="notification-site"
+              class="inline-flex items-center gap-[5px] rounded-[20px] bg-[#f4f3ef] px-[9px] py-[3px] text-[10.5px] font-semibold text-[#6d6a63]"
+            >
+              <.icon name="hero-globe-alt" class="size-[11px] text-[#a8a5a0]" />
+              <span dir="auto">{@name}</span>
+            </span>
+            """
+          end
+        end
       end
 
       filters do
         filter :search, :text, fields: [:title, :body]
+
+        filter :site_id, :relation do
+          mode :search_multi
+          display_field :name
+          search_field :name
+          min_chars 1
+          page_size 15
+          restricted true
+          visible &__MODULE__.every_site?/1
+
+          ui do
+            label &SiteCell.label/0
+            placeholder fn -> dgettext("mishka_gervaz", "Search sites...") end
+          end
+        end
 
         filter :severity, :select do
           options fn ->

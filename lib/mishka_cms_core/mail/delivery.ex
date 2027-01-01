@@ -43,6 +43,8 @@ defmodule MishkaCmsCore.Mail.Delivery do
 
   import Phoenix.Component, only: [sigil_H: 2]
 
+  alias MishkaCmsCoreWeb.Templates.SiteCell
+
   @statuses [:queued, :sent, :failed, :not_configured]
 
   postgres do
@@ -168,6 +170,23 @@ defmodule MishkaCmsCore.Mail.Delivery do
 
       filters do
         filter :search, :text, fields: [:recipient, :subject]
+
+        filter :site_id, :relation do
+          mode :search_multi
+          display_field :name
+          search_field :name
+          min_chars 1
+          page_size 15
+          restricted true
+          include_nil dgettext_noop("mishka_gervaz", "Masters")
+
+          apply fn query, picked, _state -> SiteCell.of_sites(query, picked) end
+
+          ui do
+            label fn -> dgettext("mishka_gervaz", "Site") end
+            placeholder fn -> dgettext("mishka_gervaz", "Search sites...") end
+          end
+        end
 
         filter :status, :select do
           options fn ->

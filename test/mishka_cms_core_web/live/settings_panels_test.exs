@@ -91,6 +91,26 @@ defmodule MishkaCmsCoreWeb.Test.SettingsPanelsTest do
       refute has_element?(view, "#settings-form")
     end
 
+    test "a panel is handed the site the page shows, and none to a master on every site", ctx do
+      panels = [
+        {"probe-function", "#probe-function-site"},
+        {"probe-component", "#probe-component-body"}
+      ]
+
+      master = create_user_with_permissions!(["*"], site_id: nil)
+
+      for {tab, shown} <- panels do
+        own = open(ctx.conn, ctx.admin, @settings <> "?tab=" <> tab)
+        assert has_element?(own, shown, ctx.admin.site_id)
+
+        every_site = open(ctx.conn, master, @settings <> "?tab=" <> tab)
+        assert has_element?(every_site, shown, "every site")
+
+        picked = open(ctx.conn, master, @settings <> "?tab=#{tab}&site=#{ctx.admin.site_id}")
+        assert has_element?(picked, shown, ctx.admin.site_id)
+      end
+    end
+
     test "a settings tab still shows its form, and the tab links switch", %{
       conn: conn,
       admin: admin

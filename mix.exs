@@ -91,6 +91,7 @@ defmodule MishkaCmsCore.MixProject do
       {:ash_rate_limiter, "~> 2.0"},
       {:hammer, "~> 7.6"},
       {:remote_ip, "~> 1.3"},
+      {:inet_cidr, "~> 1.0"},
       {:ash, "~> 3.43"},
       {:igniter, "~> 0.9", only: [:dev, :test]},
       {:oban, "~> 2.24"},

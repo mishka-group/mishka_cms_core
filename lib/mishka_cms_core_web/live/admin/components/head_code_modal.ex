@@ -14,10 +14,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
   Drawn only while it is open, so the Pages screen reads no head code until the reader asks for it.
   `MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.Page.Index` holds its state in `@head_code`:
 
-      %{form: nil | :new | entry_id, extensions: %{items: [...], origins: [...]}}
+      %{form: nil | :new | entry_id, extensions: from_extensions(current_user)}
 
   `form` is the form drawn above the table: `:new` from "Add entry", or an entry id when a page's
   Configuration tab opens one before the table is there to unfold.
+
+  "From extensions" is about the site the page shows. On All sites it is a list of every site, each
+  with what extensions add to its head (`MishkaCmsCoreWeb.Live.Admin.Components.SiteRows`), read a page
+  of sites at a time.
 
   Both forms tell the page when they hold changes, so closing the modal, "Add entry" and unfolding a
   row over a new entry ask first (`MishkaCmsCoreWeb.Live.Admin.Windows`).
@@ -30,7 +34,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
 
   import MishkaCmsCore.CoreComponents, only: [button: 1]
 
-  alias MishkaCmsCore.Runtime.HeadCode
+  alias MishkaCmsCore.Localized
+  alias MishkaCmsCore.Runtime.{HeadCode, HeadCodes}
+  alias MishkaCmsCoreWeb.Live.Admin.Components.SiteRows
   alias MishkaCmsCoreWeb.Live.Admin.Windows
   alias Phoenix.LiveView.JS
 
@@ -88,6 +94,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
     </div>
     """
   end
+
+  @doc """
+  What "From extensions" shows `user`: what extensions add to the head of the site the user is of or
+  has picked (`MishkaCmsCore.Runtime.HeadCodes.from_extensions/1`), or `:every_site` for a master on
+  All sites. No query.
+  """
+  @spec from_extensions(map()) :: %{items: [map()], origins: [String.t()]} | :every_site
+  def from_extensions(%{site_id: site_id}) when is_binary(site_id),
+    do: HeadCodes.from_extensions(site_id)
+
+  def from_extensions(_master), do: :every_site
 
   attr :head_code, :map, required: true
   attr :current_user, :map, required: true
@@ -164,34 +181,68 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.HeadCodeModal do
           <div class="mb-2 text-[13px] font-semibold text-[#3a382f]">
             {gettext("From extensions")}
           </div>
-          <p
-            :if={@head_code.extensions.items == [] and @head_code.extensions.origins == []}
-            class="text-[12px] font-medium text-[#9a978f]"
-          >
-            {gettext("No extension adds anything to this site's head.")}
-          </p>
-          <ul class="flex flex-col gap-2">
-            <li
-              :for={item <- @head_code.extensions.items}
-              class="rounded-xl border border-[#ecebe6] bg-[#faf9f6] px-[15px] py-2 font-mono text-[12px] text-[#3a382f]"
-              dir="ltr"
-            >
-              {describe(item)}
-            </li>
-          </ul>
-          <p
-            :if={@head_code.extensions.origins != []}
-            id="head-code-extension-origins"
-            class="mt-2 text-[12px] font-medium text-[#9a978f]"
-            dir="ltr"
-          >
-            {gettext("Allowed origins")}: {Enum.join(@head_code.extensions.origins, ", ")}
-          </p>
+          <.live_component
+            :if={@head_code.extensions == :every_site}
+            module={SiteRows}
+            id="head-code-extension-sites"
+            current_user={@current_user}
+            read={&extension_rows/1}
+          />
+          <.extensions :if={is_map(@head_code.extensions)} extensions={@head_code.extensions} />
         </div>
       </div>
     </MishkaCmsCore.CoreComponents.modal>
     """
   end
+
+  attr :extensions, :map, required: true
+
+  defp extensions(assigns) do
+    ~H"""
+    <p
+      :if={@extensions.items == [] and @extensions.origins == []}
+      class="text-[12px] font-medium text-[#9a978f]"
+    >
+      {gettext("No extension adds anything to this site's head.")}
+    </p>
+    <ul class="flex flex-col gap-2">
+      <li
+        :for={item <- @extensions.items}
+        class="rounded-xl border border-[#ecebe6] bg-[#faf9f6] px-[15px] py-2 font-mono text-[12px] text-[#3a382f]"
+        dir="ltr"
+      >
+        {describe(item)}
+      </li>
+    </ul>
+    <p
+      :if={@extensions.origins != []}
+      id="head-code-extension-origins"
+      class="mt-2 text-[12px] font-medium text-[#9a978f]"
+      dir="ltr"
+    >
+      {gettext("Allowed origins")}: {Enum.join(@extensions.origins, ", ")}
+    </p>
+    """
+  end
+
+  defp extension_rows(sites),
+    do: {:ok, Map.new(sites, &{&1.id, &1.id |> HeadCodes.from_extensions() |> extension_row()})}
+
+  defp extension_row(%{items: [], origins: []}),
+    do: %{note: gettext("No extension adds anything to this site's head.")}
+
+  defp extension_row(%{items: items, origins: origins}) do
+    tags =
+      for item <- items,
+          do: %{key: "item-#{item.key}", label: gettext("Tag"), text: describe(item)}
+
+    %{values: tags ++ allowed(origins)}
+  end
+
+  defp allowed([]), do: []
+
+  defp allowed(origins),
+    do: [%{key: "origins", label: gettext("Allowed origins"), text: Localized.list(origins)}]
 
   # An entry is always one site's: the picked one's, or on All sites the one its row names.
   defp whose(%{site_id: nil}),

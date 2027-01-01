@@ -38,6 +38,7 @@ What another package may call. A module that is not here and has `@moduledoc fal
 |---|---|
 | the LiveView itself | `MishkaCmsCore.ExtensionLiveView` |
 | tabs, facts and buttons others may add | `MishkaCmsCoreWeb.Live.Admin.PageParts` |
+| what each site has, one row a site, for a master on All sites | `MishkaCmsCoreWeb.Live.Admin.Components.SiteRows` |
 | live updates, "Pause live", a countdown, copy | `MishkaCmsCoreWeb.Live.Admin.LivePage` |
 | the page of one record | `MishkaCmsCoreWeb.Live.Admin.RecordPage` |
 | windows and drawers that ask before they lose a form | `MishkaCmsCoreWeb.Live.Admin.Windows` |

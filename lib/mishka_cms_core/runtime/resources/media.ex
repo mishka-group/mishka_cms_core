@@ -49,6 +49,8 @@ defmodule MishkaCmsCore.Runtime.Media do
   alias MishkaCmsCore.Runtime.FileSignature
   alias MishkaCmsCore.Runtime.Media.{Derivatives, Inspect, Storage}
   alias MishkaCmsCore.Runtime.Resources.Changes
+  alias MishkaCmsCore.Runtime.States.SiteState
+  alias MishkaCmsCoreWeb.Templates.SiteCell
 
   @type_badge %{
     colors: %{
@@ -209,7 +211,9 @@ defmodule MishkaCmsCore.Runtime.Media do
       # under that name.
       source do
         preload do
-          always [:archived_data_url, folder: :media_category]
+          always [:archived_data_url]
+          tenant folder: :media_category
+          master [:site, site_folder: :media_category]
         end
       end
 
@@ -458,7 +462,7 @@ defmodule MishkaCmsCore.Runtime.Media do
 
         column :category_info do
           static true
-          requires [:media_category_id, :folder]
+          requires [:media_category_id, :folder, :site_folder]
           label fn -> dgettext("mishka_gervaz", "Folder") end
 
           ui do
@@ -466,7 +470,7 @@ defmodule MishkaCmsCore.Runtime.Media do
           end
 
           render fn record ->
-            assigns = %{folder: record.folder}
+            assigns = %{folder: MishkaCmsCore.Runtime.Media.folder_of(record)}
 
             ~H"""
             <span
@@ -480,6 +484,17 @@ defmodule MishkaCmsCore.Runtime.Media do
               {dgettext("mishka_gervaz", "Top level")}
             </span>
             """
+          end
+        end
+
+        column :site do
+          source {:site, :name}
+          label &SiteCell.label/0
+          visible fn state -> state.template.name() == :table and SiteCell.shown?(state) end
+
+          ui do
+            type :site
+            width "130px"
           end
         end
 
@@ -2246,6 +2261,19 @@ defmodule MishkaCmsCore.Runtime.Media do
       description "Returns the folder the file is in as `%{id, name}`, `name` the whole path to it, or nil at the top level"
     end
 
+    calculate :site_folder, :map do
+      public? true
+
+      calculation fn records, context ->
+        MishkaCmsCore.Runtime.Media.site_folders(records,
+          actor: context.actor,
+          authorize?: context.authorize?
+        )
+      end
+
+      description "Returns `folder` with the site's name in front of the path, for a list of every site's files"
+    end
+
     calculate :archived_data_url, :string do
       public? true
 
@@ -2300,6 +2328,36 @@ defmodule MishkaCmsCore.Runtime.Media do
       end
     end)
   end
+
+  @doc """
+  Each of `records`' folders as `folders/2` answers them, with the site's name in front of the path
+  (`Acme · photos / 2024`), or that name alone at the top level. A gallery card names it where it
+  names a folder, so a master on All sites reads whose each file is. The names are those in memory
+  (`MishkaCmsCore.Runtime.States.SiteState`), so they cost no query. `folder` is the answer of
+  `folders/2` itself.
+  """
+  @spec site_folders([map()], keyword()) :: [
+          %{id: Ecto.UUID.t(), name: String.t(), folder: map() | nil} | nil
+        ]
+  def site_folders(records, opts) do
+    records
+    |> folders(opts)
+    |> Enum.zip_with(records, &of_site(&1, SiteState.get(&2.site_id)))
+  end
+
+  defp of_site(nil, {:ok, site}), do: %{id: site.id, name: site.name, folder: nil}
+
+  defp of_site(folder, {:ok, site}),
+    do: %{id: folder.id, name: "#{site.name} · #{folder.name}", folder: folder}
+
+  defp of_site(nil, {:error, :not_found}), do: nil
+  defp of_site(folder, {:error, :not_found}), do: Map.put(folder, :folder, folder)
+
+  @doc "The folder a read file is in, without its site's name, whichever of the two calculations was loaded."
+  @spec folder_of(map()) :: map() | nil
+  def folder_of(%{site_folder: %{folder: folder}}), do: folder
+  def folder_of(%{site_folder: nil}), do: nil
+  def folder_of(%{folder: folder}), do: folder
 
   @doc """
   Blocks every libvips loader in this operating-system process but the ones `kind` names:

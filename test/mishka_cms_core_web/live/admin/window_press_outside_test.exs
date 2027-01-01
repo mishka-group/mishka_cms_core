@@ -4,8 +4,10 @@
 
 defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
   @moduledoc """
-  A press beside a shared window of the admin: one with a field stays with what is typed in it until
-  its X, Cancel or Escape, and one with nothing to lose closes.
+  A press on the shade of a shared window of the admin does what its X does: with `request_close`
+  the page is asked, which asks "Discard your changes?" while something was typed. A window that
+  cannot ask stays while it holds a field, and closes when it has nothing to lose. Only the shade
+  hears the press, so nothing drawn outside the box closes the window.
   """
   use ExUnit.Case, async: true
 
@@ -17,16 +19,18 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
   alias MishkaCmsCoreWeb.Live.Admin.{Ask, Windows}
   alias MishkaCmsCoreWeb.Live.Admin.Components.{DetailModal, SkipQuestion}
 
-  defp modal(body) do
-    assigns = %{body: Phoenix.HTML.raw(body)}
+  @field ~s(<input name="name">)
+
+  defp modal(body, request \\ nil) do
+    assigns = %{body: Phoenix.HTML.raw(body), request: request}
 
     rendered_to_string(~H"""
-    <CoreComponents.modal id="box">{@body}</CoreComponents.modal>
+    <CoreComponents.modal id="box" request_close={@request}>{@body}</CoreComponents.modal>
     """)
   end
 
-  defp detail(body) do
-    assigns = %{body: Phoenix.HTML.raw(body)}
+  defp detail(body, request \\ nil) do
+    assigns = %{body: Phoenix.HTML.raw(body), request: request}
 
     rendered_to_string(~H"""
     <DetailModal.shell
@@ -36,10 +40,20 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
       active_tab="one"
       tab_event="tab"
       close_event="close_box"
+      request_close={@request}
     >
       {@body}
     </DetailModal.shell>
     """)
+  end
+
+  defp pressed(html), do: press_outside(html, "#box-backdrop")
+
+  defp binding(html, selector, attribute) do
+    html
+    |> LazyHTML.from_document()
+    |> LazyHTML.query(selector)
+    |> LazyHTML.attribute(attribute)
   end
 
   for {name, field} <- [
@@ -48,9 +62,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
         select: ~s(<form><select name="kind"></select></form>),
         editor: ~s(<div contenteditable="true"></div>)
       ] do
-    test "a modal and a details window with a field stay (#{name})" do
-      assert press_outside(modal(unquote(field)), "#box-container") == []
-      assert press_outside(detail(unquote(field)), "#box-container") == []
+    test "a modal and a details window that cannot ask stay with a field (#{name})" do
+      assert pressed(modal(unquote(field))) == []
+      assert pressed(detail(unquote(field))) == []
     end
   end
 
@@ -58,8 +72,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
     hidden = ~s(<form phx-submit="yes"><input type="hidden" name="id"></form>)
 
     for body <- [~s(<p>Archived</p><button phx-click="yes">Yes</button>), hidden, ""] do
-      assert press_outside(modal(body), "#box-container") != []
-      assert "push" in press_outside(detail(body), "#box-container")
+      assert pressed(modal(body)) != []
+      assert "push" in pressed(detail(body))
     end
   end
 
@@ -68,9 +82,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
       ~s(<form phx-change="filter"><input name="q"></form>) <>
         ~s(<form phx-change="change_page_size"><select name="size"></select></form>)
 
-    assert press_outside(modal(table), "#box-container") != []
-    assert press_outside(detail(table), "#box-container") != []
-    assert press_outside(modal(table <> "<textarea></textarea>"), "#box-container") == []
+    assert pressed(modal(table)) != []
+    assert pressed(detail(table)) != []
+    assert pressed(modal(table <> "<textarea></textarea>")) == []
   end
 
   test "a window with a field and no button that closes it closes by the press" do
@@ -82,7 +96,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
       }
 
       rendered_to_string(~H"""
-      <div id="box" data-close={@close} phx-click-away={@away}><input name="name" />{@button}</div>
+      <div id="box" data-close={@close} phx-click={@away}><input name="name" />{@button}</div>
       """)
     end
 
@@ -91,69 +105,48 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
   end
 
   test "Escape and the X close one with a field" do
-    for html <- [modal(~s(<input name="name">)), detail(~s(<input name="name">))] do
-      page = LazyHTML.from_document(html)
-
-      assert [_js] =
-               page
-               |> LazyHTML.query("[phx-key=escape]")
-               |> LazyHTML.attribute("phx-window-keydown")
-
-      assert [_js] =
-               page
-               |> LazyHTML.query("button[aria-label=close]")
-               |> LazyHTML.attribute("phx-click")
+    for html <- [modal(@field), detail(@field)] do
+      assert [_js] = binding(html, "[phx-key=escape]", "phx-window-keydown")
+      assert [_js] = binding(html, "button[aria-label=close]", "phx-click")
     end
   end
 
-  test "a window the page closes sends its request, and with a field a press beside it does not" do
+  test "in one the page closes, a press on the shade sends what its X sends, field or not" do
     request = Windows.ask_close("box", :modal)
-    field = ~s(<input name="name">)
 
-    boxes = fn body ->
-      assigns = %{body: Phoenix.HTML.raw(body), request: request}
-
-      [
-        rendered_to_string(~H"""
-        <CoreComponents.modal id="box" request_close={@request}>{@body}</CoreComponents.modal>
-        """),
-        rendered_to_string(~H"""
-        <DetailModal.shell
-          id="box"
-          icon="hero-map-pin"
-          title="A site"
-          active_tab="one"
-          tab_event="tab"
-          request_close={@request}
-        >
-          {@body}
-        </DetailModal.shell>
-        """)
-      ]
+    for body <- [@field, "<p>Archived</p>"],
+        html <- [modal(body, request), detail(body, request)] do
+      assert [press] = binding(html, "#box-backdrop", "phx-click")
+      assert binding(html, "button[aria-label=close]", "phx-click") == [press]
+      assert ["push", %{"event" => "close_window"}] = press |> JSON.decode!() |> List.last()
     end
-
-    for html <- boxes.(field) do
-      page = LazyHTML.from_document(html)
-      assert press_outside(html, "#box-container") == []
-
-      for {box, binding} <- [
-            {"[phx-key=escape]", "phx-window-keydown"},
-            {"button[aria-label=close]", "phx-click"}
-          ] do
-        assert [js] = page |> LazyHTML.query(box) |> LazyHTML.attribute(binding)
-
-        assert ["push", %{"event" => "close_window", "value" => value}] =
-                 js |> JSON.decode!() |> List.last()
-
-        assert value == %{"id" => "box", "kind" => "modal"}
-      end
-    end
-
-    for html <- boxes.("<p>Archived</p>"),
-        do: assert(html |> press_outside("#box-container") |> List.last() == "push")
   end
 
-  test "a question with a reason is closed by its Cancel, not by a press beside it" do
+  test "only the shade hears a press: a list, a picker or a question outside the box is not one" do
+    for html <- [modal(@field), detail(@field)] do
+      assert binding(html, "#box [phx-click-away]", "phx-click-away") == []
+
+      assert html
+             |> LazyHTML.from_document()
+             |> LazyHTML.query("#box-backdrop > *")
+             |> Enum.empty?()
+
+      assert html
+             |> LazyHTML.from_document()
+             |> LazyHTML.query("#box-backdrop #box-container")
+             |> Enum.empty?()
+    end
+  end
+
+  test "a window whose X loses nothing closes by the press although it has a field" do
+    html = modal(@field, CoreComponents.hide_modal("box"))
+
+    assert [press] = binding(html, "#box-backdrop", "phx-click")
+    assert binding(html, "button[aria-label=close]", "phx-click") == [press]
+    assert "hide" in pressed(html)
+  end
+
+  test "a question with a reason hears a press on its shade as its Cancel" do
     question = %{
       title: "Turn it off?",
       body: nil,
@@ -165,19 +158,26 @@ defmodule MishkaCmsCoreWeb.Live.Admin.WindowPressOutsideTest do
       reason: %{label: "Why", required: true, placeholder: nil}
     }
 
-    assert closing(render_component(&Ask.window/1, question: question), "question_cancel") ==
-             ["button"]
+    html = render_component(&Ask.window/1, question: question)
 
-    skip = [id: "skip", title: "Skip?", on_confirm: "skip", on_cancel: "skip_cancel"]
-
-    assert closing(render_component(&SkipQuestion.window/1, skip), "skip_cancel") == ["button"]
+    assert binding(html, "#admin-question-backdrop", "phx-click") == ["question_cancel"]
   end
 
-  # The elements a press on which cancels.
-  defp closing(html, event) do
-    html
-    |> LazyHTML.from_document()
-    |> LazyHTML.query("[phx-click=#{event}]")
-    |> LazyHTML.tag()
+  test "a skip question is cancelled by a press on its shade only while no reason is typed" do
+    html =
+      render_component(&SkipQuestion.window/1,
+        id: "skip",
+        title: "Skip?",
+        on_confirm: "skip",
+        on_cancel: "skip_cancel"
+      )
+
+    assert [press] = binding(html, "#skip-backdrop", "phx-click")
+
+    assert [["exec", %{"attr" => "data-cancel", "to" => "#skip:has(input:placeholder-shown)"}]] =
+             JSON.decode!(press)
+
+    assert [cancel] = binding(html, "#skip", "data-cancel")
+    assert [["push", %{"event" => "skip_cancel"}]] = JSON.decode!(cancel)
   end
 end

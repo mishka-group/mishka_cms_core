@@ -13,3 +13,5 @@ the last column with what catches it now, one of:
 |---|---|---|---|
 | 2026-12-25 | A `master_` twin written without the before hook of its action: a plugin's rule about new pages never saw a master's | `Runtime.Page` `:master_create` | fixed; check:site_references_test, plugin_hooks_test |
 | 2027-01-01 | A policy told a load from a filter by `context.private.loading_relationships?`, a private mark of Ash that 3.43.2 removed: nobody's permissions were read | `Accounts.Checks.AccountWithheld` | fixed; skill rule (`docs/agents/ash.md`); check:user_account_fields_test |
+| 2027-01-01 | The stock gallery card of `mishka_gervaz` has no place for a badge, so a file's site is named in its folder line (`site_folder`) | `Runtime.Media` | check:every_site_lists_test; a slot on the card belongs in gervaz |
+| 2027-01-01 | `SiteRows` is no gervaz table: its rows are the sites in memory, with or without a record, and a gervaz table lists records | `Components.SiteRows` | decided, in its moduledoc |

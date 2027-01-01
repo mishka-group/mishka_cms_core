@@ -10,6 +10,8 @@ defmodule MishkaCmsCore.SettingsTest do
   """
   use MishkaCmsCore.DataCase, async: false
 
+  import MishkaCmsCore.Test.Factory
+
   alias MishkaCmsCore.Runtime.Setting
   alias MishkaCmsCore.Runtime.States.SettingsState
   alias MishkaCmsCore.Settings
@@ -80,6 +82,40 @@ defmodule MishkaCmsCore.SettingsTest do
     all = Settings.all_global()
     assert all["a.one"] == 1
     assert all["a.two"] == "two"
+  end
+
+  describe "what a page that lists every site asks" do
+    setup do
+      Settings.load_definitions()
+      on_exit(fn -> :persistent_term.erase({Settings, :definitions}) end)
+      {:ok, one: create_site!(), two: create_site!()}
+    end
+
+    test "sites_with_own/1 names the sites that set a setting themselves", ctx do
+      {:ok, _} = Settings.put("site.tagline", "Everywhere", site_id: nil)
+      assert Settings.sites_with_own("site.tagline") == MapSet.new()
+
+      {:ok, _} = Settings.put("site.tagline", "Here", site_id: ctx.one.id)
+      assert Settings.sites_with_own("site.tagline") == MapSet.new([ctx.one.id])
+    end
+
+    test "a secret is set or not set, and a blank one is not set", ctx do
+      key = "mailer.resend.api_key"
+      {:ok, _} = Settings.put(key, "re_hidden", site_id: ctx.one.id)
+      {:ok, _} = Settings.put(key, "", site_id: ctx.two.id)
+
+      assert Settings.sites_with_own(key) == MapSet.new([ctx.one.id])
+      assert Settings.secret_set?(key, ctx.one.id)
+      refute Settings.secret_set?(key, ctx.two.id)
+    end
+  end
+
+  test "shown_when/3 says which setting the definition follows" do
+    shown = Settings.shown_when(%{key: "probe.token"}, "probe.provider", "one")
+
+    assert shown.shown_while == "probe.provider"
+    assert Settings.visible?(shown, %{"probe.provider" => "one"})
+    refute Settings.visible?(shown, %{"probe.provider" => "two"})
   end
 
   describe "authorization" do

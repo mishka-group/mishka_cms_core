@@ -52,12 +52,24 @@ end
 - While the database does not answer, a read keeps answering what was known. A cache of your own does the same: a read that failed is not "nothing is
   set" (`SettingsState`, "When the database does not answer").
 
+## What every site has
+
+A master on All sites sees each section of per-site settings as a list, one row a site, built from the definitions
+(`Runtime.SettingsSites`, drawn by `Components.SiteRows`): a setting with `scope: :site` or `:both` is in it with nothing added. What
+exists once for each site and is no setting is listed by its own page with the same component, never with "pick a site first".
+
+- A row says the site's value and where it comes from: its own, every site's, the default, or held for every site (`resolve: :any`).
+- Its Change is the address of the site's own form (`?tab=<tab>&site=<site id>`), its Reset the action a site's form uses. Nothing
+  there writes the value for every site.
+- A panel on `settings:panels` is handed `picked_site`, `nil` while a master looks at every site.
+
 ## What must stay true
 
 - **A form two people may have open** holds the version it was opened with, and a save over a newer one is refused with what the
   other person changed (`form_templates/meanwhile.ex` of mishka_commerce).
 - **A secret** is named by its struct, sealed as it is written and never sent back to a browser: the box says that one is kept.
   A page with such a form is `use Phoenix.LiveView, log: false`. How it is sealed: [outside-calls.md](outside-calls.md).
+- **A list of every site says "Set" or "Not set" for a secret** (`Settings.sites_with_own/1`, `secret_set?/2`), and opens none.
 - **What stops a site's work asks first and tells after**, and drops what the sidebar kept
   ([extension-wiring.md](extension-wiring.md), rule 6).
 - **A setting that is a list** tells in the history what was added and what was taken off, and every logged action has a

@@ -116,6 +116,7 @@ defmodule MishkaCmsCore.Settings do
   @type input_type :: :string | :text | :boolean | :integer | :select | :list | :secret | :image
   @type scope :: :global | :site | :both | :master | :user
   @type definition :: %{
+          optional(:shown_while) => String.t(),
           key: String.t(),
           type: input_type(),
           default: term(),
@@ -214,6 +215,30 @@ defmodule MishkaCmsCore.Settings do
       _readable -> own_values(key)
     end
   end
+
+  @doc """
+  The sites that set a setting themselves, as a `MapSet` of their ids, from the RAM cache in one
+  read. It names a `:secret`'s sites too and hands out nothing else: the value is neither opened nor
+  returned, so a page that lists every site says "set" or "not set" with it.
+
+      Settings.sites_with_own("site.name")
+      #=> MapSet.new(["0199d0c0-0000-7000-8000-000000000001"])
+  """
+  @spec sites_with_own(String.t()) :: MapSet.t(String.t())
+  def sites_with_own(key) do
+    for {site_id, value} <- own_values(key),
+        value not in [nil, ""] or not match?(%{type: :secret}, definition(key)),
+        into: MapSet.new(),
+        do: site_id
+  end
+
+  @doc """
+  Whether a `:secret` setting holds something for `site_id` the way it resolves (`resolved/3`),
+  without opening or returning it. A secret sealed under an older server key counts as set;
+  `secret_hint/2`, which opens it, tells the two apart.
+  """
+  @spec secret_set?(String.t(), String.t() | nil) :: boolean()
+  def secret_set?(key, site_id), do: resolved(key, nil, site_id) not in [nil, ""]
 
   defp own_values(key) do
     key
@@ -793,14 +818,16 @@ defmodule MishkaCmsCore.Settings do
   @doc """
   `definition`, shown only while the setting `key` holds `value` — and while its own `:visible`
   holds. How a provider's fields follow the provider select: each provider's settings pass through
-  it, so no provider has to say so itself.
+  it, so no provider has to say so itself. `definition.shown_while` names `key`, so a list may keep
+  the two together.
 
       Settings.shown_when(definition, "mailer.provider", "resend")
   """
   @spec shown_when(definition(), String.t(), term()) :: definition()
   def shown_when(definition, key, value) do
     own = Map.get(definition, :visible, true)
-    Map.put(definition, :visible, &(holds?(&1[key], value) and visible?(%{visible: own}, &1)))
+    shown? = &(holds?(&1[key], value) and visible?(%{visible: own}, &1))
+    Map.merge(definition, %{visible: shown?, shown_while: key})
   end
 
   # A SWITCH ON SCREEN IS TEXT: a saved boolean reads `true`, the same switch as the form sends it

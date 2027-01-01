@@ -228,6 +228,7 @@ new one has a `@doc`, a test and its line in `usage-rules/api.md`:
 | Piece | Module |
 |---|---|
 | Site pick on mount, Site cell | `MishkaCmsCore.Accounts.AdminSite`, `MishkaCmsCoreWeb.Templates.SiteCell` |
+| What each site has, one row a site, for a master on All sites | `MishkaCmsCoreWeb.Live.Admin.Components.SiteRows` (`read`, `own`, `among`, `reset`, `act`, `refresh/1`) |
 | Live page, pause live, countdown, copy | `MishkaCmsCoreWeb.Live.Admin.LivePage` |
 | Parts another extension adds | `MishkaCmsCoreWeb.Live.Admin.PageParts`, `MishkaCmsCore.Test.PagePartsCase` |
 | Record page frame, tabs in the address, a record that is not here | `MishkaCmsCoreWeb.Live.Admin.RecordPage` |

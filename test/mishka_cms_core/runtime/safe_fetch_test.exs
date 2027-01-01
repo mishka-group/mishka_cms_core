@@ -128,6 +128,18 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
       end
     end
 
+    test "a cloud's host address and the newest reserved IPv6 ranges, and nothing beside them" do
+      for host <- ~w(168.63.129.16 [3fff::1] [3fff:fff:ffff::1] [5f00::1] [100:0:0:1::1]) do
+        assert {:error, "The address points inside a private network."} =
+                 SafeFetch.check("https://#{host}/a.png"),
+               "#{host} was allowed"
+      end
+
+      for host <- ~w(168.63.129.15 168.63.129.17 [3ffe:ffff::1] [3fff:1000::1]) do
+        assert {:ok, _target} = SafeFetch.check("https://#{host}/a.png"), "#{host} was refused"
+      end
+    end
+
     test "but not the public addresses beside those ranges" do
       for host <- ~w(::fffe:0:0:1 ::1:ffff:0:0:1 64:ff9c::1 2003::1 2606:4700::1111) do
         assert {:ok, _target} = SafeFetch.check("https://[#{host}]/a.png"), "#{host} was refused"
@@ -163,6 +175,8 @@ defmodule MishkaCmsCore.Runtime.SafeFetchTest do
       assert options[:transport_opts] == [inet6: true]
       assert SafeFetch.public?(@public)
       refute SafeFetch.public?("93.184.216.34")
+      refute SafeFetch.public?({93, 184, 216, 340})
+      refute SafeFetch.public?({93, 184, 216})
     end
   end
 

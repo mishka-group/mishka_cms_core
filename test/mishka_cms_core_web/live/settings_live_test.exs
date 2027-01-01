@@ -1372,11 +1372,11 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       {:ok, view, _html} = live(conn, @path <> "?tab=media")
       refute has_element?(view, "#set-media-provider")
       assert has_element?(view, "#set-media-cache_seconds")
-      refute has_element?(view, "#settings-per-site")
+      assert has_element?(view, "#settings-each-site")
       assert has_element?(view, "#settings-save")
 
       pick_scope(view, site.id)
-      refute has_element?(view, "#settings-per-site")
+      refute has_element?(view, "#settings-each-site")
       assert has_element?(view, "#settings-save")
       assert has_element?(view, ~s(#set-media-provider option[value="local"]))
       assert has_element?(view, ~s(#set-media-provider option[value="memory"]))
@@ -1387,7 +1387,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       assert {:ok, MishkaCmsCore.Test.Plugins.MediaStore} = Media.Provider.for_site(site.id)
     end
 
-    test "a tab whose settings are all per site says to pick a site in the Global view", %{
+    test "a tab whose settings are all per site is the list of every site in the Global view", %{
       conn: conn,
       site: site
     } do
@@ -1408,11 +1408,13 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
 
       conn = log_in(conn, create_admin("probe@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=probe")
-      assert has_element?(view, "#settings-per-site")
+      render_async(view)
+      assert has_element?(view, "#settings-sites-site-#{site.id}", "Probe")
+      refute has_element?(view, "#settings-form")
       refute has_element?(view, "#settings-save")
 
       pick_scope(view, site.id)
-      refute has_element?(view, "#settings-per-site")
+      refute has_element?(view, "#settings-each-site")
       assert has_element?(view, "#settings-save")
     end
 
@@ -1587,7 +1589,7 @@ defmodule MishkaCmsCoreWeb.Test.SettingsLiveTest do
       conn = log_in(conn, create_admin("boss@example.com", nil))
       {:ok, view, _html} = live(conn, @path <> "?tab=email")
 
-      assert has_element?(view, "#mail-note", "Pick a site to change them.")
+      assert has_element?(view, "#mail-note", "with its own settings, listed below.")
       assert view |> element("#mail-note") |> render() |> unmarked() =~ "settings of localhost."
 
       for gone <- ~w(#set-mailer-provider #set-mailer-from #mail-test-form #mail-not-sending),

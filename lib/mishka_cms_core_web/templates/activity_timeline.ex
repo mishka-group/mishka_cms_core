@@ -179,10 +179,12 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
   """
   @impl true
   def render_filters(assigns) do
-    filters = Enum.filter(assigns.static.filters, &(&1.type in [:text, :select, :date_range]))
+    {filters, all_filters} =
+      CardChrome.drawn_filters(assigns, [:text, :select, :date_range, :relation])
 
     assigns =
       assigns
+      |> assign(:all_filters, all_filters)
       |> assign(:filters, filters)
       |> assign(:max_cap, options(assigns.static)[:max_cap])
 
@@ -238,6 +240,14 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
                   class={date_class()}
                 />
               </div>
+            <% filter.type == :relation -> %>
+              <Shared.render_filter
+                filter={filter}
+                all_filters={@all_filters}
+                state={@state}
+                static={@static}
+                myself={@myself}
+              />
             <% segmented?(filter) -> %>
               <div class={track_class()}>
                 <label
@@ -693,6 +703,9 @@ defmodule MishkaCmsCoreWeb.Templates.ActivityTimeline do
     do: "relative min-w-[110px] flex-1 max-[980px]:w-full! max-[980px]:flex-[1_1_100%]!"
 
   defp filter_wrapper_class(%{type: :date_range}), do: "flex flex-none"
+
+  defp filter_wrapper_class(%{type: :relation}),
+    do: "w-[210px] flex-none [&>div>label]:sr-only max-[980px]:w-full!"
 
   defp filter_wrapper_class(filter) do
     if segmented?(filter), do: "flex flex-none", else: "relative flex-none"
