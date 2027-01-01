@@ -12,10 +12,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   - `shell/1` — the modal wrapper (`<id>` / `-bg` / `-container` family driven by
     `CoreComponents.show_modal/hide_modal`), header (gradient icon box + title + slots), and the
     segmented tab bar. Closing pushes `close_event` after hiding, and Escape does the same, as does a
-    press beside the modal while it holds no field (`MishkaCmsCore.CoreComponents.close_outside/3`).
+    press on the shade while it holds no field (`MishkaCmsCore.CoreComponents.close_outside/3`).
     With `request_close` (`MishkaCmsCoreWeb.Live.Admin.Windows.ask_close/2`) the close button, Escape
-    and a press beside it run that instead of closing: `Windows` closes the modal, after its question
-    when a form in it holds changes, and `close_event` is not used.
+    and a press on the shade run that instead of closing: `Windows` closes the modal, after its
+    question when a form in it holds changes, and `close_event` is not used.
   - `detail/1`, `status_row/1`, `metric/1`, `datetime/1` — the card primitives shared by every tab.
   """
   use Phoenix.Component
@@ -39,7 +39,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
 
   attr :request_close, JS,
     default: nil,
-    doc: "what the close button, Escape and a press beside the modal run instead of closing it"
+    doc: "what the close button, Escape and a press on the shade run instead of closing it"
 
   slot :title_prefix
   slot :subtitle
@@ -47,13 +47,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
   slot :inner_block, required: true
 
   def shell(assigns) do
-    assigns =
-      assigns
-      |> assign(:dismiss_js, dismiss_js(assigns))
-      |> assign(
-        :way_out,
-        if(assigns.request_close, do: "close_window", else: assigns.close_event)
-      )
+    assigns = assign(assigns, :dismiss_js, dismiss_js(assigns))
 
     ~H"""
     <div id={@id} class="relative z-50 hidden">
@@ -70,10 +64,17 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.DetailModal do
         phx-window-keydown={@dismiss_js}
         phx-key="escape"
       >
-        <div class="flex min-h-full items-start justify-center px-5 py-[5vh]">
+        <div class="relative flex min-h-full items-start justify-center px-5 py-[5vh]">
+          <div
+            id={"#{@id}-backdrop"}
+            aria-hidden="true"
+            class="absolute inset-0"
+            phx-click={
+              @request_close || close_outside("##{@id}-container", "data-close", @close_event)
+            }
+          />
           <.focus_wrap
             id={"#{@id}-container"}
-            phx-click-away={close_outside("##{@id}-container", "data-close", @way_out)}
             data-close={@dismiss_js}
             class={[
               "relative hidden w-full rounded-[20px] bg-white shadow-[0_30px_80px_rgba(20,18,26,0.4)] transition",

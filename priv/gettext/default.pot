@@ -17,8 +17,8 @@ msgid "Actions"
 msgstr ""
 
 #: lib/mishka_cms_core/core_components.ex:96
-#: lib/mishka_cms_core/core_components.ex:935
-#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:126
+#: lib/mishka_cms_core/core_components.ex:944
+#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:127
 #, elixir-autogen, icu-format
 msgid "close"
 msgstr ""
@@ -1302,13 +1302,13 @@ msgstr ""
 msgid "CSS Bundle"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:203
+#: lib/mishka_cms_core_web/live/admin/ask.ex:209
 #: lib/mishka_cms_core_web/live/admin/components/content_media_chooser.ex:1051
 #: lib/mishka_cms_core_web/live/admin/components/media_move.ex:338
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1232
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:1279
 #: lib/mishka_cms_core_web/live/admin/components/site_health_panel.ex:318
-#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:100
+#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:109
 #: lib/mishka_cms_core_web/live/admin/components/two_factor.ex:306
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:282
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:307
@@ -1347,7 +1347,7 @@ msgstr ""
 msgid "Check and repair the {$noun} on this site"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:813
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:817
 #, elixir-autogen, icu-format
 msgid "Check for updates"
 msgstr ""
@@ -1478,7 +1478,7 @@ msgstr ""
 msgid "Codes separated by commas. Leave empty to let every site publish any language; otherwise a site can only list these, and one it lists outside them is not published."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:768
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:772
 #, elixir-autogen, icu-format
 msgid "Compares what this site has with what this version ships, and puts back anything it has lost. Nothing is written until you press one of the buttons below."
 msgstr ""
@@ -1924,7 +1924,7 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:113
+#: lib/mishka_cms_core_web/live/admin/ask.ex:114
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:365
 #, elixir-autogen, icu-format
 msgid "Discard"
@@ -4180,7 +4180,7 @@ msgstr ""
 msgid "Published to the live record."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:844
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:848
 #, elixir-autogen, icu-format
 msgid "Put back what is missing"
 msgstr ""
@@ -4327,7 +4327,7 @@ msgstr ""
 msgid "Reopen the panel to try again."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:843
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:847
 #, elixir-autogen, icu-format
 msgid "Repair"
 msgstr ""
@@ -4785,7 +4785,7 @@ msgstr ""
 msgid "Sit on one baseline"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:935
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:939
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:555
 #: lib/mishka_cms_core_web/live/admin/components/runtime_preview_modal.ex:657
 #: lib/mishka_cms_core_web/live/admin/components/user_details_modal.ex:160
@@ -6469,7 +6469,7 @@ msgstr ""
 msgid "larger than {$size}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:276
+#: lib/mishka_cms_core_web/live/admin/components/detail_modal.ex:277
 #: lib/mishka_cms_core_web/live/admin/components/site_details_modal.ex:241
 #, elixir-autogen, icu-format
 msgid "live"
@@ -8965,7 +8965,7 @@ msgstr ""
 msgid "A card is drawn again by itself when what it shows changes — a page, the site's address, name or logo. Redraw them all here after anything else changed how they look."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:866
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:870
 #, elixir-autogen, icu-format
 msgid "Draws every share card the {$noun} shows on this site again, one at a time, in the background."
 msgstr ""
@@ -9015,7 +9015,7 @@ msgstr ""
 msgid "Queuing…"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:871
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:875
 #, elixir-autogen, icu-format
 msgid "Redraw"
 msgstr ""
@@ -9025,7 +9025,7 @@ msgstr ""
 msgid "Redraw all share cards"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:864
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:868
 #, elixir-autogen, icu-format
 msgid "Redraw the {$noun}'s share cards"
 msgstr ""
@@ -9950,7 +9950,7 @@ msgstr ""
 msgid "Not saved. Line {$line} is above the first marker, so it is in no error page. Move it below a marker such as <!-- 404 -->, or remove it."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:78
+#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:87
 #, elixir-autogen, icu-format
 msgid "Reason (optional)"
 msgstr ""
@@ -9960,7 +9960,7 @@ msgstr ""
 msgid "Since it was last built, its {$status} page failed to be drawn: {$reason}"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:45
+#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:48
 #, elixir-autogen, icu-format
 msgid "Skip"
 msgstr ""
@@ -9987,7 +9987,7 @@ msgstr ""
 msgid "This template does not compile."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:87
+#: lib/mishka_cms_core_web/live/admin/components/skip_question.ex:96
 #, elixir-autogen, icu-format
 msgid "Why it is not tried again"
 msgstr ""
@@ -10249,7 +10249,7 @@ msgstr ""
 msgid "This sign-in link was used already or has ended. Send yourself a new one."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:110
+#: lib/mishka_cms_core_web/live/admin/ask.ex:111
 #, elixir-autogen, icu-format
 msgid "Discard your changes?"
 msgstr ""
@@ -10260,7 +10260,7 @@ msgstr ""
 msgid "Show more"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:934
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:938
 #, elixir-autogen, icu-format
 msgid "Choose a site"
 msgstr ""
@@ -10280,12 +10280,12 @@ msgstr ""
 msgid "The list could not be read."
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:114
+#: lib/mishka_cms_core_web/live/admin/ask.ex:115
 #, elixir-autogen, icu-format
 msgid "Keep editing"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:258
+#: lib/mishka_cms_core_web/live/admin/ask.ex:264
 #: lib/mishka_cms_core_web/live/admin/dashboard/runtime/page/index.ex:378
 #: lib/mishka_cms_core_web/live/admin/leave.ex:222
 #: lib/mishka_cms_core_web/live/admin/windows.ex:356
@@ -10338,7 +10338,7 @@ msgstr ""
 msgid "Last answer"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:288
+#: lib/mishka_cms_core_web/live/admin/ask.ex:294
 #, elixir-autogen, icu-format
 msgid "Please say why, in a few words."
 msgstr ""
@@ -10380,7 +10380,7 @@ msgstr ""
 msgid "Tries"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/ask.ex:95
+#: lib/mishka_cms_core_web/live/admin/ask.ex:96
 #, elixir-autogen, icu-format
 msgid "Why"
 msgstr ""
@@ -10496,7 +10496,7 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:846
+#: lib/mishka_cms_core_web/live/admin/components/extension_installer_panel.ex:850
 #, elixir-autogen, icu-format
 msgid "Installs any component or page this site has lost. Anything already here, including your own edits, is left alone, so this is safe to press whenever you like."
 msgstr ""

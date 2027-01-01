@@ -5,8 +5,8 @@
 defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
   @moduledoc """
   The windows of a site, of a translation, of the head code and of a page's "Add translation" ask
-  "Discard your changes?" before what is typed in them is lost: by the close button, by Escape and
-  by a link off the page (`MishkaCmsCoreWeb.Live.Admin.Windows`, `Leave`), and by what replaces the
+  "Discard your changes?" before what is typed in them is lost: by the close button, by Escape, by a
+  press on the shade around them and by a link off the page (`MishkaCmsCoreWeb.Live.Admin.Windows`, `Leave`), and by what replaces the
   form inside an open window: another language, or another head code entry.
 
   The case is not async, as the site it is drawn for is the application's.
@@ -267,6 +267,7 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
     describe "the window of #{window}" do
       @window window
       @close "##{id} button[aria-label=close]"
+      @shade "##{id}-backdrop"
       @escape "##{id} [phx-key=escape]"
       @form form
       @field field
@@ -325,6 +326,25 @@ defmodule MishkaCmsCoreWeb.Test.DetailWindowsAskTest do
           assert cancelled?(view, @window, @gone)
           assert has_element?(view, "#{@guard}[data-armed=false]")
         end
+      end
+
+      test "closes by a press on the shade while nothing is typed", %{conn: conn, site: site} do
+        view = open_window(@window, conn, site)
+
+        press(view, @shade)
+
+        refute asks?(view)
+        refute has_element?(view, @gone)
+      end
+
+      test "asks before a press on the shade loses what was typed", %{conn: conn, site: site} do
+        view = @window |> open_window(conn, site) |> typed(@window, @form, @field)
+
+        press(view, @shade)
+        assert asks?(view)
+        keep(view)
+        assert has_element?(view, @form)
+        refute asks?(view)
       end
 
       test "a link off the page asks too", %{conn: conn, site: site} do

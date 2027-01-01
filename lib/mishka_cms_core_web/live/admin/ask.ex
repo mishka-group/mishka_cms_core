@@ -37,7 +37,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
   `"reason"` (an empty text when none was given). A question that asks why runs a page event, not a
   function.
 
-  Its Cancel and Escape ask "Discard your changes?" while words stand in the box, over the question:
+  Its Cancel, Escape and a press on the shade ask "Discard your changes?" while words stand in the
+  box, over the question:
   Keep editing goes back to it with the words, Discard closes both. With an empty box it closes at
   once, and one with a `cancel_event:` runs that event as it is, since its Cancel is a choice.
   """
@@ -147,7 +148,12 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Ask do
       phx-key="escape"
       class="fixed inset-0 z-[60] flex items-center justify-center px-6 py-8 max-[640px]:items-end max-[640px]:p-0"
     >
-      <div aria-hidden="true" class="absolute inset-0 bg-[#17161a]/40" />
+      <div
+        id={@id <> "-backdrop"}
+        aria-hidden="true"
+        phx-click="question_cancel"
+        class="absolute inset-0 bg-[#17161a]/40"
+      />
       <form
         id={@id <> "-dialog"}
         role="alertdialog"

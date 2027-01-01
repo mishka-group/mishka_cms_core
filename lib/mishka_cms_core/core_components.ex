@@ -874,8 +874,14 @@ defmodule MishkaCmsCore.CoreComponents do
   (`aria-expanded="true"`): a form's relation list opened on the last field ran past the box's
   bottom edge, and the box cut it off.
 
-  Its X and Escape close it. A press beside it does only while it holds no field
-  (`close_outside/3`), so nothing typed in it is lost.
+  A press on the shade around it does what its X does. With `request_close` that asks the page,
+  which asks "Discard your changes?" while something was typed. Without it nothing can ask, so the
+  press closes the modal only while it holds no field (`close_outside/3`). A modal whose X loses
+  nothing although it has a field, such as one that keeps what was typed while it is hidden, says so
+  with `request_close={hide_modal(id)}`.
+
+  Only a press that starts and ends on the shade counts: one in a list, a picker drawn outside the
+  box, a question over the window, or a text selection that ends outside it, does not.
   """
   attr :id, :string, required: true
   attr :show, :boolean, default: false
@@ -884,7 +890,7 @@ defmodule MishkaCmsCore.CoreComponents do
   attr :request_close, JS,
     default: nil,
     doc:
-      "what the X, Escape and a press beside the modal run instead of `on_cancel` and closing it (`MishkaCmsCoreWeb.Live.Admin.Windows.ask_close/2`)"
+      "what the X, Escape and a press on the shade run instead of `on_cancel` and closing it (`MishkaCmsCoreWeb.Live.Admin.Windows.ask_close/2`)"
 
   attr :width_class, :string, default: "max-w-3xl"
   attr :padding_class, :string, default: "p-6"
@@ -912,15 +918,18 @@ defmodule MishkaCmsCore.CoreComponents do
         aria-modal="true"
         tabindex="0"
       >
-        <div class="flex min-h-full items-center justify-center">
-          <div class={["w-full p-4 sm:p-6 lg:py-8", @width_class]}>
+        <div class="relative flex min-h-full items-center justify-center">
+          <div
+            id={"#{@id}-backdrop"}
+            aria-hidden="true"
+            class="absolute inset-0"
+            phx-click={@request_close || close_outside("##{@id}", "data-cancel")}
+          />
+          <div class={["relative w-full p-4 sm:p-6 lg:py-8", @width_class]}>
             <.focus_wrap
               id={"#{@id}-container"}
               phx-window-keydown={@request_close || JS.exec("data-cancel", to: "##{@id}")}
               phx-key="escape"
-              phx-click-away={
-                close_outside("##{@id}", "data-cancel", @request_close && "close_window")
-              }
               class={[
                 "shadow-zinc-700/10 ring-zinc-700/10 relative hidden overflow-hidden rounded-2xl bg-white shadow-lg ring-1 transition",
                 "[&:has([aria-expanded=true])]:overflow-visible",
@@ -955,7 +964,7 @@ defmodule MishkaCmsCore.CoreComponents do
          )
 
   @doc """
-  What a press beside a window does, for its `phx-click-away`: it runs the `Phoenix.LiveView.JS`
+  What a press on the shade of a window that cannot ask does: it runs the `Phoenix.LiveView.JS`
   that `box`, a CSS selector, holds in `attribute`, unless the box holds a field, whose typed text
   would be lost without a word, and a button of its own that closes it: one whose `phx-click` holds
   `way_out`, the attribute's name by default. A table's own filter and page size are not such

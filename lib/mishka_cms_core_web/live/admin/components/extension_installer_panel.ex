@@ -759,7 +759,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.ExtensionInstallerPanel do
 
   def doctor_modal(assigns) do
     ~H"""
-    <.modal :if={@allowed?} id={"#{@id}-doctor"}>
+    <.modal
+      :if={@allowed?}
+      id={"#{@id}-doctor"}
+      request_close={MishkaCmsCore.CoreComponents.hide_modal("#{@id}-doctor")}
+    >
       <div id={@id}>
         <div class="font-['Space_Grotesk'] text-[17px] font-semibold text-[#17161a]">
           {@title}

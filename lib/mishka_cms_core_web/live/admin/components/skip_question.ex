@@ -29,7 +29,10 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SkipQuestion do
 
   alias Phoenix.LiveView.JS
 
-  @doc "The window; draw it only while an item waits to be skipped."
+  @doc """
+  The window; draw it only while an item waits to be skipped. A press on the shade cancels it while
+  no reason was typed, and leaves it open once one is there.
+  """
   attr :id, :string, required: true
   attr :title, :string, required: true
   attr :body, :string, default: nil
@@ -49,12 +52,18 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SkipQuestion do
     <div
       id={@id}
       data-role="skip-question"
+      data-cancel={cancel(@on_cancel, @target)}
       phx-window-keydown={@on_cancel}
       phx-key="escape"
       phx-target={@target}
       class="fixed inset-0 z-[60] flex items-center justify-center px-6 py-8 max-[640px]:items-end max-[640px]:p-0"
     >
-      <div aria-hidden="true" class="absolute inset-0 bg-[#17161a]/40" />
+      <div
+        id={@id <> "-backdrop"}
+        aria-hidden="true"
+        phx-click={JS.exec("data-cancel", to: "##{@id}:has(input:placeholder-shown)")}
+        class="absolute inset-0 bg-[#17161a]/40"
+      />
       <form
         id={@id <> "-dialog"}
         role="dialog"
@@ -111,4 +120,7 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SkipQuestion do
     </div>
     """
   end
+
+  defp cancel(event, nil), do: JS.push(event)
+  defp cancel(event, target), do: JS.push(event, target: target)
 end
