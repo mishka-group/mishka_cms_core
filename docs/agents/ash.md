@@ -148,6 +148,11 @@ two; a public aggregate counts only rows that person may read. A page of the adm
 on such a field uses a private calculation with an argument. A test walks every resource, and names an exception there with its
 reason (`mishka_commerce/test/mishka_commerce/visitor_leaks_test.exs`).
 
+What one account holds, its site and its permissions, refuses a filter but answers the load that signs its holder in
+(`MishkaCmsCore.Accounts.Checks.AccountWithheld`). The two are told apart by our own mark, set by a preparation: a load has
+`context.accessing_from` before the preparations run. **No rule reads a key of Ash's `context.private`**: it is not promised, and
+ash 3.43.2 took one away.
+
 ## AshOban triggers on site rows
 
 A trigger's scheduler runs with no tenant (`list_tenants` defaults to `[nil]`), so on a

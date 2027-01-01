@@ -20,6 +20,10 @@ defmodule MishkaCmsCore.Accounts.Checks.AccountWithheld do
   policy of their own, so a load answers with nothing and a filter matches nothing, rather than
   failing the request:
 
+      preparations do
+        prepare fn query, _context -> AccountWithheld.loaded(query) end
+      end
+
       policies do
         policy MishkaCmsCore.Accounts.Checks.AccountWithheld do
           forbid_if always()
@@ -27,16 +31,31 @@ defmodule MishkaCmsCore.Accounts.Checks.AccountWithheld do
 
         # ...
       end
+
+  The preparation is how a load is told from a filter. Ash names the account in `:accessing_from` for
+  both, but only a load has it there before the preparations run; a filter, a sort or an aggregate
+  gets it after them. A resource without the preparation shows nothing to anybody but an admin.
   """
   use Ash.Policy.SimpleCheck
 
   alias MishkaCmsCore.Accounts.Checks.AccessPermissions
 
   @key :mishka_account_withheld
+  @loaded :mishka_account_loaded
 
   @doc "Marks a User read so that the account's own relationships are refused under it."
   @spec mark(Ash.Query.t()) :: Ash.Query.t()
   def mark(%Ash.Query{} = query), do: Ash.Query.set_context(query, %{shared: %{@key => true}})
+
+  @doc "Marks a read that loads what an account holds, run as a preparation of the resource it reads."
+  @spec loaded(Ash.Query.t()) :: Ash.Query.t()
+  def loaded(
+        %Ash.Query{context: %{accessing_from: %{source: MishkaCmsCore.Accounts.User} = from}} =
+          query
+      ),
+      do: Ash.Query.set_context(query, %{@loaded => from})
+
+  def loaded(%Ash.Query{} = query), do: query
 
   @impl Ash.Policy.Check
   def describe(_opts),
@@ -58,8 +77,6 @@ defmodule MishkaCmsCore.Accounts.Checks.AccountWithheld do
   defp marked?(%{shared: %{@key => true}}), do: true
   defp marked?(_context), do: false
 
-  # Ash sets this on the read that loads a relationship; a filter, sort or aggregate path never
-  # carries it.
-  defp loading?(%{private: %{loading_relationships?: true}}), do: true
+  defp loading?(%{@loaded => from, accessing_from: from}), do: true
   defp loading?(_context), do: false
 end

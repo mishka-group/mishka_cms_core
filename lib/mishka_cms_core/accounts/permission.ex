@@ -490,6 +490,12 @@ defmodule MishkaCmsCore.Accounts.Permission do
     publish :destroy, [[nil, :_pkey], "destroyed"]
   end
 
+  preparations do
+    prepare fn query, _context ->
+      MishkaCmsCore.Accounts.Checks.AccountWithheld.loaded(query)
+    end
+  end
+
   changes do
     # WHO HOLDS THIS, READ WHILE THE ANSWER STILL EXISTS — see the change's own docs. Added to every
     # update and every destroy so an action written later is covered; the read itself happens only
