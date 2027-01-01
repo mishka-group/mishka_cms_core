@@ -1,5 +1,6 @@
 # Changelog for MishkaCmsCore 0.0.11
 
+- The address ranges `MishkaCmsCore.Runtime.SafeFetch` refuses are written as IANA writes them (`10.0.0.0/8`, `fc00::/7`) and read by the `inet_cidr` library, where the module did the arithmetic itself. The list follows today's IANA registries. What a caller passes and gets is as it was
 - Everybody who signs in has their permissions with `ash` 3.43.2 and later too: with it the admin opened for nobody, a master included, because what an account holds was told from a filter on it by a private mark of Ash that 3.43.2 no longer sets. `MishkaCmsCore.Accounts.Checks.AccountWithheld` now sets its own as the load starts. Who reads which permissions and site is as it was, with 3.43.1 too
 - One setting has a Reset of its own, beside its name, while it differs: on a site it takes the site's own value away, so the site uses the Global value again, and in Global it fills the default in for Save. To take back the time zone alone, "Reset to Defaults" had to clear every setting of the tab. What is typed in the other fields stays
 - Escape closes the admin menu on a phone, and the focus goes back to the menu button, as it does after a press beside the menu
