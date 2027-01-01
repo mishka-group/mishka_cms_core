@@ -37,6 +37,7 @@ defmodule MishkaCmsCore.Test.Plugins.SettingsPanelsProbe do
   def render(assigns) do
     ~H"""
     <p id="probe-function-body">Function panel for {@current_user.email}</p>
+    <p id="probe-function-site">{@picked_site || "every site"}</p>
     """
   end
 
@@ -59,7 +60,7 @@ defmodule MishkaCmsCore.Test.Plugins.SettingsPanelsProbe do
     @impl true
     def render(assigns) do
       ~H"""
-      <div id="probe-component-body">Component panel</div>
+      <div id="probe-component-body">{@picked_site || "every site"}</div>
       """
     end
   end

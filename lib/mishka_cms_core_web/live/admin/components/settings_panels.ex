@@ -11,13 +11,35 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Components.SettingsPanels do
   A panel is `%{id: String.t(), label: String.t(), icon: String.t(), priority: integer(), ...}`
   plus what draws it, one of:
 
-    * `module: module()` — a LiveComponent, drawn with `id` and `current_user`;
+    * `module: module()` — a LiveComponent, drawn with `id`, `current_user` and `picked_site`;
     * `render: (assigns -> Phoenix.LiveView.Rendered.t())` — a function component, called with
-      `%{id: id, current_user: user}`.
+      `%{id: id, current_user: user, picked_site: site_id}`.
+
+  `picked_site` is the site the page shows: a site admin's own, the one a master picked on the page,
+  and `nil` while a master looks at every site. A panel that reads none of it works as before.
 
   It may also carry a `description:` shown under the label. `id` is the tab's address
   (`/admin/dashboard/settings?tab=<id>`), so it must not be a settings category's name; low
   `priority` comes first, after the settings categories.
+
+  ## A panel for every site
+
+  Settings an extension defines (`MishkaCmsCore.Settings.define/3`, scope `:site` or `:both`) are
+  listed for every site with nothing added. A panel that draws something of its own which exists once
+  for each site lists it with the same component while `picked_site` is `nil`, in place of asking a
+  master to pick a site, and opens a site's own form at `?tab=<id>&site=<site id>`, where
+  `picked_site` is that site:
+
+      <.live_component
+        :if={is_nil(@picked_site)}
+        module={MishkaCmsCoreWeb.Live.Admin.Components.SiteRows}
+        id="import-sites"
+        current_user={@current_user}
+        read={&MyApp.Import.rows/1}
+      />
+
+  `picked_site` is what the page shows and no permission: the panel's action still checks whose site
+  its actor may change.
 
   A plugin is handed `%{panels: [], current_user: user}` and answers `{:reply, %{panels: panels}}`
   with its own added. It sees who is asking, so it may answer nothing for a user who may not use

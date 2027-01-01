@@ -85,7 +85,7 @@ SPDX-License-Identifier: Apache-2.0
         <.link
           :for={category <- @categories}
           id={"tab-#{category}"}
-          patch={"/admin/dashboard/settings?tab=#{category}"}
+          patch={settings_path(@opening_scope, category, @active_scope)}
           class={[
             "flex items-center gap-[13px] rounded-[15px] border px-[15px] py-[14px] text-start transition-all max-[980px]:flex-none max-[980px]:rounded-xl! max-[980px]:px-[14px]! max-[980px]:py-2.5!",
             (@active_tab == category &&
@@ -124,7 +124,7 @@ SPDX-License-Identifier: Apache-2.0
         <.link
           :for={panel <- @panels}
           id={"tab-#{panel.id}"}
-          patch={"/admin/dashboard/settings?tab=#{panel.id}"}
+          patch={settings_path(@opening_scope, panel.id, @active_scope)}
           class={[
             "flex items-center gap-[13px] rounded-[15px] border px-[15px] py-[14px] text-start transition-all max-[980px]:flex-none max-[980px]:rounded-xl! max-[980px]:px-[14px]! max-[980px]:py-2.5!",
             (@active_tab == panel.id &&
@@ -172,6 +172,16 @@ SPDX-License-Identifier: Apache-2.0
       </nav>
 
       <div class="flex min-w-0 flex-col gap-[22px]">
+        <.link
+          :if={@master? and is_binary(@active_scope)}
+          id="settings-every-site"
+          patch={settings_path(@opening_scope, @active_tab, nil)}
+          class="inline-flex items-center gap-1.5 self-start text-[12.5px] font-semibold text-[#5b57d6] no-underline hover:underline pointer-coarse:min-h-11"
+        >
+          <.icon name="hero-arrow-left-mini" class="size-4 rtl:rotate-180" />
+          {gettext("Every site")}
+        </.link>
+
         <.note_box :if={@note} note={@note} />
 
         <div
@@ -193,7 +203,7 @@ SPDX-License-Identifier: Apache-2.0
         </div>
 
         <.form
-          :if={is_nil(@active_panel)}
+          :if={is_nil(@active_panel) and (@fields != [] or @site_sections == [])}
           for={@form}
           id="settings-form"
           phx-change="validate"
@@ -368,15 +378,7 @@ SPDX-License-Identifier: Apache-2.0
               </div>
 
               <p
-                :if={@per_site_only?}
-                id="settings-per-site"
-                class="text-[13px] font-medium text-[#9a978f]"
-              >
-                {gettext("These settings are set for each site. Pick a site to change them.")}
-              </p>
-
-              <p
-                :if={@fields == [] and not @per_site_only?}
+                :if={@fields == []}
                 class="text-[13px] font-medium text-[#9a978f]"
               >
                 {gettext("No settings in this category yet.")}
@@ -384,6 +386,67 @@ SPDX-License-Identifier: Apache-2.0
             </div>
           </div>
         </.form>
+
+        <%!-- WHAT EVERY SITE HAS, for a master in Global: one row a site, for one section of the tab
+              at a time. Outside the settings form, which the list's own search would break. --%>
+        <section
+          :if={@site_section}
+          id="settings-each-site"
+          aria-labelledby="settings-each-site-title"
+          class="rounded-[18px] border border-[#ecebe6] bg-white px-[26px] py-[22px] shadow-[0_1px_2px_rgba(30,28,24,0.04)]"
+        >
+          <h2
+            id="settings-each-site-title"
+            class="m-0 font-['Space_Grotesk'] text-[18px] font-bold text-[#17161a]"
+          >
+            {gettext("Each site")}
+          </h2>
+          <p class="mb-4 mt-1 text-[12.5px] font-medium text-[#6f6d68]">
+            {if @fields == [],
+              do: gettext("These settings are each site's own. Change opens them for one site."),
+              else:
+                gettext(
+                  "A site without a value of its own uses the one above, or the default. Change opens the settings of one site."
+                )}
+          </p>
+          <div
+            :if={match?([_first, _second | _more], @site_sections)}
+            id="settings-site-sections"
+            class="mb-4 flex flex-wrap gap-2"
+          >
+            <button
+              :for={section <- @site_sections}
+              type="button"
+              id={"show-" <> section.id}
+              phx-click="site_section"
+              phx-value-section={section.id}
+              aria-pressed={to_string(section.id == @site_section.id)}
+              class={[
+                "h-9 rounded-[10px] border px-3 text-[12.5px] font-semibold pointer-coarse:h-11",
+                (section.id == @site_section.id && "border-[#dcdbf5] bg-[#f2f1fc] text-[#4f4bcc]") ||
+                  "border-[#ecebe6] bg-white text-[#5c5a54] hover:bg-[#f7f6f3]"
+              ]}
+            >
+              {section.title || category_label(@active_tab)}
+            </button>
+          </div>
+          <.live_component
+            module={SiteRows}
+            id="settings-sites"
+            current_user={@current_user}
+            subject={{@active_tab, @site_section.id}}
+            read={
+              site_rows(
+                @site_section,
+                @site_sections,
+                @current_user,
+                &settings_path(@opening_scope, @active_tab, &1)
+              )
+            }
+            own={fn -> SettingsSites.with_own(@site_section.definitions) end}
+            reset={reset_row(@current_user)}
+          />
+        </section>
 
         <%!-- AN EXTENSION'S TAB (`SettingsPanels`): its LiveComponent or function component, drawn
               in place of the settings form. --%>
@@ -397,9 +460,15 @@ SPDX-License-Identifier: Apache-2.0
             module={@active_panel.module}
             id={@active_panel.id}
             current_user={@current_user}
+            picked_site={@active_scope}
           />
           {if render = @active_panel[:render],
-            do: render.(%{id: @active_panel.id, current_user: @current_user})}
+            do:
+              render.(%{
+                id: @active_panel.id,
+                current_user: @current_user,
+                picked_site: @active_scope
+              })}
         </div>
 
         <%!-- THE EMAIL TAB'S OWN: a test email through the site's provider, for whoever may change

@@ -11,7 +11,19 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   Settings are multitenant (see `MishkaCmsCore.Runtime.Setting`). A **master** admin picks a scope —
   "Global" (the value for every site) or a specific site — from the header, and opens on the site
   they picked in the top bar (`MishkaCmsCore.Accounts.AdminSite`), else on Global; a **tenant**
-  admin is locked to their own site. Each setting declares a `scope`: `:global` settings are editable only in
+  admin is locked to their own site. The scope is in the address too (`?site=<id>`, `?site=global`)
+  where it is not the one the page opened on, so Back returns to the list a site was opened from; the
+  parameter is read for a master alone and only names a site there is.
+
+  In Global a master also sees what every site has: under the form for every site, the settings a
+  site may hold itself are a list with one row a site
+  (`MishkaCmsCoreWeb.Live.Admin.Components.SiteRows`), one section of the tab at a time, read from the
+  definitions (`MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsSites`), so an extension's
+  settings are in it unchanged. A row's Change opens the tab for that site; its Reset takes the
+  site's own value away and touches neither the value for every site nor another site. A tab whose
+  settings all live on a site has the list alone.
+
+  Each setting declares a `scope`: `:global` settings are editable only in
   the Global view (shown read-only to a site), `:master` settings are Global-only and hidden from a
   site entirely, `:site` settings only in a site view, and `:both` (a global default a site may
   override) in either, and one declared `editable?: false` is read-only to everyone. On the master
@@ -86,10 +98,15 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     SearchPicker,
     SecurityCards,
     SettingsPanels,
-    ShareCardRedraw
+    ShareCardRedraw,
+    SiteRows
   }
 
+  alias MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsSites
+
   alias Phoenix.LiveView.JS
+
+  @site_rows "settings-sites"
 
   @input_class "w-full rounded-xl border border-[#ecebe6] bg-[#faf9f6] text-[13.5px] font-medium text-[#1b1a18] outline-none transition focus:border-[#c3c1f0] focus:bg-white focus:shadow-[0_0_0_3px_rgba(91,87,214,0.1)] disabled:cursor-not-allowed disabled:bg-[#f2f1ec] disabled:text-[#9a978f]"
 
@@ -143,7 +160,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       |> assign(master?: master?, categories: categories, active_tab: nil, active_panel: nil)
       |> assign(panels: SettingsPanels.collect(user, categories))
       |> assign(security_cards: SecurityCards.collect())
-      |> assign(active_scope: first_scope(master?, user))
+      |> assign(opening_scope: first_scope(master?, user), site_section: nil)
+      |> follow_top_bar(user)
       |> assign(can_redraw_cards?: can_redraw_cards?(user))
       |> subscribe_settings()
       |> MishkaGervaz.Table.Realtime.attach()
@@ -161,6 +179,13 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   end
 
   defp first_scope(false, user), do: user.site_id
+
+  # The top bar's switcher hands its pick to a page that says which site it shows, so a site named in
+  # this page's address gives way to the pick.
+  defp follow_top_bar(%{assigns: %{master?: true}} = socket, user),
+    do: assign(socket, :admin_site, AdminSite.chosen(user))
+
+  defp follow_top_bar(socket, _tenant), do: socket
 
   # `"setting:updated"` carries EVERY write — global rows and all sites' — so one subscription is the
   # whole feed and `reaches?/2` decides what this viewer may act on, and `"setting:destroyed"` every
@@ -204,18 +229,53 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   def handle_params(params, _uri, socket) do
     tabs = socket.assigns.categories ++ Enum.map(socket.assigns.panels, & &1.id)
     tab = if params["tab"] in tabs, do: params["tab"], else: List.first(tabs)
-    {:noreply, select_tab(socket, tab)}
+
+    new_socket =
+      socket
+      |> assign(:active_scope, asked_scope(params["site"], socket.assigns))
+      |> select_tab(tab)
+
+    {:noreply, new_socket}
   end
+
+  # THE ADDRESS NAMES A SCOPE FOR A MASTER ALONE, and only one there is: a site's admin stays on
+  # their own site whatever it says.
+  defp asked_scope("global", %{master?: true}), do: nil
+
+  defp asked_scope(site_id, %{master?: true, opening_scope: opening}) when is_binary(site_id) do
+    case SiteState.get(site_id) do
+      {:ok, %{id: id}} -> id
+      {:error, :not_found} -> opening
+    end
+  end
+
+  defp asked_scope(_site, %{opening_scope: opening}), do: opening
+
+  # Where a tab is for `scope`, which the address leaves out while it is the one the page opens on.
+  defp settings_path(opening, tab, opening), do: address(tab: tab)
+  defp settings_path(_opening, tab, nil), do: address(tab: tab, site: "global")
+  defp settings_path(_opening, tab, site_id), do: address(tab: tab, site: site_id)
+
+  defp address(params), do: "/admin/dashboard/settings?" <> URI.encode_query(params)
 
   @impl true
   def handle_event("switch_scope", %{"scope" => scope}, %{assigns: %{master?: true}} = socket) do
-    active_scope = if scope in ["", "global"], do: nil, else: scope
-
-    {:noreply,
-     socket |> assign(active_scope: active_scope) |> select_tab(socket.assigns.active_tab)}
+    asked = if scope == "", do: "global", else: scope
+    %{opening_scope: opening, active_tab: tab} = socket.assigns
+    path = settings_path(opening, tab, asked_scope(asked, socket.assigns))
+    {:noreply, push_patch(socket, to: path)}
   end
 
   def handle_event("switch_scope", _params, socket), do: {:noreply, socket}
+
+  def handle_event(
+        "site_section",
+        %{"section" => id},
+        %{assigns: %{site_sections: sections}} = socket
+      ) do
+    chosen = Enum.find(sections, socket.assigns.site_section, &(&1.id == id))
+    {:noreply, assign(socket, :site_section, chosen)}
+  end
 
   # A number typed outside its setting's bounds shows its error as it is typed, not first on save.
   def handle_event("validate", %{"settings" => params}, socket) do
@@ -305,6 +365,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   """
   @impl true
   def handle_info(%Phoenix.Socket.Broadcast{topic: "setting:" <> _} = broadcast, socket) do
+    if socket.assigns.site_section, do: SiteRows.refresh(@site_rows)
+
     if socket.assigns.dirty? or !reaches?(socket, broadcast),
       do: {:noreply, socket},
       else: {:noreply, select_tab(socket, socket.assigns.active_tab)}
@@ -316,6 +378,9 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     SecurityCards.refresh(socket.assigns.security_cards)
     {:noreply, socket}
   end
+
+  def handle_info({:admin_site_chosen, _chosen}, %{assigns: %{active_tab: tab}} = socket),
+    do: {:noreply, push_navigate(socket, to: address(tab: tab), replace: true)}
 
   def handle_info(_message, socket), do: {:noreply, socket}
 
@@ -333,7 +398,8 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
       active_tab: nil,
       active_panel: nil,
       fields: [],
-      per_site_only?: false,
+      site_sections: [],
+      site_section: nil,
       own: nil,
       form: to_form(%{}, as: :settings),
       field_errors: %{},
@@ -356,11 +422,14 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
         {definition.key, read_value(socket, definition)}
       end)
 
+    sections = site_sections(socket, tab)
+
     assign(socket,
       active_tab: tab,
       active_panel: Enum.find(socket.assigns.panels, &(&1.id == tab)),
       fields: fields,
-      per_site_only?: fields == [] and per_site_tab?(socket, tab),
+      site_sections: sections,
+      site_section: kept_section(socket.assigns.site_section, sections),
       field_groups: group_fields(fields),
       own: own_keys(socket.assigns.active_scope, fields),
       form: to_form(values, as: :settings),
@@ -376,15 +445,32 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
     )
   end
 
-  # A tab whose settings the admin may change all live on a site shows none in the Global view: the
-  # page says to pick a site instead of offering an empty form to save.
-  defp per_site_tab?(%{assigns: %{active_scope: nil, current_user: user}}, tab) do
-    tab
-    |> Settings.definitions()
-    |> Enum.any?(&(&1.scope == :site and permitted?(&1, user)))
+  # The list of every site is a master's in Global alone.
+  defp site_sections(%{assigns: %{master?: true, active_scope: nil, current_user: user}}, tab),
+    do: SettingsSites.sections(tab, user)
+
+  defp site_sections(_socket, _tab), do: []
+
+  defp kept_section(%{id: id}, [first | _more] = sections),
+    do: Enum.find(sections, first, &(&1.id == id))
+
+  defp kept_section(_none, sections), do: List.first(sections)
+
+  defp site_rows(%{definitions: listed}, sections, user, change) do
+    tab = Enum.flat_map(sections, & &1.definitions)
+    &SettingsSites.rows(&1, listed, tab: tab, user: user, change: change)
   end
 
-  defp per_site_tab?(_socket, _tab), do: false
+  # The reset of a row: the master's own action on the site the row was drawn for, which says again
+  # who may.
+  defp reset_row(user) do
+    fn site_id, key ->
+      case Runtime.master_reset_site_settings(site_id, [key], actor: user) do
+        {:ok, _reset} -> :ok
+        {:error, _refused} -> {:error, gettext("This setting could not be reset.")}
+      end
+    end
+  end
 
   # The producers whose cards the SEO tab may redraw one by one: whoever answers the targets event.
   defp share_card_producers(socket, "seo") do
@@ -1274,11 +1360,11 @@ defmodule MishkaCmsCoreWeb.Live.Admin.Dashboard.Runtime.SettingsLive do
   defp note_text({:mail, :per_site}) do
     case SiteState.get_by_master!() do
       nil ->
-        gettext("Each site sends email with its own settings. Pick a site to change them.")
+        gettext("Each site sends email with its own settings, listed below.")
 
       site ->
         gettext(
-          "Each site sends email with its own settings. Pick a site to change them. Masters' own emails go out with the settings of {$site}.",
+          "Each site sends email with its own settings, listed below. Masters' own emails go out with the settings of {$site}.",
           site: site_label(site)
         )
     end
