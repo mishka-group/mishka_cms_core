@@ -4,7 +4,8 @@ What a site or a master changes on `/admin/dashboard/settings`. Read one with `M
 with `put_as/4`, which checks the person. A plugin adds its own on `settings:register`.
 
 Who sets it: **both** is a value of the master for all sites that a site may override, **site** is each site's own, **master** only the
-master's, **user** each person's own.
+master's, **user** each person's own. A master on All sites sees every **both** and **site** setting of a tab as a list, one row a site;
+`Settings.sites_with_own/1` names the sites that set one themselves.
 
 ## The core's own
 
