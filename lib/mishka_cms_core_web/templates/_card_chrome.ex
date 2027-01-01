@@ -41,6 +41,18 @@ defmodule MishkaCmsCoreWeb.Templates.CardChrome do
   @button_class "h-[42px] rounded-xl border border-[#dcdbf5] bg-[#f2f1fc] px-[22px] text-[12.5px] font-bold text-[#4f4bcc] transition-colors hover:bg-[#e9e7fb] disabled:opacity-60"
 
   @doc """
+  The filters of `types` a template draws itself, for who may use them (`accessible?/2`), and beside
+  them every filter with its relation choices, which `Gervaz.render_filter/1` asks for.
+  """
+  @spec drawn_filters(map(), [atom()]) :: {[map()], [map()]}
+  def drawn_filters(%{static: static, state: state}, types) do
+    filters =
+      Gervaz.merge_relation_filter_state(static.filters, state.relation_filter_state || %{})
+
+    {Enum.filter(filters, &(&1.type in types and accessible?(&1, state))), filters}
+  end
+
+  @doc """
   The control row — search, the archive switch, an Advanced panel holding every other filter — plus
   whatever the page wants on either side of it.
 

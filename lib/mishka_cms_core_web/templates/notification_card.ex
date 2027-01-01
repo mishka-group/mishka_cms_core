@@ -141,12 +141,13 @@ defmodule MishkaCmsCoreWeb.Templates.NotificationCard do
 
   @doc """
   The filter bar: every `:text` filter becomes a grow-to-fill search box, every `:select` a labelled
-  dropdown. Names and the `phx-change="filter"` form are Gervaz's contract — only the look is ours.
+  dropdown and a `:relation` its own search, for who may use it. Names and the `phx-change="filter"`
+  form are Gervaz's contract — only the look is ours.
   """
   @impl true
   def render_filters(assigns) do
-    filters = Enum.filter(assigns.static.filters, &(&1.type in [:text, :select]))
-    assigns = assign(assigns, :filters, filters)
+    {filters, all_filters} = CardChrome.drawn_filters(assigns, [:text, :select, :relation])
+    assigns = assign(assigns, filters: filters, all_filters: all_filters)
 
     ~H"""
     <form
@@ -166,7 +167,16 @@ defmodule MishkaCmsCoreWeb.Templates.NotificationCard do
           {filter_label(filter)}
         </label>
 
-        <div class="relative">
+        <Shared.render_filter
+          :if={filter.type == :relation}
+          filter={filter}
+          all_filters={@all_filters}
+          state={@state}
+          static={@static}
+          myself={@myself}
+        />
+
+        <div :if={filter.type != :relation} class="relative">
           <%= if filter.type == :text do %>
             <.dynamic_component
               module={@static.ui_adapter}
@@ -292,10 +302,16 @@ defmodule MishkaCmsCoreWeb.Templates.NotificationCard do
         </div>
 
         <div
-          :for={column <- @footer_columns}
-          class="mt-[5px] text-[10.5px] font-semibold text-[#a8a5a0]"
+          :if={@footer_columns != []}
+          class="mt-[5px] flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] font-semibold text-[#a8a5a0]"
         >
-          <Shared.render_cell column={column} record={@record} static={@static} state={@state} />
+          <Shared.render_cell
+            :for={column <- @footer_columns}
+            column={column}
+            record={@record}
+            static={@static}
+            state={@state}
+          />
         </div>
       </div>
 
@@ -423,6 +439,10 @@ defmodule MishkaCmsCoreWeb.Templates.NotificationCard do
   defp filter_wrapper_class(:text),
     do:
       "relative min-w-[200px] flex-1 max-[560px]:w-full! max-[560px]:min-w-0! max-[560px]:flex-[1_1_100%]!"
+
+  defp filter_wrapper_class(:relation),
+    do:
+      "w-[220px] flex-none [&_label]:text-[11px]! [&_label]:tracking-[0.04em] [&_label]:text-[#8a877f]! max-[560px]:w-full!"
 
   defp filter_wrapper_class(_type),
     do: "flex flex-none flex-col gap-[7px] max-[560px]:w-full! max-[560px]:flex-[1_1_100%]!"

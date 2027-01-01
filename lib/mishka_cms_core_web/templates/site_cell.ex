@@ -23,11 +23,14 @@ defmodule MishkaCmsCoreWeb.Templates.SiteCell do
 
       <SiteCell.cell record={record} state={@static_state} />
 
-  `label/0` is the column's heading.
+  `label/0` is the column's heading, and `of_sites/2` the rows a Site filter with a "Global" choice
+  keeps.
   """
 
   use Phoenix.Component
   use Gettext, backend: MishkaCmsCore.Gettext
+
+  require Ash.Query
 
   alias MishkaCmsCore.Accounts.AdminSite
   alias MishkaGervaz.Table.Templates.Shared
@@ -59,6 +62,18 @@ defmodule MishkaCmsCoreWeb.Templates.SiteCell do
   def name(%{site: %{name: name}}) when is_binary(name), do: name
   def name(%{site_name: name}) when is_binary(name), do: name
   def name(_record), do: ""
+
+  @doc """
+  `query` narrowed to what a Site filter picked: the rows of those sites, and with the filter's own
+  choice for no site (`include_nil`) those of none, the masters'.
+  """
+  @spec of_sites(Ash.Query.t(), term()) :: Ash.Query.t()
+  def of_sites(query, picked) do
+    case picked |> List.wrap() |> Enum.split_with(&(&1 in ["__nil__", :nil_value])) do
+      {[], ids} -> Ash.Query.filter(query, site_id in ^ids)
+      {_no_site, ids} -> Ash.Query.filter(query, is_nil(site_id) or site_id in ^ids)
+    end
+  end
 
   @doc """
   The site cell of `record` for the viewer of `state` (see `shown?/1`): the site's name in gervaz's

@@ -244,7 +244,8 @@ defmodule MishkaCmsCore.Activity.ActivityEntryTest do
 
       assert state.template == MishkaCmsCoreWeb.Templates.ActivityTimeline
       assert length(state.static.columns) == 4
-      assert length(state.static.filters) == 6
+      assert length(state.static.filters) == 7
+      assert :site_id in Enum.map(state.static.filters, & &1.name)
       assert state.master_user?
     end
 

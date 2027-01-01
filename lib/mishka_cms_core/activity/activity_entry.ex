@@ -326,6 +326,23 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
           end
         end
 
+        filter :site_id, :relation do
+          virtual true
+          resource MishkaCmsCore.Runtime.Site
+          mode :search
+          display_field :name
+          search_field :name
+          min_chars 1
+          page_size 15
+          restricted true
+          apply fn query, _site_id, _state -> query end
+
+          ui do
+            label fn -> dgettext("mishka_gervaz", "Site") end
+            placeholder fn -> dgettext("mishka_gervaz", "Search sites...") end
+          end
+        end
+
         filter :search, :text do
           source :message
 
@@ -591,12 +608,16 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   defp matches_view_filters?(record, filter_values) do
     filters = normalize_filters(filter_values)
 
-    severity_match?(record, Map.get(filters, :severity), Map.get(filters, :finished)) and
+    site_match?(record.site_id, Map.get(filters, :site_id)) and
+      severity_match?(record, Map.get(filters, :severity), Map.get(filters, :finished)) and
       kind_match?(record.kind, Map.get(filters, :kind)) and
       owner_match?(record, Map.get(filters, :owner)) and
       resource_match?(record, Map.get(filters, :resource)) and
       search_match?(record, Map.get(filters, :search))
   end
+
+  defp site_match?(_site_id, nil), do: true
+  defp site_match?(site_id, picked), do: to_string(site_id) == picked
 
   # A job that finished well is left out while finished jobs are hidden, whatever the severity.
   defp severity_match?(%{kind: :job, action: :completed}, _value, "hide"), do: false
@@ -633,7 +654,10 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   # A read with no actor and `authorize?: false` is the system's own, and reads every site, as
   # system calls do everywhere; any other viewer reaches what `Helpers.reach/1` says.
   @doc false
-  def manual_read(query, context), do: read(query, context, %{}, __MODULE__)
+  def manual_read(query, context) do
+    picked = query |> Ash.Query.get_argument(:gervaz_filters) |> normalize_filters()
+    read(query, context, Map.take(picked, [:site_id]), __MODULE__)
+  end
 
   @doc """
   The read both tables over the log share: `query`'s page of the log as `context`'s actor may see
@@ -793,14 +817,17 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
 
   @doc """
   How many entries the table's current view matches — the total behind "20 of 10,000+ shown", scoped
-  to the viewer and narrowed by whatever filters are active. Called from the `on_load` hook, which is
-  where gervaz's filter state lives.
+  to the viewer and narrowed by whatever filters are active, a master's Site filter included; another
+  site's id from a site's admin counts nothing, as the read answers nothing. Called from the
+  `on_load` hook, which is where gervaz's filter state lives.
   """
   @spec total(map()) :: non_neg_integer()
   def total(state) do
-    case Helpers.reach(state.current_user) do
+    picked = normalize_filters(state.filter_values)
+
+    case viewer(state.current_user, Map.take(picked, [:site_id])) do
       :nothing -> 0
-      reach -> count(state, scope_site_id(reach), Helpers.resources_for(state.current_user))
+      {:viewer, site_id, resources} -> count(state, site_id, resources)
     end
   end
 
@@ -869,6 +896,7 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
       finished: allowed(filter_value(map, :finished), ~w(show)) || "hide",
       kind: allowed(filter_value(map, :kind), ~w(content job email)),
       owner: owner(filter_value(map, :owner)),
+      site_id: site_id(filter_value(map, :site_id)),
       resource: filter_value(map, :resource),
       search: filter_value(map, :search)
     }
@@ -884,6 +912,13 @@ defmodule MishkaCmsCore.Activity.ActivityEntry do
   # is the boundary that stops an out-of-enum value (e.g. ?…severity=evil) from ever
   # reaching the SQL clause builders.
   defp allowed(value, set), do: if(value in set, do: value, else: nil)
+
+  defp site_id(value) do
+    case Ash.Type.UUID.cast_input(value, []) do
+      {:ok, site_id} -> site_id
+      _no_id -> nil
+    end
+  end
 
   defp owner(nil), do: nil
   defp owner(value), do: allowed(value, Enum.map(ObanSource.owners(), & &1.id))
